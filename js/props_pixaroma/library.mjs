@@ -39058,52 +39058,6 @@ const HEN_SET = {
     beak: [0.037, 0.061, 0.0075, 0.0045, -0.2], legs: [[0.004, 0.008, 0.01], [0.006, 0.002, 0.011], 0.003, 0.0026], toes: [[0.018, 0.0018, 0.006], [0.019, 0.0018, 0.011], [0.017, 0.0018, 0.016]], tr: 0.002,
     eye: [0.45, 0.3, 0.84], er: 0.0028, lo: [-0.05, -0.004, -0.04], hi: [0.05, 0.092, 0.04] } };
 const HEN_GEO = {};
-// (12-07) eyeSet: the FIRST version of the set-in eyes (a socket + a round lid ring, the same on every kind), replaced by
-// eyeKit below; kept only until every caller has moved over (whale, dog are waiting on another session's lines), then removed.
-// The two eye points are found on the PLAIN field f0 (bisection from the head centre hc along [x, y, +-z]); the field f that
-// gets meshed has a socket round each (a sphere r wide, its centre 0.35 r outside the skin, blended), along the SKIN's
-// normal there; the bead is a smooth sphere (32 x 24) sunk so its front stands 0.45 r proud; the LID is a soft tube (0.26 r,
-// flattened to 0.65 along the normal) whose centre line runs ON the plain skin 0.98 r round the eye. lidZone(body) = the
-// zone colour of the skin round the eye. o.sq < 1 = an ALMOND eye; o.reach = how far the eye search walks (default 4 cm).
-function eyeSet(f0, hc, e0, r, o = {}) {
-  const reach = o.reach || 0.04, sq = o.sq || 1, h = 0.0004, grad = (c) => new THREE.Vector3(f0(c.x + h, c.y, c.z) - f0(c.x - h, c.y, c.z), f0(c.x, c.y + h, c.z) - f0(c.x, c.y - h, c.z), f0(c.x, c.y, c.z + h) - f0(c.x, c.y, c.z - h)).normalize();
-  // each eye: its skin point c, the skin's normal e, and u (across) / v (up) in the skin's plane
-  // (hc.z is mirrored per side too: the hammerhead's eyes start from the hammer's two ends)
-  const pts = [-1, 1].map(s => { const e = new THREE.Vector3(e0[0], e0[1], e0[2] * s).normalize(), h0 = new THREE.Vector3(hc.x, hc.y, hc.z * s); let a = 0, b = reach;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(h0.x + e.x * m, h0.y + e.y * m, h0.z + e.z * m) < 0) a = m; else b = m; }
-    const c = h0.clone().addScaledVector(e, a), n = grad(c), u = new THREE.Vector3(0, 1, 0).cross(n); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); return [c, n, u, n.clone().cross(u)]; });
-  const Rs = r, k = Math.max(0.0012, 0.4 * r), sc = pts.map(([c, e, u, v]) => [c.clone().addScaledVector(e, 0.35 * r), v]);
-  // the carved field, on flat numbers; a socket is skipped where the smooth max is exactly d anyway (Rs - dist <= d - k:
-  // the same values, no sqrt far from the eyes; the mouse's cheap field built 35 % slower with the plain loop)
-  const S = sc.flatMap(([q, v]) => [q.x, q.y, q.z, v.x, v.y, v.z]), g = 1 / sq - 1;
-  const f = (x, y, z) => { let d = f0(x, y, z);
-    for (let i = 0; i < 12; i += 6) { const th = Rs + k - d; if (th <= 0) continue;
-      let dx = x - S[i], dy = y - S[i + 1], dz = z - S[i + 2]; if (sq !== 1) { const t = (dx * S[i + 3] + dy * S[i + 4] + dz * S[i + 5]) * g; dx += S[i + 3] * t; dy += S[i + 4] * t; dz += S[i + 5] * t; }
-      const q2 = dx * dx + dy * dy + dz * dz; if (q2 < th * th) d = sdMax(d, Rs - Math.sqrt(q2), k); }
-    return d; };
-  const eyes = tcMerge(pts.map(([c, e, u, v]) => { const q = c.clone().addScaledVector(e, -0.55 * r);
-    return new THREE.SphereGeometry(r, 32, 24).scale(1, sq, 1).applyMatrix4(new THREE.Matrix4().makeBasis(u, v, e)).translate(q.x, q.y, q.z); }));
-  const lids = tcMerge(pts.map(([c, e, u, v]) => { const ring = [];
-    for (let i = 0; i < 48; i++) { const t = i / 48 * Math.PI * 2, p = c.clone().addScaledVector(u, 0.98 * r * Math.cos(t)).addScaledVector(v, 0.98 * r * sq * Math.sin(t)); let a = -3 * r, b = 3 * r;
-      if (f0(p.x + e.x * a, p.y + e.y * a, p.z + e.z * a) < 0 && f0(p.x + e.x * b, p.y + e.y * b, p.z + e.z * b) > 0)
-        for (let j = 0; j < 24; j++) { const m = (a + b) / 2; if (f0(p.x + e.x * m, p.y + e.y * m, p.z + e.z * m) < 0) a = m; else b = m; }
-      else a = 0;
-      ring.push(p.addScaledVector(e, a - 0.02 * r)); }
-    // the tube's cross-section flattened along the normal (0.65): a low soft lid, not a washer standing on the skin
-    const curve = new THREE.CatmullRomCurve3(ring, true, 'centripetal'), T = 72, R = 12, tg = new THREE.TubeGeometry(curve, T, 0.26 * r, R, true), tp = tg.attributes.position, tn = tg.attributes.normal, P = new THREE.Vector3(), q = new THREE.Vector3(), nn = new THREE.Vector3();
-    for (let i = 0; i <= T; i++) { curve.getPointAt((i % T) / T, P);
-      for (let j = 0; j <= R; j++) { const ix = i * (R + 1) + j; q.fromBufferAttribute(tp, ix).sub(P); q.addScaledVector(e, -0.35 * q.dot(e)).add(P); tp.setXYZ(ix, q.x, q.y, q.z);
-        nn.fromBufferAttribute(tn, ix); nn.addScaledVector(e, nn.dot(e) * (1 / 0.65 - 1)).normalize(); tn.setXYZ(ix, nn.x, nn.y, nn.z); } }
-    return tg; }));
-  const lidZone = (body) => { const p = body.attributes.position, c = body.attributes.color, [q] = pts[1], n = {};
-    if (!c) return 'cap';
-    for (let i = 0; i < p.count; i++) { const dx = p.getX(i) - q.x, dy = p.getY(i) - q.y, dz = p.getZ(i) - q.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < 1.3 * Rs || d > 2.2 * Rs) continue;
-      let bz = 'cap', bd = Infinity; for (const z in COL) { const k2 = (c.getX(i) - COL[z].r) ** 2 + (c.getY(i) - COL[z].g) ** 2 + (c.getZ(i) - COL[z].b) ** 2; if (k2 < bd) { bd = k2; bz = z; } }
-      n[bz] = (n[bz] || 0) + 1; }
-    let best = 'cap', bn = 0; for (const z in n) if (n[z] > bn) { bn = n[z]; best = z; } return best; };
-  return { f, eyes, lids, pts, lidZone };
-}
 // (12-07) BEAD EYES SET IN THE HEAD, BY KIND (for the animals whose small bead sat ON the skin; a first version gave every
 // kind the same socket + round lid ring, which read as a TARGET at 5 mm and as stacked washers from the side). eyeKit(f0,
 // hc, e0, r, o) finds the two eye points on the PLAIN field f0 (bisection from the head centre hc along e0, z and hc.z
@@ -39576,14 +39530,17 @@ function sharkGeo(hammer) {
     if (!hammer && x > 0.07 && x < 0.108 && y < 0.03) d = sdMax(d, -(Math.hypot(y - mouth(x), d) - 0.001), 0.0005);   // the mouth line
     return sdMax(d, -y, 0.002); };
   // z bounds +-80 mm for BOTH kinds: the pectoral fins reach 68 mm and the hammer's ends 58 mm (+-52 cut them open)
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet). The hammerhead's sit on the hammer's two ends, level with
+  // (12-07) the eyes set in the head (eyeKit 'toy'). The hammerhead's sit on the hammer's two ends, level with
   // its middle and smaller (2.2 mm): the end is only 9 mm tall, a 3.2 mm eye aimed a little up hung off its lower edge
-  const ES = eyeSet(f, hammer ? V3(0.098, 0.031, 0.045) : V3(0.07, 0.034, 0), hammer ? [0.25, 0, 0.97] : [0.3, 0.35, 0.89], hammer ? 0.0022 : 0.0032);
-  const body = sdNets(ES.f, [-0.146, -0.004, -0.08], [hammer ? 0.12 : 0.128, 0.1, 0.08], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const ES = eyeKit(f, hammer ? V3(0.098, 0.031, 0.045) : V3(0.07, 0.034, 0), hammer ? [0.25, 0, 0.97] : [0.3, 0.35, 0.89], hammer ? 0.0022 : 0.0032, { kind: 'toy' });
+  // (12-07 sdf sweep) 1.2 mm (was 1.8): the tail fin's tips are 1.5 mm thick and the dorsal fin's tip thin, 1 step at
+  // 1.8 mm, and they tore (13 mm2 flipped). The gill slits stay ON grid columns: lo.x -0.1466 = 0.043 - 158 x 1.2 mm,
+  // and 7.2 mm = 6 cells
+  const body = sdNets(ES.f, [-0.1466, -0.004, -0.08], [hammer ? 0.12 : 0.128, 0.1, 0.08], 0.0012), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
     const k = q.body <= q.fins + 0.002 && y < 0.021 + 0.004 * clamp((x + 0.05) / 0.1, 0, 1) && x > -0.09 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return (SHARK_GEO[key] = { body, eyes: ES.eyes, lids: ES.lids, lidZone: ES.lidZone(body) });
+  return (SHARK_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function sharkMesh(P) {
   const G = sharkGeo(P.kind === 'hammer'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
