@@ -21245,7 +21245,7 @@ const CNF_DEF = { kind: 'cannon', amount: 320 };
 const CNF_PRESETS = [['Confetti cannon', {}], ['Party popper', { kind: 'popper', amount: 160 }], ['Lots of confetti', { amount: 900 }]];
 const CNF_TABS = [{ id: 'shape', name: 'Confetti', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cannon', 'Confetti cannon'], ['popper', 'Party popper']] }, srow('amount', 'Confetti pieces', 40, 1200, 10)] }];
 const confettiWords = P => `A ${P.kind === 'popper' ? 'party popper' : 'confetti cannon lying on the floor'}, confetti and curly streamers spilled around it.`;
-const PARTY_ZONES = 'Zones colours: red / purple / blue / yellow = the balloon, flag and confetti colours, red = the hat cone, the present paper, the cannon tube, yellow = ribbons, strings, the line, poles, the bow, foil stars, purple = the pompom, the lid, green = the balloon weight and pole bases.';
+const PARTY_ZONES = 'Zones colours: red / purple / blue / yellow = the balloon, flag and confetti colours, red = the hat cone, the present paper, the cannon tube, yellow = ribbons, strings, the line, poles, the bow, foil stars, the paper crown, purple = the pompom, the lid, green = the balloon weight and pole bases.';
 /* ===== END PARTY ===== */
 /* ======================= PIANO & STRINGS (11-27) ======================= */
 // Instruments at real sizes. An upright piano (150 x 122 x 60 cm, 88 keys: 52 white 23.5 mm keys + 36 black keys in the
