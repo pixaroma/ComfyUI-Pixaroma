@@ -44798,24 +44798,57 @@ function macuMesh(P) {
   const fl = new THREE.Group(); fl.add(w); fl.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(fl); g.rotation.y = 0.3;
   const o = new THREE.Group(); o.add(g); o.scale.setScalar(clamp(+P.size || 1, 0.6, 1.5)); return centreGroup(new THREE.Group().add(o)); }
 // ---- AZTEC DRUM: a huehuetl (a tall drum carved with a zigzag band and a sun disc, a skin head, standing on three legs
-// cut from its body) or a teponaztli (a log drum with an H-shaped slit on top, on a cradle, two rubber-headed mallets)
-const AZDR_ZONES = 'Zones colours: blue = the carved wood, yellow = the skin head, red = the pegs, the mallet heads and the cradle.';
+// cut from its body) or a teponaztli (a hollowed log drum with an H-shaped slit on top, on two carved saddles, two rubber-headed mallets)
+const AZDR_ZONES = 'Zones colours: blue = the carved wood, yellow = the skin head, red = the pegs, the mallet heads and the saddles.';
 const AZDR_DEF = { kind: 'huehuetl', size: 1 };
 const AZDR_PRESETS = [['Huehuetl drum', {}], ['Teponaztli log drum', { kind: 'teponaztli' }]];
 const AZDR_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['huehuetl', 'Huehuetl, upright'], ['teponaztli', 'Teponaztli, log drum']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
-const azdrWords = P => (P.kind === 'teponaztli' ? `An Aztec teponaztli log drum about ${Math.round(62 * P.size)} cm long: a carved wooden log with an H-shaped slit on top, lying on a wooden cradle, two mallets with rubber heads beside it.` : `An Aztec huehuetl drum about ${Math.round(93 * P.size)} cm tall: a tall wooden drum carved with a zigzag band and a sun disc, a skin head pegged on top, standing on three legs cut from its body.`);
-function teponF(x, y, z) { const r = 0.13 * (1 + 0.06 * Math.cos(Math.PI * x / 0.62)), cy = 0.185;
-  let f = sdMax(Math.hypot(y - cy, z) - r, Math.abs(x) - 0.31, 0.02);
-  const slot = Math.min(mdvRBox(x, y, z, 0, cy + 0.12, 0.035, 0.17, 0.06, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.12, -0.035, 0.17, 0.06, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.12, 0, 0.006, 0.06, 0.04, 0.003));
-  f = sdMax(f, -slot, 0.003);
-  for (const s of [-1, 1]) f = sdMin(f, sdMax(Math.abs(Math.hypot(y - cy, z) - r - 0.006) - 0.008, Math.abs(x - s * 0.27) - 0.012, 0.006), 0.006);   // (12-07 hunt) the end bands' blends 6 mm on a 4 mm grid (4 mm blends on a 6 mm grid: under one cell, the bands came out crumpled)
+const azdrWords = P => (P.kind === 'teponaztli' ? `An Aztec teponaztli slit drum about ${Math.round(60 * P.size)} cm long: a slim hollowed wooden log lying on its side, rounded at the ends with a flower carved on each end, an H-shaped slit cut in its top making two tongues, a band of carved beads round each end and three framed day signs carved on each side, resting on two carved wooden saddles shaped to its curve, two mallets with round rubber heads lying on the floor beside it.` : `An Aztec huehuetl drum about ${Math.round(93 * P.size)} cm tall: a tall wooden drum carved with a zigzag band and a sun disc, a skin head pegged on top, standing on three legs cut from its body.`);
+// (12-07, AB, the coordinator: "the sticks don't sit right": the mallets' ball heads were bigger than the stick so they
+// rested crooked, crossed and touched the foot; the log a plain cylinder on two cube blocks) rebuilt after real
+// teponaztlis: a HOLLOWED log (the slit opens into it), the H slit making two tongues, raised end bands, a bead band
+// round each end and three framed day signs a side as relief plates, two saddles cut to the log's curve, and each
+// mallet lying on its rubber head AND the end of its stick, apart from each other and the drum
+// (v3) a teponaztli is a SLIM log, about 60 x 19 cm (the first rebuild at 62 x 27 cm read as a propane tank, and a
+// jaguar head of smooth ellipsoids on its end read as a cartoon): rounded ends with a flower carved on each end face
+const TEP_CY = 0.15, TEP_X = 0.3, TEP_R = x => 0.095 * (1 + 0.05 * Math.cos(Math.PI * x / 0.62));
+const TEP_W = (x, t) => 1 + 0.012 * (1 + Math.sin(t)) / 2 * (Math.sin(3 * t + 2.1 * x) + 0.6 * Math.sin(5 * t - 3.3 * x + 1));   // a hand-carved log is not a perfect round (zero under it, where the saddles hold it)
+function teponF(x, y, z) { const cy = TEP_CY, rr = Math.hypot(y - cy, z), r = TEP_R(x) * TEP_W(x, Math.atan2(y - cy, z));
+  let f = sdMax(rr - r, Math.abs(x) - TEP_X, 0.025);   // the log, its end edges rounded 25 mm
+  f = sdMax(f, -sdMax(sdMax(rr - r + 0.02, Math.abs(x) - 0.2, 0.01), cy + 0.015 - y, 0.01), 0.005);   // hollowed out under the top, 20 mm walls (a closed cavity only where the slit can show it)
+  const slot = Math.min(mdvRBox(x, y, z, 0, cy + 0.09, 0.028, 0.15, 0.045, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.09, -0.028, 0.15, 0.045, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.09, 0, 0.006, 0.045, 0.034, 0.003));
+  f = sdMax(f, -slot, 0.003);   // the H: two cuts along the log and one across, through the wall: two tongues
+  for (const s of [-1, 1]) f = sdMin(f, sdMax(Math.abs(rr - r - 0.005) - 0.007, Math.abs(x - s * 0.262) - 0.011, 0.005), 0.005);   // the raised end bands
   return f; }
+const tepWrap = (u, v, h) => { const R0 = TEP_R(u), t = v / R0, R = R0 * TEP_W(u, t); return [u, TEP_CY + (R + h) * Math.sin(t), (R + h) * Math.cos(t)]; };   // u along the log, v round it from the +z side (up = +), h out
+const tepBack = (u, v, h) => { const p = tepWrap(u, v, h); return [-p[0], p[1], -p[2]]; };   // the far side: turned half round (a rotation keeps the winding)
+let TEP_PARTS = null;
+function tepParts() { if (TEP_PARTS) return TEP_PARTS;
+  const acc = rlfAcc(), bead = rlfDisc('tep-bead3', 0.0072, 0.005, 0.0034, 16, 0.0007, 3);
+  for (const xb of [-0.228, 0.228]) { const R = TEP_R(xb), n = 40; for (let k = 0; k < n; k++) rlfPut(acc, bead, 0, xb, (k + 0.5 - n / 2) * 2 * Math.PI * R / n, tepWrap); }
+  for (let k = 0; k < 3; k++) { const pl = rlfPlate('tep-cart2' + k, (x, y) => Math.min(c2Frame(x, y, 0, 0, 0.05, 0.045, 0.011, 0.0035), mvSign(x, y, 0.072, k)), -0.06, -0.055, 0.06, 0.055, 0.0008, 0.003, 0.0016, 0.0008, 0.012, 3);
+    rlfPut(acc, pl, 0, (k - 1) * 0.13, -0.004, tepWrap); rlfPut(acc, pl, 0, (k - 1) * 0.13, -0.004, tepBack); }
+  const fl = rlfPlate('tep-end', (x, y) => Math.min(Math.abs(Math.hypot(x, y) - 0.058) - 0.0035, mvSign(x, y, 0.085, 1)), -0.066, -0.066, 0.066, 0.066, 0.0007, 0.003, 0.0016, 0.0008, 0.012, 3);   // a flower in a ring on each end face
+  rlfPut(acc, fl, 0, 0, 0, (u, v, h) => [TEP_X + h, TEP_CY + v, -u]); rlfPut(acc, fl, 0, 0, 0, (u, v, h) => [-TEP_X - h, TEP_CY + v, u]);
+  let rel = rlfGeo(acc); rel = creaseGeo(rel) || rel;
+  const sh = new THREE.Shape(), R = TEP_R(0.17) + 0.003, za = 0.075, ya = TEP_CY - Math.sqrt(R * R - za * za);   // a saddle cut to the log's curve (its bevel takes the 3 mm back off the arc)
+  sh.moveTo(-0.095, 0.003); sh.lineTo(0.095, 0.003); sh.lineTo(0.095, 0.026); sh.lineTo(0.083, 0.032); sh.lineTo(za, ya);
+  for (let i = 1; i < 24; i++) { const z = za - 2 * za * i / 24; sh.lineTo(z, TEP_CY - Math.sqrt(R * R - z * z)); }
+  sh.lineTo(-za, ya); sh.lineTo(-0.083, 0.032); sh.lineTo(-0.095, 0.026); sh.closePath();
+  const sad = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 4 }).rotateY(Math.PI / 2).translate(-0.0225, 0, 0);
+  TEP_PARTS = { rel, sad }; return TEP_PARTS; }
+function tepMallet(add, head, end) {   // a mallet lying on the floor on its rubber head (r 20 mm) and the end of its stick (r 7 mm)
+  const a = new THREE.Vector3(...end), b = new THREE.Vector3(...head), d = b.clone().sub(a), L = d.length();
+  const sh = new THREE.CapsuleGeometry(0.007, L, 4, 14); sh.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+  sh.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); add(tagMesh(sh, 'glass'));
+  add(tagMesh(new THREE.SphereGeometry(0.02, 24, 16).translate(b.x, b.y, b.z), 'cap')); }
 function azdrMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'teponaztli') { add(tagMesh(mdvSd('tepon', teponF, [-0.33, 0.03, -0.16], [0.33, 0.34, 0.16], 0.004), 'glass'));
-    for (const x of [-0.2, 0.2]) add(tagMesh(roundBoxGeo(0.06, 0.07, 0.24, 0.01).translate(x, 0, 0), 'cap'));
-    for (const [x, z, a] of [[-0.12, 0.24, 0.2], [0.1, 0.27, -0.15]]) { const mg = new THREE.Group(); mg.add(chBar(mdvV(-0.13, 0.009, 0), mdvV(0.1, 0.009, 0), 0.0085, 0.0085, 10, 'glass', false));
-      mg.add(tagMesh(new THREE.SphereGeometry(0.022, 16, 12).translate(0.115, 0.022, 0), 'cap')); mg.rotation.y = a; mg.position.set(x, 0, z); add(mg); } }
+  if (P.kind === 'teponaztli') { const T = tepParts();
+    add(tagMesh(mdvSd('tepon5', teponF, [-0.32, 0.03, -0.125], [0.32, 0.27, 0.125], 0.0045), 'glass'));
+    const rm = add(tagMesh(T.rel, 'glass')); rm.userData.noSoft = true;
+    for (const x of [-0.17, 0.17]) { const m = add(tagMesh(T.sad.clone().translate(x, 0, 0), 'cap')); m.userData.noSoft = true; }
+    tepMallet(add, [0.1, 0.02, 0.17], [-0.14, 0.007, 0.145]); tepMallet(add, [0.16, 0.02, 0.25], [-0.08, 0.007, 0.285]); }
   else { const y0 = 0.24, Hb = 0.68, Rb = (y) => 0.19 + 0.012 * Math.sin(Math.PI * (y - y0) / Hb), n1 = 340;   // (12-07 hunt) rows 2 mm, 400 round (3 mm): at 4.3 x 6.2 mm the sun's rings and petals and the zigzag came out crumpled, torn-paper edges close up
     add(swRev(n1 + 3, 400, (i, th) => { if (i === 0) return [0, y0]; if (i === 1) return [Rb(y0) - 0.006, y0]; if (i === n1 + 3) return [0, y0 + Hb + 0.005]; if (i === n1 + 2) return [Rb(y0 + Hb), y0 + Hb + 0.005];
       const y = y0 + Hb * (i - 1) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Rb(y), u = r0 * a; let d = 0;
