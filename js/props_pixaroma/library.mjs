@@ -26450,7 +26450,12 @@ function wnSki(add, z, L) { const g = new THREE.BoxGeometry(L, 0.016, 1, Math.ro
   for (let k = 0; k < p.count; k++) { const x = p.getX(k), u = x / (L / 2); let w = 0.034 + 0.018 * u * u + (u > 0.85 ? 0.004 : 0); if (u > 0.93) w *= Math.sqrt(Math.max(0.05, 1 - Math.pow((u - 0.93) / 0.07, 2)));
     let y = p.getY(k) + 0.008; if (u > 0.8) y += 0.09 * Math.pow((u - 0.8) / 0.2, 2); p.setXYZ(k, x, y, p.getZ(k) * 2 * w + z); }
   g.computeVertexNormals(); add(tagMesh(g, 'cap'));
-  add(rwBox(0.08, 0.035, 0.07, 0.1, 0.016, z, 'label')); add(rwBox(0.09, 0.045, 0.08, -0.22, 0.016, z, 'label')); }
+  // (12-07 bath) the bindings as they are shaped (they were two plain blocks): the toe piece = a plate, a housing whose
+  // top slopes down to its front and the wing bar across that holds the boot's toe; the heel piece = a plate, a housing,
+  // the jaw over the boot heel and the release lever rising behind it
+  const rb = (w, h, d, r, x, y, ra = 0) => { const m = fmRoundBox(w, h, d, r, 0.004, null, 'label'); if (ra) m.geometry.rotateZ(ra); m.geometry.translate(x, y, z); return add(m); };
+  rb(0.11, 0.008, 0.062, 0.003, 0.1, 0.0155); rb(0.055, 0.03, 0.05, 0.012, 0.128, 0.02, -0.12); rb(0.022, 0.024, 0.074, 0.008, 0.092, 0.023);
+  rb(0.13, 0.008, 0.062, 0.003, -0.225, 0.0155); rb(0.062, 0.038, 0.056, 0.014, -0.25, 0.02); rb(0.03, 0.016, 0.064, 0.006, -0.212, 0.05); rb(0.075, 0.01, 0.03, 0.004, -0.285, 0.05, -0.38); }
 function wnPole(add, x0, z, ry) { const t = -0.0246, f = gm => gm.rotateZ(-Math.PI / 2 + t).translate(0, 0.0475, 0).rotateY(ry).translate(x0, 0, z);
   add(tagMesh(f(lbRev([[0.0002, 0], [0.004, 0.01], [0.009, 0.04], [0.009, 0.1], [0.009, 1.1], [0.016, 1.12], [0.017, 1.24], [0.012, 1.25], [0.0002, 1.252]], COL.glass, null, 16).geometry), 'glass'));
   add(tagMesh(f(lbRev([[0.0002, 0], [0.045, 0], [0.045, 0.008], [0.0002, 0.008]], COL.glass, null, 24).geometry.translate(0, 0.096, 0)), 'label')); }
