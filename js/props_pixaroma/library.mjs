@@ -9233,7 +9233,15 @@ function shakersMesh(P) {
   for (let i = 0; i <= 18; i++) { const a = Math.PI + (Math.PI * 1.5 - 0.35) * i / 18; side.push(V(cb + rbd * Math.cos(a), Hc0 + rbd + rbd * Math.sin(a))); }
   side.push(V(Rb, Hc0 + 0.0019)); const ND = 30; for (let i = 0; i <= ND; i++) { const r = Rh + (Rb - Rh) * Math.cos(Math.PI / 2 * i / ND); side.push(V(r, yDome(r))); }
   const shaker = (x, holes) => {
-    const b = new THREE.LatheGeometry(bodyProf, S); b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
+    // (12-07 kitchen detail pass, the survey: "two plain capsules") the classic diner shaker's FLUTED glass: 12 concave
+    // vertical flutes 0.9 mm deep (soft cos bumps read as cloth folds) down the straight side, fading out over 6 mm at the foot and the shoulder; the lathe's
+    // seam column gets the average of its two copies' normals (each saw only its own side: a line)
+    const b = new THREE.LatheGeometry(bodyProf, S), bp = b.attributes.position, np = bodyProf.length;
+    for (let i = 0; i < bp.count; i++) { const px = bp.getX(i), py = bp.getY(i), pz = bp.getZ(i), rr = Math.hypot(px, pz); if (rr < 1e-6) continue;
+      const w = sstep(rf + 0.002, rf + 0.008, py) * (1 - sstep(ys - 0.008, ys - 0.002, py)), k = 1 - 0.045 * w * Math.abs(Math.sin(6 * Math.atan2(pz, px))); /* concave scallops meeting in crisp ridges, a vertex on every ridge (96 / 12) */ bp.setXYZ(i, px * k, py, pz * k); }
+    b.computeVertexNormals(); const bn = b.attributes.normal;
+    for (let j = 0; j < np; j++) { const a = j, c = S * np + j, nx = bn.getX(a) + bn.getX(c), ny = bn.getY(a) + bn.getY(c), nz = bn.getZ(a) + bn.getZ(c), l = Math.hypot(nx, ny, nz) || 1; bn.setXYZ(a, nx / l, ny / l, nz / l); bn.setXYZ(c, nx / l, ny / l, nz / l); }
+    b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
     // the lathe's own normals at its last ring differ from the top's (a faint ring at Rh): the dome part gets the dome's normals
     const cs = new THREE.LatheGeometry(side, S), cn = cs.attributes.normal, NP = side.length;
     for (let i = 0; i <= S; i++) { const f = 2 * Math.PI * i / S; for (let j = NP - ND - 1; j < NP; j++) { const r = side[j].x, d = dDome(r), n = new THREE.Vector3(-d * Math.sin(f), 1, -d * Math.cos(f)).normalize(); cn.setXYZ(i * NP + j, n.x, n.y, n.z); } }
