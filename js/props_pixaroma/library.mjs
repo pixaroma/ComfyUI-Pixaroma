@@ -11848,14 +11848,27 @@ function skateMesh(P) {
   // (12-06, slider sweep) the trucks stay UNDER the deck: a wheelbase longer than the deck (mini cruiser at 0.7 m on a 0.6 m
   // deck, a 0.55 m longboard) put the baseplates past its ends and the bolt heads in the air. The baseplate's outer end
   // (3.75 cm past the truck's centre) stops 5 mm inside where the rounded end is still 6 cm wide
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w, rw = P.wheel / 2, yAx = rw, yBase = yAx + 0.045, T = 0.011, kick = P.kick;
-  const wb = Math.min(P.wb / 2, L / 2 - W / 2 + Math.sqrt(Math.max(0, (W / 2) ** 2 - 0.03 ** 2)) - 0.0375 - 0.005);
-  const half = x => { const e = L / 2 - W / 2, ax = Math.abs(x); return ax <= e ? W / 2 : Math.sqrt(Math.max(0, (W / 2) ** 2 - (ax - e) ** 2)); };
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w, rw = P.wheel / 2, yAx = rw, yBase = yAx + 0.045, T = 0.011, kick = P.kick, old = P.shape === 'old';
+  // (12-07, the user: "at the ends a bit squarish, not smooth; no big difference between Wide deck and Skateboard") the deck
+  // OUTLINE along u: each end [start x, length a, half-width b, exponent p] is a superellipse quarter sampled by ANGLE (32 rows
+  // packed into the curve; the even 1 cm rows made a coarse polygon ending in a 6 mm flat tip), the middle blends b to b.
+  // Modern (popsicle): two half-circles, as before. OLD-SCHOOL: widest at the front truck, a long pointed nose (an ellipse
+  // 0.35 L long) and a squared-off tail (p 4), a smaller nose kick. A round end stops where it is 1 mm wide
+  const R0 = W / 2, EN = old ? [L / 2 - 0.35 * L, 0.35 * L, R0, 2] : [L / 2 - R0, R0, R0, 2], ET = old ? [L / 2 - 0.2 * L, 0.2 * L, R0 * 0.93, 4] : EN, NU = 128, NE = 32;
+  // a squared end (p > 2) stops at 30 % of its width: a straight end edge (collapsed to a point mid-edge it tore into a spike)
+  const endPt = (E, s, t) => { const [xs, a, b, p] = E, th = (1 - t) * Math.acos(Math.pow((p > 2 ? 0.3 * b : 0.001) / b, p / 2)); return [s * (xs + a * Math.pow(Math.sin(th), 2 / p)), b * Math.pow(Math.cos(th), 2 / p)]; };
+  // u runs from the NOSE (and v the other way, so the top still faces up): the sheet's facing test reads its first triangle,
+  // at u = 0, and the squared tail's last rows are too thin to trust (the old-school deck came out lit from behind, dark)
+  const outl = u => { const i = u * NU; if (i <= NE) return endPt(EN, 1, i / NE); if (i >= NU - NE) return endPt(ET, -1, (NU - i) / NE);
+    const f = (i - NE) / (NU - 2 * NE), k = 0.5 - 0.5 * Math.cos(Math.PI * f); return [EN[0] - (ET[0] + EN[0]) * f, EN[2] + (ET[2] - EN[2]) * k]; };
+  // the trucks' baseplates stop 5 mm inside where each end is still 6 cm wide (the popsicle: the old formula exactly)
+  const xAt = E => { const [xs, a, b, p] = E, th = Math.acos(Math.min(1, Math.pow(0.03 / b, p / 2))); return xs + a * Math.pow(Math.sin(th), 2 / p); };
+  const wb = Math.min(P.wb / 2, Math.min(xAt(EN), xAt(ET)) - 0.0375 - 0.005);
   // the kick starts 17 cm from the end, but never before 4 cm past the truck's centre: on the mini cruiser (0.6 long,
   // wheelbase 0.28) it began under the baseplates and the deck stood 3.5 mm off their outer ends (r96, 11-28)
   // a kick shorter than 12 cm also rises less (a long wheelbase on a short deck left 1 cm for the whole 5.5 cm rise: a fin, r97)
-  const ks = Math.max(L / 2 - 0.17, wb + 0.04), kl = L / 2 - ks, lift = x => { const s = Math.abs(x) - ks; return s > 0 ? kick * Math.min(1, kl / 0.12) * Math.pow(s / kl, 1.6) : 0; };
-  add(chSheet((u, v) => { const x = (u - 0.5) * L, hw = Math.max(0.003, half(x) * 0.999), z = (0.5 - v) * 2 * hw; return tyV(x, yBase + 0.006 + T + lift(x) + 0.004 * (z / (W / 2)) ** 2, z); }, 80, 16, T, 'glass'));
+  const ks = Math.max(L / 2 - 0.17, wb + 0.04), kl = L / 2 - ks, lift = x => { const s = Math.abs(x) - ks; return s > 0 ? kick * (old && x > 0 ? 0.35 : 1) * Math.min(1, kl / 0.12) * Math.pow(s / kl, 1.6) : 0; };
+  add(chSheet((u, v) => { const [x, hr] = outl(u), hw = hr * 0.999, z = (v - 0.5) * 2 * hw; return tyV(x, yBase + 0.006 + T + lift(x) + 0.004 * (z / (W / 2)) ** 2, z); }, NU, 16, T, 'glass'));   // a flat rim (chSheet's half-round bulged a 4 mm nub out of each 2 mm tip row)
   for (const sx of [-1, 1]) { const x0 = sx * wb;
     add(sfBox(0.075, 0.007, 0.055, x0, yBase, 0, 'label', 0.0015));
     add(tagMesh(new THREE.CylinderGeometry(0.012, 0.014, yBase - yAx + 0.003, 16).translate(x0, (yBase + yAx) / 2, 0), 'cap'));
@@ -11897,10 +11910,10 @@ const weightWords = P => { const A = /^(8|11|18)/.test(String(P.kg)) ? 'An' : 'A
   if (P.kind === 'dumbbell' && P.dstyle === 'plate') return `${A} ${P.kg} kg plate-loaded dumbbell: a short knurled steel bar with cast iron discs and spin-lock collars on each end, lying on its plates.`;
   if (P.kind === 'kettlebell' && P.kstyle === 'comp') return `${A} ${P.kg} kg steel competition kettlebell with a flat base and a squarer, thinner handle.`;
   return ({ dumbbell: `${A} ${P.kg} kg hex dumbbell with rubber heads and a chrome handle.`, kettlebell: `${A} ${P.kg} kg cast iron kettlebell.`, plate: `${A} ${P.kg} kg weight plate with three grip holes, lying flat.` })[P.kind]; };
-const SK_DEF = { len: 0.8, w: 0.205, kick: 0.055, wheel: 0.054, wb: 0.36 };
-const SK_PRESETS = [['Skateboard', {}], ['Wide deck', { w: 0.215 }], ['Mini cruiser', { len: 0.6, w: 0.17, wheel: 0.06, wb: 0.28, kick: 0.035 }], ['Longboard', { len: 1.05, w: 0.24, kick: 0.015, wheel: 0.07, wb: 0.6 }]];
-const SK_TABS = [{ id: 'shape', name: 'Skateboard', rows: [srow('len', 'Length', 0.55, 1.2, 0.01), srow('w', 'Width', 0.15, 0.26, 0.001), srow('kick', 'Kicktails', 0, 0.08, 0.001), srow('wheel', 'Wheel size', 0.048, 0.075, 0.001), srow('wb', 'Wheelbase', 0.25, 0.7, 0.01)] }];
-const skateWords = P => `A ${P.len > 0.95 ? 'longboard' : P.len < 0.7 ? 'mini cruiser skateboard' : 'skateboard'} with a concave deck, two trucks and four wheels.`;
+const SK_DEF = { shape: 'popsicle', len: 0.8, w: 0.205, kick: 0.055, wheel: 0.054, wb: 0.36 };
+const SK_PRESETS = [['Skateboard', {}], ['Old-school deck', { shape: 'old', len: 0.78, w: 0.25, kick: 0.05, wheel: 0.06, wb: 0.37 }], ['Mini cruiser', { len: 0.6, w: 0.17, wheel: 0.06, wb: 0.28, kick: 0.035 }], ['Longboard', { len: 1.05, w: 0.24, kick: 0.015, wheel: 0.07, wb: 0.6 }]];
+const SK_TABS = [{ id: 'shape', name: 'Skateboard', rows: [{ k: 'shape', l: 'Deck', type: 'choice', opts: [['popsicle', 'Modern (popsicle)'], ['old', 'Old-school']] }, srow('len', 'Length', 0.55, 1.2, 0.01), srow('w', 'Width', 0.15, 0.26, 0.001), srow('kick', 'Kicktails', 0, 0.08, 0.001), srow('wheel', 'Wheel size', 0.048, 0.075, 0.001), srow('wb', 'Wheelbase', 0.25, 0.7, 0.01)] }];
+const skateWords = P => P.shape === 'old' ? 'A wide old-school skateboard with a pointed nose and a squared-off kicktail, two trucks and four big wheels.' : `A ${P.len > 0.95 ? 'longboard' : P.len < 0.7 ? 'mini cruiser skateboard' : 'skateboard'} with a concave deck, two trucks and four wheels.`;
 const BK2_DEF = { count: 6, size: 0.045, layout: 'pyramid', seed: 0 };
 const BK2_PRESETS = [['Block pyramid', {}], ['Block tower', { layout: 'tower', count: 5 }], ['Row of blocks', { layout: 'row', count: 4 }], ['Big blocks', { size: 0.07, count: 3 }]];
 const BK2_TABS = [{ id: 'shape', name: 'Blocks', rows: [{ k: 'layout', l: 'Layout', type: 'choice', opts: [['pyramid', 'Pyramid'], ['tower', 'Tower'], ['row', 'Row']] }, srow('count', 'Blocks', 1, 10, 1, { int: true }), srow('size', 'Block size', 0.025, 0.1, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
