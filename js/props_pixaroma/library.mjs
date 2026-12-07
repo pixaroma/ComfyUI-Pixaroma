@@ -27705,7 +27705,19 @@ function coalBinMesh(P) {
     lumps.forEach(l => l.computeVertexNormals()); add(tagMesh(tcMerge(lumps), 'glass'));
     const sh = new THREE.Group(); sh.add(tagMesh(new THREE.BoxGeometry(0.22, 0.25, 0.012).translate(0, 0.125, 0), 'glass')); sh.add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.8, 16, 8).translate(0, 0.64, 0), 'label'));
     sh.add(tagMesh(new THREE.BoxGeometry(0.12, 0.03, 0.03).translate(0, 1.04, 0), 'label')); sh.rotation.x = 0.6; sh.position.set(0.1, 0.3, -0.05); g.add(sh); }
-  else for (let k = 0; k < 8; k++) add(tagMesh(new THREE.DodecahedronGeometry(0.02 + 0.01 * R()).translate(-0.3 + 0.6 * R(), 0.04, -0.2 + 0.4 * R()), 'glass'));
+  // (12-07 fault hunt) the empty bin: what is left has slumped into the back-left corner (a quarter-dome against both
+  // walls, hidden under the full bin's angular lumps, the most of them round its foot) with a few lumps strewn on the
+  // floor; 8 small smooth balls read as an empty box. Pile lumps stay 18 mm off the walls' inside: the biggest reaches
+  // 44 mm, so it ends inside the 30 mm board
+  else { const lumps = [], q = new THREE.Quaternion(), eu = new THREE.Euler(), wx = -0.37, wz = -0.27, ex = 0.3, ez = 0.24, hh = 0.15;
+    add(tagMesh(new THREE.SphereGeometry(1, 16, 8, Math.PI / 2, Math.PI / 2, 0, Math.PI / 2).scale(ex * 0.9, hh - 0.015, ez * 0.9).translate(wx, 0.028, wz), 'glass'));
+    for (let k = 0; k < 230; k++) { const pile = k < 210, a = R() * Math.PI / 2, r = k < 160 ? Math.sqrt(R()) : 0.85 + 0.15 * R(), s = 0.014 + 0.014 * R(),
+        x = pile ? wx + 0.018 + (ex - 0.018) * r * Math.cos(a) : -0.33 + 0.62 * R(), z = pile ? wz + 0.018 + (ez - 0.018) * r * Math.sin(a) : -0.24 + 0.48 * R();
+      if (!pile && (Math.abs(x) > 0.365 - s || Math.abs(z) > 0.265 - s)) continue;
+      const y = pile ? 0.032 + (hh - 0.015) * Math.sqrt(Math.max(0, 1 - (r / 0.9) ** 2)) : 0.03 + 0.35 * s;
+      const lg = new THREE.DodecahedronGeometry(1, 0), lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const f = 0.8 + 0.4 * Math.abs(Math.sin(lp.getX(i) * 3.1 + k) * Math.cos(lp.getY(i) * 2.3 + k * 0.7)); lp.setXYZ(i, lp.getX(i) * f, lp.getY(i) * f, lp.getZ(i) * f); }
+      eu.set(R() * 6.3, R() * 6.3, R() * 6.3); lumps.push(lg.scale(s * (0.8 + 0.5 * R()), s * (0.6 + 0.4 * R()), s * (0.8 + 0.5 * R())).applyQuaternion(q.setFromEuler(eu)).translate(x, y, z)); }
+    lumps.forEach(l => l.computeVertexNormals()); add(tagMesh(tcMerge(lumps), 'glass')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // PLEATED LEATHER between two boards (12-01 audit: a solid slab read as a table top): rings round the board outline
@@ -27801,7 +27813,7 @@ const quenchBarrelWords = P => `A wooden quench barrel with iron hoops, filled w
 const COB_DEF = { load: 'full' };
 const COB_PRESETS = [['Coal bin', {}], ['Empty coal bin', { load: 'empty' }]];
 const COB_TABS = [{ id: 'shape', name: 'Bin', rows: [{ k: 'load', l: 'Coal', type: 'choice', opts: [['full', 'Full + shovel'], ['empty', 'Nearly empty']] }] }];
-const coalBinWords = P => P.load === 'empty' ? 'A wooden coal bin, nearly empty, a few lumps of coal on its floor.' : 'A wooden coal bin heaped with coal, a shovel stuck in the heap.';
+const coalBinWords = P => P.load === 'empty' ? 'A wooden coal bin, nearly empty: a little coal heaped in a back corner and a few lumps on its floor.' : 'A wooden coal bin heaped with coal, a shovel stuck in the heap.';
 const BLW_DEF = { kind: 'great', state: 'open' };
 const BLW_PRESETS = [['Hand bellows', { kind: 'hand' }], ['Hand bellows, pressed', { kind: 'hand', state: 'pressed' }], ['Great bellows', {}], ['Pressed great bellows', { state: 'pressed' }]];
 const BLW_TABS = [{ id: 'shape', name: 'Bellows', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hand', 'Hand bellows'], ['great', "Blacksmith's great bellows"]] }, { k: 'state', l: 'Bellows', type: 'choice', opts: [['open', 'Open'], ['pressed', 'Pressed']] }] }];
