@@ -17634,11 +17634,30 @@ function vendMesh() {
 // sides. Size scales it all
 // (12-07) "No stand": the glass ball alone on the floor
 const CBALL_ZONES = P => P.stand === 'none' ? 'Zones colours: blue = the crystal ball.' : 'Zones colours: blue = the crystal ball, yellow = the stand, purple = the claws.';
-const CBALL_DEF = { size: 1, stand: 'on' };
-const CBALL_PRESETS = [['Crystal ball', {}], ['Large crystal ball', { size: 1.6 }]];
-const CBALL_TABS = [{ id: 'shape', name: 'Crystal ball', rows: [srow('size', 'Size', 0.5, 2, 0.05, { nice: [0.8, 1.6] }), NOSTAND()] }];
-const cballWords = P => `A ${P.size > 1.3 ? 'large ' : ''}fortune teller's crystal ball, a clear glass sphere ${P.stand === 'none' ? 'on its own, no stand' : 'resting in a carved stand with three claws'}.`;
+// (12-07 sizeonly) "Large crystal ball" was the same ball and claw stand scaled 1.6: it is now a 20 cm ball on a tall brass
+// TRIPOD stand (a Kind row; saved "Large crystal ball" workflows keep their stored claw stand)
+const CBALL_DEF = { kind: 'claw', size: 1, stand: 'on' };
+const CBALL_PRESETS = [['Crystal ball', {}], ['Crystal ball on a tripod stand', { kind: 'tripod' }]];
+const CBALL_TABS = [{ id: 'shape', name: 'Crystal ball', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['claw', '15 cm, carved claw stand'], ['tripod', '20 cm, tall brass tripod']] }, srow('size', 'Size', 0.5, 2, 0.05, { nice: [0.8, 1.6] }), NOSTAND()] }];
+const cballWords = P => P.kind === 'tripod' ? `A large fortune teller's crystal ball, a clear glass sphere about ${Math.round(20 * P.size)} cm across${P.stand === 'none' ? ', on its own, no stand' : ', resting in the top ring of a tall brass tripod stand: three slender S-curved legs, a lower ring joining them, round ball feet'}.` : `A ${P.size > 1.3 ? 'large ' : ''}fortune teller's crystal ball, a clear glass sphere ${P.stand === 'none' ? 'on its own, no stand' : 'resting in a carved stand with three claws'}.`;
+// (12-07 sizeonly) THE TRIPOD STAND, after the brass gazing-ball / crystal-ball tripods: a 20 cm ball in a ring 14 cm
+// across (its centre where the glass touches the ring's tube, 0.5 mm in), on three S-curved legs (round, 9.5 mm
+// tapering to 6, a boss where each crosses the lower ring) that leave the ring, swell out, pass through a lower ring 17 cm across and splay to ball feet ON the
+// floor; 54 cm tall with the ball
+function cballTripod(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.1;
+  if (P.stand === 'none') { add(tagMesh(new THREE.SphereGeometry(R, 96, 64), 'glass')); g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
+  const yr = 0.36, rr = 0.07, tr = 0.009, yc = yr + Math.sqrt((R + tr - 0.0005) ** 2 - rr * rr);
+  add(tagMesh(new THREE.TorusGeometry(rr, tr, 16, 96).rotateX(Math.PI / 2).translate(0, yr, 0), 'label'));   // the top ring
+  add(tagMesh(new THREE.TorusGeometry(0.085, 0.005, 14, 96).rotateX(Math.PI / 2).translate(0, 0.12, 0), 'label'));   // the lower ring
+  add(tagMesh(new THREE.SphereGeometry(R, 96, 64).translate(0, yc, 0), 'glass'));
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), P3 = (r, y) => mdvV(r * c, y, r * s);
+    add(gaTube([P3(0.07, yr), P3(0.1, 0.3), P3(0.115, 0.22), P3(0.095, 0.15), P3(0.085, 0.12), P3(0.1, 0.06), P3(0.14, 0.022), P3(0.157, 0.012)], (t) => t < 0.12 ? 0.0075 + 0.002 * t / 0.12 : 0.0095 - 0.0035 * (t - 0.12) / 0.88, 16, COL.label, 120));   // a leg (9.5 mm to 6), its top end 7.5 mm thick inside the 9 mm ring, through the lower ring
+    add(tagMesh(new THREE.SphereGeometry(0.0115, 24, 16).translate(0.085 * c, 0.12, 0.085 * s), 'label'));   // a round boss where it crosses the lower ring
+    add(tagMesh(new THREE.SphereGeometry(0.012, 24, 16).translate(0.16 * c, 0.012, 0.16 * s), 'label')); }   // its ball foot on the floor
+  g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
 function cballMesh(P) {
+  if (P.kind === 'tripod') return cballTripod(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, yc = 0.085 + Math.sqrt(R * R - 0.055 * 0.055);
   if (P.stand === 'none') { add(tagMesh(new THREE.SphereGeometry(R, 96, 64), 'glass')); g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.075, 0.01], [0.06, 0.025], [0.035, 0.035], [0.03, 0.05], [0.045, 0.07], [0.055, 0.085], [0.001, 0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 96), 'label'));   // the stand, its cup's rim r 0.055 at 0.085 (12-07 bath: 96 sides; 40 showed flats where the claws root)
@@ -26145,7 +26164,45 @@ function ckFace(add, x, y, z, R, dir = 1) { const hb = [], mt = [], hz = R * 0.0
   const ht = Math.max(0.0012, R * 0.02);
   for (const [ang, L, w] of [[Math.PI / 2 - (10 + 10 / 60) * Math.PI / 6, 0.55, 0.05], [Math.PI / 2 - 10 * Math.PI / 30, 0.8, 0.032]]) { const b = sfBox(R * (L + 0.15), R * w, ht, 0, -R * w / 2, 0, 'liquid', ht * 0.3).geometry; b.translate(R * (L - 0.15) / 2, 0, 0); b.rotateZ(dir > 0 ? ang : Math.PI - ang); b.translate(x, y, z + dir * (L > 0.6 ? 1.5 * ht + 0.0006 : 0.5 * ht + 0.0003)); add(tagMesh(b, 'liquid')); }
   add(tagMesh(new THREE.CylinderGeometry(R * 0.05, R * 0.05, 2 * (2 * ht + 0.0008), 20).rotateX(Math.PI / 2).translate(x, y, z), 'liquid')); }
+// (12-07 sizeonly) THE COMTOISE (Morbier) CLOCK (the size-only "Grandmother clock" became this): the French provincial
+// longcase after dealer listings (2.25-2.4 m tall, 48-53 cm wide, 23-28 cm deep; a pendulum about 1 m long to the bob's
+// centre, an ornate lyre with a big round bob): a painted pine case whose front outline bulges like a VIOLIN (a narrow
+// neck under the hood, a full belly round the bob, a waist above the plinth), the door a frame 13 cm deep round a long
+// window (a real opening) through which the brass lyre pendulum and two weights on chains show; a hood with a round
+// white enamel dial in a brass bezel (hands at ten past ten) under an embossed brass sunburst crest. 2.3 m tall.
+function comtoiseMesh(P) {
+  const g = new THREE.Group(), C = new THREE.Group(), add = m => { C.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y);
+  const prof = sfCurve([[0.11, 0.205], [0.3, 0.172], [0.52, 0.205], [0.78, 0.255], [0.98, 0.262], [1.2, 0.228], [1.45, 0.18], [1.64, 0.168]], 48);   // [y, half width] up the case: 1 cm into the plinth, 2 cm into the hood
+  const hw = (y) => { for (let i = 1; i < prof.length; i++) if (prof[i][0] >= y) { const [y0, w0] = prof[i - 1], [y1, w1] = prof[i]; return w0 + (w1 - w0) * (y - y0) / Math.max(1e-9, y1 - y0); } return prof[prof.length - 1][1]; };
+  const outline = () => new THREE.Shape(prof.map(([y, w]) => V2(w, y)).concat(prof.slice().reverse().map(([y, w]) => V2(-w, y))));   // up the right side, down the left
+  const zB = -0.135, zF = -0.015, zD = 0.115, bv = 0.006;   // the case's back, the window's floor, the door's front
+  { const eg = new THREE.ExtrudeGeometry(outline(), { depth: zF - zB - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 4 }); eg.translate(0, 0, zB + bv); add(tagMesh(eg, 'cap')); }   // the case body
+  const wy0 = 0.4, wy1 = 1.36, rbw = 0.13, rtw = 0.14, win = [];   // the window: 7.5 cm inside the outline, ROUND ends (a superellipse end came out as a V where the case narrows)
+  const wHalf = (y) => Math.min(hw(y) - 0.075, y < wy0 + rbw ? Math.sqrt(Math.max(0, rbw * rbw - (y - wy0 - rbw) ** 2)) : 1, y > wy1 - rtw ? Math.sqrt(Math.max(0, rtw * rtw - (y - wy1 + rtw) ** 2)) : 1);
+  for (let i = 0; i <= 120; i++) { const y = wy0 + (wy1 - wy0) * (1 - Math.cos(Math.PI * i / 120)) / 2; win.push(V2(wHalf(y), y)); }
+  { const sh = outline(); sh.holes.push(new THREE.Path(win.concat(win.slice(1, -1).reverse().map(v => V2(-v.x, v.y)))));
+    const eg = new THREE.ExtrudeGeometry(sh, { depth: zD - zF - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 4 }); eg.translate(0, 0, zF + bv); add(tagMesh(eg, 'cap')); }   // the door: a frame round the window (its seam with the body a small groove)
+  add(sfBox(0.46, 0.12, 0.3, 0, 0, -0.01, 'cap', 0.006));   // the plinth
+  add(sfBox(0.47, 0.03, 0.3, 0, 1.6, -0.01, 'cap', 0.005)); add(sfBox(0.44, 0.5, 0.28, 0, 1.62, -0.01, 'cap', 0.01)); add(sfBox(0.48, 0.035, 0.31, 0, 2.1, -0.01, 'cap', 0.006));   // the hood: a base moulding, the box, a cornice
+  const yd = 1.86, zd = 0.13;   // the dial's centre on the hood front
+  add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.006, 96).rotateX(Math.PI / 2).translate(0, yd, zd + 0.002), 'label'));   // the enamel dial, 1 mm into the hood
+  add(tagMesh(new THREE.TorusGeometry(0.152, 0.007, 16, 96).translate(0, yd, zd + 0.004), 'foot'));   // its brass bezel
+  ckFace(add, 0, yd, zd + 0.0052, 0.145);
+  { const fan = [V2(0.2, 0)]; for (let i = 0; i <= 96; i++) { const t = Math.PI * i / 96, r = 0.15 + 0.012 * Math.cos(18 * t); fan.push(V2(Math.min(0.2, 1.3 * r * Math.cos(t)), 0.012 + 0.85 * r * Math.sin(t))); } fan.push(V2(-0.2, 0));
+    const eg = new THREE.ExtrudeGeometry(new THREE.Shape(fan), { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 3, curveSegments: 4 }); eg.translate(0, 2.125, 0.095); add(tagMesh(eg, 'foot'));   // the embossed brass sunburst crest, its foot 1 cm into the cornice
+    add(tagMesh(new THREE.LatheGeometry([[0, -0.002], [0.034, -0.002], [0.036, 0.002], [0.03, 0.006], [0.014, 0.01], [0, 0.011]].map(([r, y]) => V2(r, y)), 48).rotateX(Math.PI / 2).translate(0, 2.205, 0.1015), 'foot')); }   // its raised sun boss
+  const zP = 0.065, yb = 0.64, Rb = 0.105, zW = 0.02;   // the pendulum's plane, the bob's centre and radius, the weights' plane
+  add(tagMesh(roundBoxGeo(0.022, wy1 + 0.1 - yb, 0.004, 0.0015, 8).translate(0, yb, zP), 'foot'));   // the rod, its top inside the frame above the window
+  add(tagMesh(new THREE.LatheGeometry([[0, -0.007], [Rb - 0.004, -0.007], [Rb, -0.004], [Rb + 0.002, 0], [Rb, 0.004], [Rb - 0.006, 0.006], [Rb - 0.012, 0.0045], [0.062, 0.0075], [0.036, 0.0135], [0.015, 0.0165], [0, 0.017]].map(([r, y]) => V2(r, y)), 96).rotateX(Math.PI / 2).translate(0, yb, zP), 'foot'));   // the bob: a rim bead and an embossed dome
+  for (const s of [-1, 1]) add(gaTube([mdvV(0, yb + 0.08, zP), mdvV(s * 0.045, yb + 0.14, zP), mdvV(s * 0.072, yb + 0.27, zP), mdvV(s * 0.06, yb + 0.42, zP), mdvV(s * 0.028, yb + 0.53, zP), mdvV(0, yb + 0.57, zP)], () => 0.0045, 14, COL.foot, 80));   // the lyre's two arms, both ends in the rod
+  add(chBar(mdvV(-0.071, yb + 0.3, zP), mdvV(0.071, yb + 0.3, zP), 0.003, 0.003, 12, 'foot', false));   // its cross bar
+  add(tagMesh(new THREE.LatheGeometry([[0, -0.006], [0.028, -0.006], [0.03, -0.002], [0.024, 0.003], [0.01, 0.006], [0, 0.0065]].map(([r, y]) => V2(r, y)), 48).rotateX(Math.PI / 2).translate(0, yb + 0.3, zP), 'foot'));   // a sun rosette on the rod
+  for (const s of [-1, 1]) { const xw = s * 0.105, yw = 0.93; add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.028, 0], [0.03, 0.004], [0.03, 0.19], [0.026, 0.2], [0.012, 0.206], [0, 0.207]].map(([r, y]) => V2(r, y)), 48).translate(xw, yw, zW), 'foot'));   // the weights
+    const lk = []; for (let i = 0; yw + 0.203 + i * 0.0085 < wy1 + 0.12; i++) lk.push(new THREE.Matrix4().compose(mdvV(xw, yw + 0.207 + i * 0.0085, zW), new THREE.Quaternion().setFromAxisAngle(mdvV(0, 1, 0), i % 2 ? Math.PI / 2 : 0), mdvV(1, 1, 1)));
+    add(ptScatter(new THREE.TorusGeometry(0.0042, 0.0011, 8, 20).scale(1, 1.35, 1), lk, 'foot')); }   // each on a chain of links up into the case above the window
+  C.scale.setScalar(clamp(+P.size || 1, 0.6, 1.2)); g.add(C); return centreGroup(new THREE.Group().add(g)); }
 function grandfatherMesh(P) {
+  if (P.kind === 'comtoise') return comtoiseMesh(P);
   const g = new THREE.Group(), C = new THREE.Group(), add = m => { C.add(m); return m; };
   add(ckBox(0.52, 0.045, 0.34, 0, 0, 0, 'cap')); add(ckBox(0.48, 0.38, 0.3, 0, 0.04, 0, 'cap')); add(ckBox(0.34, 0.24, 0.012, 0, 0.11, 0.152, 'cap')); add(ckBox(0.42, 0.025, 0.27, 0, 0.415, 0, 'cap'));
   for (const s of [-1, 1]) add(ckBox(0.022, 1.0, 0.24, s * 0.179, 0.42, 0, 'cap')); add(ckBox(0.38, 1.0, 0.02, 0, 0.42, -0.11, 'cap'));
@@ -26224,10 +26281,11 @@ function sundialMesh(P) {
   const gl = 0.11, gs = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(gl, gl * Math.tan(lat)), new THREE.Vector2(gl, 0)]), gg = new THREE.ExtrudeGeometry(gs, { depth: 0.006, bevelEnabled: false }); gg.rotateY(Math.PI / 2); gg.translate(-0.003, yt - 0.001, 0.015); add(tagMesh(gg, 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
-const GFC_DEF = { size: 1 };
-const GFC_PRESETS = [['Grandfather clock', {}], ['Grandmother clock', { size: 0.82 }]];
-const GFC_TABS = [{ id: 'shape', name: 'Longcase clock', rows: [srow('size', 'Size', 0.6, 1.2, 0.01)] }];
-const grandfatherWords = P => `A ${P.size < 0.9 ? 'grandmother' : 'grandfather'} longcase clock in wood: a break-arch dial with a moon disc and hands at ten past ten, turned hood columns, an arched crest with brass finials, the pendulum and three brass weights seen through the door window.`;
+// (12-07 sizeonly) "Grandmother clock" was the grandfather scaled 0.82: it is now a COMTOISE clock (a Kind row)
+const GFC_DEF = { kind: 'english', size: 1 };
+const GFC_PRESETS = [['Grandfather clock', {}], ['Comtoise clock (Morbier)', { kind: 'comtoise' }]];
+const GFC_TABS = [{ id: 'shape', name: 'Longcase clock', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['english', 'English longcase'], ['comtoise', 'French Comtoise (violin case)']] }, srow('size', 'Size', 0.6, 1.2, 0.01)] }];
+const grandfatherWords = P => P.kind === 'comtoise' ? `A French Comtoise (Morbier) longcase clock about ${myLen(2.3 * P.size)} tall: a painted wooden case whose front bulges like a violin, a long window in its door showing an ornate brass lyre pendulum with a big round embossed bob and two weights on chains, a hood with a round white enamel dial in a brass bezel and hands at ten past ten, an embossed brass sunburst crest on top.` : `A ${P.size < 0.9 ? 'grandmother' : 'grandfather'} longcase clock in wood: a break-arch dial with a moon disc and hands at ten past ten, turned hood columns, an arched crest with brass finials, the pendulum and three brass weights seen through the door window.`;
 const WCL_DEF = { style: 'platform' };
 const WCL_PRESETS = [['Platform clock', {}], ['Street clock', { style: 'street' }]];
 const WCL_TABS = [{ id: 'shape', name: 'Station clock', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['platform', 'Hanging from a bracket'], ['street', 'On top of a column']] }] }];
@@ -44230,11 +44288,50 @@ function trilStone(key, w, h, d, seed) { const nz = sfValue(seed);
   return mdvSd(key, (x, y, z) => { const t = 1 - 0.08 * clamp(y / h, 0, 1); return Math.max(mdvRBox(x / t, y, z, 0, h / 2, 0, w / 2, h / 2, d / 2, Math.min(w, d) * 0.15) * t + 0.07 * nz(x * 1.3, y * 1.3, z * 1.3) + 0.025 * nz(x * 4, y * 4, z * 4), -y); },
     [-w / 2 - 0.2, -0.2, -d / 2 - 0.2], [w / 2 + 0.2, h + 0.2, d / 2 + 0.2], 0.06); }
 const TRIL_ZONES = 'Zones colours: blue = the standing stones, green = the lintels and the fallen stone.';
+const TRIL_ZONES_D = 'Zones colours: blue = the standing stones, green = the capstone.';
+// (12-07 sizeonly) "Stonehenge model" was the trilithon scaled to 3 % (it looked the same once framed): it is now a
+// DOLMEN, another real megalith (a Kind value; saved "Stonehenge model" workflows keep their stored trilithon)
 const TRIL_DEF = { kind: 'trilithon', size: 1 };
-const TRIL_PRESETS = [['Stonehenge trilithon', {}], ['Stonehenge circle stones', { kind: 'circle' }], ['Stonehenge model', { size: 0.03 }]];
-const TRIL_TABS = [{ id: 'shape', name: 'Stones', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['trilithon', 'One great trilithon'], ['circle', 'Part of the sarsen circle']] }, srow('size', 'Size', 0.02, 1.3, 0.01)] }];
-const trilWords = P => (P.kind === 'circle' ? `Part of the Stonehenge sarsen circle: three rough standing stones about ${myLen(4.6 * P.size)} tall joined by two stone lintels across their tops, a fallen stone lying in front.` : `A Stonehenge trilithon about ${myLen(7.9 * P.size)} tall: two huge rough sarsen standing stones with a great stone lintel laid across their tops.`);
+const TRIL_PRESETS = [['Stonehenge trilithon', {}], ['Stonehenge circle stones', { kind: 'circle' }], ['Dolmen (portal tomb)', { kind: 'dolmen' }]];
+const TRIL_TABS = [{ id: 'shape', name: 'Stones', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['trilithon', 'One great trilithon'], ['circle', 'Part of the sarsen circle'], ['dolmen', 'A dolmen (portal tomb)']] }, srow('size', 'Size', 0.02, 1.3, 0.01)] }];
+const trilWords = P => P.kind === 'dolmen' ? `A dolmen, a Neolithic portal tomb like Poulnabrone in Ireland, about ${myLen(2.1 * P.size)} tall and ${myLen(3.8 * P.size)} long: two tall rough portal stones at the front, lower side stones and a backstone forming a small chamber, one great flat rough capstone resting on them and sloping down to the back, overhanging the entrance.` : (P.kind === 'circle' ? `Part of the Stonehenge sarsen circle: three rough standing stones about ${myLen(4.6 * P.size)} tall joined by two stone lintels across their tops, a fallen stone lying in front.` : `A Stonehenge trilithon about ${myLen(7.9 * P.size)} tall: two huge rough sarsen standing stones with a great stone lintel laid across their tops.`);
+// (12-07 sizeonly) THE DOLMEN, after Poulnabrone (the Burren, Ireland; Wikipedia, stonepages, ancientireland.org): two
+// portal stones 1.8 m tall at the entrance, a long side slab each side and a backstone (a chamber about 2.2 x 1.1 m),
+// and one trapezoid capstone 3.8 m long, 2.3-2.7 m wide, 0.3 m thick, sloping 17 deg down from the portals to the back
+// and overhanging the entrance. The stones are rough shape fields; the capstone is placed by MEASURING the built stones:
+// its underside is solved (tilt + height, 8 rounds on a 5 cm grid of each stone's top) to rest 2 cm into the bumps of
+// both portal stones and the backstone; the side slabs stay below it, as at Poulnabrone (light between them).
+// (rocks read as rock, not soap: a round-over of 1.6 grid steps (a smaller one came out saw-toothed), two scales of dents, and three flat BROKEN faces shaving corners;
+// a cut never faces down, and each stone is set on the floor by its measured lowest point)
+function dolCuts(seed, hx, hy, hz, cy, n, keep) { const r = rng(seed), out = []; for (let i = 0; i < n; i++) { let a = r() * 2 * Math.PI, b = r() * 0.9 - 0.1, nx = Math.cos(a) * Math.cos(b), ny = Math.sin(b), nz2 = Math.sin(a) * Math.cos(b);
+    const L = Math.hypot(nx, ny, nz2); nx /= L; ny /= L; nz2 /= L; out.push([nx, ny, nz2, keep * (Math.abs(nx) * hx + Math.abs(ny) * hy + Math.abs(nz2) * hz), cy]); } return out; }   // planes n . (p - centre) = k, k a share of the box's reach that way
+function dolStone(key, w, h, d, seed, nA = 0.06) { const nz = sfValue(seed), r = Math.max(0.055, Math.min(w, d, h) * 0.15), cuts = dolCuts(seed + 7, w / 2, h / 2, d / 2, h / 2, 3, 0.8);   // a rough slab standing on y 0 (cut flat there)
+  return mdvSd(key, (x, y, z) => { const t = 1 - 0.06 * clamp(y / h, 0, 1); let f = mdvRBox(x / t, y, z / t, 0, h / 2, 0, w / 2, h / 2, d / 2, r) * t;
+    for (const [a, b, c, k, cy] of cuts) f = sdMax(f, a * x + b * (y - cy) + c * z - k, 0.08);   // a smooth max: a sharp crease came out saw-toothed on the 35 mm grid
+    return Math.max(f + nA * nz(x * 1.6, y * 1.6, z * 1.6) + nA * 0.4 * nz(x * 4.5, y * 4.5, z * 4.5), -y); },
+    [-w / 2 - 0.15, -0.15, -d / 2 - 0.15], [w / 2 + 0.15, h + 0.15, d / 2 + 0.15], 0.035); }
+function dolCap() { const nz = sfValue(81), nw = sfValue(83), cuts = dolCuts(85, 1.9, 0.15, 1.3, 0, 4, 0.9).filter(([, b]) => Math.abs(b) < 0.5);   // the capstone, flat and centred: 3.8 m long (x), 0.3 m thick (y), 2.3 m wide at the back to 2.66 m at the front (z), a ragged outline
+  return mdvSd('dol-cap', (x, y, z) => { const xw = x + 0.12 * nw(z * 0.8, 3, 0), zw = z + 0.14 * nw(x * 0.7, 9, 0), hz = 1.15 + 0.18 * xw / 1.9; let f = mdvRBox(xw, y, zw * 1.15 / hz, 0, 0, 0, 1.9, 0.15, 1.15, 0.07);
+    for (const [a, b, c, k] of cuts) f = sdMax(f, a * x + c * z - k * Math.hypot(a, c), 0.08);
+    return f + 0.04 * nz(x * 1.3, y * 1.3, z * 1.3) + 0.016 * nz(x * 4.5, y * 4.5, z * 4.5); },
+    [-2.2, -0.32, -1.75], [2.2, 0.32, 1.75], 0.035); }
+function dolMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, st = (m, x, z, yaw = 0) => { m.geometry.computeBoundingBox(); m.position.set(x, -m.geometry.boundingBox.min.y, z); m.rotation.y = yaw; m.updateMatrixWorld(true); return add(m); };
+  const portal = [-1, 1].map(s => st(tagMesh(dolStone('dol-p' + s, 0.75, 1.8, 0.3, s > 0 ? 91 : 92), 'glass'), 1.0, s * 0.7, s * 0.06));
+  for (const s of [-1, 1]) st(tagMesh(dolStone('dol-s' + s, 1.6, 0.98, 0.24, s > 0 ? 93 : 94), 'glass'), -0.35, s * 0.68, -s * 0.04);
+  const back = st(tagMesh(dolStone('dol-b', 0.26, 1.08, 1.5, 95), 'glass'), -1.35, 0, 0.03);
+  const cell = (x, z) => Math.round(x / 0.05) * 100000 + Math.round(z / 0.05), v = new THREE.Vector3();
+  const topMap = (ms) => { const m = new Map(); for (const o of ms) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const k = cell(v.x, v.z); if (!(m.get(k) >= v.y)) m.set(k, v.y); } } return m; };
+  const tL = topMap([portal[0]]), tR = topMap([portal[1]]), tB = topMap([back]), cap = tagMesh(dolCap(), 'foot'), cp = cap.geometry.attributes.position, cx = 0.25;
+  const gap = (th, ph, cy, tops) => { const c = Math.cos(th), s = Math.sin(th), cr = Math.cos(ph), sr = Math.sin(ph), m = new Map();   // pitch th about z, then roll ph about x (rotation order XYZ)
+    for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), y1 = x * s + y * c, wx = cx + x * c - y * s, wy = cy + y1 * cr - z * sr, wz = y1 * sr + z * cr, k = cell(wx, wz); if (!(m.get(k) <= wy)) m.set(k, wy); }
+    return tops.map(top => { let gm = Infinity; for (const [k, y] of top) { const y2 = m.get(k); if (y2 !== undefined) gm = Math.min(gm, y2 - y); } return gm; }); };
+  let th = Math.atan(0.72 / 2.35), ph = 0, cy = 1.62; const xP = 1.0, xB = -1.35, zP = 0.7, sink = 0.02;   // three contacts: both portal stones and the backstone
+  for (let it = 0; it < 10; it++) { const [gL, gR, gB] = gap(th, ph, cy, [tL, tR, tB]), f = (gL - gR) / (2 * zP), gP = (gL + gR) / 2, e = (gB - gP) / (xP - xB); ph -= f; th += e; cy -= gP + (xP - cx) * e + sink; }
+  cap.position.set(cx, cy, 0); cap.rotation.set(ph, 0, th); add(cap);
+  g.scale.setScalar(clamp(+P.size || 1, 0.02, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 function trilMesh(P) {
+  if (P.kind === 'dolmen') return dolMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, cut = (m) => { m.geometry = m.geometry.clone(); return m; };
   if (P.kind === 'circle') { const R = 16, hU = 4.1;
     for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.2, m = tagMesh(trilStone('tril-up' + k, 2.0, hU, 1.1, 40 + k), 'glass'); m.rotation.y = -a; m.position.set(R * Math.sin(a), 0, R * (1 - Math.cos(a))); add(m); }
@@ -44829,7 +44926,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
-  crystalball: mkShape('crystalball', CBALL_DEF, CBALL_PRESETS, CBALL_TABS, cballMesh, meshExtent(cballMesh), cballWords, () => false, CBALL_ZONES),
+  crystalball: mkShape('crystalball', CBALL_DEF, CBALL_PRESETS, CBALL_TABS, cballMesh, meshExtent(cballMesh), cballWords, () => false, (P) => P.kind === 'tripod' ? (P.stand === 'none' ? 'Zones colours: blue = the crystal ball.' : 'Zones colours: blue = the crystal ball, yellow = the brass tripod stand.') : CBALL_ZONES(P)),
   hotairballoon: mkShape('hotairballoon', HAB_DEF, HAB_PRESETS, HAB_TABS, habMesh, meshExtent(habMesh), habWords, () => false, HAB_ZONES),
   spinningwheel: mkShape('spinningwheel', SPIN_DEF, SPIN_PRESETS, SPIN_TABS, spinMesh, meshExtent(spinMesh), spinWords, () => false, SPIN_ZONES),
   musicbox: mkShape('musicbox', MBOX_DEF, MBOX_PRESETS, MBOX_TABS, mboxMesh, meshExtent(mboxMesh), mboxWords, () => false, MBOX_ZONES),
@@ -45258,7 +45355,7 @@ const PROPS = {
   oillamp: mkShape('oil lamp', OLAMP_DEF, OLAMP_PRESETS, OLAMP_TABS, olampMesh, meshExtent(olampMesh), olampWords, () => false, OLAMP_ZONES),
   longship: Object.assign(mkShape('Viking longship', LSHIP_DEF, LSHIP_PRESETS, LSHIP_TABS, lshipMesh, meshExtent(lshipMesh), lshipWords, () => false, LSHIP_ZONES), { view: [35, 18] }),
   aquila: mkShape('Roman eagle standard', AQUI_DEF, AQUI_PRESETS, AQUI_TABS, aquiMesh, meshExtent(aquiMesh), aquiWords, () => false, (P) => P.stand === 'none' ? AQUI_ZONES.replace(', green = the stand', '') : AQUI_ZONES),
-  trilithon: Object.assign(mkShape('Stonehenge', TRIL_DEF, TRIL_PRESETS, TRIL_TABS, trilMesh, meshExtent(trilMesh), trilWords, () => false, TRIL_ZONES), { view: [30, 15] }),
+  trilithon: Object.assign(mkShape('Stonehenge', TRIL_DEF, TRIL_PRESETS, TRIL_TABS, trilMesh, meshExtent(trilMesh), trilWords, () => false, (P) => P.kind === 'dolmen' ? TRIL_ZONES_D : TRIL_ZONES), { view: [30, 15] }),
   crookflail: Object.assign(mkShape('crook and flail', CRF_DEF, CRF_PRESETS, CRF_TABS, crfMesh, meshExtent(crfMesh), crfWords, () => false, CRF_ZONES), { view: [30, 42] }),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
