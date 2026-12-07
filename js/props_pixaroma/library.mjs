@@ -7750,24 +7750,56 @@ function lmShade(rb, rt, y0, y1, t, zone, seg = 56) {
 }
 function lampMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  // socket + bulb + harp + spider + finial: the shade hangs from the harp top, like a real lamp
+  // socket + bulb + harp + spider + finial: the shade hangs from the harp top, like a real lamp.
+  // (12-07, the props-basic survey: "plain drum shade + egg base, no harp / finial / cord") the harp's two legs rose
+  // THROUGH the bulb (a narrow V, 3 to 16 mm off the axis, the bulb 30 mm round) and the finial was a 12 mm bead. Now the
+  // harp is a wire loop ROUND the bulb (43 mm out) from a saddle bar under the socket up to the spider at the shade's top,
+  // a turned ball finial (35 mm) screwed on a washer there, the socket has a brass lip and a turn key, and the shade a
+  // rolled hem at both edges. The finial's top is the lamp's height (the sizes below)
   const upright = (sy, Rb, Rt, hs) => { const sock = new THREE.CylinderGeometry(0.017, 0.017, 0.05, 44); sock.translate(0, sy + 0.025, 0); add(tagMesh(sock, 'cap'));
+    add(tagMesh(fdLathe([[0, sy - 0.002], [0.0185, sy - 0.002], [0.0185, sy - 0.002], [0.0195, sy + 0.001], [0.0195, sy + 0.006], [0.0185, sy + 0.008], [0.0185, sy + 0.008], [0, sy + 0.008]], 48), 'cap'));   // the lip
+    add(ppTube(v3(0.015, sy + 0.032, 0), v3(0.027, sy + 0.032, 0), 0.0022, 0, 'cap', false, false, 12)); add(chBox(0.004, 0.016, 0.012, 0.0015, 0.029, sy + 0.024, 0, 'cap', 3));   // the turn key
     const bulb = new THREE.SphereGeometry(0.03, 64, 32); bulb.scale(1, 1.25, 1); bulb.translate(0, sy + 0.05 + 0.032, 0); add(tagMesh(bulb, 'liquid'));
     const yb = sy + 0.015, yt = yb + hs; add(lmShade(Rb, Rt, yb, yt, 0.003, 'label'));
-    for (const s of [-1, 1]) add(ppTube(v3(s * 0.016, sy + 0.01, 0), v3(s * 0.003, yt + 0.004, 0), 0.0022, 0, 'cap', false, false, 8));
+    for (const [r, y] of [[Rb, yb + 0.0015], [Rt, yt - 0.0015]]) { const tr = new THREE.TorusGeometry(r - 0.0015, 0.0024, 10, 160); tr.rotateX(Math.PI / 2); tr.translate(0, y, 0); add(tagMesh(tr, 'label')); }
+    const hw = 0.043, y2 = Math.min(yt - 0.03, Math.max(sy + 0.08, yt - 0.07)), side = s => [[s * 0.024, sy + 0.012], [s * 0.036, sy + 0.03], [s * hw, sy + 0.065], [s * hw, y2], [s * 0.03, yt - 0.025], [s * 0.012, yt - 0.004]];
+    const harp = new THREE.CatmullRomCurve3([...side(-1), [0, yt], ...side(1).reverse()].map(([x, y]) => v3(x, y, 0)), false, 'catmullrom', 0.5);
+    add(tagMesh(new THREE.TubeGeometry(harp, 120, 0.002, 8, false), 'cap'));
+    for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.016, 16).translate(s * 0.024, sy + 0.008, 0), 'cap'));   // the saddle's sleeves the harp's legs sit in
+    add(ppTube(v3(-0.026, sy + 0.003, 0), v3(0.026, sy + 0.003, 0), 0.003, 0, 'cap', true, true, 10));   // the saddle bar under the socket
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5; add(ppTube(v3(0, yt - 0.003, 0), v3((Rt - 0.002) * Math.cos(a), yt - 0.003, (Rt - 0.002) * Math.sin(a)), 0.0018, 0, 'cap', false, false, 6)); }
-    const fin = new THREE.SphereGeometry(0.012, 37, 19); fin.translate(0, yt + 0.01, 0); add(tagMesh(fin, 'cap')); };
+    add(tagMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.004, 32).translate(0, yt - 0.003, 0), 'cap'));   // the spider's washer
+    const fp = new THREE.SplineCurve([[0.0088, 0.0035], [0.0052, 0.0068], [0.0045, 0.0095], [0.0085, 0.0135], [0.0112, 0.019], [0.0106, 0.0245], [0.0075, 0.0295], [0.0035, 0.0335], [0, 0.035]].map(([r, y]) => V(r, y))).getPoints(40);
+    add(tagMesh(new THREE.LatheGeometry([V(0, 0), V(0.009, 0), V(0.009, 0), V(0.009, 0.0035), ...fp].map(p => V(p.x, p.y + yt - 0.001)), 48), 'cap')); };
+  // the cord: out of the back of the base, along the floor in a loose loop to a flat two-pin plug, all inside the shade's
+  // square (so the lamp's box, and where it stands, do not change); sw = [where on the cord, 'foot' | 'inline'] a switch
+  const cord = (pts, sw) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => v3(x, y, z)), false, 'catmullrom', 0.5);
+    add(tagMesh(new THREE.TubeGeometry(c, 160, 0.0028, 10, false), 'foot'));
+    const e = c.getPoint(1), d = c.getTangent(1).setY(0).normalize(), plug = new THREE.Group(); plug.position.set(e.x, 0, e.z); plug.rotation.y = Math.atan2(d.x, d.z); add(plug);
+    plug.add(chBox(0.02, 0.011, 0.036, 0.004, 0, 0, 0.016, 'cap', 4));
+    for (const s of [-1, 1]) plug.add(ppTube(v3(s * 0.0095, 0.0055, 0.03), v3(s * 0.009, 0.0055, 0.052), 0.002, 0, 'liquid', false, true, 14));
+    const q = c.getPoint(sw[0]), t = c.getTangent(sw[0]).setY(0).normalize(), s1 = new THREE.Group(); s1.position.set(q.x, 0, q.z); s1.rotation.y = Math.atan2(t.x, t.z); add(s1);
+    if (sw[1] === 'foot') s1.add(tagMesh(fdLathe([[0, 0], [0.034, 0], [0.034, 0], [0.036, 0.004], [0.032, 0.012], [0.022, 0.017], [0, 0.0185]], 64), 'cap'));   // a round foot switch
+    else { s1.add(chBox(0.022, 0.014, 0.05, 0.005, 0, 0, 0, 'cap', 4)); s1.add(chBox(0.009, 0.004, 0.016, 0.002, 0, 0.0125, 0.004, 'liquid', 3)); } };   // an inline rocker switch
   const shapeR = (R, hs) => P.shade === 'empire' ? [R, R * 0.6, hs] : [R, R, hs];
-  if (P.kind === 'table') { const R = P.shade_d / 2, [Rb, Rt, hs] = shapeR(R, R * 1.05), hb = Math.max(0.12, P.h - 0.075 - hs), rb = Math.min(0.11, hb * 0.32);
-    add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(rb * 0.55, 0), V(rb * 0.56, 0.015), V(0.0005, 0.015)], 64), 'foot'));
+  if (P.kind === 'table') { const R = P.shade_d / 2, [Rb, Rt, hs] = shapeR(R, R * 1.05), hb = Math.max(0.12, P.h - 0.099 - hs), rb = Math.min(0.11, hb * 0.32), Rp = rb * 0.6;
+    // a turned plinth in two steps (it was a flat 15 mm disc)
+    add(tagMesh(fdLathe([[0, 0], [Rp - 0.002, 0], [Rp - 0.002, 0], [Rp, 0.002], [Rp, 0.002], [Rp, 0.0065], ...[1, 2, 3, 4].map(i => [Rp - 0.0035 + 0.0035 * Math.cos(i * Math.PI / 8), 0.0065 + 0.0035 * Math.sin(i * Math.PI / 8)]),
+      [Rp - 0.009, 0.01], [Rp - 0.009, 0.01], [Rp - 0.009, 0.0125], ...[1, 2, 3, 4].map(i => [Rp - 0.0115 + 0.0025 * Math.cos(i * Math.PI / 8), 0.0125 + 0.0025 * Math.sin(i * Math.PI / 8)]), [0, 0.015]], 72), 'foot'));
     const pts = [V(0.0005, 0.014)]; for (let i = 0; i <= 24; i++) { const t = i / 24, r = P.base === 'column' ? rb * 0.62 : rb * (0.3 + 0.7 * Math.pow(Math.sin(Math.PI * Math.min(0.97, t * 0.94 + 0.03)), 0.8)); pts.push(V(r, 0.014 + t * (hb - 0.014))); }
     pts.push(V(0.0005, hb)); add(tagMesh(new THREE.LatheGeometry(pts, 56), 'glass'));
+    add(tagMesh(fdLathe([[0.0285, hb - 0.003], [0.031, hb], [0.031, hb + 0.003], [0.027, hb + 0.007], [0.02, hb + 0.0095], [0.014, hb + 0.011], [0, hb + 0.011]], 56), 'cap'));   // a brass cap on the vase's mouth
     const neck = new THREE.CylinderGeometry(0.011, 0.014, 0.05, 40); neck.translate(0, hb + 0.025, 0); add(tagMesh(neck, 'cap'));
     upright(hb + 0.05, Rb, Rt, hs);
-  } else if (P.kind === 'floor') { const R = P.shade_d / 2, [Rb, Rt, hs] = shapeR(R, R * 0.75), sy = P.h - hs - 0.015;
+    const k = Math.min(1, Math.max(0.55, (R - 0.02) / 0.14));
+    cord([[0, 0.006, -(Rp - 0.006)], [0, 0.0045, -(Rp + 0.006)], [0.004 * k, 0.0028, -(Rp + 0.03 * k)], [0.035 * k, 0.0028, -(Rp + 0.06 * k)], [0.08 * k, 0.0028, -(Rp + 0.07 * k)], [0.115 * k, 0.0028, -(Rp + 0.045 * k)], [0.13 * k, 0.0028, -(Rp + 0.005 * k)]], [0.45, 'inline']);
+  } else if (P.kind === 'floor') { const R = P.shade_d / 2, [Rb, Rt, hs] = shapeR(R, R * 0.75), sy = P.h - hs - 0.049;
     add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(0.14, 0), V(0.145, 0.008), V(0.12, 0.026), V(0.02, 0.032), V(0.0005, 0.032)], 56), 'foot'));
     const pole = new THREE.CylinderGeometry(0.0125, 0.0125, sy - 0.03, 23); pole.translate(0, 0.03 + (sy - 0.03) / 2, 0); add(tagMesh(pole, 'cap'));
+    for (const f of [1 / 3, 2 / 3]) { const y = 0.03 + (sy - 0.03) * f; add(tagMesh(fdLathe([[0.0125, y - 0.007], [0.0148, y - 0.006], [0.0155, y - 0.004], [0.0155, y + 0.004], [0.0148, y + 0.006], [0.0125, y + 0.007]], 40), 'cap')); }   // the pole's joint collars
     upright(sy, Rb, Rt, hs);
+    const k = Math.min(1, Math.max(0.5, (R - 0.02) / 0.2));
+    cord([[0, 0.008, -0.13], [0, 0.0045, -0.152], [0.01 * k, 0.0028, -0.152 - 0.023 * k], [0.045 * k, 0.0028, -0.152 - 0.038 * k], [0.1 * k, 0.0028, -0.152 - 0.018 * k], [0.16 * k, 0.0028, -0.152 + 0.032 * k], [0.175 * k, 0.0028, -0.152 + 0.092 * k]], [0.5, 'foot']);
   } else if (P.kind === 'desk') { const l1 = 0.33 * P.h / 0.6, l2 = 0.33 * P.h / 0.6, a1 = P.lean * Math.PI / 180, a2 = P.reach * Math.PI / 180, ha = P.head * Math.PI / 180;
     add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(0.085, 0), V(0.09, 0.008), V(0.085, 0.022), V(0.03, 0.03), V(0.0005, 0.03)], 64), 'foot'));
     const p0 = v3(0, 0.055, -0.02), p1 = p0.clone().add(v3(0, Math.cos(a1) * l1, -Math.sin(a1) * l1));
@@ -7830,7 +7862,7 @@ const LAMP_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'kind', l: 'Kind', t
   srow('head', 'Head tilt', 0, 80, 1, { int: true }), srow('reach_m', 'Arc reach', 0.8, 2, 0.01)] }];
 const lampOff = (k, P) => (['lean', 'reach', 'head'].includes(k) && P.kind !== 'desk') || (k === 'reach_m' && P.kind !== 'arc') || (k === 'base' && P.kind !== 'table') || (k === 'shade' && !['table', 'floor'].includes(P.kind)) || (k === 'shade_d' && P.kind === 'desk');
 const lampWords = P => P.kind === 'desk' ? 'A desk lamp with two jointed arms of paired rods on a round base and a cone-shaped head.' : P.kind === 'arc' ? 'An arc floor lamp: a heavy block base, a tall curved arm and a dome shade hanging at its end.'
-  : `A ${P.kind === 'floor' ? 'floor' : 'table'} lamp${P.kind === 'table' ? (P.base === 'column' ? ' with a column base' : ' with a round vase base') : ' on a thin pole and a round base'}, a ${P.shade === 'empire' ? 'tapered empire' : 'drum'} shade on a harp with a finial.`;
+  : `A ${P.kind === 'floor' ? 'floor' : 'table'} lamp${P.kind === 'table' ? (P.base === 'column' ? ' with a column base' : ' with a round vase base') : ' on a thin pole and a round base'}, a ${P.shade === 'empire' ? 'tapered empire' : 'drum'} shade on a wire harp with a ball finial, its cord running across the floor ${P.kind === 'floor' ? 'through a round foot switch' : 'through an inline switch'} to a plug.`;
 const FURN2_ZONES = 'Zones colours: blue = the sofa frame and the lamp base, red = cushions and metal parts (socket, harp, pole, arms), yellow = throw pillows and lamp shades, green = legs and lamp feet, purple = the bulb.';
 /* ===== END FURN2 ===== */
 /* ======================= ARCH (11-26) ======================= */
