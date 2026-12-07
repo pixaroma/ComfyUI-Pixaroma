@@ -30537,36 +30537,45 @@ function tyEgg(a, b, c, x, y, z, zone, seg = 28) { return tagMesh(new THREE.Sphe
 // with a flat bottom and an upturned tail, a round head, a flat bill (+x), two eyes, wing bumps.
 const DUCK_ZONES = 'Zones colours: blue = the body and head (the wings are moulded into it), red = the bill, yellow = the eyes.';
 const DUCK_DEF = { kind: 'one' };
-const DUCK_PRESETS = [['Rubber duck', {}], ['Big rubber duck', { kind: 'big' }], ['Duck with two ducklings', { kind: 'family' }]];
-const DUCK_TABS = [{ id: 'shape', name: 'Duck', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'Classic (10 cm)'], ['big', 'Big (25 cm)'], ['family', 'Mother and two ducklings']] }] }];
-const duckWords = P => P.kind === 'family' ? 'A rubber duck with two little ducklings following it in a row.' : `A ${P.kind === 'big' ? 'big ' : ''}classic rubber bath duck: a round body with an upturned tail, a round head, a flat bill and two eyes.`;
-function duckOne(s) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  // (12-03, both reviewers: 'the wing is a separate egg stuck on') the wings are moulded INTO the body: a shallow 2.8 mm
-  // teardrop relief with a soft edge, tip toward the tail (the body mesh is finer so the edge resolves)
-  const body = new THREE.SphereGeometry(1, 96, 64).scale(0.048, 0.033, 0.038).translate(0, 0.033, 0), p = body.attributes.position, wc = Math.cos(0.25), ws = Math.sin(0.25);
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (x < 0) { const t = -x / 0.048; y += 0.024 * t ** 3 * sstep(0.017, 0.033, y); z *= 1 - 0.45 * t ** 4; }   // (12-06 hunt) the tail lift fades in (a step at y 25 mm left a hard crease across the back)
-    if (Math.abs(z) > 0.015) { const dx = x + 0.006, dy = y - 0.036, u = (dx * wc + dy * ws) / 0.022, v = (-dx * ws + dy * wc) / 0.011, rho = Math.hypot(u, v / (0.55 + 0.225 * (u + 1)));
-      if (rho < 1) z += Math.sign(z) * 0.0028 * (1 - sstep(0.55, 1, rho)) * (1 - 0.2 * rho * rho); }
-    p.setXYZ(i, x, Math.max(0.006, y), z);
-  }
-  body.computeVertexNormals(); fmSmoothSeams(body); add(tagMesh(body, 'glass'));   // (12-06 hunt) seam welded: a line ran down the duck's back
-  const hc = [0.022, 0.072, 0], hr = 0.027;
-  add(tyEgg(hr, hr, hr, ...hc, 'glass', 32));
-  add(tyEgg(0.017, 0.0055, 0.014, 0.046, 0.066, 0, 'cap'));
-  for (const sz of [-1, 1]) {
-    const d = new THREE.Vector3(0.55, 0.35, 0.75 * sz).normalize().multiplyScalar(hr - 0.0015);
-    add(tyEgg(0.004, 0.004, 0.004, hc[0] + d.x, hc[1] + d.y, d.z, 'label', 12));
-  }
-  // the flat bottom is at 0.006: put it on the floor at every scale (the ducklings sat lower, so the mother floated)
+// (12-07, the user: "improve the rubber duck") ONE smooth SDF body (sdNets): head flowing into the body at a soft neck,
+// a full chest, an upturned pointed tail, a flat oval bottom so it floats level, a moulded wing on each side, an eye set
+// in a socket on each side of the head; the bill its own part, wide and flat with a smile groove rising to its corners.
+// "Big" (25 cm, size only) became a different real type: a sailor duck in a white sailor cap
+const DUCK_PRESETS = [['Rubber duck', {}], ['Sailor rubber duck', { kind: 'big' }], ['Duck with two ducklings', { kind: 'family' }]];
+const DUCK_TABS = [{ id: 'shape', name: 'Duck', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'Classic (10 cm)'], ['big', 'Sailor duck (25 cm, sailor cap)'], ['family', 'Mother and two ducklings']] }] }];
+const duckWords = P => P.kind === 'family' ? 'A yellow rubber duck with two little ducklings following it in a row, each a smooth bath duck with an upturned tail and a flat bill.' : P.kind === 'big' ? 'A big rubber bath duck wearing a white sailor cap: a smooth body with an upturned pointed tail, a round head, a flat smiling bill and two eyes.' : 'A classic rubber bath duck: a smooth body with a full chest and an upturned pointed tail, a round head on a soft neck, a flat smiling bill, two eyes and a wing on each side.';
+const DUCK_GEO = {};
+function duckGeo() {
+  if (DUCK_GEO.body) return DUCK_GEO;
+  const hc = [0.024, 0.074, 0], E = [1, -1].map(sz => { const n = new THREE.Vector3(0.55, 0.35, 0.75 * sz).normalize(); return [n, hc.map((c, i) => c + n.getComponent(i) * 0.026)]; });
+  const wing = (x, y, z, sz) => { const dx = x + 0.008, dy = y - 0.042, a = -0.3, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); return sdEllF(u, v, z, 0, 0, sz * 0.032, 0.021, 0.011, 0.006); };
+  const f = (x, y, z) => {
+    let d = sdEllF(x, y, z, -0.002, 0.034, 0, 0.048, 0.034, 0.036);   // the body
+    d = sdMin(d, sdEllF(x, y, z, 0.022, 0.03, 0, 0.026, 0.026, 0.03), 0.012);   // the full chest
+    d = sdMin(d, sdRConeF(x, y, z * 1.2, [-0.03, 0.042, 0], [-0.054, 0.067, 0], 0.017, 0.006), 0.014);   // the upturned tail, a rounded flare flattened sideways
+    d = sdMin(d, Math.sqrt((x - hc[0]) ** 2 + (y - hc[1]) ** 2 + z * z) - 0.026, 0.016);   // the head on a soft neck
+    d = sdMin(d, Math.min(wing(x, y, z, 1), wing(x, y, z, -1)), 0.0025);   // the wings, a clear edge
+    for (const [, e] of E) d = sdMax(d, -(Math.sqrt((x - e[0]) ** 2 + (y - e[1]) ** 2 + (z - e[2]) ** 2) - 0.0055), 0.0008);   // the eye sockets
+    return sdMax(d, 0.006 - y, 0.003); };   // the flat bottom, its edge rounded
+  DUCK_GEO.body = sdNets(f, [-0.064, 0.0044, -0.046], [0.056, 0.104, 0.046], 0.0008);
+  const yc = z => 0.0648 + 0.0045 * (z / 0.0135) ** 2;   // the smile line, rising to the bill's corners
+  DUCK_GEO.bill = sdNets((x, y, z) => { const d = sdEllF(x, y, z, 0.0505, 0.0655, 0, 0.0175, 0.0072, 0.0135); return x > 0.036 ? Math.max(d, -Math.max(Math.abs(y - yc(z)) - 0.0005, -d - 0.0015)) : d; }, [0.031, 0.0575, -0.0145], [0.0695, 0.0735, 0.0145], 0.0003);
+  DUCK_GEO.eyes = E; return DUCK_GEO;
+}
+function duckOne(s, sailor) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, G = duckGeo();
+  add(tagMesh(G.body.clone(), 'glass')); add(tagMesh(G.bill.clone(), 'cap'));
+  for (const [n, e] of G.eyes) add(tyEgg(0.0047, 0.0047, 0.0047, e[0] - n.x * 0.002, e[1] - n.y * 0.002, e[2] - n.z * 0.002, 'label', 20));   // each eye in its socket, 2.7 mm proud
+  if (sailor) {   // a white sailor cap straight on the head: the crown's bottom ring 1.5 mm into the head, an upturned brim
+    const V2 = (r, y) => new THREE.Vector2(r, y), y0 = 0.074 + 0.019;
+    add(tagMesh(new THREE.LatheGeometry([[0.0002, 0], [0.0155, 0], [0.0158, 0.01], [0.0145, 0.0125], [0.0002, 0.0127]].map(q => V2(...q)), 48).translate(0.024, y0, 0), 'label'));
+    add(tagMesh(new THREE.LatheGeometry([[0.0152, 0.0005], [0.0205, 0.001], [0.0215, 0.006], [0.019, 0.0062], [0.0175, 0.003], [0.0152, 0.003], [0.0152, 0.0005]].map(q => V2(...q)), 48).translate(0.024, y0, 0), 'label')); }
   g.scale.setScalar(s); g.position.y = -0.006 * s; return g;
 }
 function duckMesh(P) {
   const g = new THREE.Group();
   if (P.kind === 'family') { g.add(duckOne(1)); for (const k of [1, 2]) { const d = duckOne(0.55); d.position.x = -0.035 - k * 0.065; d.position.z = k % 2 ? 0.02 : -0.01; g.add(d); } }
-  else g.add(duckOne(P.kind === 'big' ? 2.5 : 1));
+  else g.add(duckOne(P.kind === 'big' ? 2.5 : 1, P.kind === 'big'));
   return centreGroup(new THREE.Group().add(g));
 }
 // TOY CAR: a 1:64 die-cast car (76 x 30 x 22) with windows and lights, or a chunky wooden car (12 cm) with big wheels
