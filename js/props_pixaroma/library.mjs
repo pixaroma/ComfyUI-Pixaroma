@@ -7854,9 +7854,12 @@ function roomMesh(P) {
   } else bw.add(arBox(W, H, t, 0, 0, 0, 0, 'glass'));
   const sides = three ? [-1, 1] : side ? [-1] : [];
   for (const s of sides) add(arBox(t, H, D - t, 0, s * (W / 2 - t / 2), ft, t / 2, 'glass'));
-  if (P.skirting === 'yes') { const sk = 0.08, st = 0.012, x0 = sides.includes(-1) ? -W / 2 + t : -W / 2, x1 = sides.includes(1) ? W / 2 - t : W / 2;
-    add(arBox(x1 - x0, sk, st, 0, (x0 + x1) / 2, ft, -D / 2 + t + st / 2, 'cap'));
-    for (const s of sides) add(arBox(st, sk, D - t, 0, s * (W / 2 - t - st / 2), ft, t / 2, 'cap')); }
+  // (12-07 hunt) a moulded skirting 11 cm tall and 18 mm thick, its top bevelled back to the wall (8 x 1.2 cm square boards
+  // drew as a 1 px line at room scale: the words' "skirting boards" did not show)
+  if (P.skirting === 'yes') { const sk = 0.11, st = 0.018, x0 = sides.includes(-1) ? -W / 2 + t : -W / 2, x1 = sides.includes(1) ? W / 2 - t : W / 2;
+    const prof = new THREE.Shape([[0, 0], [st, 0], [st, sk - 0.018], [0.006, sk], [0, sk]].map(([a, b]) => new THREE.Vector2(a, b))), run = len => new THREE.ExtrudeGeometry(prof, { depth: len, bevelEnabled: false });
+    add(tagMesh(run(x1 - x0).rotateY(-Math.PI / 2).translate(x1, ft, -D / 2 + t), 'cap'));
+    for (const s of sides) add(tagMesh(s < 0 ? run(D - t).translate(-W / 2 + t, ft, -D / 2 + t) : run(D - t).rotateY(Math.PI).translate(W / 2 - t, ft, D / 2), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function towerMesh(P) {
