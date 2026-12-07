@@ -5399,7 +5399,7 @@ function rsNoise(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math
     rsLerp(rsLerp(rsHash(i, j, k + 1), rsHash(i + 1, j, k + 1), u), rsLerp(rsHash(i, j + 1, k + 1), rsHash(i + 1, j + 1, k + 1), u), v), w) - 0.5; }
 function runestoneMesh(P) {
   const [H, W, D, nr, sc] = { marker: [0.75, 0.5, 0.24, 3, 0.8], menhir: [1.8, 0.55, 0.32, 7, 1] }[P.kind] || [1.2, 0.6, 0.26, 5, 1];
-  const h0 = H * 0.8, hc = H - h0, seed = P.seed | 0, sd = seed * 17.3 + 1.7, F = 120, C = 10, S = 12, B = 40, M = F + 4 * C + 2 * S + B;
+  const h0 = H * 0.8, hc = H - h0, seed = P.seed | 0, sd = seed * 17.3 + 1.7, F = 240, C = 10, S = 12, B = 40, M = F + 4 * C + 2 * S + B;
   // the cut strokes in face coordinates (x across the front, y up) + their boxes for a quick skip
   const segs = [], gw = 0.007 * sc, dG = 0.006;
   if (P.runes !== 'none') { const xs = P.runes === 'one' ? [0] : [-0.085 * sc, 0.085 * sc], ch = 0.11 * sc, cw = 0.07 * sc, gap = 0.035 * sc, y0 = H * 0.18;
@@ -5410,7 +5410,7 @@ function runestoneMesh(P) {
   const sbx = segs.map(([a, b, c, d]) => [Math.min(a, c) - gw, Math.max(a, c) + gw, Math.min(b, d) - gw, Math.max(b, d) + gw]), g2 = gw * gw;
   const carve = (x, y) => { let m = g2; for (let i = 0; i < segs.length; i++) { const q = sbx[i]; if (x < q[0] || x > q[1] || y < q[2] || y > q[3]) continue;
     const [a, b, c, d] = segs[i], ex = c - a, ey = d - b, t = Math.max(0, Math.min(1, ((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey))), dx = x - a - t * ex, dy = y - b - t * ey; m = Math.min(m, dx * dx + dy * dy); }
-    return m < g2 ? dG * (1 - m / g2) : 0; };
+    return m < g2 ? dG * (1 - m / g2) ** 2 : 0; };   // (12-07 bath, comb teeth) squared: the groove meets the face with no sharp edge (with F 240 and 2.8 mm rows below)
   // a point j of the rounded-rectangle ring (counter-clockwise from above, the carved front first): x, z, normal x, z, on the front
   const ring = (j, hw, hd, r) => { const a = hw - r, b = hd - r;
     if (j < F) return [a * (1 - 2 * j / F), hd, 0, 1, 1]; j -= F;
@@ -5435,7 +5435,10 @@ function runestoneMesh(P) {
       pos[3 * j] = X; pos[3 * j + 1] = Y; pos[3 * j + 2] = Z; col[3 * j] = c.r; col[3 * j + 1] = c.g; col[3 * j + 2] = c.b; }
     rows.push(pos); cols.push(col); };
   for (let k = 0; k < 5; k++) push(0, k / 4, 1, 0, dims(0), true);
-  const nb = Math.round(h0 / 0.004); for (let k = 1; k <= nb; k++) { const y = h0 * k / nb; push(y, 1, 1, 0, dims(y), true); }
+  // (12-07 bath, comb teeth) the 14 mm rune grooves on 5 mm columns x 4 mm rows were 3 cells across with a 60 deg edge:
+  // every slanted stroke showed stair-stepped hatching in a close view; the front is now 240 columns (2.5 mm) and the
+  // rows 2.8 mm, the groove edge soft (63k -> 132k vertices)
+  const nb = Math.round(h0 / 0.0028); for (let k = 1; k <= nb; k++) { const y = h0 * k / nb; push(y, 1, 1, 0, dims(y), true); }
   for (let k = 1; k <= 36; k++) { const ph = Math.PI / 2 * k / 36; push(h0 + hc * Math.sin(ph), k === 36 ? 0 : Math.pow(Math.cos(ph), 0.55), Math.cos(ph), Math.sin(ph), top, true); }
   return centreGroup(new THREE.Group().add(gridMesh(rows, cols, M)));
 }
