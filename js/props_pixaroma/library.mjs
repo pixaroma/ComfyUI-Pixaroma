@@ -38414,14 +38414,72 @@ const GENIE_ZONES = 'Zones colours: blue = the brass lamp, yellow = the magic sm
 const GENIE_DEF = { smoke: 'no', size: 1 };
 const GENIE_PRESETS = [['Genie lamp', {}], ['Genie lamp with magic smoke', { smoke: 'yes' }]];
 const GENIE_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'smoke', l: 'Smoke', type: 'choice', opts: [['no', 'None'], ['yes', 'Magic smoke from the spout']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
-const genieWords = P => `A brass genie lamp (an Arabian oil lamp) about ${Math.round(29 * P.size)} cm long: a squat oval body on a small foot, a long curved spout, a curled handle and a domed lid with a little finial${P.smoke === 'yes' ? `, a swirl of magic smoke rising about ${Math.round(35 * P.size)} cm from the spout` : ''}.`;
+const genieWords = P => `A brass genie lamp (an Arabian oil lamp) about ${Math.round(32 * P.size)} cm long: a squat oval body on a small foot flowing into a long curved spout with a small wick opening, a curled handle and a domed lid with a little finial${P.smoke === 'yes' ? `, a twisting wisp of magic smoke rising about ${Math.round(35 * P.size)} cm out of the spout` : ''}.`;
+// (12-07, the user circled the spout's ridge, its flat cut tip and the smoke's stack of rings) the body and the spout are
+// ONE loft: sections square to a centreline that runs level through the body and bends up into the spout (an ellipsoid
+// back, a teardrop in plan, the top line dipping into the spout and rising to the tip), the tip rolled over into an
+// open wick hole 3 cm deep; a turned foot, a collar, a stepped dome lid with an onion finial on a hinge, a C handle with
+// flared soldered ends; the smoke = ONE swept wisp out of the wick hole, widening and twisting as it
+// rises (soft spiral grooves), closed by a round puff
+const gnHerm = (K, x) => { if (x <= K[0][0]) return K[0][1]; let i = 0; while (i < K.length - 2 && K[i + 1][0] < x) i++; if (x >= K[K.length - 1][0]) return K[K.length - 1][1];
+  const sl = j => { if (j === 0) return 0; if (j === K.length - 1) return (K[j][1] - K[j - 1][1]) / (K[j][0] - K[j - 1][0]); const a = (K[j][1] - K[j - 1][1]) / (K[j][0] - K[j - 1][0]), b = (K[j + 1][1] - K[j][1]) / (K[j + 1][0] - K[j][0]); return a * b <= 0 ? 0 : 2 / (1 / a + 1 / b); };
+  const [x0, y0] = K[i], [x1, y1] = K[i + 1], h = x1 - x0, t = (x - x0) / h, m0 = sl(i) * h, m1 = sl(i + 1) * h;
+  return (2 * t ** 3 - 3 * t * t + 1) * y0 + (t ** 3 - 2 * t * t + t) * m0 + (-2 * t ** 3 + 3 * t * t) * y1 + (t ** 3 - t * t) * m1; };
+// one ring: centre c, frame n (up of the section) and z, half heights a / b, M points; rows that advance along +T face out
+const gnRing = (c, n, a, b, M, rf = null) => { const out = []; for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, k = rf ? rf(f) : 1; out.push([c.x + n.x * a * k * Math.cos(f), c.y + n.y * a * k * Math.cos(f), c.z - b * k * Math.sin(f)]); } return out; };
+const GN_GEO = {};
+function genieBody() {
+  if (GN_GEO.body) return GN_GEO.body.clone();
+  const C = new THREE.CatmullRomCurve3([[-0.0782, 0.052], [-0.04, 0.051], [0, 0.051], [0.04, 0.053], [0.08, 0.058], [0.112, 0.066], [0.14, 0.077], [0.161, 0.09], [0.176, 0.103]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
+  const tAt = x => { let lo = 0, hi = 1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (C.getPoint(m).x < x) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const KB = [[-0.015, 0.058], [0.01, 0.0555], [0.035, 0.045], [0.06, 0.029], [0.085, 0.0165], [0.11, 0.011], [0.14, 0.0085], [0.165, 0.0069], [0.18, 0.0064]];
+  const KA = [[-0.015, 0.030], [0.01, 0.0295], [0.035, 0.026], [0.06, 0.019], [0.085, 0.0135], [0.11, 0.0102], [0.14, 0.0085], [0.165, 0.0069], [0.18, 0.0064]];
+  const M = 96, rows = [], frame = t => { const T = C.getTangent(t).normalize(); return [C.getPoint(t), T, new THREE.Vector3(-T.y, T.x, 0)]; };
+  for (let k = 1; k <= 26; k++) { const th = k / 26 * Math.PI / 2, x = -0.015 - 0.0632 * Math.cos(th), t = tAt(x), [c, , n] = frame(t), s = Math.sin(th); rows.push(gnRing(c, n, 0.03 * s, 0.058 * s, M)); }
+  const t0 = tAt(-0.015), NB = 180;
+  for (let k = 1; k <= NB; k++) { const t = t0 + (1 - t0) * k / NB, [c, , n] = frame(t); rows.push(gnRing(c, n, gnHerm(KA, c.x), gnHerm(KB, c.x), M)); }
+  // the wick end: a short flare, the lip rolled over (a half round 1.5 mm), the hole 3.6 mm wide running 3 cm back, a round bottom
+  const [tip, T, n1] = frame(1), r0 = gnHerm(KA, tip.x), at = (d, r) => rows.push(gnRing(tip.clone().addScaledVector(T, d), n1, r, r, M));
+  at(0.0007, r0 + 0.0003); at(0.0013, r0 + 0.0006);
+  for (let k = 0; k <= 8; k++) { const al = Math.PI * k / 8; at(0.0016 + 0.0015 * Math.sin(al), r0 - 0.0009 + 0.0015 * Math.cos(al)); }
+  const rb = r0 - 0.0024, L = C.getLength(), NBo = 16;
+  for (let k = 1; k <= NBo; k++) { const t = 1 - (0.03 / L) * k / NBo, [c, , n] = frame(t); rows.push(gnRing(c, n, rb - 0.0003 * k / NBo, rb - 0.0003 * k / NBo, M)); }
+  { const [c, Tb, n] = frame(1 - 0.03 / L), r = rb - 0.0003; for (let k = 1; k <= 5; k++) { const al = Math.PI / 2 * k / 6; rows.push(gnRing(c.clone().addScaledVector(Tb, -r * Math.sin(al)), n, r * Math.cos(al), r * Math.cos(al), M)); } }
+  const m = swLoops(rows, COL.glass, false); GN_GEO.body = m.geometry; GN_GEO.tip = [tip, T]; return GN_GEO.body.clone(); }
+function genieSmoke() {
+  if (GN_GEO.smoke) return GN_GEO.smoke.clone();
+  genieBody(); const [tip, T] = GN_GEO.tip, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const pts = [tip.clone().addScaledVector(T, -0.014), tip.clone().addScaledVector(T, 0.002), tip.clone().addScaledVector(T, 0.012), tip.clone().addScaledVector(T, 0.026).add(V(0, 0.005, 0.001)), V(0.197, 0.155, 0.006), V(0.193, 0.19, 0.016), V(0.178, 0.228, 0.016), V(0.174, 0.265, 0.002), V(0.19, 0.3, -0.014), V(0.218, 0.322, -0.022)];
+  const C = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 220, F = C.computeFrenetFrames(N, false), Lm = C.getLength(), sOut = 0.016 / Lm;
+  const R = s => { const u = Math.max(0, (s - sOut) / (1 - sOut)); return 0.0037 + 0.030 * u ** 1.05 * (1 + 0.06 * Math.sin(5.5 * u * Math.PI)); };
+  const rows = [], M = 64;
+  for (let i = 0; i <= N; i++) { const s = i / N, c = C.getPointAt(s), n = F.normals[i], b = F.binormals[i], r = R(s), gv = 0.07 * sstep(sOut, sOut + 0.08, s), ring = [];
+    for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, k = r * (1 + gv * Math.cos(3 * f + 13 * s)); ring.push([c.x + (n.x * Math.cos(f) - b.x * Math.sin(f)) * k, c.y + (n.y * Math.cos(f) - b.y * Math.sin(f)) * k, c.z + (n.z * Math.cos(f) - b.z * Math.sin(f)) * k]); }
+    rows.push(ring); }
+  { const c = C.getPointAt(1), T1 = F.tangents[N], n = F.normals[N], b = F.binormals[N], r = R(1);   // the round puff that closes the top
+    for (let k = 1; k <= 10; k++) { const al = Math.PI / 2 * k / 11, q = c.clone().addScaledVector(T1, r * Math.sin(al)), rr = r * Math.cos(al), ring = [];
+      for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, kk = rr * (1 + 0.07 * Math.cos(al) * Math.cos(3 * f + 13)); ring.push([q.x + (n.x * Math.cos(f) - b.x * Math.sin(f)) * kk, q.y + (n.y * Math.cos(f) - b.y * Math.sin(f)) * kk, q.z + (n.z * Math.cos(f) - b.z * Math.sin(f)) * kk]); }
+      rows.push(ring); } }
+  { const r = R(0), c = C.getPointAt(0), T0 = F.tangents[0], n = F.normals[0], b = F.binormals[0];   // a round start deep in the hole
+    for (let k = 1; k <= 6; k++) { const al = Math.PI / 2 * k / 7, q = c.clone().addScaledVector(T0, -r * Math.sin(al)), rr = r * Math.cos(al), ring = [];
+      for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M; ring.push([q.x + (n.x * Math.cos(f) - b.x * Math.sin(f)) * rr, q.y + (n.y * Math.cos(f) - b.y * Math.sin(f)) * rr, q.z + (n.z * Math.cos(f) - b.z * Math.sin(f)) * rr]); }
+      rows.unshift(ring); } }
+  const m = swLoops(rows, COL.label, false); GN_GEO.smoke = m.geometry; return GN_GEO.smoke.clone(); }
 function genieMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const body = tagMesh(fdLathe([[0, 0], ...chlSpline([[0.028, 0], [0.03, 0.006], [0.018, 0.014], [0.03, 0.022], [0.06, 0.04], [0.064, 0.055], [0.052, 0.07], [0.03, 0.078], [0.0003, 0.08]], 70)], 72), 'glass'); body.geometry.scale(1.3, 1, 1); add(body);
-  add(gaTube([mdvV(0.05, 0.05, 0), mdvV(0.095, 0.055, 0), mdvV(0.14, 0.07, 0), mdvV(0.17, 0.092, 0)], (t) => 0.016 * (1 - t) + 0.005, 16, COL.glass, 40));
-  add(gaTube([mdvV(-0.068, 0.065, 0), mdvV(-0.11, 0.075, 0), mdvV(-0.13, 0.05, 0), mdvV(-0.105, 0.03, 0), mdvV(-0.062, 0.035, 0)], () => 0.005, 10, COL.glass, 40));
-  add(tagMesh(fdLathe([[0, 0.074], ...chlSpline([[0.032, 0.074], [0.03, 0.085], [0.015, 0.098], [0.006, 0.1], [0.008, 0.11], [0.0003, 0.118]], 40)], 64), 'glass'));
-  if (P.smoke === 'yes') for (let i = 0; i <= 40; i++) { const t = i / 40; add(tagMesh(new THREE.SphereGeometry(0.01 + 0.032 * t, 28, 18).translate(0.17 + 0.04 * t + 0.035 * t * Math.cos(9 * t), 0.092 + 0.32 * t, 0.035 * t * Math.sin(9 * t)), 'label')); }
+  add(tagMesh(genieBody(), 'glass'));
+  // the foot: a turned pedestal (a beaded base, a waist, a flared top sunk 3 mm into the body)
+  add(tagMesh(fdLathe([[0, 0], [0.031, 0], [0.0332, 0.0008], [0.0338, 0.0024], ...chlSpline([[0.0335, 0.0032], [0.0322, 0.0052], [0.026, 0.0082], [0.0205, 0.0125], [0.0198, 0.0165], [0.0232, 0.0205], [0.0285, 0.0255]], 24), [0.022, 0.031], [0, 0.031]], 96).translate(-0.012, 0, 0), 'glass'));
+  // the collar round the lid opening (sunk into the top) and the lid: a stepped rim, a dome, a neck, an onion finial
+  const lx = -0.016;
+  add(tagMesh(fdLathe([[0, 0.0742], [0.0298, 0.0742], [0.0306, 0.08], [0.0316, 0.0812], [0.0318, 0.083], [0.0308, 0.0837], [0, 0.0837]], 96).translate(lx, 0, 0), 'glass'));
+  add(tagMesh(fdLathe([[0, 0.0838], [0.0312, 0.0838], [0.0322, 0.0848], [0.0322, 0.087], [0.0306, 0.0882], ...chlSpline([[0.0292, 0.0884], [0.027, 0.0925], [0.0215, 0.0985], [0.0142, 0.1028], [0.0075, 0.1048], [0.0052, 0.1062]], 26),
+    [0.0055, 0.1074], [0.007, 0.1082], ...chlSpline([[0.0078, 0.1092], [0.0096, 0.1118], [0.0094, 0.1148], [0.0068, 0.1178], [0.0034, 0.1206], [0.0016, 0.1232]], 18), [0.0008, 0.1258], [0, 0.1268]], 96).translate(lx, 0, 0), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.009, 24).rotateX(Math.PI / 2).translate(lx - 0.0332, 0.0846, 0), 'glass'));   // the hinge at the back
+  // the handle: a C from the back of the top round to the low back, flared where it is soldered on
+  const hp = [[-0.054, 0.066, 0], [-0.07, 0.077, 0], [-0.093, 0.0835, 0], [-0.116, 0.079, 0], [-0.13, 0.064, 0], [-0.127, 0.047, 0], [-0.11, 0.0375, 0], [-0.088, 0.0385, 0], [-0.067, 0.0445, 0]].map(p => mdvV(...p));
+  add(gaTube(hp, (t) => 0.0046 + 0.0026 * Math.max(0, 1 - t / 0.12) ** 2 + 0.0024 * Math.max(0, 1 - (1 - t) / 0.12) ** 2, 20, COL.glass, 120));
+  if (P.smoke === 'yes') add(tagMesh(genieSmoke(), 'label'));
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MOROCCAN LANTERN: a pierced metal lantern (an onion-shaped one or a tall hexagonal one), rows of little pierced
 // holes, a domed top with a finial and a hanging ring
