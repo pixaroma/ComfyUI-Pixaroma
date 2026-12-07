@@ -45859,21 +45859,38 @@ const SBOWL_ZONES = 'Zones colours: blue = the bronze bowl and the wooden strike
 const SBOWL_DEF = { size: 1, style: 'classic', cushion: 'on' };
 const SBOWL_PRESETS = [['Singing bowl', {}], ['Big singing bowl', { size: 1.5, style: 'jambati' }]];
 const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [{ k: 'style', l: 'Bowl', type: 'choice', opts: [['classic', 'Classic'], ['jambati', 'Jambati, wide and shallow']] }, srow('size', 'Size', 0.5, 2.5, 0.01), NOSTAND('cushion', 'On its cushion', 'No cushion', 'Cushion')] }];
-const sbowlWords = P => P.style === 'jambati' ? `A wide, shallow Jambati singing bowl about ${Math.round(23 * P.size)} cm across: hammered bronze with a flat base, its rim curving in, etched rings around it, ${P.cushion === 'none' ? 'standing on its own, ' : `sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, `}a felt-headed mallet lying beside it.` : `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, ${P.cushion === 'none' ? 'standing on its own, ' : `sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, `}a wooden striker with a suede-wrapped end lying beside it.`;
+const sbowlWords = P => P.style === 'jambati' ? `A wide, shallow Jambati singing bowl about ${Math.round(23 * P.size)} cm across: hammered bronze with a flat base, its rim curving in, etched rings around it, ${P.cushion === 'none' ? 'standing on its own, ' : `sitting sunk into the soft top of a round red cushion about ${Math.round(27 * P.size)} cm wide, `}a felt-headed mallet lying beside it.` : `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, ${P.cushion === 'none' ? 'standing on its own, ' : `sitting sunk into the soft top of a round red cushion about ${Math.round(27 * P.size)} cm wide, `}a wooden striker with a suede-wrapped end lying beside it.`;
 function sbowlMesh(P) {
-  const jb = P.style === 'jambati', g = new THREE.Group(), add = m => { g.add(m); return m; }, H = jb ? 0.06 : 0.07, yb = P.cushion === 'none' ? 0 : 0.0355;   // (12-07) "No cushion": the bowl on the floor
+  const jb = P.style === 'jambati', on = P.cushion !== 'none', sz = clamp(+P.size || 1, 0.5, 2.5), g = new THREE.Group(), add = m => { g.add(m); return m; }, H = jb ? 0.06 : 0.07;
   const BO = jb ? [[0, 0.06], [0.012, 0.095], [0.03, 0.113], [0.045, 0.114], [0.06, 0.104]] : [[0, 0.045], [0.01, 0.07], [0.03, 0.09], [0.055, 0.099], [0.07, 0.1]], Ro = (y) => tkProf(BO, y), GR = jb ? [0.03, 0.04, 0.05] : [0.04, 0.05, 0.062];
-  if (P.cushion !== 'none') add(tagMesh(fdLathe([[0, 0], [0.11, 0], [0.13, 0.012], [0.135, 0.03], [0.12, 0.045], [0.08, 0.042], [0.05, 0.037], [0, 0.036]], 64), 'cap'));
-  const bowl = swRev(94, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [BO[0][1], 0];
+  // (12-07, the user's picture: a bright crescent under the bowl) the bowl sat ON a nearly flat cushion top, so the lit
+  // cushion showed in the open wedge under the bowl's flared foot. Now the bowl SINKS into a soft dip: the cushion hugs
+  // the foot up to the profile's second key (where the wall stands vertical), meets the wall there almost level (12 deg) and
+  // rises a gentle 2.5 mm into a puffy crown (a deeper dip, or one turning 50 deg steep into the crease, faced the back
+  // key light and shone as a white band round the foot), so the foot is hidden and no gap opens round it. (12-07) "No cushion": the bowl
+  // on the floor
+  const hc = BO[1][0], rc = BO[1][1], ycr = 0.05, yk = ycr - 0.0025, yb = on ? yk - hc : 0;
+  if (on) {
+    const rcr = rc + (jb ? 0.021 : 0.03), pr = [[0, 0], ...chlSpline([[0.11, 0], [0.125, 0.0035], [0.1335, 0.014], [0.1345, 0.028], [0.13, ycr - 0.0055], [0.121, ycr - 0.0012], [rcr, ycr]], 32)];
+    // crown -> crease: a cubic Hermite, leaving the crown level (inward), meeting the wall 12 deg down, 1.5 mm inside it
+    const A = [rcr, ycr], B = [rc - 0.0015, yk], L = 1.2 * Math.hypot(B[0] - A[0], B[1] - A[1]), TA = [-L, 0], TB = [-L * Math.cos(deg(12)), -L * Math.sin(deg(12))];
+    for (let i = 1; i <= 16; i++) { const t = i / 16, h00 = 2 * t ** 3 - 3 * t * t + 1, h10 = t ** 3 - 2 * t * t + t, h01 = -2 * t ** 3 + 3 * t * t, h11 = t ** 3 - t * t;
+      pr.push([h00 * A[0] + h10 * TA[0] + h01 * B[0] + h11 * TB[0], h00 * A[1] + h10 * TA[1] + h01 * B[1] + h11 * TB[1]]); }
+    // hidden: down the foot 1.5 mm inside its wall (5 mm thick), then under the 6 mm floor to the axis
+    for (let i = 1; i <= 6; i++) { const h = hc - (hc - 0.003) * i / 6; pr.push([Ro(h) - 0.0015, yb + h]); }
+    pr.push([0, yb + 0.003]);
+    add(tagMesh(fdLathe(pr, Math.min(720, Math.ceil(2 * Math.PI * 0.135 * sz / 0.0019))), 'cap')); }   // sides by the built size: no facet over 2 mm
+  const bowl = swRev(94, 288, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [BO[0][1], 0];
     if (i <= 61) { const y = H * (i - 2) / 59; let r = Ro(y); for (const yg of GR) r -= 0.0006 * Math.exp(-(((y - yg) / 0.0008) ** 2)); return [r, y]; }
     if (i === 62) return [Ro(H) - 0.0015, H + 0.0015]; if (i === 63) return [Ro(H) - 0.0055, H];
     if (i < 94) { const y = H - (H - 0.006) * (i - 63) / 30; return [Math.max(0, Ro(y) - 0.005), y]; } return [0, 0.006]; }, COL.glass);
   bowl.position.y = yb; add(bowl);
-  if (jb) { add(chBar(mdvV(-0.06, 0.008, 0.17), mdvV(0.112, 0.008, 0.149), 0.008, 0.008, 24, 'glass', false));   // the mallet: a turned handle into a felt ball on the floor
-    add(tagMesh(new THREE.SphereGeometry(0.022, 40, 28).translate(0.12, 0.022, 0.148), 'label')); }
-  else { add(chBar(mdvV(-0.08, 0.0145, 0.17), mdvV(0.12, 0.0145, 0.15), 0.012, 0.012, 16, 'glass', false));
-    add(tagMesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.05, 20).rotateZ(Math.PI / 2).rotateY(0.1).translate(0.095, 0.0145, 0.1525), 'label')); }
-  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
+  if (jb) { add(chBar(mdvV(-0.06, 0.008, 0.17), mdvV(0.112, 0.008, 0.149), 0.008, 0.008, Math.max(28, Math.ceil(2 * Math.PI * 0.008 * sz / 0.0019)), 'glass', false));   // the mallet: a turned handle into a felt ball on the floor
+    add(tagMesh(new THREE.SphereGeometry(0.022, Math.max(64, Math.ceil(2 * Math.PI * 0.022 * sz / 0.0019)), Math.max(32, Math.ceil(Math.PI * 0.022 * sz / 0.0019))).translate(0.12, 0.022, 0.148), 'label')); }
+  else { add(chBar(mdvV(-0.08, 0.0145, 0.17), mdvV(0.12, 0.0145, 0.15), 0.0145, 0.012, 48, 'glass', false));   // the striker tapers to its tip; its thick end and the suede lie on the floor
+    // the suede wrap: a padded sleeve rolled over the tip (was a flat-ended 20-sided cylinder)
+    add(tagMesh(fdLathe([[0.0118, -0.0255], [0.0128, -0.0258], [0.0137, -0.0255], [0.0143, -0.0243], [0.0145, -0.021], [0.0145, 0.019], [0.0142, 0.0228], [0.0132, 0.0252], [0.0112, 0.027], [0.0075, 0.0281], [0, 0.0285]], 64).rotateZ(-Math.PI / 2).rotateY(0.1).translate(0.095, 0.0145, 0.1525), 'label')); }
+  g.scale.setScalar(sz); return centreGroup(new THREE.Group().add(g)); }
 // ---- INCENSE BURNER: a backflow burner (a little ceramic mountain with smoke flowing down its side into a pool), an
 // incense stick in a wooden leaf tray with a curl of smoke, or a brass burner on three legs with smoke rising
 // (12-07, the user: "fix", all three) the stick holder was a faceted hexagonal plank with a flat cut end: now a smooth
