@@ -44200,35 +44200,88 @@ function bringMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.03, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MAYA VASE: a Maya cylinder vase (a glyph band under the rim, six carved cartouches round its middle), or a
 // Teotihuacan tripod vessel with slab legs and a lid with a bird knob
+// (12-07, the user at 125 %: the tripod's lid was a plain dome with a razor-thin edge, the knob a ball with a cone stuck on
+// for a beak, the carved panels faint blurry smears) rebuilt after Early Classic Teotihuacan-style tripod cylinders: a
+// straight wall on three slab feet with a window cut in each, raised fillets above and below four framed panels each
+// carved with a Tlaloc face (goggle eyes, a curled upper lip, fangs, a headband), a lid with a THICK ROLLED RIM seated on
+// the lip and a flange inside it, two raised rings on its top and a handle modelled as a macaw's head (a hooked beak,
+// eyes in sockets, a crest). The cylinder vase's carving is the same kind: every motif a relief plate with a crisp
+// bevel on a smooth turned body (the carving was a height field on a 0.6 mm grid: soft, stepped edges).
 const MVASE_ZONES = 'Zones colours: blue = the clay vessel, red = the lid and the legs.';
 const MVASE_DEF = { kind: 'cylinder', size: 1 };
 const MVASE_PRESETS = [['Maya cylinder vase', {}], ['Tripod vessel with a lid', { kind: 'tripod' }]];
 const MVASE_TABS = [{ id: 'shape', name: 'Vase', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cylinder', 'Cylinder vase'], ['tripod', 'Tripod vessel with a lid']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-sided clay pot with carved panels on three slab legs, a conical lid with a little bird knob.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of small glyph blocks under the rim and a band of six carved square cartouches round its middle, each with a simple day sign: a cross with four dots, a four-petal sun or a T-shaped wind sign.`);
-// the band of six carved cartouches round the Maya vase (12-02, simple, from clean shapes): u = arc length round the cup
-// from its front, y up; each a rounded frame with a day sign in turn (cross, sun, wind), 1.5 mm high
-function mvaseBand(u, y, r0) {
-  if (y < 0.055 || y > 0.155) return 0;
-  const step = 2 * Math.PI * r0 / 6, k = Math.round(u / step), cu = k * step, e = 0.0012;   // (12-07 hunt) a 2.4 mm chisel bevel (1.4 mm on the 0.85 mm grid = under 2 samples: every rounded corner a staircase)
-  const h = c2Lift(0, 0.0015, c2Frame(u, y, cu, 0.105, 0.031, 0.045, 0.01, 0.0022), e);
-  return c2Lift(h, 0.0015, c2DaySign(u, y, cu, 0.105, 0.04, ((k % 3) + 3) % 3), e); }
+const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-walled clay cylinder on three slab feet with a window cut in each, four framed panels round it each carved with a Tlaloc face (goggle eyes, a curled upper lip and fangs) between raised bands, and a domed lid with a thick rolled rim seated on the lip, its handle modelled as a macaw's head with a hooked beak.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of small carved glyph blocks under the rim and a band of six carved square cartouches round its middle, each with a simple day sign: a cross with four dots, a four-petal sun or a T-shaped wind sign.`);
+// a relief plate wrapped on a turned body: u along the wall (arc length), v up; R(v) the body's radius
+const mvWrap = (R, a0 = 0) => (u, v, h) => { const r = R(v) + h, a = a0 + u / R(v); return [r * Math.sin(a), v, r * Math.cos(a)]; };
+function mvTlaloc(x, y) {   // a framed panel with a Tlaloc face (panel coords, metres); every join rounded 1.2 mm (a sharp inside corner made the bevel fold over itself)
+  const U = (a, b) => c2SMin(a, b, 0.0012);
+  let f = 9;
+  for (const s of [-1, 1]) f = U(U(f, c2Ring(x, y, s * 0.02, 0.008, 0.0098, 0.0026)), c2Arc(x, y, s * 0.026, -0.016, 0.0045, 0.0019, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? Math.PI / 2 : 1.5 * Math.PI));   // the goggle eyes; the lip's curled ends
+  f = U(U(f, c2Box(x, y, 0, 0.008, 0.007, 0.0022, 0.001)), c2Box(x, y, 0, -0.0115, 0.026, 0.0042, 0.0028));   // the nose bridge, the upper lip
+  for (const fx of [-0.0135, -0.0045, 0.0045, 0.0135]) f = U(f, c2Lens(x, y, fx, -0.0205, 0.0021, 0.0065, -Math.PI / 2));   // the fangs
+  return Math.min(f, c2Box(x, y, 0, 0.026, 0.031, 0.0022, 0.0015), c2Frame(x, y, 0, 0, 0.05, 0.037, 0.006, 0.0022)); }   // the headband, the frame (apart from the face)
+function mvSign(x, y, s, k) {   // the three day signs of c2DaySign, their joins rounded (a sharp inside corner made the bevel fold over itself)
+  const u = x / s, v = y / s, U = (a, b) => c2SMin(a, b, 0.07);
+  let d;
+  if (k === 0) { d = U(c2Box(u, v, 0, 0, 0.46, 0.1, 0.08), c2Box(u, v, 0, 0, 0.1, 0.46, 0.08)); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) d = Math.min(d, c2Circ(u, v, a * 0.3, b * 0.3, 0.1)); }
+  else if (k === 1) { d = c2Circ(u, v, 0, 0, 0.2); for (const [a, b] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) d = U(d, c2Circ(u, v, a, b, 0.21)); d = Math.max(d, -c2Circ(u, v, 0, 0, 0.09)); }
+  else d = U(c2Box(u, v, 0, 0.3, 0.42, 0.12, 0.06), c2Box(u, v, 0, -0.08, 0.12, 0.36, 0.06));
+  return d * s; }
+function mvBird(x, y, z) {   // the lid's handle: a macaw's head on a short neck widening into the lid, looking forward (+z)
+  let f = sdMin(sdCap(x, y, z, [0, -0.004, -0.002], [0, 0.003, -0.001], 0.0128), sdCap(x, y, z, [0, 0.003, -0.001], [0, 0.015, 0.0], 0.0104), 0.006);   // the neck
+  f = sdMin(f, sdEll(x, y, z, 0, 0.0255, 0.002, 0.0132, 0.0128, 0.0138), 0.006);   // a round head
+  // the upper beak: a solid root out of the face, its top curving forward and down to a hooked point over the lower beak
+  const bx = x * 1.4;   // a beak is narrower than it is deep
+  let b = sdEll(bx, y, z, 0, 0.021, 0.0155, 0.005, 0.0078, 0.0068);   // the root fills the hook (no hollow under it)
+  const bk = []; for (let k = 0; k <= 8; k++) { const a = 1.25 - k * 2.2 / 8; bk.push([0.0185 + 0.0088 * Math.sin(a), 0.0145 + 0.0088 * Math.cos(a), 0.0044 * (1 - k / 8) + 0.0009]); }
+  for (let k = 0; k < 8; k++) b = sdMin(b, sdCap(bx, y, z, [0, bk[k][0], bk[k][1]], [0, bk[k + 1][0], bk[k + 1][1]], bk[k + 1][2]), 0.0018);
+  f = sdMin(f, b, 0.003);
+  f = sdMin(f, sdCap(x, y, z, [0, 0.0148, 0.0125], [0, 0.0138, 0.0178], 0.0036), 0.002);   // the lower beak, tucked under the hook
+  for (const sg of [-1, 1]) f = sdMin(f, sdEll(x, y, z, sg * 0.0112, 0.0285, 0.0055, 0.0034, 0.0034, 0.0034), 0.0015);   // the eyes, round and bulging
+  f = sdMin(f, sdEll(x, y, z, 0, 0.0365, -0.004, 0.0038, 0.0045, 0.0075), 0.004);   // a short crest swept back
+  return Math.max(f, -0.004 - y); }   // its foot set 4 mm into the lid
+const MVASE_GEO = {};
+function mvaseParts(kind) {   // a vessel's parts, built once per kind (the meshes clone them)
+  if (MVASE_GEO[kind]) return MVASE_GEO[kind];
+  const out = {}, bead = (pts, r0, y, h, w = 0.0016) => { for (let k = -3; k <= 3; k++) { const t = k / 3; pts.push([r0 + h * Math.sqrt(Math.max(0, 1 - t * t)), y + t * w]); } };
+  // the cylinder vase: a slightly flared wall, raised fillets under the foot band, under and over the glyph band, a rounded lip
+  if (kind !== 'tripod') { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, P = [[0, 0], [Ro(0) - 0.004, 0], [Ro(0) - 0.0012, 0.0004], [Ro(0.003), 0.003]];
+    for (const yb of [0.02, 0.18, 0.212]) { P.push([Ro(yb - 0.004), yb - 0.004]); bead(P, Ro(yb), yb, 0.0011); P.push([Ro(yb + 0.004), yb + 0.004]); }
+    P.push([Ro(Hv - 0.002), Hv - 0.002], [Ro(Hv) - 0.001, Hv], [Ro(Hv) - 0.004, Hv], [Ro(Hv) - 0.005, Hv - 0.002], [Ro(Hv - 0.01) - 0.005, Hv - 0.01], [Ro(0.012) - 0.005, 0.012], [Ro(0.008) - 0.009, 0.008], [0, 0.008]);
+    out.cyl = fdLathe(P, 256);
+    const acc = rlfAcc(), C = 2 * Math.PI * Ro(0.105), Cg = 2 * Math.PI * Ro(0.196);
+    for (let k = 0; k < 6; k++) rlfPut(acc, rlfPlate('mv-cart' + (k % 3), (x, y) => Math.min(c2Frame(x, y, 0, 0, 0.031, 0.045, 0.01, 0.0022), mvSign(x, y, 0.04, k % 3)), -0.034, -0.048, 0.034, 0.048, 0.0004, 0.0014, 0.0007, 0.0003, 0.008, 3), 0, (k + 0.5) * C / 6 - C / 2, 0.105, mvWrap(Ro));
+    for (let k = 0; k < 12; k++) rlfPut(acc, rlfPlate('mv-glyph' + (k % 3), (x, y) => Math.min(c2Frame(x, y, 0, 0, 0.0165, 0.0105, 0.004, 0.0012), mvSign(x, y, 0.0135, (k + 1) % 3)), -0.019, -0.013, 0.019, 0.013, 0.00025, 0.0012, 0.0005, 0.0003, 0.008, 3), 0, (k + 0.5) * Cg / 12 - Cg / 2, 0.196, mvWrap(Ro));
+    out.cylRel = rlfGeo(acc); }
+  // the tripod vessel: base at y0, wall 6.5 mm, fillets at the panel band's top and bottom, a flat lip the lid sits on
+  else { const y0 = 0.045, Hv = 0.125, R = 0.085, ri = 0.0785, ys = y0 + Hv, P = [[0, y0], [R - 0.003, y0], [R - 0.0009, y0 + 0.0004], [R, y0 + 0.003]];
+    for (const yb of [y0 + 0.014, ys - 0.016]) { P.push([R, yb - 0.004]); bead(P, R, yb, 0.0019, 0.0018); P.push([R, yb + 0.004]); }
+    P.push([R, ys - 0.002], [R - 0.0008, ys - 0.0004], [R - 0.0025, ys], [ri + 0.0015, ys], [ri + 0.0002, ys - 0.0006], [ri, ys - 0.002], [ri, y0 + 0.012], [ri - 0.004, y0 + 0.008], [0, y0 + 0.008]);
+    out.tri = fdLathe(P, 256);
+    const acc = rlfAcc(), C = 2 * Math.PI * R; for (let k = 0; k < 4; k++) rlfPut(acc, rlfPlate('mv-tlaloc', mvTlaloc, -0.053, -0.04, 0.053, 0.04, 0.0003, 0.0016, 0.0007, 0.0003, 0.008, 3), 0, k * C / 4, y0 + 0.0615, mvWrap(() => R));
+    out.triRel = rlfGeo(acc);
+    // the lid: the flange inside the mouth, the seat on the lip, a thick rolled rim (a round bead 15 mm across), a low dome
+    // with two raised rings, a hollow underside 6 mm under the top
+    const L = [[0, ys + 0.03], [0.04, ys + 0.022], [0.068, ys + 0.01], [0.0745, ys + 0.002], [0.0745, ys - 0.012], [0.0765, ys - 0.012], [0.0765, ys], [0.0865, ys]];
+    for (let k = 1; k <= 11; k++) { const a = -Math.PI / 2 + k * (Math.PI * 1.25) / 11; L.push([0.0865 + 0.0075 * Math.cos(a), ys + 0.0075 + 0.0075 * Math.sin(a)]); }   // round the rim's bead, under, out, over the top
+    const dome = (r) => ys + 0.0125 + 0.034 * (1 - (r / 0.081) ** 2) ** 0.8 + 0.0013 * Math.exp(-(((r - 0.06) / 0.0016) ** 2)) + 0.0013 * Math.exp(-(((r - 0.036) / 0.0016) ** 2));
+    const rs = []; for (let r = 0.0805; r > 0; r -= 0.005) rs.push(r); for (const c of [0.06, 0.036]) for (let k = -4; k <= 4; k++) rs.push(c + k * 0.0009);   // the dome every 5 mm, finer over the two rings
+    for (const r of [...new Set(rs.map(r => Math.round(r * 1e5) / 1e5)), 0].sort((a, b) => b - a)) L.push([r, dome(r)]);
+    out.lid = fdLathe(L, 256); out.lidTop = dome(0);
+    out.bird = sdNets(mvBird, [-0.02, -0.006, -0.02], [0.02, 0.045, 0.034], 0.0008);
+    // a slab foot: a rounded slab 5 x 5 cm with a window, bevelled, its top 5 mm up into the base
+    const sh = new THREE.Shape(), w = 0.025, h = 0.05, rr = 0.004; sh.moveTo(-w + rr, 0); sh.lineTo(w - rr, 0); sh.quadraticCurveTo(w, 0, w, rr); sh.lineTo(w, h); sh.lineTo(-w, h); sh.lineTo(-w, rr); sh.quadraticCurveTo(-w, 0, -w + rr, 0);
+    const hole = new THREE.Path(), hw = 0.0115, h0 = 0.012, h1 = 0.031, hr = 0.003; hole.moveTo(-hw + hr, h0); hole.quadraticCurveTo(-hw, h0, -hw, h0 + hr); hole.lineTo(-hw, h1 - hr); hole.quadraticCurveTo(-hw, h1, -hw + hr, h1); hole.lineTo(hw - hr, h1); hole.quadraticCurveTo(hw, h1, hw, h1 - hr); hole.lineTo(hw, h0 + hr); hole.quadraticCurveTo(hw, h0, hw - hr, h0); hole.lineTo(-hw + hr, h0); sh.holes.push(hole);
+    out.foot = new THREE.ExtrudeGeometry(sh, { depth: 0.007, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -0.0035);
+  }
+  for (const k of ['cyl', 'cylRel', 'tri', 'triRel', 'lid', 'bird']) if (out[k]) out[k] = creaseGeo(out[k]) || out[k];   // creased once here (crisp lip and bead edges), the meshes skip the after-build pass
+  return (MVASE_GEO[kind] = out); }
 function mvaseMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'tripod') { const y0 = 0.045, Hv = 0.125, Ro = (y) => 0.085 + 0.006 * (y - y0) / Hv, n1 = 60;
-    add(swRev(n1 + 8, 96, (i, th) => { if (i === 0) return [0, y0]; if (i === 1) return [Ro(y0) - 0.004, y0]; if (i === 2) return [Ro(y0 + 0.004), y0 + 0.004];
-      if (i <= n1 + 2) { const y = y0 + 0.004 + (Hv - 0.008) * (i - 2) / n1, f = (((th * 4 / (2 * Math.PI)) % 1) + 1) % 1; return [Ro(y) + 0.0018 * sstep(0.08, 0.12, Math.min(f, 1 - f)) * sstep(0.012, 0.02, Math.min(y - y0, y0 + Hv - y)), y]; }
-      if (i === n1 + 3) return [Ro(y0 + Hv), y0 + Hv]; if (i === n1 + 4) return [Ro(y0 + Hv) - 0.006, y0 + Hv]; if (i < n1 + 8) { const y = y0 + Hv - (Hv - 0.008) * (i - n1 - 4) / 3; return [Ro(y) - 0.006, y]; } return [0, y0 + 0.008]; }, COL.glass));
-    for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(tagMesh(roundBoxGeo(0.045, y0 + 0.004, 0.012, 0.003).rotateY(-(a + Math.PI / 2)).translate(0.068 * Math.cos(a), 0, 0.068 * Math.sin(a)), 'cap')); }
-    const yl = y0 + Hv - 0.002; add(tagMesh(fdLathe([[0, yl], [0.088, yl], [0.094, yl + 0.004], [0.07, yl + 0.032], [0.03, yl + 0.047], [0, yl + 0.05]], 64), 'cap'));
-    add(tagMesh(new THREE.SphereGeometry(0.016, 18, 12).scale(1, 0.85, 1.15).translate(0, yl + 0.062, 0), 'cap')); add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(Math.PI / 2).translate(0, yl + 0.062, 0.026), 'cap')); }
-  else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 340;   // (12-07 hunt) a 0.6 mm grid (340 x 800, was 240 x 560): ~4 samples across each carved bevel
-    add(swRev(n1 + 10, 800, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
-      if (i <= n1 + 2) { const y = 0.004 + (Hv - 0.008) * (i - 2) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Ro(y);
-        let d = mvaseBand(r0 * a, y, r0);
-        if (y > 0.185 && y < 0.205) { const f = (((th * 16 / (2 * Math.PI)) % 1) + 1) % 1; d += 0.0015 * sstep(0.08, 0.14, Math.min(f, 1 - f)) * sstep(0.001, 0.003, Math.min(y - 0.185, 0.205 - y)); }
-        for (const yg of [0.02, 0.18, 0.21]) d -= 0.0008 * Math.exp(-(((y - yg) / 0.0012) ** 2));
-        return [r0 + d, y]; }
-      if (i === n1 + 3) return [Ro(Hv), Hv]; if (i === n1 + 4) return [Ro(Hv) - 0.005, Hv]; if (i < n1 + 10) { const y = Hv - (Hv - 0.008) * (i - n1 - 4) / 5; return [Ro(y) - 0.005, y]; } return [0, 0.008]; }, COL.glass)); }
+  const g = new THREE.Group(), add = (geo, zone) => { const m = tagMesh(geo.clone(), zone); m.userData.noSoft = true; g.add(m); return m; }, M = mvaseParts(P.kind === 'tripod' ? 'tripod' : 'cylinder');
+  if (P.kind === 'tripod') { add(M.tri, 'glass'); add(M.triRel, 'glass'); add(M.lid, 'cap'); add(M.bird, 'cap').geometry.translate(0, M.lidTop - 0.0012, 0);
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 3; g.add(tagMesh(M.foot.clone().rotateY(a).translate(0.066 * Math.sin(a), 0, 0.066 * Math.cos(a)), 'cap')); } }   // the slabs face out, one at the back, two at the front
+  else { add(M.cyl, 'glass'); add(M.cylRel, 'glass'); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MACUAHUITL: the Aztec war club: a flat wooden blade edged both sides with obsidian blades, a wrapped handle and a
 // wrist cord; a long two-handed one or a short club; lying flat
