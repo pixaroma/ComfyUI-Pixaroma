@@ -46392,33 +46392,105 @@ function lyreMesh(P) {
   for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.009; add(chBar(mdvV(x, 0.032, 0.005), mdvV(x * 1.5, 0.44, 0.012), 0.0007, 0.0007, 6, 'cap', false)); }
   L.rotation.x = -Math.PI / 2; const a = new THREE.Group(); a.add(L); a.rotation.y = Math.PI / 2; const o = new THREE.Group(); o.add(a);
   const g = new THREE.Group(), lay = mdvLay(o); lay.rotation.y = 0.5; g.add(lay); g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
-// ---- CHARIOT: an ancient two-wheeled chariot (about 2.7 m): an open car with a curved front wall and a rail on an
-// axle between two big spoked wheels, a long pole forward to a yoke resting on the ground
-const CHAR_ZONES = 'Zones colours: blue = the car and its axle, red = the wheels, green = the pole and the yoke.';
-const CHAR_DEF = { size: 1 };
-const CHAR_PRESETS = [['Chariot', {}], ['Chariot model', { size: 0.1 }]];
-const CHAR_TABS = [{ id: 'shape', name: 'Chariot', rows: [srow('size', 'Size', 0.05, 1.3, 0.01)] }];
-const charWords = P => `An ancient two-wheeled chariot about ${myLen(2.7 * P.size)} long: a small open car with a curved front wall and a rail, standing on an axle between two big spoked wheels, a long pole running forward to a yoke resting on the ground.`;
+// ---- CHARIOT: an ancient two-wheeled chariot in two real kinds (12-07 bath, QUEUE ITEM Q1: the user's picture showed X
+// rods across the front wall, a closed bucket, a dent in the floor and a yoke lying flat on the ground). EGYPTIAN after
+// Tutankhamun's chariots (Carter's notes: wheels 92-97 cm with 6 spokes, the car 1.0-1.07 m wide and 44-50 cm deep, the
+// axle 2.2-2.6 m with the hubs, the pole about 2.5 m, the yoke about 0.9 m): a D-shaped car on a bent-wood frame with a
+// WOVEN floor of rawhide straps (over and under), a low front panel and a bent-wood top rail that sweeps down the sides to
+// the back corners as hand rails, the back open, the axle under the very back of the car, long hubs held by linchpins; the
+// pole runs under the car and curves up to the yoke, which carries two Y-shaped yoke saddles. ROMAN RACING (a biga for the
+// circus, after the British Museum bronze model: wheels about 65 cm): a small car with a tall curved front guard closed
+// to the rail, eight slim turned spokes, a short pole. Both are built as if harnessed, then turned forward about the axle
+// until the yoke saddles' feet reach the ground: they rest on the two wheels and the four saddle feet, as a chariot does
+// with its horses taken out
+const CHAR_ZONES = 'Zones colours: blue = the car and its axle, red = the wheels, green = the pole, the yoke and the yoke saddles.';
+const CHAR_DEF = { kind: 'egypt', size: 1 };
+const CHAR_PRESETS = [['Egyptian war chariot', {}], ['Roman racing chariot', { kind: 'roman' }]];
+const CHAR_TABS = [{ id: 'shape', name: 'Chariot', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['egypt', 'Egyptian war chariot'], ['roman', 'Roman racing chariot']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const charWords = P => P.kind === 'roman'
+  ? `A Roman racing chariot for the circus, about ${myLen(2.3 * P.size)} long: a small light car with a tall curved front guard and low sides open at the back, a woven leather floor, standing over its axle between two eight-spoked wheels; a short pole curving up to a yoke with two yoke saddles, resting on them.`
+  : `An Egyptian war chariot as found in Tutankhamun's tomb, about ${myLen(2.8 * P.size)} long: a light D-shaped car with a woven leather floor, a low front panel and a bent-wood rail sweeping down to the open back as hand rails, standing over its axle at the very back between two big six-spoked wheels on long hubs held by linchpins; a long pole curving up to a yoke with two Y-shaped yoke saddles, resting on them.`;
+// the two kinds (metres): wheel radius, spokes, felloe depth / width, hub length / radius, wheel centres, axle ends, the
+// floor's half width / depth, the rail over the floor at the front, the panel over the floor at the front, the pole's
+// length, the yoke saddles' spacing / leg length, the yoke's half length
+const CHAR_K = {
+  egypt: { R: 0.47, spk: 6, fel: 0.045, felW: 0.036, hubL: 0.28, hubR: 0.062, zW: 0.86, axE: 1.1, fw: 0.51, fd: 0.47, hF: 0.72, panF: 0.4, posts: true, poleL: 2.5, poleUp: 0.4, sad: 0.27, leg: 0.36, yk: 0.47, spR: [0.019, 0.014] },
+  roman: { R: 0.33, spk: 8, fel: 0.032, felW: 0.03, hubL: 0.2, hubR: 0.046, zW: 0.5, axE: 0.66, fw: 0.33, fd: 0.42, hF: 0.84, panF: 0.83, posts: false, poleL: 1.95, poleUp: 0.42, sad: 0.24, leg: 0.32, yk: 0.42, spR: [0.011, 0.009] } };
+const chSp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+// a tube along points with ROUNDED ends (the radius falls on a quarter circle over the last r of its length): closed rods
+function chTube(pts, r, col, seg = 14, n = 0) { const L = new THREE.CatmullRomCurve3(pts).getLength();
+  return gaTube(pts, (u) => { const s = Math.min(u * L, (1 - u) * L) / r; return s >= 1 ? r : r * Math.sqrt(Math.max(0.0004, 1 - (1 - s) * (1 - s))); }, seg, col, n || Math.max(24, Math.round(L / 0.006))); }
+// a flat strap of rawhide (w wide, th thick) along points, its section kept level: rows of a flat six-point section
+function chStrap(pts, w, th, col) { const rows = [];
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], tx = q[0] - o[0], tz = q[2] - o[2], l = Math.hypot(tx, tz) || 1, ax = -tz / l, az = tx / l;
+    rows.push([[w / 2, 0], [w / 2 - 0.0012, th / 2], [-w / 2 + 0.0012, th / 2], [-w / 2, 0], [-w / 2 + 0.0012, -th / 2], [w / 2 - 0.0012, -th / 2]].map(([u, v]) => [p[0] + ax * u, p[1] + v, p[2] + az * u])); }
+  return swLoops(rows, col, false); }
 function charMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Rw = 0.45, tw = 0.03, ay = Rw + tw, zW = 0.55;
-  for (const s of [-1, 1]) { const wg = new THREE.Group(); wg.add(tagMesh(new THREE.TorusGeometry(Rw, tw, 24, 72), 'cap'));
-    wg.add(tagMesh(fdLathe([[0, -0.07], [0.05, -0.06], [0.06, 0], [0.05, 0.06], [0, 0.07]], 32).rotateX(Math.PI / 2), 'cap'));
-    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; wg.add(chBar(mdvV(0.04 * Math.cos(a), 0.04 * Math.sin(a), 0), mdvV((Rw - 0.01) * Math.cos(a), (Rw - 0.01) * Math.sin(a), 0), 0.014, 0.011, 8, 'cap', false)); }
-    wg.position.set(0, ay, s * zW); add(wg); }
-  add(chBar(mdvV(0, ay, -0.64), mdvV(0, ay, 0.64), 0.03, 0.03, 12, 'glass', false));
-  add(tagMesh(roundBoxGeo(0.9, 0.05, 0.75, 0.01).translate(0.05, ay + 0.01, 0), 'glass'));
-  const ol = [[-0.4, -0.375]]; for (let i = 0; i <= 16; i++) { const t = -Math.PI / 2 + Math.PI * i / 16; ol.push([0.15 + 0.375 * Math.cos(t), 0.375 * Math.sin(t)]); }
-  ol.push([-0.4, 0.375], [-0.4, 0.345]); for (let i = 16; i >= 0; i--) { const t = -Math.PI / 2 + Math.PI * i / 16; ol.push([0.15 + 0.345 * Math.cos(t), 0.345 * Math.sin(t)]); } ol.push([-0.4, -0.345]);
-  // (12-03, ChatGPT: 'a closed cylindrical bucket, no rear entrance') the U-shaped wall SWEEPS DOWN toward the open back:
-  // full 60 cm at the front, 24 cm at the rear (full height all round it read as a closed bucket); the rail follows
-  const yW = ay + 0.057, HW = x => 0.24 + 0.36 * sstep(-0.4, 0.1, x);
-  const wall = mdvEx(ol, 0.6, 'glass', 0.006); wall.geometry.rotateX(-Math.PI / 2).translate(0, ay + 0.06 + 0.3 - 0.003, 0);
-  { const wp = wall.geometry.attributes.position; for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), t = (wp.getY(i) - yW) / 0.6; wp.setY(i, yW + t * HW(x)); } wp.needsUpdate = true; wall.geometry.computeVertexNormals(); }
-  add(wall);
-  const rp = [mdvV(-0.4, 0, -0.36)]; for (let i = 0; i <= 16; i++) { const t = -Math.PI / 2 + Math.PI * i / 16; rp.push(mdvV(0.15 + 0.36 * Math.cos(t), 0, -0.36 * Math.sin(t))); } rp.push(mdvV(-0.4, 0, 0.36));
-  add(gaTube(wdDense(rp.map((p) => p.add(mdvV(0, yW + HW(p.x), 0))), 3), () => 0.022, 10, COL.glass, 300));
-  add(chBar(mdvV(0.4, ay + 0.03, 0), mdvV(2.2, 0.035, 0), 0.035, 0.03, 12, 'foot', false)); add(chBar(mdvV(2.2, 0.035, -0.45), mdvV(2.2, 0.035, 0.45), 0.035, 0.035, 12, 'foot', false));
-  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+  const K = CHAR_K[P.kind] || CHAR_K.egypt, R = K.R, car = new THREE.Group(), add = m => { car.add(m); return m; };
+  // ---- the wheels (axis along z, the axle centre at the origin): a bent-wood felloe, spokes set into a long hub
+  const ri = R - K.fel, hw = K.felW / 2, c = 0.007, fel = [[ri, -hw + c], [ri + c * 0.3, -hw + c * 0.3], [ri + c, -hw], [R - c, -hw], [R - c * 0.3, -hw + c * 0.3], [R, -hw + c], [R, hw - c], [R - c * 0.3, hw - c * 0.3], [R - c, hw], [ri + c, hw], [ri + c * 0.3, hw - c * 0.3], [ri, hw - c], [ri, -hw + c]];
+  const L2 = K.hubL / 2, hb = 0.034, hubP = [[hb, -L2], [K.hubR * 0.58, -L2], [K.hubR * 0.68, -L2 + 0.008], [K.hubR * 0.66, -L2 + 0.022], [K.hubR * 0.62, -L2 * 0.5], [K.hubR, -0.03], [K.hubR, 0.03], [K.hubR * 0.62, L2 * 0.5], [K.hubR * 0.66, L2 - 0.022], [K.hubR * 0.68, L2 - 0.008], [K.hubR * 0.58, L2], [hb, L2], [hb, -L2]];
+  for (const s of [-1, 1]) { const wg = new THREE.Group();
+    wg.add(tagMesh(fdLathe(fel, 144).rotateX(Math.PI / 2), 'cap'));
+    wg.add(tagMesh(fdLathe(hubP, 64).rotateX(Math.PI / 2), 'cap'));
+    for (let k = 0; k < K.spk; k++) { const a = (k + 0.5) * 2 * Math.PI / K.spk, cs = Math.cos(a), sn = Math.sin(a);
+      wg.add(chBar(mdvV(K.hubR * 0.7 * cs, K.hubR * 0.7 * sn, 0), mdvV((ri + 0.012) * cs, (ri + 0.012) * sn, 0), K.spR[0], K.spR[1], 12, 'cap', false)); }
+    wg.position.set(0, 0, s * K.zW); add(wg);
+    // the linchpin through the axle outside the hub, a round head on top
+    const zp = s * (K.zW + L2 + 0.03); add(chTube([mdvV(0, -0.05, zp), mdvV(0, 0.055, zp)], 0.0065, COL.glass, 12, 24)); add(tagMesh(new THREE.SphereGeometry(0.014, 18, 12).translate(0, 0.062, zp), 'glass')); }   // the pin a sampled tube: a lathe rod has no vertices along its middle, where it passes through the axle
+  add(chBar(mdvV(0, 0, -K.axE), mdvV(0, 0, K.axE), 0.031, 0.031, 16, 'glass', false));   // the axle (through the hubs' bores)
+  // ---- the pole: lying on the axle under the car, running forward and curving up to the yoke
+  const pY = 0.031 + 0.03, fx0 = -0.035, pole = [];
+  for (let i = 0; i <= 40; i++) { const x = fx0 + 0.02 + (K.poleL + 0.1 - fx0 - 0.02) * i / 40, u = clamp((x - (fx0 + K.fd + 0.1)) / (K.poleL - fx0 - K.fd - 0.1), 0, 1.2); pole.push(mdvV(x, pY + K.poleUp * Math.pow(Math.min(u, 1), 2.2) + (u > 1 ? 0.02 * (u - 1) / 0.2 : 0), 0)); }
+  add(chTube(pole, 0.03, COL.foot, 16));
+  const poleAt = x => { let b = pole[0]; for (const p of pole) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b; };
+  // ---- the car: a D-shaped floor frame on the pole (the axle at its very back), the woven floor, the rail
+  const yF = pY + 0.03 + 0.016, n3 = 2 / 3, D = th => [fx0 + K.fd * chSp(Math.cos(th), n3), K.fw * chSp(Math.sin(th), n3)];
+  const Dn = th => { const a = D(th - 0.001), b = D(th + 0.001), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
+  const thU = u => -Math.PI / 2 + Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * u));   // denser toward the back corners
+  { const fr = []; for (let i = 0; i <= 160; i++) { const [x, z] = D(thU(i / 160)); fr.push(mdvV(x, yF, z)); } add(chTube(fr, 0.016, COL.glass, 14)); }
+  add(chBar(mdvV(fx0, yF, -K.fw - 0.012), mdvV(fx0, yF, K.fw + 0.012), 0.017, 0.017, 14, 'glass', false));
+  for (const s of [-1, 1]) add(tagMesh(roundBoxGeo(0.07, yF - 0.016 - 0.031 + 0.004, 0.05, 0.006).translate(0, (yF - 0.016 + 0.031) / 2, s * (K.fw - 0.06)), 'glass'));   // the blocks between the axle and the frame
+  // the floor: rawhide straps woven over and under, their ends inside the frame tube
+  const sp = 0.045, w = 0.031, th = 0.0026, Aw = 0.0018, zs0 = -Math.floor((K.fw - 0.03) / sp) * sp, xs0 = fx0 + 0.04;
+  for (let i = 0; zs0 + i * sp <= K.fw - 0.03; i++) { const zc = zs0 + i * sp, x1 = fx0 + K.fd * chSp(Math.cos(Math.asin(chSp(zc / K.fw, 1.5))), n3), pts = [];
+    for (let x = fx0, nS = Math.ceil((x1 - fx0) / 0.007), k = 0; k <= nS; k++) { const xx = fx0 + (x1 - fx0) * k / nS; pts.push([xx, yF + Aw * Math.cos(Math.PI * (xx - xs0) / sp + Math.PI * i), zc]); }
+    add(chStrap(pts, w, th, COL.glass)); }
+  for (let j = 0; xs0 + j * sp <= fx0 + K.fd - 0.03; j++) { const xc = xs0 + j * sp, z1 = K.fw * chSp(Math.sin(Math.acos(chSp((xc - fx0) / K.fd, 1.5))), n3), pts = [], nS = Math.ceil(2 * z1 / 0.007);
+    for (let k = 0; k <= nS; k++) { const zz = -z1 + 2 * z1 * k / nS; pts.push([xc, yF - Aw * Math.cos(Math.PI * (zz - zs0) / sp + Math.PI * j), zz]); }
+    add(chStrap(pts, w, th, COL.glass)); }
+  // the top rail: bent wood over the frame, highest at the front, sweeping down each side into the back corners
+  const hR = th => K.hF * Math.pow(Math.max(0, Math.cos(th)), 0.5), rail = [];
+  for (let i = 0; i <= 200; i++) { const a = thU(i / 200), [x, z] = D(a); rail.push(mdvV(x, yF + hR(a), z)); }
+  add(chTube(rail, 0.017, COL.glass, 14, 400));
+  // the front panel (leather over a wooden frame): rolled along its top and its foot (a flat 8 mm foot was lit from both sides), falling toward the back; on the racing car it closes to the rail
+  { const pH = th => Math.min(K.panF * Math.pow(Math.max(0, Math.cos(th)), K.posts ? 0.9 : 0.5), hR(th) - 0.004), rows = [];
+    for (let i = 0; i <= 240; i++) { const a = -Math.PI / 2 + 0.06 + (Math.PI - 0.12) * i / 240, h = pH(a); if (h < 0.03) continue;
+      const [x, z] = D(a), [nx, nz] = Dn(a), yt = yF + h;
+      rows.push([[-0.004, yF + 0.004], [-0.0028, yF + 0.0012], [0, yF], [0.0028, yF + 0.0012], [0.004, yF + 0.004], [0.004, yt - 0.004], [0.0028, yt - 0.0012], [0, yt], [-0.0028, yt - 0.0012], [-0.004, yt - 0.004]].map(([o, y]) => [x + nx * o, y, z + nz * o])); }
+    add(swLoops(rows, COL.glass, false)); }
+  // the Egyptian car's open sides: a post at the front and two on each side from the frame to the rail (no X rods)
+  if (K.posts) for (const a of [0, -0.62, 0.62, -1.08, 1.08]) { const [x, z] = D(a); add(chBar(mdvV(x, yF, z), mdvV(x, yF + hR(a), z), 0.011, 0.011, 10, 'glass', false)); }
+  // the Egyptian car's brace from the rail's front down to the pole ahead of it (the racing car has none)
+  if (K.posts) { const q = poleAt(fx0 + K.fd + 0.45); add(chBar(mdvV(fx0 + K.fd, yF + K.hF - 0.01, 0), mdvV(q.x, q.y + 0.02, 0), 0.011, 0.011, 10, 'foot', false)); }
+  // ---- the yoke on the pole's end (lashed, a peg on top), slightly bowed, its ends turned up
+  const pe = poleAt(K.poleL), yY = pe.y + 0.03 + 0.02, yk = [];
+  for (let i = 0; i <= 40; i++) { const z = -K.yk + 2 * K.yk * i / 40; yk.push(mdvV(K.poleL, yY + 0.07 * Math.pow(Math.abs(z) / K.yk, 3), z)); }
+  add(chTube(yk, 0.022, COL.foot, 14));
+  for (const z of [-0.05, 0.05]) add(tagMesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 28).translate(K.poleL, yY, z), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(0.02, 18, 12).translate(K.poleL, yY + 0.03, 0), 'foot'));
+  // the yoke saddles: a knob over the yoke, a stem through it splitting into two legs that straddle a horse's neck
+  let foot = null;
+  for (const zs of [-K.sad, K.sad]) { const y0 = yY + 0.07 * Math.pow(Math.abs(zs) / K.yk, 3), fk = y0 - 0.07;
+    add(chBar(mdvV(K.poleL, fk, zs), mdvV(K.poleL, y0 + 0.07, zs), 0.016, 0.014, 12, 'foot', false));
+    add(tagMesh(new THREE.SphereGeometry(0.024, 18, 12).translate(K.poleL, y0 + 0.08, zs), 'foot'));
+    add(tagMesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 28).translate(K.poleL, y0, zs + 0.03), 'foot'));
+    for (const s of [-1, 1]) { const lg = [mdvV(K.poleL, fk + 0.01, zs), mdvV(K.poleL, fk - 0.1, zs + s * 0.07), mdvV(K.poleL, fk - K.leg * 0.75, zs + s * 0.15), mdvV(K.poleL, fk - K.leg, zs + s * 0.19)];
+      add(chTube(lg, 0.014, COL.foot, 12)); const f = lg[3]; add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(f.x, f.y, f.z), 'foot')); foot = f; } }
+  // ---- rest: turned forward about the axle until the saddle feet (their knobs, r 19 mm) reach the ground
+  const dx = foot.x, dy = foot.y, al = Math.atan2(dy, dx) + Math.asin((R - 0.019) / Math.hypot(dx, dy));
+  car.rotation.z = -al; car.position.y = R;
+  const g = new THREE.Group(); g.add(car); g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- OIL LAMP: a Roman clay oil lamp (about 13 cm): a round flat body with a dished top and a little rosette, a filling
 // hole, a nozzle with a wick hole, a ring handle; unlit or with a flame; a shape field
 function olampF(x, y, z) {
