@@ -41569,28 +41569,70 @@ function incbMesh(P) {
 const HOOK_ZONES = 'Zones colours: blue = the glass base and the metal stem, red = the clay bowl and the coals, yellow = the hose and the mouthpiece, green = the tray.';
 // (12-06 hunt: the small preset was the same hookah scaled) a modern style: a straight glass vase, a plain steel stem, a
 // funnel bowl under a round heat-management lid
+// (12-07, the user: "fix", both: a faceted vase, a crude stem with sharp cone joins, a kinked hose stub, cube coals, a
+// flat tray) classic = a smooth round glass vase (400 sides), a rubber grommet where the stem enters, an ornate turned
+// brass stem (beads, collars and two bulbs), a hose port FITTING (a short arm with a collar and an adapter the hose leaves
+// through) and a purge valve opposite, a tray with a raised lip, a clay bowl under folded foil with three rough rounded
+// coals; the hose wrapped (a soft spiral texture) curving down to the floor to a turned mouthpiece handle lying on it.
+// Modern = a straight glass vase, a plain steel stem with a flat tray, a funnel bowl under a round heat-management lid
+// with vents and a knob, a smooth silicone hose with a metal mouthpiece
 const HOOK_DEF = { size: 1, style: 'classic' };
-const HOOK_PRESETS = [['Hookah', {}], ['Small hookah', { size: 0.6, style: 'modern' }]];
+const HOOK_PRESETS = [['Hookah', {}], ['Modern hookah', { size: 0.6, style: 'modern' }]];
 const HOOK_TABS = [{ id: 'shape', name: 'Hookah', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['classic', 'Classic'], ['modern', 'Modern']] }, srow('size', 'Size', 0.4, 1.5, 0.01)] }];
-const hookWords = P => P.style === 'modern' ? `A modern hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a straight glass vase base, a plain steel stem with a flat tray, a funnel bowl under a round heat-management lid, and a hose curving down to the floor with a mouthpiece.` : `A hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals on top, and a long hose curving down to the floor with a mouthpiece.`;
-function hookMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.style === 'modern') {
-    add(tagMesh(fdLathe([[0, 0], [0.065, 0], [0.07, 0.008], [0.07, 0.2], [0.06, 0.215], [0.03, 0.225], [0.03, 0.24], [0, 0.24]], 72), 'glass'));   // a straight vase
-    add(tagMesh(fdLathe([[0, 0.235], [0.03, 0.235], [0.032, 0.25], [0.016, 0.262], [0.016, 0.5], [0.02, 0.505], [0.02, 0.515], [0, 0.515]], 48), 'glass'));   // a plain steel stem
-    add(tagMesh(fdLathe([[0, 0.4], [0.085, 0.4], [0.088, 0.408], [0.08, 0.41], [0, 0.41]], 72), 'foot'));   // a flat tray
-    add(tagMesh(fdLathe([[0, 0.51], [0.022, 0.515], [0.04, 0.55], [0.042, 0.566], [0, 0.566]], 48), 'cap'));   // the funnel bowl
-    add(tagMesh(fdLathe([[0, 0.564], [0.046, 0.564], [0.046, 0.59], [0.038, 0.598], [0.01, 0.6], [0.009, 0.612], [0, 0.612]], 48), 'cap'));   // the heat-management lid with its knob
+const hookWords = P => P.style === 'modern' ? `A modern hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a straight glass vase base, a plain steel stem with a flat tray, a funnel bowl under a round heat-management lid with vents, and a smooth silicone hose curving down to the floor with a metal mouthpiece.` : `A hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a round glass water base, a tall ornate turned brass stem with a tray, a hose port and a purge valve, a clay bowl covered in foil with three glowing coals, and a long wrapped hose curving down to the floor to a turned mouthpiece.`;
+const HOOK_GEO = {};
+function hookParts(modern) {
+  if (HOOK_GEO[modern]) return HOOK_GEO[modern];
+  const out = [], V = (x, y, z) => new THREE.Vector3(x, y, z), seg = r => Math.max(48, Math.ceil(2 * Math.PI * r / 0.0019));
+  const lx = (pr, n, x0, y0) => fdLathe(pr, n).rotateZ(-Math.PI / 2).translate(x0, y0, 0);   // a lathe along +x from (x0, y0)
+  const pY = modern ? 0.3 : 0.31, xP = modern ? 0.018 : 0.03;
+  if (modern) {
+    out.push([fdLathe([[0, 0], [0.058, 0], [0.0635, 0.0012], [0.0658, 0.005], ...chlSpline([[0.066, 0.01], [0.066, 0.196], [0.062, 0.212], [0.045, 0.222], [0.033, 0.228], [0.0305, 0.236]], 40), [0.0312, 0.24], [0, 0.24]], seg(0.066)), 'glass']);
+    out.push([fdLathe([[0, 0.233], [0.0322, 0.233], [0.0335, 0.236], [0.0335, 0.246], [0.031, 0.25], [0.017, 0.252], [0.016, 0.256], [0.016, 0.389], [0.0205, 0.3905], [0.0212, 0.3935], [0.0208, 0.3979], [0.016, 0.3986], [0.016, 0.5], [0.0185, 0.502], [0.0185, 0.512], [0, 0.512]], 128), 'glass']);   // the stem with its base collar and the collar the tray sits on
+    out.push([fdLathe([[0, 0.398], [0.082, 0.398], [0.0862, 0.4], [0.0875, 0.404], [0.0862, 0.4075], [0.0835, 0.4082], [0, 0.4082]], seg(0.0875)), 'foot']);   // a flat tray with a rounded edge
+    out.push([fdLathe([[0, 0.508], [0.019, 0.508], [0.024, 0.514], ...chlSpline([[0.03, 0.524], [0.04, 0.545], [0.0425, 0.56]], 16), [0.0425, 0.563], [0.039, 0.564], [0, 0.562]], 128), 'cap']);   // the funnel bowl
+    out.push([fdLathe([[0, 0.5625], [0.0462, 0.5625], [0.0475, 0.565], [0.0475, 0.586], [0.046, 0.5895], [0.039, 0.5935], [0.012, 0.5955], [0.0105, 0.597], [0.0108, 0.606], [0.0085, 0.6105], [0, 0.611]], 128), 'cap']);   // the heat-management lid and its knob
+    const vents = []; for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12; vents.push(roundBoxGeo(0.0032, 0.012, 0.0016, 0.0007, 6).translate(0, 0.575, 0).applyMatrix4(new THREE.Matrix4().makeRotationY(-a)).translate(0, 0, 0)); vents[vents.length - 1].translate(0.0483 * Math.cos(a), 0, 0.0483 * Math.sin(a)); }
+    out.push([tcMerge(vents), 'cap']);   // vent slots standing proud round the lid's side
   } else {
-  add(tagMesh(fdLathe([[0, 0], [0.07, 0], [0.075, 0.01], [0.11, 0.06], [0.12, 0.11], [0.1, 0.16], [0.05, 0.2], [0.03, 0.23], [0.032, 0.25], [0, 0.25]], 64), 'glass'));
-  add(tagMesh(fdLathe([[0, 0.245], [0.03, 0.245], [0.034, 0.26], [0.018, 0.28], [0.018, 0.32], [0.03, 0.335], [0.018, 0.35], [0.015, 0.4], [0.025, 0.41], [0.015, 0.425], [0.014, 0.46], [0.025, 0.48], [0.014, 0.5], [0.014, 0.535], [0, 0.535]], 32), 'glass'));
-  add(tagMesh(fdLathe([[0, 0.42], [0.1, 0.42], [0.105, 0.428], [0.09, 0.432], [0, 0.432]], 64), 'foot'));
-  add(tagMesh(fdLathe([[0, 0.53], [0.025, 0.535], [0.045, 0.565], [0.048, 0.59], [0.04, 0.59], [0.035, 0.585], [0, 0.585]], 32), 'cap'));
-  for (const [x, z] of [[0.012, 0.0], [-0.01, 0.012], [-0.006, -0.014]]) add(tagMesh(roundBoxGeo(0.02, 0.016, 0.02, 0.004).translate(x, 0.583, z), 'cap')); }
-  add(chBar(mdvV(0, 0.31, 0), mdvV(0.05, 0.3, 0), 0.008, 0.008, 16, 'glass', false));
-  const hp = [mdvV(0.048, 0.3, 0), mdvV(0.12, 0.32, 0.02), mdvV(0.2, 0.25, 0.05), mdvV(0.25, 0.1, 0.1), mdvV(0.28, 0.0135, 0.16), mdvV(0.32, 0.0135, 0.25), mdvV(0.33, 0.0135, 0.33)];
-  { const hs = add(gaTube(hp, () => 0.012, 12, COL.label, 120)); hs.geometry.computeBoundingBox(); const lo = hs.geometry.boundingBox.min.y; if (lo < 0) hs.geometry.translate(0, -lo, 0); }   // the curve overshoots under the floor where it lands: lift it back (else the whole hookah floated 4 mm)
-  add(chBar(mdvV(0.33, 0.0135, 0.325), mdvV(0.335, 0.0135, 0.42), 0.009, 0.006, 12, 'label', false));
+    out.push([fdLathe([[0, 0], [0.068, 0], [0.0732, 0.0012], [0.0752, 0.005], ...chlSpline([[0.078, 0.011], [0.1, 0.036], [0.117, 0.075], [0.12, 0.1], [0.114, 0.135], [0.092, 0.17], [0.06, 0.198], [0.0385, 0.219], [0.0315, 0.233]], 60), [0.0322, 0.244], [0.0345, 0.247], [0.034, 0.249], [0, 0.249]], seg(0.12)), 'glass']);   // the round glass vase, a lip at the neck
+    out.push([fdLathe([[0, 0.246], [0.0322, 0.2462], ...chlSpline([[0.0365, 0.2495], [0.0372, 0.2545], [0.0348, 0.258], [0.0262, 0.2595]], 12), [0, 0.2595]], 128), 'cap']);   // the rubber grommet
+    const st = [[0, 0.257], [0.0222, 0.257], [0.0242, 0.2585], [0.0244, 0.2635], [0.022, 0.2655], ...chlSpline([[0.0188, 0.268], [0.0172, 0.278], [0.0185, 0.288], [0.0255, 0.297], [0.03, 0.31], [0.0255, 0.323], [0.0182, 0.332], [0.016, 0.343]], 40),
+      [0.0158, 0.39], [0.0175, 0.394], [0.0182, 0.398], [0.0175, 0.402], [0.0155, 0.405], [0.015, 0.415], ...chlSpline([[0.0156, 0.43], [0.0178, 0.44], [0.0255, 0.452], [0.0275, 0.462], [0.0245, 0.472], [0.0168, 0.483], [0.0142, 0.495]], 36),
+      [0.0138, 0.512], [0.016, 0.515], [0.0215, 0.518], [0.0222, 0.522], [0.0205, 0.5245], [0.0132, 0.526], [0.0125, 0.534], [0, 0.534]];
+    out.push([fdLathe(st, 128), 'glass']);   // the ornate turned stem
+    out.push([fdLathe([[0, 0.4148], [0.098, 0.4148], [0.1035, 0.4158], [0.1068, 0.4195], [0.1082, 0.4285], [0.1062, 0.4302], [0.1035, 0.428], [0.1012, 0.4218], [0.096, 0.4205], [0, 0.4205]], seg(0.108)), 'foot']);   // the tray with a raised lip
+    out.push([fdLathe([[0, 0.5305], [0.0152, 0.5305], [0.0205, 0.534], ...chlSpline([[0.03, 0.545], [0.045, 0.566], [0.049, 0.581], [0.0496, 0.586]], 20), [0.0488, 0.5885], [0.0455, 0.5888], [0.0418, 0.5845], [0, 0.5845]], 128), 'cap']);   // the clay bowl
+    out.push([fdLathe([[0, 0.5889], [0.046, 0.5889], [0.0492, 0.5885], [0.0499, 0.5862], [0.0499, 0.5838], [0.0508, 0.5836], [0.0509, 0.5866], [0.0496, 0.5899], [0.046, 0.5904], [0.024, 0.5906], [0, 0.5908]], 128), 'cap']);   // the foil folded over the rim, its skirt hugging the bowl (a 2 mm gap drew a dashed shadow ring)
+    // three coals: rough rounded cubes (a superellipsoid with soft lumps), ash-grey in clay
+    const nz = sfValue(41), coals = [];
+    for (const [cx, cz, ry, ti] of [[-0.016, -0.009, 0.4, 0.06], [0.017, -0.012, -0.3, -0.05], [0.001, 0.019, 1.1, 0.04]]) {
+      const gq = new THREE.SphereGeometry(1, 28, 20), p = gq.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), e = Math.pow(Math.abs(x) ** 4 + Math.abs(y) ** 4 + Math.abs(z) ** 4, 0.25) || 1, k = 1 + 0.045 * nz(x * 3 + cx * 90, y * 3, z * 3 + cz * 90);
+        p.setXYZ(i, x / e * 0.0115 * k, y / e * 0.0105 * k, z / e * 0.0115 * k); }
+      gq.computeVertexNormals(); fmSmoothSeams(gq); gq.rotateZ(ti).rotateY(ry); gq.computeBoundingBox(); gq.translate(cx, 0.5906 - gq.boundingBox.min.y - 0.0004, cz); coals.push(gq); }
+    out.push([tcMerge(coals), 'cap']);
+  }
+  // the hose port fitting (an arm, a collar, an adapter) and the purge valve opposite
+  out.push([lx([[0, -0.012], [0.0072, -0.012], [0.0072, 0.028], [0.0098, 0.0295], [0.0102, 0.036], [0.0098, 0.0375], [0.0136, 0.0398], [0.0141, 0.05], [0, 0.05]]   /* the adapter a sleeve over the hose end */, 64, xP - 0.004, pY), 'glass']);
+  out.push([fdLathe([[0, 0], [0.0062, 0], [0.0062, 0.016], [0.0085, 0.0175], ...chlSpline([[0.0098, 0.021], [0.0098, 0.026], [0.0072, 0.0305]], 10), [0, 0.031]], 64).rotateZ(Math.PI / 2).translate(-xP + 0.004, pY - 0.012, 0), 'glass']);
+  // the hose: from inside the adapter, a curve down to the floor, lying on it; a turned mouthpiece on its end
+  const hr = modern ? 0.0105 : 0.0125, x0 = xP - 0.004 + 0.046, hp = modern
+    ? [V(x0, pY, 0), V(x0 + 0.03, pY, 0), V(x0 + 0.08, pY - 0.025, 0.02), V(x0 + 0.12, pY - 0.12, 0.05), V(x0 + 0.14, 0.06, 0.09), V(x0 + 0.155, hr + 0.0004, 0.15), V(x0 + 0.165, hr + 0.0004, 0.21), V(x0 + 0.17, hr + 0.0004, 0.25)]
+    : [V(x0, pY, 0), V(x0 + 0.035, pY, 0), V(x0 + 0.09, pY - 0.02, 0.025), V(x0 + 0.15, pY - 0.1, 0.06), V(x0 + 0.185, pY - 0.21, 0.1), V(x0 + 0.2, 0.045, 0.15), V(x0 + 0.215, hr + 0.0004, 0.21), V(x0 + 0.23, hr + 0.0004, 0.29), V(x0 + 0.235, hr + 0.0004, 0.33)];
+  const cv = new THREE.CatmullRomCurve3(hp, false, 'centripetal'), L = cv.getLength(), pts = cv.getSpacedPoints(Math.ceil(L / 0.003)).map(p => { if (p.y < hr + 0.0004) p.y = hr + 0.0004; return p; });
+  pts[0] = V(x0 - 0.0055, pY, 0);   // the hose end inside the adapter sleeve
+  out.push([swLoops(djRopeRows(pts, hr, false, modern ? 0 : 0.045, 20), COL.label, false).geometry, 'label']);
+  const e1 = pts[pts.length - 1], e0 = pts[pts.length - 2], d = e1.clone().sub(e0).normalize(), lm = modern ? 0.15 : 0.19;
+  const mp = modern ? [[0, -0.01], [hr + 0.0018, -0.01], [hr + 0.0022, 0.004], [0.0092, 0.012], [0.0088, lm - 0.012], [0.0078, lm - 0.004], [0.0052, lm], [0, lm]]
+    : [[0, -0.012], [hr + 0.002, -0.012], [hr + 0.0028, 0.002], ...chlSpline([[hr + 0.0012, 0.012], [0.0168, 0.04], [0.0172, 0.075], [0.0135, 0.11], [0.0102, 0.15], [0.0086, lm - 0.018]], 40), [0.0094, lm - 0.012], [0.0082, lm - 0.004], [0.0052, lm], [0, lm]];
+  const rmax = Math.max(...mp.map(q => q[0])), tilt = Math.atan2(rmax - 0.0056, lm), dir = V(d.x, 0, d.z).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().multiplyScalar(Math.cos(tilt)).add(V(0, -Math.sin(tilt), 0)).normalize());
+  const mg = fdLathe(mp, 64).applyQuaternion(q); mg.translate(e1.x, e1.y, e1.z); mg.computeBoundingBox(); mg.translate(0, -mg.boundingBox.min.y, 0);
+  out.push([mg, 'label']);
+  HOOK_GEO[modern] = out; return out; }
+function hookMesh(P) {
+  const g = new THREE.Group();
+  for (const [geo, zone] of hookParts(P.style === 'modern')) g.add(tagMesh(geo.clone(), zone));
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END WORLD 1 ===== */
 /* ===== ANCIENT WORLD (12-01 night, the 900 push) ===== */
