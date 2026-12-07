@@ -42204,12 +42204,15 @@ const AQUI_ZONES = 'Zones colours: yellow = the golden eagle, the medals and the
 const AQUI_DEF = { size: 1, stand: 'on' };
 const AQUI_PRESETS = [['Roman eagle standard', {}], ['Small eagle standard', { size: 0.4 }]];
 const AQUI_TABS = [{ id: 'shape', name: 'Standard', rows: [srow('size', 'Size', 0.2, 1.3, 0.01), NOSTAND()] }];
-const aquiWords = P => `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised standing on a thunderbolt on top of a pole, a plaque, a laurel wreath and three round medals hung on the pole below it${P.stand === 'none' ? ', the pole standing on its end' : ', on a cross-footed stand'}.`;
+const aquiWords = P => `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised standing on a thunderbolt on top of a pole, a plaque, a laurel wreath and three round medals hung on the pole below it${P.stand === 'none' ? ', the iron spike at the foot of the pole planted in the ground' : ', on a cross-footed stand'}.`;
 function aquiMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = 2.03;
   if (P.stand !== 'none') {   // (12-07) "No stand": the pole alone, upright on its end (to be carried)
   for (const a of [0, Math.PI / 2]) add(tagMesh(roundBoxGeo(0.56, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
   add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot')); }
+  else {   // the iron spike at the pole's foot (a real aquila was planted in the ground by it): a ferrule and a 14 cm point
+    add(tagMesh(new THREE.CylinderGeometry(0.023, 0.021, 0.08, 24).translate(0, 0.11, 0), 'glass'));   // 0.07-0.15: holds the pole's round end (0.08)
+    add(tagMesh(new THREE.CylinderGeometry(0.021, 0.0025, 0.14, 24).translate(0, 0, 0), 'glass')); }
   add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
   add(tagMesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 32).translate(0, top + 0.01, 0), 'label'));   // the round plinth on the pole top
   const e = tagMesh(mdvSd('aquila2', aquiF2, [-0.15, -0.004, -0.08], [0.15, 0.27, 0.09], 0.0025), 'label'); e.position.y = top + 0.022; add(e);   // (12-07 hunt) 2.5 mm (3.5 had under 3 steps across the brow and the eye sockets)
