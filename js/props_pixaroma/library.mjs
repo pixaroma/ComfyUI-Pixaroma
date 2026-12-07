@@ -35142,7 +35142,7 @@ function duckGeo() {
     return sdMax(d, 0.006 - y, 0.003); };   // the flat bottom, its edge rounded
   DUCK_GEO.body = sdNets(f, [-0.064, 0.0044, -0.046], [0.056, 0.104, 0.046], 0.0008);
   const yc = z => 0.0648 + 0.0045 * (z / 0.0135) ** 2;   // the smile line, rising to the bill's corners
-  DUCK_GEO.bill = sdNets((x, y, z) => { const d = sdEllF(x, y, z, 0.0505, 0.0655, 0, 0.0175, 0.0072, 0.0135); return x > 0.036 ? Math.max(d, -Math.max(Math.abs(y - yc(z)) - 0.0005, -d - 0.0015)) : d; }, [0.031, 0.0575, -0.0145], [0.0695, 0.0735, 0.0145], 0.0003);
+  DUCK_GEO.bill = sdNets((x, y, z) => { const d = sdEllF(x, y, z, 0.0505, 0.0655, 0, 0.0175, 0.0072, 0.0135); return sdMax(d, -(Math.hypot(y - yc(z), d, Math.max(0, 0.037 - x)) - 0.0006), 0.0003); }, [0.031, 0.0575, -0.0145], [0.0695, 0.0735, 0.0145], 0.0003);   // (12-07 sdf sweep) the mouth line was a square slit 1 mm tall and 1.5 mm deep with hard edges, started by an `x > 0.036 ?` switch (the field JUMPED there): ragged lips and 11 non-manifold edges. Now a ROUND groove (r 0.6 mm, centred on the surface, softened 0.3 mm) all round the bill, fading in with a round end at x 37 mm
   DUCK_GEO.eyes = E; return DUCK_GEO;
 }
 function duckOne(s, sailor) {
@@ -37036,7 +37036,8 @@ const SKL_GEO = {};
 function skullMesh(P) {
   const g = new THREE.Group(), jaw = P.jaw === 'yes';
   // meshed once (3 mm cost 290 ms, 3.5 mm about 200: the one wait when a skull is first added; every later build is a copy)
-  if (!SKL_GEO.cr) { SKL_GEO.cr = sdNets(sklCranium, [-0.084, -0.1, -0.112], [0.084, 0.104, 0.108], 0.0035);
+  // (12-07 sdf sweep) 2.6 mm (was 3.5): the cheekbone arches are about one 3.5 mm step thick and tore (6 non-manifold edges)
+  if (!SKL_GEO.cr) { SKL_GEO.cr = sdNets(sklCranium, [-0.084, -0.1, -0.112], [0.084, 0.104, 0.108], 0.0026);
     SKL_GEO.jaw = sdNets(sklJaw, [-0.066, -0.142, -0.032], [0.066, -0.038, 0.094], 0.003); SKL_GEO.up = sklTeeth(true); SKL_GEO.lo = sklTeeth(false); SKL_GEO.tilt = {}; }
   if (SKL_GEO.tilt[jaw] === undefined) SKL_GEO.tilt[jaw] = sklSettle(jaw ? [SKL_GEO.cr, SKL_GEO.up, SKL_GEO.jaw, SKL_GEO.lo] : [SKL_GEO.cr, SKL_GEO.up]);
   const part = (geo, zone) => { const m = tagMesh(geo.clone(), zone); m.userData.noSoft = true; g.add(m); };
@@ -41734,11 +41735,11 @@ function brocGeo() {
     let stem = sdRConeF(x, y, z, [0, 0, 0], [0, 0.048, 0], 0.0165, 0.0135);
     if (y > 0.035) { for (let i = 0; i < nB; i++) { const o = i * 6, dx = x - BQ[o + 2], dy = y - BQ[o + 3], dz = z - BQ[o + 4]; if (dx * dx + dy * dy + dz * dz > (stem + BQ[o + 5]) * (stem + BQ[o + 5])) continue; stem = sdMin(stem, sdRConeF(x, y, z, BA[i], BB[i], BQ[o], BQ[o + 1]), 0.004); }
       stem = sdMin(stem, sdEllF(x, y, z, 0, 0.082, 0, 0.03, 0.017, 0.03), 0.004); }   // a core under the florets (they closed an empty pocket there: a hidden 2nd piece)
-    let fl = 1; if (y > 0.05) for (let o = 0; o < FQ.length; o += 4) { const dx = x - FQ[o], dy = y - FQ[o + 1], dz = z - FQ[o + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) - FQ[o + 3]; if (d < fl) fl = d; }
-    if (fl < 0.007) { fl -= 0.003 * trNoise3(x * 95, y * 95, z * 95, 7); if (fl < 0.0035 && fl > -0.0035) fl -= 0.0016 * trNoise3(x * 230, y * 230, z * 230, 11); }   // clusters + buds (2.4 mm at x260 alone broke off 2 islands); the buds only where they can reach the surface
+    let fl = 1; if (y > 0.05) for (let o = 0; o < FQ.length; o += 4) { const dx = x - FQ[o], dy = y - FQ[o + 1], dz = z - FQ[o + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) - FQ[o + 3], hk = Math.max(0.003 - Math.abs(fl - d), 0) / 0.003; fl = Math.min(fl, d) - hk * hk * 0.00075; }   // (12-07) a 3 mm smooth min: the crevice between two florets was a sharp crease the grid tore
+    if (fl < 0.007) { fl -= 0.003 * trNoise3(x * 95, y * 95, z * 95, 7); if (fl < 0.0035 && fl > -0.0035) fl -= 0.0016 * trNoise3(x * 190, y * 190, z * 190, 11); }   // clusters + buds (2.4 mm at x260 alone broke off 2 islands); the buds only where they can reach the surface (12-07 sdf sweep: buds x230 on a 2 mm grid = 2 steps a bud, torn: 93 non-manifold edges, 123 mm2 flipped; now x190 on 1.5 mm, 3.5 steps)
     return { stem, fl }; };
   const f = (x, y, z) => { const q = parts(x, y, z); return sdMax(sdMin(q.stem, q.fl, 0.004), -y, 0.001); };
-  const body = sdNets(f, [-0.07, -0.003, -0.07], [0.07, 0.127, 0.07], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, [-0.07, -0.003, -0.07], [0.07, 0.127, 0.07], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const q = parts(p.getX(i), p.getY(i), p.getZ(i)), k = q.fl < q.stem ? COL.foot : COL.label; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return (BROC_GEO = body);
@@ -41761,7 +41762,13 @@ function pretzGeo() {
   const K = [[0.024, 0.054, 0.0044, 0.0148], [0.02, 0.043, 0.0052, 0.0115], [0.015, 0.033, 0.0058, 0.005], [0.007, 0.013, 0.006, 0.003], [0, -0.004, 0.0062, 0.009], [-0.01, -0.022, 0.0063, 0.0035], [-0.022, -0.036, 0.0066, 0], [-0.04, -0.044, 0.007, 0], [-0.055, -0.028, 0.0076, 0], [-0.059, -0.004, 0.0085, 0], [-0.053, 0.022, 0.0095, 0], [-0.034, 0.043, 0.0105, 0], [0, 0.053, 0.011, 0], [0.034, 0.043, 0.0105, 0], [0.053, 0.022, 0.0095, 0], [0.059, -0.004, 0.0085, 0], [0.055, -0.028, 0.0076, 0], [0.04, -0.044, 0.007, 0], [0.022, -0.036, 0.0066, 0], [0.01, -0.022, 0.0063, 0], [0, -0.004, 0.0062, 0], [-0.007, 0.013, 0.006, 0.003], [-0.015, 0.033, 0.0058, 0.005], [-0.02, 0.043, 0.0052, 0.0115], [-0.024, 0.054, 0.0044, 0.0148]];
   const N = 120, c = new THREE.CatmullRomCurve3(K.map(q => new THREE.Vector3(q[0], 0.85 * q[2] + q[3], q[1]))), cr = new THREE.CatmullRomCurve3(K.map(q => new THREE.Vector3(q[2], 0, 0)));
   const R = c.getSpacedPoints(N).map((q, i) => [q.x, q.y, q.z, cr.getPoint(c.getUtoTmapping(i / N)).x]);
-  const f = (x, y, z) => { let d = 1; for (let i = 1; i < R.length; i++) { const a = R[i - 1]; if (Math.abs(x - a[0]) > 0.02 || Math.abs(z - a[2]) > 0.02) continue; d = Math.min(d, sdRConeF(x, y, z, a, R[i], a[3], R[i][3])); } return sdMax(d, -y, 0.0008); };
+  // (12-07 sdf sweep) where the rope crosses itself and where the ends press on the belly, two strands met in a sharp
+  // crease the grid tore (8 non-manifold edges): the nearest strand and the nearest one 14+ samples AWAY along the rope
+  // join with a 3 mm smooth min, so a crossing gets a fillet and the rope itself (one strand) stays exactly round
+  const CD = new Float64Array(2 * R.length);
+  const f = (x, y, z) => { let d1 = 1, i1 = -1, nc = 0; for (let i = 1; i < R.length; i++) { const a = R[i - 1]; if (Math.abs(x - a[0]) > 0.02 || Math.abs(z - a[2]) > 0.02) continue; const di = sdRConeF(x, y, z, a, R[i], a[3], R[i][3]); CD[nc++] = i; CD[nc++] = di; if (di < d1) { d1 = di; i1 = i; } }
+    let d2 = 1; for (let j = 0; j < nc; j += 2) if (Math.abs(CD[j] - i1) > 14 && CD[j + 1] < d2) d2 = CD[j + 1];
+    const hk = Math.max(0.003 - Math.abs(d1 - d2), 0) / 0.003; return sdMax(Math.min(d1, d2) - hk * hk * 0.00075, -y, 0.0008); };
   const body = sdNets(f, [-0.071, -0.003, -0.056], [0.071, 0.027, 0.068], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);   // 1.1 mm took ~145 ms
   for (let i = 0; i < p.count; i++) col.set([COL.glass.r, COL.glass.g, COL.glass.b], i * 3);
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -41799,7 +41806,7 @@ function tacoGeo() {
     // ends, so each open end showed an empty cave: now the filling IS the shell's inside (inner faces of the walls and the
     // fold, inset 0.3 mm; the tortilla's half-disc outline inset 5 mm) up to a bumpy fill line, so it reaches both ends
     const inner = y < Rf ? Math.hypot(y - Rf, z) - (Rf - T - 0.0003) : z - (Rf + 0.12 * (y - Rf) - T - 0.0003), od = Math.hypot(x, s);
-    let meat = Math.max(inner - 0.0008, od - (R - 0.0035), y - 0.062); /* 0.8 mm INTO the shell's inner face: a sub-grid gap there broke into slivers; its top UP INSIDE the lettuce band, which covers it (ending at 0.05, under the band, the two layers' bumps opened a tear and a pit between them, 12-03) */ if (meat < 0.005) meat -= 0.0022 * sstep(-0.0008, 0.0012, -inner) * trNoise3(x * 150, y * 150, z0 * 150, 4);
+    let meat = Math.max(inner - 0.0008, od - (R - 0.0035), y - 0.062); /* 0.8 mm INTO the shell's inner face: a sub-grid gap there broke into slivers; its top UP INSIDE the lettuce band, which covers it (ending at 0.05, under the band, the two layers' bumps opened a tear and a pit between them, 12-03) */ if (meat < 0.005) meat -= 0.0022 * sstep(0.0008, 0.0045, -inner) * trNoise3(x * 150, y * 150, z0 * 150, 4);   // (12-07 sdf sweep) the bumps faded in 1.2 mm from the shell, where they were deeper than the meat there: thin voids against the shell the grid tore (7 non-manifold edges, 23 mm2 flipped); now they fade in over 0.8-4.5 mm and never open a void
     // (12-03 2nd look, the user: 'broken-like texture, keep the taco EDGE clean, only the content organic') the lettuce no
     // longer spills over the rim (it broke the shell's edge into fragments): it stays 1.5 mm inside the walls and 4 mm
     // inside the tortilla's outline, and its bumps fade out near the shell
@@ -41808,7 +41815,7 @@ function tacoGeo() {
       tom = Math.min(tom, (Math.hypot(rx / 0.0068, (y - c[1] + 0.0022) / 0.0042, rz / 0.0055) - 1) * 0.0042 - 0.0009 * trNoise3(x * 260, y * 260, z0 * 260, 3 + i)); }
     return { shell, meat, let_, tom }; };
   const f = (x, y, z0) => { const q = parts(x, y, z0); return sdMax(sdMin(sdMin(q.shell, sdMin(q.meat, q.let_, 0.002), 0.001), q.tom, 0.001), -y, 0.0008); };
-  const body = sdNets(f, [-0.088, -0.003, -0.04], [0.088, 0.086, 0.04], 0.0015), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, [-0.088, -0.003, -0.04], [0.088, 0.086, 0.04], 0.0011), p = body.attributes.position, col = new Float32Array(p.count * 3);   // (12-07 sdf sweep) 1.1 mm: the 3.2 mm shell was 2 steps thick at 1.5 mm and tore (7 non-manifold edges, 9.6 mm2 flipped)
   for (let i = 0; i < p.count; i++) { const q = parts(p.getX(i), p.getY(i), p.getZ(i)), m = Math.min(q.shell, q.meat, q.let_, q.tom);
     const k = q.shell <= m + 1e-9 ? COL.label : q.tom <= m + 1e-9 ? COL.liquid : q.let_ <= m + 1e-9 ? COL.foot : COL.cap; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
