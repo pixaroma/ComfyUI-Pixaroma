@@ -718,13 +718,19 @@ function aoPass(sc, cam, pw, ph) {
   K.blurMat.uniforms.uTexel.value.set(1 / pw, 1 / ph);
   const bg = S.scene.background, ov = S.scene.overrideMaterial, rt0 = r.getRenderTarget(), sun = S.sun.castShadow;
   const cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha();
-  S.scene.background = null; S.scene.overrideMaterial = K.nrm; S.sun.castShadow = false;
-  r.setRenderTarget(K.nd); r.setClearColor(0x8080ff, 1); r.clear(); r.render(S.scene, cam);
-  S.scene.background = bg; S.scene.overrideMaterial = ov; S.sun.castShadow = sun;
-  K.quad.material = K.aoMat; r.setRenderTarget(K.raw); r.render(K.qScene, K.qCam);
-  K.quad.material = K.blurMat; r.setRenderTarget(K.blur); r.render(K.qScene, K.qCam);
-  r.setRenderTarget(rt0); r.setClearColor(cc, ca);
-  AOU.tAO.value = K.blur.texture; AOU.res.value.set(pw, ph); AOU.projInv.value.copy(cam.projectionMatrixInverse); AOU.on.value = 1;
+  // (12-07 review) the scene and the renderer are put back even if a render throws: a half-done pass left the normals
+  // material on the scene and the AO target bound, and every later picture was broken until a reload (AO stays off then)
+  try {
+    S.scene.background = null; S.scene.overrideMaterial = K.nrm; S.sun.castShadow = false;
+    r.setRenderTarget(K.nd); r.setClearColor(0x8080ff, 1); r.clear(); r.render(S.scene, cam);
+    S.scene.background = bg; S.scene.overrideMaterial = ov; S.sun.castShadow = sun;
+    K.quad.material = K.aoMat; r.setRenderTarget(K.raw); r.render(K.qScene, K.qCam);
+    K.quad.material = K.blurMat; r.setRenderTarget(K.blur); r.render(K.qScene, K.qCam);
+    AOU.tAO.value = K.blur.texture; AOU.res.value.set(pw, ph); AOU.projInv.value.copy(cam.projectionMatrixInverse); AOU.on.value = 1;
+  } finally {
+    S.scene.background = bg; S.scene.overrideMaterial = ov; S.sun.castShadow = sun;
+    r.setRenderTarget(rt0); r.setClearColor(cc, ca);
+  }
 }
 
 // ── drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
