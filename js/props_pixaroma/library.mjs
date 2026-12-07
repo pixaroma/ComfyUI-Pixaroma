@@ -13205,7 +13205,8 @@ function glassesMesh(P) {
 }
 const WATCH_GEO = {};
 function watchMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y), cushion = P.pose === 'cushion';
+  // (12-07) "Buckled, no cushion": the strap keeps the loop it has round the cushion, the cushion left out
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y), cushion = P.pose === 'cushion' || P.pose === 'buckled';
   const cy = cushion ? 0.059 : 0;
   const cs = new THREE.Group(); cs.position.set(0, cy, 0); add(cs);
   cs.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.016, 0], [0.0185, 0.0012], [0.0195, 0.004], [0.0205, 0.0065], [0.0205, 0.0095], [0.0212, 0.0102], [0.0212, 0.0112], [0.0195, 0.0122], [0.0172, 0.0122], [0.0166, 0.0096], [0.0005, 0.0096]].map(([r, y]) => V2(r, y)), 96), 'label'));
@@ -13223,7 +13224,7 @@ function watchMesh(P) {
     // round section (a superellipse, n 3) 6 x 4.8 cm, 8 cm long with round ends; the strap hugs the same section
     if (!WATCH_GEO.cushion) WATCH_GEO.cushion = sdNets((x, y, z) => { const q = Math.pow(Math.pow(Math.abs(y - 0.03) / 0.03, 3) + Math.pow(Math.abs(z) / 0.024, 3), 1 / 3);
       return pldRoundEx((q - 1) * 0.024, Math.abs(x), 0.04, 0.013); }, [-0.044, -0.002, -0.027], [0.044, 0.062, 0.027], 0.0011);
-    add(tagMesh(WATCH_GEO.cushion.clone(), 'foot'));
+    if (P.pose !== 'buckled') add(tagMesh(WATCH_GEO.cushion.clone(), 'foot'));
     pts.push(weV(0, lugY, -0.026)); const a0 = Math.PI / 2 + 0.75, a1 = 2 * Math.PI + Math.PI / 2 - 0.75; for (let i = 0; i <= 50; i++) { const a = a0 + (a1 - a0) * i / 50; const sp = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2 / 3); pts.push(weV(0, 0.03 + ey * sp(Math.sin(a)), ez * sp(Math.cos(a)))); } pts.push(weV(0, lugY, 0.026)); }
   else { for (const s of [-1, 1]) { const seg = [weV(0, lugY, s * 0.026), weV(0, 0.0045, s * 0.034), weV(0, st / 2, s * 0.042), weV(0, st / 2, s * (s < 0 ? 0.12 : 0.095))]; if (s < 0) pts.push(...seg.reverse()); else pts.push(...seg); } }
   const path = new THREE.CatmullRomCurve3(pts).getSpacedPoints(cushion ? 120 : 90);
@@ -13308,8 +13309,8 @@ const SUN_TABS = [{ id: 'shape', name: 'Sunglasses', rows: [{ k: 'kind', l: 'Sty
 const glassesWords = P => `${{ wayfarer: 'Wayfarer sunglasses with thick acetate rims', round: 'Round sunglasses with acetate rims', aviator: 'Wire aviator sunglasses with a double bridge and nose pads' }[P.kind]}, ${P.pose === 'open' ? 'open, resting on the rims and the temple tips' : 'folded, lying lenses down'}.`;
 const WCH_DEF = { pose: 'cushion', strap: 'leather', hour: 10, min: 10 };
 const WCH_PRESETS = [['Watch lying flat', { pose: 'flat' }], ['Bracelet watch, flat', { pose: 'flat', strap: 'metal' }], ['Watch on a cushion', {}], ['Watch with a bracelet', { strap: 'metal' }]];   // (12-01 audit) flat first: on its cushion the card read as a pumpkin with a strap
-const WCH_TABS = [{ id: 'shape', name: 'Watch', rows: [{ k: 'pose', l: 'Shown', type: 'choice', opts: [['cushion', 'On a cushion'], ['flat', 'Lying flat']] }, { k: 'strap', l: 'Strap', type: 'choice', opts: [['leather', 'Leather'], ['metal', 'Bracelet']] }, srow('hour', 'Hour', 0, 11, 1, { int: true }), srow('min', 'Minutes', 0, 59, 1, { int: true })] }];
-const watchWords = P => `A wristwatch with a 40 mm case and ${P.strap === 'metal' ? 'a link bracelet' : 'a leather strap'}, ${P.pose === 'cushion' ? 'wrapped round a watch cushion' : 'lying flat with the strap laid out and its buckle'}.`;
+const WCH_TABS = [{ id: 'shape', name: 'Watch', rows: [{ k: 'pose', l: 'Shown', type: 'choice', opts: [['cushion', 'On a cushion'], ['buckled', 'Buckled, no cushion'], ['flat', 'Lying flat']], rnd: [0.45, 0.15, 0.4] }, { k: 'strap', l: 'Strap', type: 'choice', opts: [['leather', 'Leather'], ['metal', 'Bracelet']] }, srow('hour', 'Hour', 0, 11, 1, { int: true }), srow('min', 'Minutes', 0, 59, 1, { int: true })] }];
+const watchWords = P => `A wristwatch with a 40 mm case and ${P.strap === 'metal' ? 'a link bracelet' : 'a leather strap'}, ${P.pose === 'cushion' ? 'wrapped round a watch cushion' : P.pose === 'buckled' ? 'its strap buckled closed in a loop, standing on its own' : 'lying flat with the strap laid out and its buckle'}.`;
 const RAIN_DEF = { kind: 'open', r: 0.5 };
 const RAIN_PRESETS = [['Open umbrella', {}], ['Big umbrella', { r: 0.65 }], ['Closed umbrella', { kind: 'closed' }]];
 const RAIN_TABS = [{ id: 'shape', name: 'Umbrella', rows: [{ k: 'kind', l: 'Open', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }, srow('r', 'Canopy radius', 0.35, 0.75, 0.01)] }];
@@ -22166,10 +22167,10 @@ const STOCKING_ZONES = 'Zones colours: red = the stocking, blue = the cuff, yell
 const STOCKING_DEF = { show: 'lying', fill: 'empty', cuff: 'fur' };
 const STOCKING_PRESETS = [['Christmas stocking', {}], ['Stocking filled with gifts', { fill: 'gifts' }], ['Stocking on a stand', { show: 'stand', fill: 'gifts' }], ['Stocking, folded felt cuff', { cuff: 'folded' }]];
 const STOCKING_TABS = [{ id: 'shape', name: 'Stocking', rows: [
-  { k: 'show', l: 'Show', type: 'choice', opts: [['lying', 'Lying flat'], ['stand', 'Hanging on a stand']] },
+  { k: 'show', l: 'Show', type: 'choice', opts: [['lying', 'Lying flat'], ['stand', 'Hanging on a stand'], ['hang', 'Upright, no stand']], rnd: [0.45, 0.4, 0.15] },
   { k: 'fill', l: 'Inside', type: 'choice', opts: [['empty', 'Empty'], ['gifts', 'Filled with gifts']] },
   { k: 'cuff', l: 'Cuff', type: 'choice', opts: [['fur', 'White fur'], ['folded', 'Folded felt']] }] }];
-const stockingWords = P => `A red felt Christmas stocking with ${P.cuff === 'folded' ? 'a folded felt' : 'a fluffy white fur'} cuff and a hanging loop${P.fill === 'gifts' ? ', filled, a candy cane and a small present poking out of the top' : ''}${P.show === 'stand' ? ', hanging from the hook of a stocking holder stand' : ', lying flat'}.`;
+const stockingWords = P => `A red felt Christmas stocking with ${P.cuff === 'folded' ? 'a folded felt' : 'a fluffy white fur'} cuff and a hanging loop${P.fill === 'gifts' ? ', filled, a candy cane and a small present poking out of the top' : ''}${P.show === 'stand' ? ', hanging from the hook of a stocking holder stand' : P.show === 'hang' ? ', upright as if hung by its loop' : ', lying flat'}.`;
 const STOCKING_PTS = [[-0.088, 0.5], [0.088, 0.5], [0.087, 0.42], [0.084, 0.33], [0.081, 0.25], [0.084, 0.2], [0.1, 0.165], [0.135, 0.145], [0.168, 0.128], [0.192, 0.105], [0.202, 0.072], [0.197, 0.038], [0.178, 0.012], [0.148, 0.0], [0.08, -0.002], [0.01, 0], [-0.048, 0.008], [-0.085, 0.032], [-0.103, 0.07], [-0.104, 0.11], [-0.097, 0.16], [-0.092, 0.24], [-0.089, 0.33], [-0.088, 0.42]];
 const STOCKING_GEO = {};
 function stockingGeo(fill, cuff) { const key = fill + '|' + cuff; if (STOCKING_GEO[key]) return STOCKING_GEO[key];
@@ -22187,7 +22188,7 @@ function stockingGeo(fill, cuff) { const key = fill + '|' + cuff; if (STOCKING_G
     return d; }, [-0.112, c0 - 0.018, -tc / kb - 0.01], [0.112, c1 + 0.014, tc + 0.01], 0.003);
   return (STOCKING_GEO[key] = { body, cf }); }
 function stockingMesh(P) {
-  const S = new THREE.Group(), add = m => { S.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), stand = P.show === 'stand', full = P.fill === 'gifts', G = stockingGeo(P.fill, P.cuff);
+  const S = new THREE.Group(), add = m => { S.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), stand = P.show === 'stand' || P.show === 'hang', full = P.fill === 'gifts', G = stockingGeo(P.fill, P.cuff);
   for (const [geo, zone] of [[G.body, 'cap'], [G.cf, 'glass']]) { const m = add(tagMesh(geo.clone(), zone)); m.userData.noSoft = true; }
   G.body.computeBoundingBox(); const wmin = G.body.boundingBox.min.z;
   // the cord loop, sewn inside the cuff's back corner; lying, its free end rests on the table
@@ -22200,7 +22201,8 @@ function stockingMesh(P) {
     const pr = presentMesh({ kind: 'wrapped', shape: 'cube', bow: 'yes' }); pr.scale.setScalar(0.26); pr.rotation.z = 0.25; pr.position.set(0.04, 0.475, stand ? 0 : wmin + 0.028); S.add(pr);
     co.traverse(o => { if (o.isMesh) o.userData.zone = 'liquid'; }); pr.traverse(o => { if (o.isMesh) o.userData.zone = 'liquid'; }); }
   const g = new THREE.Group().add(S);
-  if (stand) { S.position.y = 0.06; const xp = -0.065, zp = -0.045;
+  if (P.show === 'hang') S.position.y = 0;   // (12-07) "Upright, no stand": the stocking alone, upright on its foot
+  else if (stand) { S.position.y = 0.06; const xp = -0.065, zp = -0.045;
     g.add(tagMesh(fdLathe([[0, 0], [0.105, 0], [0.11, 0.005], [0.108, 0.012], [0.098, 0.018], [0.02, 0.022], [0, 0.022]], 64).translate(xp, 0, zp), 'foot'));
     g.add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, 0.62, 16, 30).translate(xp, 0.33, zp), 'foot'));
     g.add(tagMesh(new THREE.SphereGeometry(0.013, 20, 14).translate(xp, 0.645, zp), 'foot'));
@@ -24102,8 +24104,9 @@ function manikinMesh(P) {
     const th = walk ? -s * 0.35 : 0, sa = th - (walk && s < 0 ? 0.5 : 0.02), kn = seg(hp, dir(s, th, 0.035), 0.068, 0.0086, 0.0062); ball(kn, 0.0063);
     const an = seg(kn, dir(s, sa, 0.02), 0.063, 0.0058, 0.0042); ball(an, 0.0042);
     add(nyEll(0.0066, 0.0042, 0.016, an.x, an.y - 0.0035, an.z + 0.0085, 'glass', 16, 12)); }
-  add(lbRev([[0.0002, 0], [0.055, 0], [0.056, 0.006], [0.05, 0.012], [0.012, 0.014], [0.0002, 0.014]], COL.foot, null, 40));
-  add(tagMesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.148 + L0 - 0.012, 10, 20).translate(0, 0.012 + (0.148 + L0 - 0.012) / 2, 0), 'foot'));
+  if (P.stand !== 'none') {   // (12-07) "No stand": the figure alone, on its feet
+    add(lbRev([[0.0002, 0], [0.055, 0], [0.056, 0.006], [0.05, 0.012], [0.012, 0.014], [0.0002, 0.014]], COL.foot, null, 40));
+    add(tagMesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.148 + L0 - 0.012, 10, 20).translate(0, 0.012 + (0.148 + L0 - 0.012) / 2, 0), 'foot')); }
   M.scale.setScalar(P.size); g.add(M);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -24123,10 +24126,10 @@ const PTU_DEF = { set: 'row' };
 const PTU_PRESETS = [['Paint tubes', {}], ['Open paint tube', { set: 'open' }]];
 const PTU_TABS = [{ id: 'shape', name: 'Paint tubes', rows: [{ k: 'set', l: 'Show', type: 'choice', opts: [['row', 'Five tubes'], ['open', 'One open, squeezed']] }] }];
 const paintTubesWords = P => P.set === 'row' ? 'Five oil paint tubes lying side by side, crimped ends, coloured labels, ribbed caps, one squeezed.' : 'A squeezed oil paint tube with its cap off beside it and a curl of paint pushed out.';
-const MNK_DEF = { pose: 'stand', size: 1 };
+const MNK_DEF = { pose: 'stand', size: 1, stand: 'on' };
 const MNK_PRESETS = [['Drawing manikin', {}], ['Manikin walking', { pose: 'walk' }], ['Big manikin', { size: 2 }]];
-const MNK_TABS = [{ id: 'shape', name: 'Manikin', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing'], ['walk', 'Walking']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
-const manikinWords = P => `A wooden artist's drawing manikin with ball joints on a round stand, ${P.pose === 'walk' ? 'posed mid-stride' : 'standing with arms relaxed'}.`;
+const MNK_TABS = [{ id: 'shape', name: 'Manikin', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing'], ['walk', 'Walking']] }, srow('size', 'Size', 0.5, 3, 0.01), NOSTAND()] }];
+const manikinWords = P => `A wooden artist's drawing manikin with ball joints${P.stand === 'none' ? ', no stand,' : ' on a round stand,'} ${P.pose === 'walk' ? 'posed mid-stride' : 'standing with arms relaxed'}.`;
 const ART_ZONES = 'Zones colours: red = stretcher bars, brush handles, tube labels and caps, the manikin head and body, yellow = the canvas, the manikin limbs, purple = bristles, rinse water, joints and the clamp knob, blue = the jar, ferrules, tube metal, hands and feet, green = easel wood, the palette, the stand; paint blobs use all five.';
 /* ===== END ART ===== */
 /* ======================= RETRO (11-27) ======================= */
@@ -26409,7 +26412,7 @@ function galleryBenchMesh(P) {
 }
 function sculptureMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Hp = 1.0;
-  add(rwBox(0.4, Hp, 0.4, 0, 0, 0, 'label'));
+  if (P.stand !== 'none') add(rwBox(0.4, Hp, 0.4, 0, 0, 0, 'label'));   // (12-07) "No plinth": the piece alone on the floor
   if (P.piece === 'stones') { add(nyEll(0.15, 0.055, 0.12, 0, Hp + 0.05, 0, 'glass', 40, 24)); add(nyEll(0.11, 0.05, 0.09, 0.02, Hp + 0.105 + 0.042, 0.01, 'glass', 36, 22)); add(nyEll(0.07, 0.04, 0.06, -0.01, Hp + 0.197 + 0.032, -0.005, 'glass', 32, 20)); }
   else if (P.piece === 'ring') { add(rwBox(0.16, 0.06, 0.1, 0, Hp, 0, 'glass')); add(tagMesh(new THREE.TorusGeometry(0.16, 0.03, 24, 72).translate(0, Hp + 0.06 + 0.16 + 0.03 - 0.012, 0), 'liquid')); }
   else { const k = new THREE.TorusKnotGeometry(0.11, 0.032, 220, 18, 2, 3).rotateX(0.5); k.computeBoundingBox(); add(tagMesh(k.translate(0, Hp - k.boundingBox.min.y - 0.006, 0), 'liquid')); }
@@ -26432,10 +26435,10 @@ const GBN_DEF = { kind: 'leather' };
 const GBN_PRESETS = [['Gallery bench', {}], ['Wooden gallery bench', { kind: 'wood' }]];
 const GBN_TABS = [{ id: 'shape', name: 'Bench', rows: [{ k: 'kind', l: 'Seat', type: 'choice', opts: [['leather', 'Buttoned leather'], ['wood', 'Wooden planks']] }] }];
 const galleryBenchWords = P => P.kind === 'wood' ? 'A long backless wooden gallery bench of planks on slab legs.' : 'A long backless gallery bench with a buttoned leather cushion on steel legs.';
-const SCP_DEF = { piece: 'knot' };
+const SCP_DEF = { piece: 'knot', stand: 'on' };
 const SCP_PRESETS = [['Sculpture on a plinth', {}], ['Stacked stones', { piece: 'stones' }], ['Bronze ring', { piece: 'ring' }]];
-const SCP_TABS = [{ id: 'shape', name: 'Sculpture', rows: [{ k: 'piece', l: 'Piece', type: 'choice', opts: [['knot', 'Torus knot'], ['stones', 'Stacked stones'], ['ring', 'Bronze ring']] }] }];
-const sculptureWords = P => `An abstract sculpture on a white plinth: ${P.piece === 'stones' ? 'three smooth stones stacked' : P.piece === 'ring' ? 'a bronze ring standing on a block' : 'a polished twisted torus knot'}.`;
+const SCP_TABS = [{ id: 'shape', name: 'Sculpture', rows: [{ k: 'piece', l: 'Piece', type: 'choice', opts: [['knot', 'Torus knot'], ['stones', 'Stacked stones'], ['ring', 'Bronze ring']] }, NOSTAND('stand', 'On its plinth', 'No plinth', 'Plinth')] }];
+const sculptureWords = P => `An abstract sculpture${P.stand === 'none' ? ', no plinth' : ' on a white plinth'}: ${P.piece === 'stones' ? 'three smooth stones stacked' : P.piece === 'ring' ? 'a bronze ring standing on a block' : 'a polished twisted torus knot'}.`;
 const MUSEUM_ZONES = 'Zones colours: red = the velvet rope, the amphora, the vase, the leather, book covers, yellow = brass posts, plinths, painted bands, wood, blue = metal edges, stands, legs, buttons, stones, purple = sculptures and book pages.';
 /* ===== END MUSEUM ===== */
 /* ======================= APIARY (11-27) ======================= */
@@ -26469,17 +26472,19 @@ function hiveFrameMesh(P) {
 function beehiveMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'skep') {
+    if (P.stand !== 'none') {   // (12-07) "No stand": the skep alone, no bench
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.045, 0.42, 0.045, sx * 0.2, 0, sz * 0.2, 'label'));
-    add(rwBox(0.52, 0.03, 0.52, 0, 0.42, 0, 'label')); add(rwBox(0.12, 0.012, 0.07, 0, 0.45, 0.2, 'label'));
+    add(rwBox(0.52, 0.03, 0.52, 0, 0.42, 0, 'label')); add(rwBox(0.12, 0.012, 0.07, 0, 0.45, 0.2, 'label')); }
     const yb = 0.45, Rf = h => 0.185 * Math.pow(Math.max(0, 1 - Math.pow(h / 0.34, 2.2)), 0.55); let s = 0, next = 0, k = 0, yl = yb, Rl = 0.185;
     for (let h = 0.017; h < 0.34; h += 0.0005) { s += Math.hypot(0.0005, Rf(h) - Rf(h - 0.0005)); if (s < next) continue; const R = Rf(h); if (R < 0.045) break;
       add(tagMesh(new THREE.TorusGeometry(R, 0.0185, 8, Math.max(48, Math.round(R * 450))).rotateX(Math.PI / 2).rotateY(k * 0.37).translate(0, yb + h, 0), 'cap')); yl = yb + h; Rl = R; next += 0.03; k++; }   // (12-06 sweep) R x 450 round: at R x 300 an 11 cm coil stepped 11 degrees, a polygon outline
     add(tagMesh(new THREE.SphereGeometry(Rl + 0.012, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(0, yl - 0.004, 0), 'cap'));
     return centreGroup(new THREE.Group().add(g)); }
   const wx = 0.413, dz = 0.508;
+  if (P.stand !== 'none') {   // (12-07) "No stand": the hive's bottom board on the floor
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.045, 0.3, 0.045, sx * 0.17, 0, sz * 0.22, 'cap'));
   for (const sx of [-1, 1]) add(rwBox(0.045, 0.045, 0.56, sx * 0.17, 0.3, 0, 'cap'));
-  for (const sz of [-1, 1]) add(rwBox(0.295, 0.045, 0.045, 0, 0.3, sz * 0.22, 'cap'));
+  for (const sz of [-1, 1]) add(rwBox(0.295, 0.045, 0.045, 0, 0.3, sz * 0.22, 'cap')); }
   let y = 0.345; add(rwBox(wx, 0.022, dz + 0.052, 0, y, 0.026, 'label')); y += 0.022;
   for (const sx of [-1, 1]) add(rwBox(0.02, 0.019, dz, sx * (wx / 2 - 0.01), y, 0, 'label'));
   add(rwBox(wx - 0.04, 0.019, 0.02, 0, y, -dz / 2 + 0.01, 'label'));
@@ -26553,10 +26558,10 @@ function honeyJarMesh(P) {
   if (P.dipper === 'yes') { const d = hvDipper(); d.geometry.translate(three ? -0.09 : 0.03, 0, 0.065); add(d); }
   return centreGroup(new THREE.Group().add(g));
 }
-const BHV_DEF = { kind: 'two' };
+const BHV_DEF = { kind: 'two', stand: 'on' };
 const BHV_PRESETS = [['Beehive', {}], ['Tall beehive', { kind: 'tall' }], ['Straw skep', { kind: 'skep' }]];
-const BHV_TABS = [{ id: 'shape', name: 'Hive', rows: [{ k: 'kind', l: 'Hive', type: 'choice', opts: [['two', 'Two boxes + a super'], ['tall', 'Two boxes + three supers'], ['skep', 'Straw skep']] }] }];
-const beehiveWords = P => P.kind === 'skep' ? 'A traditional coiled straw bee skep on a wooden bench.' : `A wooden Langstroth beehive on a stand: two deep brood boxes and ${P.kind === 'tall' ? 'three honey supers' : 'a honey super'} with hand cleats, a queen excluder, a landing board and a metal-topped roof.`;
+const BHV_TABS = [{ id: 'shape', name: 'Hive', rows: [{ k: 'kind', l: 'Hive', type: 'choice', opts: [['two', 'Two boxes + a super'], ['tall', 'Two boxes + three supers'], ['skep', 'Straw skep']] }, NOSTAND()] }];
+const beehiveWords = P => P.kind === 'skep' ? `A traditional coiled straw bee skep${P.stand === 'none' ? '' : ' on a wooden bench'}.` : `A wooden Langstroth beehive${P.stand === 'none' ? '' : ' on a stand'}: two deep brood boxes and ${P.kind === 'tall' ? 'three honey supers' : 'a honey super'} with hand cleats, a queen excluder, a landing board and a metal-topped roof.`;
 const SMK_DEF = { guard: 'yes', size: 'std' };
 const SMK_PRESETS = [['Bee smoker', {}], ['Smoker without guard', { guard: 'no' }], ['Large smoker', { size: 'large' }]];
 const SMK_TABS = [{ id: 'shape', name: 'Smoker', rows: [{ k: 'guard', l: 'Heat guard', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '18 cm'], ['large', '25 cm']] }] }];
@@ -26624,14 +26629,15 @@ function anemometerMesh(P) {
 }
 function raingaugeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, kind = P.kind;
-  if (kind === 'post') { add(rwBox(0.07, 1.2, 0.07, 0, 0, 0, 'label')); add(rwBox(0.06, 0.03, 0.06, 0, 1.0, 0.06, 'glass')); add(rwBox(0.06, 0.03, 0.06, 0, 1.15, 0.06, 'glass'));
+  // (12-07) "No stand": the tube without its post and clips, the 8-inch can without its ring and legs
+  if (kind === 'post') { if (P.stand !== 'none') { add(rwBox(0.07, 1.2, 0.07, 0, 0, 0, 'label')); add(rwBox(0.06, 0.03, 0.06, 0, 1.0, 0.06, 'glass')); add(rwBox(0.06, 0.03, 0.06, 0, 1.15, 0.06, 'glass')); }
     add(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.032, 0.006], [0.032, 0.3], [0.045, 0.34], [0.048, 0.36], [0.044, 0.36], [0.006, 0.33], [0.0002, 0.33]], COL.glass), 0, 0.92, 0.09)); return centreGroup(new THREE.Group().add(g)); }
   const R = kind === 'copper' ? 0.0635 : 0.1, Hc = kind === 'copper' ? 0.24 : 0.55;
   add(lbRev([[0.0002, 0], [R - 0.003, 0], [R, 0.004], [R, Hc], [0.0002, Hc]], COL.glass, null, 64));
   add(tagMesh(new THREE.TorusGeometry(R + 0.001, 0.003, 6, 64).rotateX(Math.PI / 2).translate(0, Hc * 0.5, 0), 'glass'));
   add(lbAt(lbRev([[0.0002, 0], [R + 0.0015, 0], [R + 0.0015, 0.07], [R + 0.0005, 0.07], [0.008, 0.02], [0.0002, 0.02]], COL.glass, null, 64), 0, Hc - 0.03, 0));
   if (kind === 'copper') { add(tagMesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 0.012, 48).translate(0, 0.006, 0), 'cap')); }
-  else { add(tagMesh(new THREE.TorusGeometry(R + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.3, 0), 'cap'));
+  else if (P.stand !== 'none') { add(tagMesh(new THREE.TorusGeometry(R + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.3, 0), 'cap'));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a); add(gaTube([fmV((R + 0.004) * c, 0.3, (R + 0.004) * s), fmV(0.26 * c, 0.008, 0.26 * s)], () => 0.007, 8, COL.cap, 16)); add(fsCyl(0.018, 0.008, 'y', 0.26 * c, 0.004, 0.26 * s, 'cap', 14)); } }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -26697,10 +26703,10 @@ const ANM_DEF = { kind: 'pair' };
 const ANM_PRESETS = [['Anemometer mast', {}], ['Cup anemometer', { kind: 'cups' }], ['Automatic weather station', { kind: 'aws' }]];
 const ANM_TABS = [{ id: 'shape', name: 'Mast', rows: [{ k: 'kind', l: 'On the mast', type: 'choice', opts: [['cups', 'Cups only'], ['pair', 'Cups and a wind vane'], ['aws', 'Full station']] }] }];
 const anemometerWords = P => P.kind === 'cups' ? 'A three-cup anemometer on top of a 2 m mast braced by a tripod.' : P.kind === 'aws' ? 'An automatic weather station: a tripod mast with a cup anemometer and a wind vane on a crossarm, a tilted solar panel, a logger box and a stacked-plate radiation shield.' : 'A tripod weather mast with a crossarm carrying a three-cup anemometer and a wind vane.';
-const RGG_DEF = { kind: 'standard' };
+const RGG_DEF = { kind: 'standard', stand: 'on' };
 const RGG_PRESETS = [['Rain gauge', {}], ['Gauge on a post', { kind: 'post' }], ['Copper rain gauge', { kind: 'copper' }]];
-const RGG_TABS = [{ id: 'shape', name: 'Gauge', rows: [{ k: 'kind', l: 'Gauge', type: 'choice', opts: [['standard', '8-inch in a stand'], ['post', 'Tube on a post'], ['copper', '5-inch copper']] }] }];
-const raingaugeWords = P => P.kind === 'post' ? 'A clear plastic rain gauge tube clipped to a wooden post.' : P.kind === 'copper' ? 'A small copper rain gauge with a sharp-rimmed funnel, standing on a base ring.' : 'A standard 8-inch rain gauge: a tall metal can with a funnel collector, held in a three-legged stand.';
+const RGG_TABS = [{ id: 'shape', name: 'Gauge', rows: [{ k: 'kind', l: 'Gauge', type: 'choice', opts: [['standard', '8-inch in a stand'], ['post', 'Tube on a post'], ['copper', '5-inch copper']] }, NOSTAND('stand', 'With its stand or post', 'No stand')] }];
+const raingaugeWords = P => P.kind === 'post' ? `A clear plastic rain gauge tube${P.stand === 'none' ? ', standing upright on its own' : ' clipped to a wooden post'}.` : P.kind === 'copper' ? 'A small copper rain gauge with a sharp-rimmed funnel, standing on a base ring.' : `A standard 8-inch rain gauge: a tall metal can with a funnel collector${P.stand === 'none' ? ', standing on its own' : ', held in a three-legged stand'}.`;
 const WVN_DEF = { top: 'arrow' };
 const WVN_PRESETS = [['Weathervane', {}], ['Cockerel weathervane', { top: 'cockerel' }]];
 const WVN_TABS = [{ id: 'shape', name: 'Vane', rows: [{ k: 'top', l: 'Figure', type: 'choice', opts: [['arrow', 'Arrow'], ['cockerel', 'Cockerel']] }] }];
@@ -27196,7 +27202,7 @@ function lrBooks(add, x0, x1, y, z, seed, zone) { const R = lrRand(seed); let x 
 function cardCatalogMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, tall = P.kind === 'tall', W = 0.86, cols = 6, rows = tall ? 17 : 10, H = rows * 0.068 + 0.04, yb = tall ? 0.1 : 0.64, zf = 0.22;
   if (tall) add(rwBox(0.9, 0.1, 0.46, 0, 0, 0, 'label'));
-  else { for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.05, 0.6, 0.05, sx * 0.4, 0, sz * 0.19, 'label')); add(rwBox(0.9, 0.04, 0.46, 0, 0.6, 0, 'label')); }
+  else if (P.stand !== 'none') { for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.05, 0.6, 0.05, sx * 0.4, 0, sz * 0.19, 'label')); add(rwBox(0.9, 0.04, 0.46, 0, 0.6, 0, 'label')); }   // (12-07) "No stand": the cabinet alone
   add(rwBox(W, H, 0.44, 0, yb, 0, 'label')); add(rwBox(0.9, 0.03, 0.46, 0, yb + H, 0, 'label'));
   const pulls = [], pc = 0.1367, out = P.kind === 'out' ? [4, 2] : null;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = -W / 2 + 0.02 + pc * (c + 0.5), y = yb + 0.02 + r * 0.068; let z = zf + 0.005;
@@ -27283,10 +27289,10 @@ function bankersLampMesh(P) {
     add(tagMesh(tcMerge(bd), 'label')); add(tagMesh(new THREE.SphereGeometry(0.0045, 14, 10).scale(1, 1.5, 1).translate(x, y - (n - 1) * 0.0042 - 0.007, z), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
-const CCT_DEF = { kind: 'stand' };
+const CCT_DEF = { kind: 'stand', stand: 'on' };
 const CCT_PRESETS = [['Card catalog', {}], ['Card catalog, drawer out', { kind: 'out' }], ['Tall card catalog', { kind: 'tall' }]];
-const CCT_TABS = [{ id: 'shape', name: 'Catalog', rows: [{ k: 'kind', l: 'Catalog', type: 'choice', opts: [['stand', 'On a stand'], ['out', 'A drawer out'], ['tall', 'Tall cabinet']] }] }];
-const cardCatalogWords = P => P.kind === 'tall' ? 'A tall wooden library card catalog cabinet of over a hundred small drawers with brass label holders and pulls.' : `A wooden library card catalog of sixty small drawers with brass label holders and pulls on a table stand${P.kind === 'out' ? ', one drawer pulled out full of index cards' : ''}.`;
+const CCT_TABS = [{ id: 'shape', name: 'Catalog', rows: [{ k: 'kind', l: 'Catalog', type: 'choice', opts: [['stand', 'On a stand'], ['out', 'A drawer out'], ['tall', 'Tall cabinet']] }, NOSTAND('stand', 'On its table stand', 'No stand')] }];
+const cardCatalogWords = P => P.kind === 'tall' ? 'A tall wooden library card catalog cabinet of over a hundred small drawers with brass label holders and pulls.' : `A wooden library card catalog of sixty small drawers with brass label holders and pulls${P.stand === 'none' ? '' : ' on a table stand'}${P.kind === 'out' ? ', one drawer pulled out full of index cards' : ''}.`;
 const BTR_DEF = { load: 'full' };
 const BTR_PRESETS = [['Book trolley', {}], ['Half-empty book trolley', { load: 'half' }]];
 const BTR_TABS = [{ id: 'shape', name: 'Trolley', rows: [{ k: 'load', l: 'Books', type: 'choice', opts: [['full', 'Full'], ['half', 'Half empty']] }] }];
@@ -27710,9 +27716,10 @@ function sewingMachineMesh(P) {
 }
 function dressFormMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yt = 0.92;
+  if (P.stand !== 'none') {   // (12-07) "No stand": the torso alone (with the skirt on, it stands on the hem)
   add(tagMesh(new THREE.SphereGeometry(0.03, 24, 16).translate(0, 0.07, 0), 'glass'));
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0, 0.07, 0), fmV(0.3 * c, 0.025, 0.3 * s), 0.03, 'glass', 0.02); add(fsCyl(0.025, 0.02, 'y', 0.3 * c, 0.01, 0.3 * s, 'glass', 24)); }
-  cnUp(add, 0, 0.07, yt + 0.03, 0, 0.015, 'glass'); add(fsCyl(0.025, 0.06, 'y', 0, 0.6, 0, 'glass', 24));
+  cnUp(add, 0, 0.07, yt + 0.03, 0, 0.015, 'glass'); add(fsCyl(0.025, 0.06, 'y', 0, 0.6, 0, 'glass', 24)); }
   const pr = [[0.0002, 0], [0.15, 0], [0.17, 0.05], [0.165, 0.12], [0.12, 0.24], [0.13, 0.3], [0.16, 0.38], [0.165, 0.44], [0.15, 0.5], [0.1, 0.54], [0.055, 0.57], [0.05, 0.62], [0.055, 0.63], [0.0002, 0.635]];
   const shW = (r, y, th) => { const k = 0.28 * Math.max(0, 1 - Math.pow((y - 0.5) / 0.075, 2)), c = Math.cos(th); return [r * (1 + k * c * c), y]; };
   add(tagMesh(lbRev(pr, COL.cap, shW, 48).geometry.scale(1, 1, 0.72).translate(0, yt, 0), 'cap'));
@@ -27770,10 +27777,10 @@ const SWM_DEF = { kind: 'treadle' };
 const SWM_PRESETS = [['Treadle sewing machine', {}], ['Sewing machine', { kind: 'portable' }]];
 const SWM_TABS = [{ id: 'shape', name: 'Machine', rows: [{ k: 'kind', l: 'Machine', type: 'choice', opts: [['treadle', 'On a treadle stand'], ['portable', 'On its own']] }] }];
 const sewingMachineWords = P => P.kind === 'portable' ? 'A vintage sewing machine head with a hand wheel, a needle and a spool of thread on top.' : 'A vintage treadle sewing machine: the machine head on a wooden top over a cast-iron stand with a flywheel, a belt and a foot treadle.';
-const DFM_DEF = { dress: 'bare' };
+const DFM_DEF = { dress: 'bare', stand: 'on' };
 const DFM_PRESETS = [['Dress form', {}], ['Dress form with a skirt', { dress: 'skirt' }]];
-const DFM_TABS = [{ id: 'shape', name: 'Form', rows: [{ k: 'dress', l: 'Dressed', type: 'choice', opts: [['bare', 'Bare'], ['skirt', 'Skirt and tape']] }] }];
-const dressFormWords = P => `A tailor's dress form torso on a tripod stand${P.dress === 'skirt' ? ', a flared skirt pinned on and a tape measure over the shoulders' : ''}.`;
+const DFM_TABS = [{ id: 'shape', name: 'Form', rows: [{ k: 'dress', l: 'Dressed', type: 'choice', opts: [['bare', 'Bare'], ['skirt', 'Skirt and tape']] }, NOSTAND('stand', 'On its tripod stand', 'No stand')] }];
+const dressFormWords = P => `A tailor's dress form torso${P.stand === 'none' ? ', no stand' : ' on a tripod stand'}${P.dress === 'skirt' ? ', a flared skirt pinned on and a tape measure over the shoulders' : ''}.`;
 const THR_DEF = { load: 'full' };
 const THR_PRESETS = [['Thread rack', {}], ['Half-used thread rack', { load: 'half' }]];
 const THR_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Spools', type: 'choice', opts: [['full', 'Full'], ['half', 'Some used']] }] }];
@@ -40250,7 +40257,7 @@ const PROPS = {
   photoframe: mkShape('photo frame', PF_DEF, PF_PRESETS, PF_TABS, frameMesh, meshExtent(frameMesh), frameWords, () => false, BED_ZONES),
   sunglasses: mkShape('sunglasses', SUN_DEF, SUN_PRESETS, SUN_TABS, glassesMesh, meshExtent(glassesMesh), glassesWords, () => false, WEAR_ZONES),
   // from above (11-28 look pass): at the default low view the cushion filled the card and the dial was not seen
-  watch: Object.assign(mkShape('wristwatch', WCH_DEF, WCH_PRESETS, WCH_TABS, watchMesh, meshExtent(watchMesh), watchWords, () => false, WEAR_ZONES), { view: [25, 45] }),
+  watch: Object.assign(mkShape('wristwatch', WCH_DEF, WCH_PRESETS, WCH_TABS, watchMesh, meshExtent(watchMesh), watchWords, () => false, (P) => P.pose === 'cushion' ? WEAR_ZONES : WEAR_ZONES.replace(' and the watch cushion', '')), { view: [25, 45] }),
   rainumbrella: mkShape('umbrella', RAIN_DEF, RAIN_PRESETS, RAIN_TABS, rainUmbrellaMesh, meshExtent(rainUmbrellaMesh), rainUmbrellaWords, () => false, WEAR_ZONES),
   cap: mkShape('cap', CAP_DEF, CAP_PRESETS, CAP_TABS, capMesh, meshExtent(capMesh), capWords, () => false, WEAR_ZONES),
   bag: mkShape('bag', BAG_DEF, BAG_PRESETS, BAG_TABS, bagMesh, meshExtent(bagMesh), bagWords, () => false, WEAR_ZONES),
@@ -40473,7 +40480,7 @@ const PROPS = {
   pumpkin: mkShape('pumpkin', PMK_DEF, PMK_PRESETS, PMK_TABS, pumpkinMesh, meshExtent(pumpkinMesh), pumpkinWords, () => false, HOLIDAY_ZONES),
   wreath: mkShape('wreath', WRT_DEF, WRT_PRESETS, WRT_TABS, wreathMesh, meshExtent(wreathMesh), wreathWords, () => false, HOLIDAY_ZONES),
   easter: mkShape('easter basket', EST_DEF, EST_PRESETS, EST_TABS, easterMesh, meshExtent(easterMesh), easterWords, () => false, HOLIDAY_ZONES),
-  stocking: Object.assign(mkShape('christmas stocking', STOCKING_DEF, STOCKING_PRESETS, STOCKING_TABS, stockingMesh, meshExtent(stockingMesh), stockingWords, () => false, STOCKING_ZONES), { view: [25, 45] }),
+  stocking: Object.assign(mkShape('christmas stocking', STOCKING_DEF, STOCKING_PRESETS, STOCKING_TABS, stockingMesh, meshExtent(stockingMesh), stockingWords, () => false, (P) => P.show === 'stand' ? STOCKING_ZONES : STOCKING_ZONES.replace(', green = the stand', '')), { view: [25, 45] }),
   nutcracker: mkShape('nutcracker', NUTC_DEF, NUTC_PRESETS, NUTC_TABS, nutcrackerMesh, meshExtent(nutcrackerMesh), nutcrackerWords, () => false, NUTC_ZONES),
   santahat: mkShape('santa hat', SANTA_DEF, SANTA_PRESETS, SANTA_TABS, santaMesh, meshExtent(santaMesh), santaWords, () => false, SANTA_ZONES),
   witchhat: mkShape('witch hat', WITCH_DEF, WITCH_PRESETS, WITCH_TABS, witchMesh, meshExtent(witchMesh), witchWords, () => false, WITCH_ZONES),
@@ -40516,7 +40523,7 @@ const PROPS = {
   palette: mkShape('palette', PAL_DEF, PAL_PRESETS, PAL_TABS, paletteMesh, meshExtent(paletteMesh), paletteWords, () => false, ART_ZONES),
   brushjar: mkShape('brush jar', BRJ_DEF, BRJ_PRESETS, BRJ_TABS, brushJarMesh, meshExtent(brushJarMesh), brushJarWords, () => false, ART_ZONES),
   painttubes: Object.assign(mkShape('paint tubes', PTU_DEF, PTU_PRESETS, PTU_TABS, paintTubesMesh, meshExtent(paintTubesMesh), paintTubesWords, () => false, ART_ZONES), { view: [30, 40] }),
-  manikin: mkShape('drawing manikin', MNK_DEF, MNK_PRESETS, MNK_TABS, manikinMesh, meshExtent(manikinMesh), manikinWords, () => false, ART_ZONES),
+  manikin: mkShape('drawing manikin', MNK_DEF, MNK_PRESETS, MNK_TABS, manikinMesh, meshExtent(manikinMesh), manikinWords, () => false, (P) => P.stand === 'none' ? ART_ZONES.replace(', the stand;', ';') : ART_ZONES),
   typewriter: mkShape('typewriter', TYW_DEF, TYW_PRESETS, TYW_TABS, typewriterMesh, meshExtent(typewriterMesh), typewriterWords, () => false, RETRO_ZONES),
   rotaryphone: mkShape('rotary phone', RPH_DEF, RPH_PRESETS, RPH_TABS, rotaryPhoneMesh, meshExtent(rotaryPhoneMesh), rotaryPhoneWords, () => false, RETRO_ZONES),
   crttv: mkShape('CRT TV', CTV_DEF, CTV_PRESETS, CTV_TABS, crtTvMesh, meshExtent(crtTvMesh), crtTvWords, () => false, RETRO_ZONES),
@@ -40605,14 +40612,14 @@ const PROPS = {
   vitrine: mkShape('display case', VTR_DEF, VTR_PRESETS, VTR_TABS, vitrineMesh, meshExtent(vitrineMesh), vitrineWords, () => false, MUSEUM_ZONES),
   amphora: mkShape('amphora', AMF_DEF, AMF_PRESETS, AMF_TABS, amphoraMesh, meshExtent(amphoraMesh), amphoraWords, () => false, P => P.base === 'none' ? 'Zones colours: red = the amphora and its handles, yellow = the painted bands.' : MUSEUM_ZONES),
   gallerybench: mkShape('gallery bench', GBN_DEF, GBN_PRESETS, GBN_TABS, galleryBenchMesh, meshExtent(galleryBenchMesh), galleryBenchWords, () => false, MUSEUM_ZONES),
-  sculpture: mkShape('sculpture', SCP_DEF, SCP_PRESETS, SCP_TABS, sculptureMesh, meshExtent(sculptureMesh), sculptureWords, () => false, MUSEUM_ZONES),
-  beehive: mkShape('beehive', BHV_DEF, BHV_PRESETS, BHV_TABS, beehiveMesh, meshExtent(beehiveMesh), beehiveWords, () => false, APIARY_ZONES),
+  sculpture: mkShape('sculpture', SCP_DEF, SCP_PRESETS, SCP_TABS, sculptureMesh, meshExtent(sculptureMesh), sculptureWords, () => false, (P) => P.stand === 'none' ? MUSEUM_ZONES.replace(' plinths,', '') : MUSEUM_ZONES),
+  beehive: mkShape('beehive', BHV_DEF, BHV_PRESETS, BHV_TABS, beehiveMesh, meshExtent(beehiveMesh), beehiveWords, () => false, (P) => P.stand === 'none' ? APIARY_ZONES.replace(', the hive stand', '') : APIARY_ZONES),
   smoker: mkShape('bee smoker', SMK_DEF, SMK_PRESETS, SMK_TABS, smokerMesh, meshExtent(smokerMesh), smokerWords, () => false, APIARY_ZONES),
   extractor: mkShape('honey extractor', HXT_DEF, HXT_PRESETS, HXT_TABS, extractorMesh, meshExtent(extractorMesh), extractorWords, () => false, APIARY_ZONES),
   honeyjar: mkShape('honey jars', HJR_DEF, HJR_PRESETS, HJR_TABS, honeyJarMesh, meshExtent(honeyJarMesh), honeyJarWords, () => false, APIARY_ZONES),
   hiveframe: mkShape('hive frame', HFR_DEF, HFR_PRESETS, HFR_TABS, hiveFrameMesh, meshExtent(hiveFrameMesh), hiveFrameWords, () => false, APIARY_ZONES),
   anemometer: mkShape('anemometer', ANM_DEF, ANM_PRESETS, ANM_TABS, anemometerMesh, meshExtent(anemometerMesh), anemometerWords, () => false, WEATHER_ZONES),
-  raingauge: mkShape('rain gauge', RGG_DEF, RGG_PRESETS, RGG_TABS, raingaugeMesh, meshExtent(raingaugeMesh), raingaugeWords, () => false, WEATHER_ZONES),
+  raingauge: mkShape('rain gauge', RGG_DEF, RGG_PRESETS, RGG_TABS, raingaugeMesh, meshExtent(raingaugeMesh), raingaugeWords, (k, P) => k === 'stand' && P.kind === 'copper', (P) => P.stand === 'none' && P.kind !== 'copper' ? WEATHER_ZONES.replace(' stands, legs,', '').replace(' post,', '') : WEATHER_ZONES),
   weathervane: mkShape('weathervane', WVN_DEF, WVN_PRESETS, WVN_TABS, weathervaneMesh, meshExtent(weathervaneMesh), weathervaneWords, () => false, WEATHER_ZONES),
   stevenson: mkShape('Stevenson screen', STV_DEF, STV_PRESETS, STV_TABS, stevensonMesh, meshExtent(stevensonMesh), stevensonWords, () => false, WEATHER_ZONES),
   sunshine: mkShape('sunshine recorder', SSR_DEF, SSR_PRESETS, SSR_TABS, sunshineMesh, meshExtent(sunshineMesh), sunshineWords, () => false, WEATHER_ZONES),
@@ -40636,7 +40643,7 @@ const PROPS = {
   tyrestack: Object.assign(mkShape('tyres', TYS_DEF, TYS_PRESETS, TYS_TABS, tyreStackMesh, meshExtent(tyreStackMesh), tyreStackWords, () => false, TIR_ZONES), { view: [34, 32] }),   // (12-03) seen from higher so what is on top reads
   creeper: mkShape('creeper', CRP_DEF, CRP_PRESETS, CRP_TABS, creeperMesh, meshExtent(creeperMesh), creeperWords, () => false, GARAGE_ZONES),
   jerrycan: mkShape('jerrycan', JRC_DEF, JRC_PRESETS, JRC_TABS, jerrycanMesh, meshExtent(jerrycanMesh), jerrycanWords, () => false, GARAGE_ZONES),
-  cardcatalog: mkShape('card catalog', CCT_DEF, CCT_PRESETS, CCT_TABS, cardCatalogMesh, meshExtent(cardCatalogMesh), cardCatalogWords, () => false, LIBRARY_ZONES),
+  cardcatalog: mkShape('card catalog', CCT_DEF, CCT_PRESETS, CCT_TABS, cardCatalogMesh, meshExtent(cardCatalogMesh), cardCatalogWords, (k, P) => k === 'stand' && P.kind === 'tall', LIBRARY_ZONES),
   booktrolley: mkShape('book trolley', BTR_DEF, BTR_PRESETS, BTR_TABS, bookTrolleyMesh, meshExtent(bookTrolleyMesh), bookTrolleyWords, () => false, LIBRARY_ZONES),
   libraryladder: mkShape('library steps', LLD_DEF, LLD_PRESETS, LLD_TABS, libraryLadderMesh, meshExtent(libraryLadderMesh), libraryLadderWords, () => false, LIBRARY_ZONES),
   bookreturn: mkShape('book return box', BRT_DEF, BRT_PRESETS, BRT_TABS, bookReturnMesh, meshExtent(bookReturnMesh), bookReturnWords, () => false, LIBRARY_ZONES),
@@ -40657,7 +40664,7 @@ const PROPS = {
   cooler: mkShape('cool box', CBX_DEF, CBX_PRESETS, CBX_TABS, coolBoxMesh, meshExtent(coolBoxMesh), coolBoxWords, () => false, FISHING_ZONES),
   fishingstool: Object.assign(mkShape('fishing stool', FST_DEF, FST_PRESETS, FST_TABS, fishingStoolMesh, meshExtent(fishingStoolMesh), fishingStoolWords, () => false, FISHING_ZONES), { view: [34, 28] }),   // (12-03) seen from higher so what is on top reads
   sewingmachine: mkShape('sewing machine', SWM_DEF, SWM_PRESETS, SWM_TABS, sewingMachineMesh, meshExtent(sewingMachineMesh), sewingMachineWords, () => false, TAILOR_ZONES),
-  dressform: mkShape('dress form', DFM_DEF, DFM_PRESETS, DFM_TABS, dressFormMesh, meshExtent(dressFormMesh), dressFormWords, () => false, TAILOR_ZONES),
+  dressform: mkShape('dress form', DFM_DEF, DFM_PRESETS, DFM_TABS, dressFormMesh, meshExtent(dressFormMesh), dressFormWords, () => false, (P) => P.stand === 'none' ? TAILOR_ZONES.replace(' stands,', '') : TAILOR_ZONES),
   threadrack: mkShape('thread rack', THR_DEF, THR_PRESETS, THR_TABS, threadRackMesh, meshExtent(threadRackMesh), threadRackWords, () => false, TAILOR_ZONES),
   clothesrail: mkShape('clothes rail', CLR_DEF, CLR_PRESETS, CLR_TABS, clothesRailMesh, meshExtent(clothesRailMesh), clothesRailWords, () => false, TAILOR_ZONES),
   cuttingtable: mkShape('cutting table', TCT_DEF, TCT_PRESETS, TCT_TABS, cuttingTableMesh, meshExtent(cuttingTableMesh), cuttingTableWords, () => false, TAILOR_ZONES),
