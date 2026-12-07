@@ -12844,7 +12844,9 @@ const PF_PRESETS = [['Photo frame 13 x 18', {}], ['Landscape 20 x 25', { pw: 0.2
 const PF_TABS = [{ id: 'shape', name: 'Frame', rows: [srow('pw', 'Photo width', 0.08, 0.3, 0.005), srow('ph', 'Photo height', 0.08, 0.3, 0.005), srow('mat', 'Mat border', 0, 0.06, 0.001), srow('mould', 'Moulding', 0.01, 0.05, 0.001),
   { k: 'profile', l: 'Moulding shape', type: 'choice', opts: [['flat', 'Flat'], ['bevel', 'Bevelled'], ['round', 'Round']] }, { k: 'orient', l: 'Turn', type: 'choice', opts: [['portrait', 'Portrait'], ['landscape', 'Landscape']] }] }];
 const frameWords = P => `A ${P.orient} tabletop photo frame with a ${P.profile} moulding${P.mat > 0.005 ? ' and a mat round the photo' : ''}, leaning on an easel leg.`;
-const BED_ZONES = 'Zones colours: blue = the mattress, red = the duvet, cushions, the rug and the mat, yellow = pillows, the fringe, metal parts and buttons, green = wood: frame, legs, headboard posts, the photo frame, purple = the padded base and headboard, the clock hands and the photo.';
+// (12-07 hunt, zones sweep) BEDROOM LEGEND COMPLETE: the clock's body and dial, the photo frame's mat and back and the top
+// one of two cushions were drawn in colours the legend never named
+const BED_ZONES = 'Zones colours: blue = the mattress, red = the duvet, cushions, the rug and the mat, the clock\'s body and dial, the photo frame\'s mat and back, yellow = pillows, the top one of two cushions, the fringe, metal parts (the clock\'s bells, legs and hour marks) and buttons, green = wood: frame, legs, headboard posts, the photo frame, purple = the padded base and headboard, the clock hands and the photo.';
 /* ===== END BEDROOM ===== */
 /* ======================= WEAR (11-27) ======================= */
 // Accessories at real sizes. Sunglasses (14 cm across, 5-6 cm lenses, 14.5 cm temples): round or wayfarer acetate rims,
