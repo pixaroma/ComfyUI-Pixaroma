@@ -29548,7 +29548,8 @@ function palletJackMesh(P) {
     const fk = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, c]) => new THREE.Vector2(a, c))), { depth: 0.085 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 4 }).rotateX(-Math.PI / 2).translate(0, y0 + b, 0);
     const fp = fk.attributes.position; for (let i = 0; i < fp.count; i++) { let s = Math.min(1, Math.max(0, (fp.getZ(i) - 0.92) / 0.23)); s = s * s * (3 - 2 * s); fp.setY(i, y0 + (fp.getY(i) - y0) * (1 - 0.45 * s)); }
     fk.computeVertexNormals(); add(tagMesh(fk, 'glass'));   // the fork: thinning over its last 23 cm to the rounded tip
-    add(rwBox(0.02, 0.035 + lift, 0.08, x, 0.03, 1.0, 'glass'));   // the roller bracket, under the thinning top gyBar(add, x - 0.07, x + 0.07, 0.04, 1.0, 0.008, 'glass', 10);
+    add(rwBox(0.02, 0.035 + lift, 0.08, x, 0.03, 1.0, 'glass'));   // the roller bracket, under the thinning top
+    gyBar(add, x - 0.07, x + 0.07, 0.04, 1.0, 0.008, 'glass', 10);
     for (const dx of [-0.045, 0.045]) add(lbAt(wrWheel(0.04, 0.035), x + dx, 0.04, 1.0));
     add(lbAt(wrWheel(0.02, 0.06), x, 0.02 + lift, 1.1)); }   // (12-03, ChatGPT: 'rollers protrude from the fork ends') the entry roller UNDER the tip, on the floor (it stood out of the end face)
   add(sfBox(0.55, 0.14, 0.2, 0, 0.012 + lift, -0.1, 'glass', 0.015));   // the fork frame across both forks
@@ -32343,7 +32344,8 @@ function orreryMesh(P) {
     const ng = n => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i * 36) * D, p = [n * Math.cos(a) * k, n * Math.sin(a) * k]; if (i) s.lineTo(...p); else s.moveTo(...p); } return s; };
     const tier = (R, y0, h, b) => new THREE.ExtrudeGeometry(ng(R), { depth: (h - 2 * b) * k, bevelEnabled: true, bevelThickness: b * k, bevelSize: b * k, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, b * k).rotateX(-Math.PI / 2).translate(0, y0 * k, 0);
     wood.push(tier(176, 22, 11, 2.5), tier(168, 32, 72, 1.5), tier(178, 103, 11, 2.5));
-    for (let i = 0; i < 10; i++) { const a = (i * 36 + 18) * D, ap = 168 * Math.cos(18 * D) + 1.5, pl = new THREE.Shape();   // + the bevel: the face stands 1.5 mm out pl.moveTo(-26 * k, -10 * k); pl.lineTo(26 * k, -10 * k); pl.quadraticCurveTo(32 * k, 0, 26 * k, 10 * k); pl.lineTo(-26 * k, 10 * k); pl.quadraticCurveTo(-32 * k, 0, -26 * k, -10 * k);
+    for (let i = 0; i < 10; i++) { const a = (i * 36 + 18) * D, ap = 168 * Math.cos(18 * D) + 1.5, pl = new THREE.Shape();   // + the bevel: the face stands 1.5 mm out
+      pl.moveTo(-26 * k, -10 * k); pl.lineTo(26 * k, -10 * k); pl.quadraticCurveTo(32 * k, 0, 26 * k, 10 * k); pl.lineTo(-26 * k, 10 * k); pl.quadraticCurveTo(-32 * k, 0, -26 * k, -10 * k);
       ext.push(new THREE.ExtrudeGeometry(pl, { depth: 1 * k, bevelEnabled: true, bevelThickness: 0.5 * k, bevelSize: 0.8 * k, bevelSegments: 2, curveSegments: 12 }).translate(0, 0, -0.2 * k).rotateY(Math.PI / 2 - a).translate(ap * Math.cos(a) * k, 68 * k, ap * Math.sin(a) * k));
       const v = i * 36 * D; metal.push(lath([[0.0002, 33], [4.5, 33.4], [5, 36], [5, 98], [4.5, 100.6], [0.0002, 101]], 32).translate(169 * Math.cos(v) * k, 0, 169 * Math.sin(v) * k));   // centred on the bevelled corner (169.6): half of it stands out
       metal.push(lath([[0.0002, 0], [9, 0], [11.5, 2], [12.5, 6], [12, 11], [10, 16], [8, 19], [8, 22.6], [0.0002, 22.6]], 48).translate(160 * Math.cos(v) * k, 0, 160 * Math.sin(v) * k)); }
@@ -36276,7 +36278,8 @@ function trumpetUp() {
   ring(-346, -58, ZS); ring(-346, -86, ZS);
   const s3 = []; line(s3, [-273, -48, ZS], [-160, -48, ZS]); arc(s3, -160, -58, 10, Math.PI / 2, -Math.PI / 2, ZS, ZS); line(s3, [-160, -68, ZS], [-273, -68, ZS]); tube(s3);
   ring(-258, -48, ZS); ring(-258, -68, ZS);
-  const s2 = []; line(s2, [XV[1], -76, -6], [XV[1], -76, -24]); for (let i = 1; i < 16; i++) { const f = Math.PI * i / 16; push(s2, [XV[1], -83 + 7 * Math.cos(f), -24 - 7 * Math.sin(f)]); } line(s2, [XV[1], -90, -24], [XV[1], -90, -6]);   // (its lower leg 4 mm above the bottom cap: it lay along the cap's face) tube(s2);
+  const s2 = []; line(s2, [XV[1], -76, -6], [XV[1], -76, -24]); for (let i = 1; i < 16; i++) { const f = Math.PI * i / 16; push(s2, [XV[1], -83 + 7 * Math.cos(f), -24 - 7 * Math.sin(f)]); } line(s2, [XV[1], -90, -24], [XV[1], -90, -6]);   // (its lower leg 4 mm above the bottom cap: it lay along the cap's face)
+  tube(s2);
   // the three valves: bottom cap, casing, top cap, stem and finger button (a lathe each, round edges)
   const lathe = (pr, x, zone) => { const gg = lbRev(pr.map(([r, y]) => [M(r), M(y)]), COL.glass, null, 40).geometry; gg.translate(M(x), 0, 0); return add(tagMesh(gg, zone)); };
   for (const x of XV) {
