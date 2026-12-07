@@ -12857,6 +12857,15 @@ function coffeeMesh(P) {
   car.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0.155], [0.056, 0.155], [0.056, 0.144], [0.053, 0.144], [0.052, 0.15], [0.03, 0.162], [0.0005, 0.164]].map(([r, y]) => V2(r, y)), 64), 'cap'));
   const hp = [apV(0, 0.13, -0.05), apV(0, 0.135, -0.09), apV(0, 0.1, -0.11), apV(0, 0.045, -0.105), apV(0, 0.03, -0.07)].map(p => p.applyAxisAngle(apV(0, 1, 0), 0));
   car.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 124, 0.009, 44, false), 'cap'));
+  // (12-07 kitchen detail pass, the survey: "blocky head + base, plain carafe") the carafe's plastic COLLAR band round its
+  // shoulder (where the handle hangs) and five cup marks on its side; the head's filter-drawer panel (1.5 mm proud, a pull
+  // under it), the water lid's seam across the top and its lift tab
+  { const rS = y => 0.066 - 0.014 * (y - 0.1) / 0.028, rB = y => y < 0.05 ? 0.072 + 0.002 * (y - 0.006) / 0.044 : 0.074 - 0.008 * (y - 0.05) / 0.05, band = [[rS(0.104) - 0.0005, 0.104]];
+    for (let i = 0; i <= 8; i++) { const y = 0.1045 + 0.022 * i / 8; band.push([rS(y) + 0.0025, y]); } band.push([rS(0.1265) - 0.0005, 0.1265]);
+    car.add(tagMesh(new THREE.LatheGeometry(band.map(([r, y]) => V2(r, y)), 64), 'cap'));
+    const tk = []; for (const y of [0.03, 0.045, 0.06, 0.075, 0.09]) tk.push(new THREE.BoxGeometry(0.0012, 0.0008, y === 0.06 ? 0.016 : 0.01).translate(rB(y) + 0.0002, y, 0)); car.add(tagMesh(tcMerge(tk), 'label')); }
+  add(sfBox(W - 0.03, 0.05, 0.003, 0, yb + 0.262, 0.0805, 'cap', 0.0015)); add(sfBox(0.05, 0.007, 0.008, 0, yb + 0.255, 0.083, 'cap', 0.003));
+  add(sfBox(W - 0.02, 0.0008, 0.002, 0, yb + 0.3247, -0.06, 'glass', 0.0003)); add(sfBox(0.04, 0.006, 0.01, 0, yb + 0.3215, 0.077, 'cap', 0.0025));
   car.position.set(0, yb + 0.004, 0.04); car.rotation.y = Math.PI; add(car);
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
