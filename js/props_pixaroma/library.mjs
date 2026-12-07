@@ -13031,7 +13031,121 @@ function hammerMesh(P) {
   h.rotation.x = Math.PI / 2; g.add(h);
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 sizeonly, the user: no size-only presets; the three presets were one combination spanner in three sizes) two
+// more real spanner types by Kind. RING = a double-ended ring spanner, deeply cranked (DIN 838 / ISO 3318: two 12-point
+// rings one size apart, the shaft bent up between them so the rings lie flat on the nut and the hand clears the work;
+// 10 x 11 mm: 200 mm long, rings 18 / 19.6 mm across, about 16 mm high overall). ADJUST = an adjustable wrench (DIN 3117 /
+// ISO 6787, 250 mm: a fixed jaw and a sliding jaw at 15 degrees to the handle, opening up to 34 mm, a knurled worm in a
+// window of the 15 mm head, a 9 mm handle with a hanging hole). Bevels in 4 steps (2 steps shade as facets).
+function wrExtrude(sh, T, bev, y0) { const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0002, T - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 24 });
+  g.rotateX(-Math.PI / 2); g.translate(0, y0 + bev, 0); return g; }
+// lids for an extrude whose outline C (plan metres) has a run of MATCHED points along its two long edges (C[iU0..iU1]
+// one way, C[iL1..iL0] back, the same x's): earcut for the two end regions (holes hA / hC), quads between the matched
+// points in the middle, so a part bent or thinned by x there never has a long earcut sliver across the bend; returns
+// the lids (y 0 and T, plan (x, y) -> (x, h, -y)) + the extrude's own side walls, non-indexed
+function wrLidGeo(ex, C, iU0, iU1, iL1, iL0, hA, hC, T) {
+  const V2 = (x, y) => new THREE.Vector2(x, y), lid = [], side = ex.attributes.position.array.slice(ex.groups[1].start * 3);
+  const tri = (poly, holes) => { const all = [...poly, ...holes.flat()]; THREE.ShapeUtils.triangulateShape(poly.map(([x, y]) => V2(x, y)), holes.map(h => h.map(([x, y]) => V2(x, y)))).forEach(t => lid.push(t.map(i => all[i]))); };
+  tri([...C.slice(iL0), ...C.slice(0, iU0 + 1)], hA); tri(C.slice(iU1, iL1 + 1), hC);
+  for (let j = 0; j < iU1 - iU0; j++) { const a = C[iU0 + j], b = C[iU0 + j + 1], d = C[iL0 - j], e = C[iL0 - j - 1]; lid.push([a, b, e], [a, e, d]); }
+  const lp = []; for (const t of lid) { const A = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]), up = A > 0 ? t : [t[0], t[2], t[1]];
+    for (const [x, y] of up) lp.push(x, T, -y); for (const [x, y] of [up[0], up[2], up[1]]) lp.push(x, 0, -y); }
+  const g = new THREE.BufferGeometry(), arr = new Float32Array(lp.length + side.length); arr.set(lp); arr.set(side, lp.length); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); return g; }
+function wrRingMesh(P) {
+  const g = new THREE.Group(), s1 = P.size, s2 = P.size + 0.001, L = P.len, bev = 0.0008;
+  const Ro = a => 0.8 * a + 0.001, Tr = a => 0.45 * a + 0.0025, ws = 0.75 * s1 + 0.002, ts = 0.35 * s1 + 0.001, hw = ws / 2 - bev, be = 50 * Math.PI / 180;
+  const H = Math.max(Tr(s2) + ts + 0.002, 1.6 * s1), cA = -L / 2 + Ro(s1), cB = L / 2 - Ro(s2), xnA = cA + Ro(s1) + 0.005, xnB = cB - Ro(s2) - 0.005;
+  const yA = Tr(s1) / 2, yB = Tr(s2) / 2, yM = H - ts / 2, runA = (yM - yA) * 1.3 + 0.004, runB = (yM - yB) * 1.3 + 0.004;
+  // ONE forging in plan (both rings, their necks, the shaft), then bent: each point keeps its height share of the plate
+  // and goes to the shaft's centre line at its x, the thickness tapering from the ring's to ts and growing by 1 / cos of
+  // the slope, so the crank keeps its thickness square to the bend
+  const neck = a => { const R = Ro(a) - bev, xe = Ro(a) + 0.005, p0 = [R * Math.cos(be), -R * Math.sin(be)], d0 = [Math.sin(be), Math.cos(be)], kk = 0.45 * (xe - p0[0]), o = [];
+    for (let i = 1; i <= 14; i++) { const t = i / 14, u = 1 - t, b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t;
+      o.push([b0 * p0[0] + b1 * (p0[0] + kk * d0[0]) + b2 * (xe - kk) + b3 * xe, b0 * p0[1] + b1 * (p0[1] + kk * d0[1]) - (b2 + b3) * hw]); }
+    return o; };   // the lower edge from the ring (leaving along the ring's own tangent) to the shaft's width, local, ending at x = Ro + 5 mm
+  const xs = []; for (let x = xnA; x < xnA + runA; x += 0.0005) xs.push(x); const nm = Math.max(1, Math.round((xnB - runB - xnA - runA) / 0.003));
+  for (let i = 0; i < nm; i++) xs.push(xnA + runA + (xnB - runB - xnA - runA) * i / nm); for (let x = xnB - runB; x < xnB - 0.0001; x += 0.0005) xs.push(x); xs.push(xnB);
+  const C = [], nA = neck(s1), nB = neck(s2), RA = Ro(s1) - bev, RB = Ro(s2) - bev;
+  for (let i = 0; i <= 48; i++) { const t = be + (2 * Math.PI - 2 * be) * i / 48; C.push([cA + RA * Math.cos(t), RA * Math.sin(t)]); }   // ring A round its back
+  nA.slice(0, -1).forEach(([x, y]) => C.push([cA + x, y]));
+  const iU0 = C.length; xs.forEach(x => C.push([x, -hw])); const iU1 = C.length - 1;   // the shaft's lower edge
+  nB.slice(0, -1).reverse().forEach(([x, y]) => C.push([cB - x, y]));
+  for (let i = 0; i <= 48; i++) { const t = Math.PI + be + (2 * Math.PI - 2 * be) * i / 48; C.push([cB + RB * Math.cos(t), RB * Math.sin(t)]); }   // ring B round its back
+  nB.slice(0, -1).forEach(([x, y]) => C.push([cB - x, -y]));
+  const iL1 = C.length; xs.slice().reverse().forEach(x => C.push([x, hw])); const iL0 = C.length - 1;   // the shaft's upper edge
+  nA.slice(0, -1).reverse().forEach(([x, y]) => C.push([cA + x, -y])); C.pop();   // back up neck A (its first point is the arc's first)
+  const star = (a, cx) => { const o = [], r1 = a / 2 / Math.cos(Math.PI / 6) * 0.96 + bev, r2 = a / 2 / Math.cos(Math.PI / 12) + bev;   // 12 points (two hexagons 30 degrees apart), the points a little blunted; + bev = what the bevel closes
+    for (let k = 0; k < 24; k++) { const t = -k * Math.PI / 12, r = k % 2 ? r2 : r1; o.push([cx + r * Math.cos(t), r * Math.sin(t)]); } return o; };
+  const hA = star(s1, cA), hB = star(s2, cB), V2 = (x, y) => new THREE.Vector2(x, y), sh = new THREE.Shape(C.map(([x, y]) => V2(x, y)));
+  for (const h of [hA, hB]) sh.holes.push(new THREE.Path(h.map(([x, y]) => V2(x, y))));
+  const T0 = Tr(s1), bg = wrLidGeo(wrExtrude(sh, T0, bev, 0), C, iU0, iU1, iL1, iL0, [hA], [hB], T0), bp = bg.attributes.position;
+  const yc = x => { const kA = sstep(xnA, xnA + runA, x), kB = sstep(xnB, xnB - runB, x); return kA <= kB ? [yA + (yM - yA) * kA, Tr(s1) + (ts - Tr(s1)) * kA] : [yB + (yM - yB) * kB, Tr(s2) + (ts - Tr(s2)) * kB]; };
+  for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), [c, t] = yc(x), sl = (yc(x + 1e-5)[0] - yc(x - 1e-5)[0]) / 2e-5; bp.setY(i, c + (bp.getY(i) / T0 - 0.5) * t * Math.sqrt(1 + sl * sl)); }
+  bg.computeVertexNormals(); g.add(bsCrease(tagMesh(bg, 'label')));
+  return centreGroup(new THREE.Group().add(g));
+}
+function wrAdjMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.25, mm = v => v * k / 1000, gv = clamp(P.size * 1000 / k, 4, 34), th = 15 * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+  const Th = mm(15), Tl = mm(9), bev = mm(1.2), V2 = (x, y) => new THREE.Vector2(x, y);
+  // plan coordinates in mm at the 250 mm size (shape y = world -z); J = the jaw frame (u along the mouth, v across it,
+  // the fixed jaw's face at v 0, the sliding jaw's at v -gap), turned 15 degrees from the handle (along -x)
+  const J = (u, v) => [u * c - v * s, u * s + v * c], C = [], put = p => C.push(p);
+  const arcJ = (cu, cv, r, a0, a1, n, skip = 0) => { for (let i = skip; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; put(J(cu + r * Math.cos(a), cv + r * Math.sin(a))); } };
+  const JL = 22, JW = 14, VB = 47, yh = -16, xe = J(JL, 0)[0] - 250, Re = 12.5, xa = -44, xb = -80, xs = [];
+  for (let x = xa; x >= xb - 0.01; x -= 1.5) xs.push(x);
+  const hw = x => 11.5 - 0.5 * sstep(-70, -120, x) + 1.2 * sstep(xe + 70, xe + Re, x);   // the handle's half width: a little narrower in the middle, wider toward the end
+  // each long edge as y(x): the head's back (a smooth curve) runs into the handle's straight edge at x -70
+  const edge = list => { const q = new THREE.SplineCurve(list.map(([x, y]) => V2(x, y))).getPoints(400).map(p => [p.x, p.y]); return { q, y: x => { if (x < -70) return null;
+    for (let i = 1; i < q.length; i++) { const [x0, y0] = q[i - 1], [x1, y1] = q[i]; if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return q[q.length - 1][1]; } }; };
+  const U = edge([J(JL - 3, JW - 4), J(12, JW - 0.5), J(0, JW + 3), J(-12, JW + 4.5), J(-24, JW + 3), [-40, 6], [-54, yh + 12.6], [-70, yh + hw(-70)]]);
+  const Lw = edge([[-70, yh - hw(-70)], [-52, yh - 13.5], [-38, -36], J(-26, -VB + 1.5), J(-15, -VB), J(-5, -VB)]);
+  const yU = x => U.y(x) ?? yh + hw(x), yL = x => Lw.y(x) ?? yh - hw(x);
+  put(J(0, -VB + 5)); arcJ(2.5, -2.5, 2.5, Math.PI, Math.PI / 2, 6);   // the throat face, its corner rounded
+  arcJ(JL - 2.5, 2.5, 2.5, -Math.PI / 2, 0, 6); arcJ(JL - 3, JW - 7, 3, 0, Math.PI / 2, 8, 0);   // the fixed jaw's face, its tip (the jaw narrows to 10 mm there)
+  U.q.slice(1).filter(([x]) => x > xa + 0.4).forEach(put);   // the jaw's back, the head's shoulder
+  const iU0 = C.length; xs.forEach(x => put([x, yU(x)])); const iU1 = C.length - 1;   // the shoulder's last part + the handle, at a fixed 1.5 mm step where it thins
+  for (let x = xb - 2; x > xe + Re; x -= 2) put([x, yU(x)]);
+  for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 + Math.PI * i / 24, r = hw(xe + Re); put([xe + Re + r * Math.cos(a), yh + r * Math.sin(a)]); }   // the handle's round end
+  for (let x = xe + Re + 2; x < xb - 1; x += 2) put([x, yL(x)]);
+  const iL1 = C.length; xs.slice().reverse().forEach(x => put([x, yL(x)])); const iL0 = C.length - 1;
+  Lw.q.filter(([x]) => x > xa + 0.4).forEach(put);   // the shoulder on the other side, round to the head's bottom
+  arcJ(-5, -VB + 5, 5, -Math.PI / 2, 0, 8, 1); C.pop();   // its corner into the throat face (the last point is the first)
+  // the worm's window (a hole through the head, longer than the worm) and the hanging hole, both as points
+  const wb = bev * 1000 / k, wp = []; for (let i = 0; i < 4; i++) { const cu = i === 0 || i === 3 ? -24.5 - wb + 3 : -10 + wb - 3, cv = i < 2 ? -33 - wb + 3 : -13 + wb - 3; for (let j = 0; j <= 6; j++) { const a = Math.PI + i * Math.PI / 2 + j * Math.PI / 12; wp.push(J(cu + 3 * Math.cos(a), cv + 3 * Math.sin(a))); } }
+  const hp = []; for (let i = 0; i < 48; i++) { const a = -2 * Math.PI * i / 48, r = 5.2 + wb; hp.push([xe + Re + r * Math.cos(a), yh + r * Math.sin(a)]); }
+  const toV = l => l.map(([x, y]) => V2(mm(x), mm(y))), sh = new THREE.Shape(toV(C)); for (const h of [wp, hp]) sh.holes.push(new THREE.Path(toV(h)));
+  // the body (head + handle) is one forging: the handle thins from the head's 15 mm to 9 mm over the shoulder (each
+  // point squeezed toward the middle by its x). earcut's lids are long slivers that would bend across that slope, so the
+  // lids are made here: the head and the handle by earcut, the slope in 1.5 mm strips between the edges' matched points
+  const ex = wrExtrude(sh, Th, bev, 0), side = ex.attributes.position.array.slice(ex.groups[1].start * 3), lid = [];
+  const tri = (poly, holes) => { const all = [...poly, ...holes.flat()]; THREE.ShapeUtils.triangulateShape(poly.map(([x, y]) => V2(x, y)), holes.map(h => h.map(([x, y]) => V2(x, y)))).forEach(t => lid.push(t.map(i => all[i]))); };
+  tri([...C.slice(iL0), ...C.slice(0, iU0 + 1)], [wp]); tri(C.slice(iU1, iL1 + 1), [hp]);
+  for (let j = 0; j < xs.length - 1; j++) { const a = C[iU0 + j], b = C[iU0 + j + 1], d = C[iL0 - j], e = C[iL0 - j - 1]; lid.push([a, b, e], [a, e, d]); }
+  const lp = []; for (const t of lid) { const A = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]), up = A > 0 ? t : [t[0], t[2], t[1]], dn = [up[0], up[2], up[1]];
+    for (const [x, y] of up) lp.push(mm(x), Th, -mm(y)); for (const [x, y] of dn) lp.push(mm(x), 0, -mm(y)); }
+  const bg = new THREE.BufferGeometry(), arr = new Float32Array(lp.length + side.length); arr.set(lp); arr.set(side, lp.length); bg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) { const f = 1 - (1 - Tl / Th) * sstep(mm(-46), mm(-76), bp.getX(i)); bp.setY(i, Th / 2 + (bp.getY(i) - Th / 2) * f); }
+  bg.computeVertexNormals(); add(bsCrease(tagMesh(bg, 'label')));
+  // the sliding jaw (0.3 mm thinner each side, 0.5 mm off the throat face) and its rack running into the head's channel
+  const mp = [], MW = 13, J2 = 20, u0 = 0.5, P2 = (u, v) => mp.push(V2(mm(J(u, v)[0]), mm(J(u, v)[1]))), arcM = (cu, cv, r, a0, a1, n) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P2(cu + r * Math.cos(a), cv + r * Math.sin(a)); } };
+  const sl = Math.atan2(MW - 10, J2 - 3 - u0 - 1.5);   // its outer edge narrows from 13 mm at the head to 10 mm at the tip, like the fixed jaw
+  arcM(u0 + 1.5, -gv - MW + 1.5, 1.5, Math.PI, Math.PI * 1.5, 4); arcM(J2 - 3, -gv - 10 + 3, 3, -Math.PI / 2 + sl, 0, 8); arcM(J2 - 2.5, -gv - 2.5, 2.5, 0, Math.PI / 2, 6); arcM(u0 + 1, -gv - 1, 1, Math.PI / 2, Math.PI, 4);
+  const mj = wrExtrude(new THREE.Shape(mp), Th - mm(0.6), bev, mm(0.3)); add(bsCrease(tagMesh(mj, 'label')));
+  const rk = new THREE.BoxGeometry(mm(10), Th * 0.36, mm(28), 4, 2, 24), rc = J(-3.5, -gv - MW + 2 + 14); rk.rotateY(th); rk.translate(mm(rc[0]), Th / 2, -mm(rc[1])); add(tagMesh(rk, 'label')).userData.noSoft = true;
+  // the worm: ridged like a thread, on a pin whose ends sit in the window's walls; its axis along the jaw's travel
+  const wc = J(-17.25, -23), rw = mm(5.6), wl = mm(16), wpf = [];
+  for (let i = 0; i <= 120; i++) { const t = i / 120, y = -wl / 2 + wl * t, e = Math.min(1, Math.min(t, 1 - t) / 0.06); wpf.push(V2(Math.max(0.0003, (rw - mm(0.75) * (0.5 - 0.5 * Math.cos(2 * Math.PI * 7 * t))) * (0.8 + 0.2 * Math.sqrt(e))), y)); }
+  wpf.unshift(V2(0.0003, -wl / 2)); wpf.push(V2(0.0003, wl / 2));
+  const ax = new THREE.Vector3(-s, 0, -c), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax), M4 = new THREE.Matrix4().compose(new THREE.Vector3(mm(wc[0]), Th / 2, -mm(wc[1])), q, new THREE.Vector3(1, 1, 1));
+  const wg = new THREE.LatheGeometry(wpf, 48); wg.applyMatrix4(M4); add(tagMesh(wg, 'cap')).userData.noSoft = true;
+  const pin = new THREE.CylinderGeometry(mm(1.8), mm(1.8), mm(27), 24, 27); pin.applyMatrix4(M4); add(tagMesh(pin, 'label')).userData.noSoft = true;
+  // it lies on the head and the handle's end (the thinner handle tips it down by its own 3 mm)
+  const piv = mm(-46), tip = Math.atan2((Th - Tl) / 2, piv - mm(xe)), tg = new THREE.Group(); g.children.slice().forEach(o => tg.add(o)); tg.position.x = -piv; const rg = new THREE.Group(); rg.add(tg); rg.position.x = piv; rg.rotation.z = tip;
+  return centreGroup(new THREE.Group().add(rg));
+}
 function wrenchMesh(P) {
+  if (P.kind === 'ring') return wrRingMesh(P);
+  if (P.kind === 'adjust') return wrAdjMesh(P);
   const g = new THREE.Group(), s = P.size, L = P.len, Ro = s * 1.25, Rr = s * 0.9, wS = s * 0.72, T = Math.max(0.004, s * 0.4), cO = [-L / 2 + Ro, 0], cR = [L / 2 - Rr, 0];
   const pts = [], arc = (c, R, a0, a1, n) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)]); } };
   const br = Math.asin(wS / 2 / Rr), bo = Math.asin(wS / 2 / Ro), ua = Math.PI - 15 * Math.PI / 180, u = [Math.cos(ua), Math.sin(ua)], n = [-u[1], u[0]], dl = Math.asin(s / 2 / Ro), t0 = Ro * Math.cos(dl), B = [cO[0] - u[0] * 0.003, cO[1] - u[1] * 0.003];
@@ -13123,10 +13237,12 @@ const HM_DEF = { len: 0.33, head: 1, kind: 'claw' };
 const HM_PRESETS = [['Claw hammer', {}], ['Small hammer', { len: 0.27, head: 0.8, kind: 'peen' }], ['Big hammer', { len: 0.4, head: 1.25, kind: 'club' }]];
 const HM_TABS = [{ id: 'shape', name: 'Hammer', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['claw', 'Claw hammer'], ['peen', 'Ball-peen hammer'], ['club', 'Double-faced (club) hammer']] }, srow('len', 'Length', 0.22, 0.45, 0.005), srow('head', 'Head size', 0.7, 1.4, 0.01)] }];
 const hammerWords = P => `A ${P.kind === 'peen' ? 'ball-peen hammer (a round peen opposite the face)' : P.kind === 'club' ? 'double-faced club hammer (a striking face at both ends)' : 'claw hammer'} with a steel head and an oval wooden handle, lying on its side.`;
-const WR_DEF = { size: 0.017, len: 0.21 };
-const WR_PRESETS = [['Spanner 17 mm', {}], ['Spanner 10 mm', { size: 0.01, len: 0.14 }], ['Spanner 24 mm', { size: 0.024, len: 0.3 }]];
-const WR_TABS = [{ id: 'shape', name: 'Spanner', rows: [srow('size', 'Jaw size', 0.006, 0.032, 0.001), srow('len', 'Length', 0.1, 0.4, 0.005)] }];
-const wrenchWords = P => `A ${Math.round(P.size * 1000)} mm combination spanner, an open jaw at one end and a ring at the other, lying flat.`;
+const WR_DEF = { kind: 'combo', size: 0.017, len: 0.21 };
+const WR_PRESETS = [['Spanner 17 mm', {}], ['Ring spanner 10 x 11 mm', { kind: 'ring', size: 0.01, len: 0.2 }], ['Adjustable wrench', { kind: 'adjust', size: 0.022, len: 0.25 }]];
+const WR_TABS = [{ id: 'shape', name: 'Spanner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['combo', 'Combination spanner'], ['ring', 'Ring spanner, cranked'], ['adjust', 'Adjustable wrench']] }, srow('size', 'Jaw size', 0.006, 0.032, 0.001), srow('len', 'Length', 0.1, 0.4, 0.005)] }];
+const wrenchWords = P => P.kind === 'ring' ? `A ${Math.round(P.size * 1000)} x ${Math.round(P.size * 1000) + 1} mm double-ended ring spanner, deeply cranked: a 12-point ring at each end lying flat, the shaft bent up between them, lying on its rings.`
+  : P.kind === 'adjust' ? `An adjustable wrench about ${Math.round(P.len * 100)} cm long, a fixed jaw and a sliding jaw set at 15 degrees, opened to ${Math.round(clamp(P.size * 1000 / (P.len / 0.25), 4, 34) * P.len / 0.25)} mm, a knurled worm screw in a window of the head, a flat handle with a hanging hole, lying flat.`
+  : `A ${Math.round(P.size * 1000)} mm combination spanner, an open jaw at one end and a ring at the other, lying flat.`;
 const SD_DEF = { handle: 0.1, shaft: 0.1, thick: 0.006, tip: 'flat' };
 const SD_PRESETS = [['Flat screwdriver', {}], ['Cross screwdriver', { tip: 'cross' }], ['Long screwdriver', { shaft: 0.2 }], ['Stubby screwdriver', { handle: 0.07, shaft: 0.03 }]];
 const SD_TABS = [{ id: 'shape', name: 'Screwdriver', rows: [{ k: 'tip', l: 'Tip', type: 'choice', opts: [['flat', 'Flat'], ['cross', 'Cross']] }, srow('handle', 'Handle', 0.06, 0.14, 0.001), srow('shaft', 'Shaft', 0.02, 0.3, 0.001), srow('thick', 'Shaft thickness', 0.003, 0.009, 0.0005)] }];
@@ -18313,12 +18429,51 @@ function sharpenerMesh(P) {
 // straight bottom edge, a half-round window inside, ticks every degree along the arc, 5 and 10 degrees longer, a
 // second row every 10 degrees; the 360 kind is a ring with a bar through the centre). A flat plate lying on the table
 // (the shape's y -> world -z); the ticks and lines stand 0.3 mm proud, 0.1 mm into it
-const PTR_ZONES = 'Zones colours: red = the plate, yellow = the degree marks, the baseline and the centre mark.';
+const PTR_ZONES = P => P.kind === 'arm' ? 'Zones colours: red = the steel head, blue = the swing arm, yellow = the degree marks and the knurled nut.' : 'Zones colours: red = the plate, yellow = the degree marks, the baseline and the centre mark.';
 const PTR_DEF = { kind: 'half', size: 0.15 };
-const PTR_PRESETS = [['Protractor', {}], ['Small protractor', { size: 0.1 }], ['Full-circle protractor', { kind: 'full', size: 0.12 }]];
-const PTR_TABS = [{ id: 'shape', name: 'Protractor', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['half', '180 degrees'], ['full', '360 degrees']] }, srow('size', 'Size', 0.08, 0.3, 0.01)] }];
-const protractorWords = P => `A clear plastic ${P.kind === 'full' ? 'full-circle 360-degree' : 'half-circle 180-degree'} protractor ${Math.round(P.size * 100)} cm across, degree marks along its edge.`;
+// (12-07 sizeonly, the user: no size-only presets) 'Small protractor' was the same plate smaller: now a STEEL protractor
+// with a swing arm (refs RS PRO stainless bevel protractor: head 113 x 58 mm, arm 160 x 14 x 1.2 mm, 0-180 degrees;
+// Holex "open graduated arc"): a 1.5 mm half-round head on a base strip, the scale on an open arc band round a window,
+// a hub at the centre; a straight arm lying on the head, turning on a knurled thumb nut at the centre, set at 50 degrees
+const PTR_PRESETS = [['Protractor', {}], ['Steel protractor with an arm', { kind: 'arm', size: 0.113 }], ['Full-circle protractor', { kind: 'full', size: 0.12 }]];
+const PTR_TABS = [{ id: 'shape', name: 'Protractor', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['half', '180 degrees'], ['full', '360 degrees'], ['arm', 'Steel, with an arm']] }, srow('size', 'Size', 0.08, 0.3, 0.01)] }];
+const protractorWords = P => P.kind === 'arm' ? `A stainless steel protractor about ${Math.round(P.size * 100)} cm across with a swing arm: a half-round head with a degree scale on an open arc, a long straight steel arm turning on a knurled nut at its centre, set at about 50 degrees, lying flat.`
+  : `A clear plastic ${P.kind === 'full' ? 'full-circle 360-degree' : 'half-circle 180-degree'} protractor ${Math.round(P.size * 100)} cm across, degree marks along its edge.`;
+function ptrArmMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.size / 2, sc = R / 0.0565, tp = 0.0015, ta = 0.0012, hb = 0.006 * sc, e = 0.002 * sc, bv = 0.0003, V2 = (x, y) => new THREE.Vector2(x, y);
+  const ext = (sh, T, y0, zone) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: T - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 48 }); geo.rotateX(-Math.PI / 2); geo.translate(0, y0 + bv, 0); return add(bsCrease(tagMesh(geo, zone))); };
+  // the head: the half round on its base strip, an open window between the scale band and the hub (round corners)
+  const ri = R - 0.0135 * sc, rh = 0.012 * sc, a0 = 0.2, cr = 0.0025 * sc, s = new THREE.Shape(), w = [];
+  s.moveTo(-R - e + bv, -hb + bv); s.lineTo(R + e - bv, -hb + bv); s.lineTo(R + e - bv, 0); s.absarc(0, 0, R - bv, 0, Math.PI, false); s.lineTo(-R - e + bv, 0); s.lineTo(-R - e + bv, -hb + bv);
+  const arcPts = (r, aA, aB, n) => { for (let i = 0; i <= n; i++) { const a = aA + (aB - aA) * i / n; w.push(V2(r * Math.cos(a), r * Math.sin(a))); } };
+  // the window as an annular sector with rounded corners: each corner a quarter circle of radius cr inside it
+  const ro = ri + bv, rI = rh - bv, cc = (r, a) => V2(r * Math.cos(a), r * Math.sin(a));
+  const qa = (cx, cy, t0, t1) => { for (let i = 0; i <= 6; i++) { const t = t0 + (t1 - t0) * i / 6; w.push(V2(cx + cr * Math.cos(t), cy + cr * Math.sin(t))); } };
+  const cAt = (r, a) => cc(r, a);
+  { const aO0 = a0 + cr / (ro - cr), aO1 = Math.PI - a0 - cr / (ro - cr), aI0 = a0 + cr / (rI + cr), aI1 = Math.PI - a0 - cr / (rI + cr);
+    let c = cAt(ro - cr, aO0); qa(c.x, c.y, a0 - Math.PI / 2, aO0); arcPts(ro, aO0, aO1, 64); c = cAt(ro - cr, aO1); qa(c.x, c.y, aO1, Math.PI - a0 + Math.PI / 2);
+    c = cAt(rI + cr, aI1); qa(c.x, c.y, Math.PI - a0 + Math.PI / 2, aI1 + Math.PI); arcPts(rI, aI1, aI0, 24); c = cAt(rI + cr, aI0); qa(c.x, c.y, aI0 + Math.PI, a0 + 1.5 * Math.PI); }
+  s.holes.push(new THREE.Path(w)); ext(s, tp, 0, 'cap');
+  // the scale: every degree on the band, longer at 5 and 10, raised 0.2 mm (0.1 mm into the head)
+  const mk = [], tick = (a, r0, len, tw) => mk.push(new THREE.BoxGeometry(len, 0.0003, tw).rotateY(a).translate((r0 + len / 2) * Math.cos(a), tp + 0.00005, -(r0 + len / 2) * Math.sin(a)));
+  for (let d = 0; d <= 180; d++) { const a = d * Math.PI / 180, len = (d % 10 === 0 ? 0.0065 : d % 5 === 0 ? 0.0042 : 0.0026) * sc; tick(a, R - 0.001 - len, len, d % 10 === 0 ? 0.0005 : 0.00035); }
+  mk.push(new THREE.BoxGeometry(2 * rh - 0.004, 0.0003, 0.0004).translate(0, tp + 0.00005, 0));   // the base line through the centre, on the hub
+  add(tagMesh(tcMerge(mk), 'label'));
+  // the arm: a 14 mm steel strip, round round the pivot, square at its far end (1 mm corners), a sight line down its middle
+  const wa = 0.124 * P.size, La = 1.42 * P.size, th = 50 * Math.PI / 180, arm = new THREE.Shape(), hw = wa / 2 - bv, c1 = 0.001;
+  arm.moveTo(0, -hw); arm.lineTo(La - wa / 2 - c1, -hw); arm.absarc(La - wa / 2 - c1, -hw + c1, c1, -Math.PI / 2, 0, false); arm.lineTo(La - wa / 2, hw - c1); arm.absarc(La - wa / 2 - c1, hw - c1, c1, 0, Math.PI / 2, false);
+  arm.lineTo(0, hw); arm.absarc(0, 0, hw, Math.PI / 2, 1.5 * Math.PI, false);
+  const ag = new THREE.ExtrudeGeometry(arm, { depth: ta - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 48 }); ag.rotateX(-Math.PI / 2); ag.rotateY(th); ag.translate(0, tp - 0.00005 + bv, 0);
+  add(bsCrease(tagMesh(ag, 'glass')));
+  const yT = tp - 0.00005 + ta, ln = new THREE.BoxGeometry(La - wa / 2 - 0.012 * sc, 0.0003, 0.0004); ln.translate((La - wa / 2 + 0.012 * sc) / 2, yT + 0.00005, 0); ln.rotateY(th); add(tagMesh(ln, 'label'));   // 0.2 mm proud
+  // the knurled thumb nut on the pivot (40 ridges fading out under its rounded top edge), as wide as the arm's round end
+  // so it sits on the arm all round, 0.05 mm into it
+  const rn = hw - 0.0002, hn = 0.0042 * Math.min(1.4, sc), y0 = yT - 0.00005;
+  add(tlSweep(y0, y0 + hn, 24, 240, (y, ph) => { const u = (y - y0) / hn, top = u > 0.75 ? Math.sqrt(Math.max(0, 1 - ((u - 0.75) / 0.25) ** 2)) : 1, r = rn * (0.78 + 0.22 * top) * (1 - 0.035 * (0.5 + 0.5 * Math.cos(40 * ph)) * (1 - sstep(0.62, 0.78, u))); return [r, r]; }, COL.label));
+  return centreGroup(new THREE.Group().add(g));
+}
 function protractorMesh(P) {
+  if (P.kind === 'arm') return ptrArmMesh(P);
   // the half kind's window sits 12 mm up while the marks scale: it shrinks to leave 1 mm of plate under the inner row's
   // 90-degree mark (at sizes under 0.16 the marks hung over it, r100)
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, full = P.kind === 'full', R = P.size / 2, t = 0.002, sc = Math.min(1, R / 0.075), s = new THREE.Shape(), mk = [];
@@ -19535,12 +19690,69 @@ function iceBucketMesh(P) {
 // LANDING NET (a fishing landing net lying on the ground: a teardrop or round hoop of 12 mm tube, 30-60 cm across, a
 // yoke block joining it to a 0.85 m pole with a foam grip, and the mesh bag collapsed into a soft pile inside the
 // hoop, diamond mesh about 28 mm between strands)
-const LNT_ZONES = 'Zones colours: blue = the net, red = the hoop and the yoke, yellow = the handle, green = the grip.';
-const LNT_DEF = { shape: 'tear', size: 0.48 };
-const LNT_PRESETS = [['Landing net', {}], ['Round landing net', { shape: 'round' }], ['Small trout net', { size: 0.34 }]];
-const LNT_TABS = [{ id: 'shape', name: 'Landing net', rows: [{ k: 'shape', l: 'Hoop', type: 'choice', opts: [['tear', 'Teardrop'], ['round', 'Round']] }, srow('size', 'Hoop width', 0.3, 0.6, 0.01)] }];
-const landingNetWords = P => `A fishing landing net lying on the ground, a ${P.shape === 'round' ? 'round' : 'teardrop'} hoop with the mesh bag piled inside it and a long handle.`;
+const LNT_ZONES = P => P.kind === 'trout' ? 'Zones colours: blue = the net, red = the wooden frame, yellow = the handle.' : 'Zones colours: blue = the net, red = the hoop and the yoke, yellow = the handle, green = the grip.';
+const LNT_DEF = { kind: 'long', shape: 'tear', size: 0.48 };
+// (12-07 sizeonly, the user: no size-only presets) 'Small trout net' was the long-handled net smaller: now a real wooden
+// trout net (refs Snowbee 22 in: hoop 14 x 9 in, 56 cm overall; Cortland teardrop 22.5 x 8.5 in): a laminated wooden
+// frame (16 x 14 mm) whose two sides run together into a short wooden handle, a shallow rubber bag piled inside
+const LNT_PRESETS = [['Landing net', {}], ['Round landing net', { shape: 'round' }], ['Wooden trout net', { kind: 'trout', size: 0.24 }]];
+const LNT_TABS = [{ id: 'shape', name: 'Landing net', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['long', 'Long handle'], ['trout', 'Wooden trout net']] }, { k: 'shape', l: 'Hoop', type: 'choice', opts: [['tear', 'Teardrop'], ['round', 'Round']] }, srow('size', 'Hoop width', 0.2, 0.6, 0.01)] }];
+const landingNetWords = P => P.kind === 'trout' ? `A wooden trout landing net lying on the ground: a laminated wooden ${P.shape === 'round' ? 'round' : 'teardrop'} frame about ${Math.round(P.size * 100)} cm wide whose two sides run together into a short wooden handle, a shallow rubber mesh bag piled inside the frame.`
+  : `A fishing landing net lying on the ground, a ${P.shape === 'round' ? 'round' : 'teardrop'} hoop with the mesh bag piled inside it and a long handle.`;
+function lntTroutMesh(P) {
+  const parts = { glass: [] }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), W = P.size, bw = 0.016, bh = 0.014, g = 0.0082, Rc = W / 2 - bw / 2, round = P.shape === 'round';
+  const Lh = round ? W + 0.04 : 1.55 * W, xc = Lh - bw / 2 - Rc, phT = round ? 5 * Math.PI / 6 : 2 * Math.PI / 3, gr = new THREE.Group();
+  // the frame's centre line in plan (x along the net, z across): from inside the handle, along one side (a curve leaving
+  // the handle straight and meeting the far circle on its tangent), round the far end, back along the other side
+  const T = [xc + Rc * Math.cos(phT), Rc * Math.sin(phT)], dT = [Math.sin(phT), -Math.cos(phT)], k1 = 0.45 * T[0], k2 = 0.35 * T[0], sideP = [];
+  for (let i = 0; i <= 30; i++) { const t = i / 30, u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; sideP.push([b[1] * k1 + b[2] * (T[0] - k2 * dT[0]) + b[3] * T[0], b[0] * g + b[1] * g + b[2] * (T[1] - k2 * dT[1]) + b[3] * T[1]]); }
+  const path = [[-0.035, 0.005], [-0.015, g - 0.001], ...sideP]; for (let i = 1; i < 120; i++) { const a = phT - 2 * phT * i / 120; path.push([xc + Rc * Math.cos(a), Rc * Math.sin(a)]); }
+  path.push(...sideP.slice().reverse().map(([x, z]) => [x, -z]), [-0.015, -g + 0.001], [-0.035, -0.005]);
+  const cv = new THREE.CatmullRomCurve3(path.map(([x, z]) => V3(x, bh / 2, z)), false, 'centripetal'), N = Math.ceil(cv.getLength() / 0.003), M = 48, sq = th => [Math.sign(Math.cos(th)) * Math.abs(Math.cos(th)) ** (1 / 3), Math.sign(Math.sin(th)) * Math.abs(Math.sin(th)) ** (1 / 3)];
+  // a band of rounded-square section (a squircle, 16 wide by 14 high) swept along it, both ends buried in the handle
+  const sweep = (pts, tans, secW, secH, col, ys) => { const rows = [], cols = []; pts.forEach((p, i) => { const t = tans[i], n = V3(-t.z, 0, t.x).normalize(), r = new Float32Array(M * 3), c = new Float32Array(M * 3);
+      for (let j = 0; j < M; j++) { const [a, b] = sq(2 * Math.PI * j / M), x = p.x + n.x * a * secW[i] / 2, z = p.z + n.z * a * secW[i] / 2, y = (ys ? ys[i] : p.y) + b * secH[i] / 2; r.set([x, y, z], j * 3); c.set([col.r, col.g, col.b], j * 3); }
+      rows.push(r); cols.push(c); }); return gridMesh(rows, cols, M, true); };
+  const fp = cv.getSpacedPoints(N), ft = fp.map((_, i) => cv.getTangentAt(i / N));
+  const fm = sweep(fp, ft, fp.map(() => bw), fp.map(() => bh), COL.cap); fm.userData.zone = 'cap'; gr.add(fm);
+  // the handle: one loft along -x, growing out of the two strips at the throat (narrower and lower than them there, so it
+  // rises out of them), 34 mm wide where it takes them in, a waist, a fuller butt, a rounded end; its bottom on the ground
+  const Hl = 0.2, hx = [], hw = [], hh = [], key = (s, a) => { for (let i = 1; i < a.length; i++) if (s <= a[i][0]) { const [s0, v0] = a[i - 1], [s1, v1] = a[i], t = (s - s0) / (s1 - s0); return v0 + (v1 - v0) * t * t * (3 - 2 * t); } return a[a.length - 1][1]; };
+  // (at x 0 it is 32 x 13.6 mm, just inside the two 16 x 14 strips side by side, then swells past them as they close in)
+  const WK = [[0, 0.022], [0.057, 0.032], [0.2, 0.034], [0.32, 0.031], [0.58, 0.027], [0.87, 0.031], [1, 0.031]], HK = [[0, 0.0095], [0.057, 0.0136], [0.25, 0.0225], [0.36, 0.024], [0.58, 0.0228], [0.87, 0.025], [1, 0.025]];
+  for (let i = 0; i <= 100; i++) { const s = i / 100, x = 0.012 - s * (Hl + 0.012), e = x < -Hl + 0.012 ? Math.sqrt(Math.max(0.0001, 1 - ((x + Hl - 0.012) / 0.012) ** 2)) : 1; hx.push(x); hw.push(key(s, WK) * e); hh.push(key(s, HK) * e); }
+  const hm = sweep(hx.map(x => V3(x, 0, 0)), hx.map(() => V3(-1, 0, 0)), hw, hh, COL.label, hx.map((_, i) => key(i / 100, HK) / 2)); hm.userData.zone = 'label'; gr.add(hm);
+  // the bag: a diamond mesh of 2.4 mm rubber strands, 16 mm between strands, tied 1 mm inside the frame's inner face at
+  // half its height; collapsed on the ground it heaps in soft folds inside the frame and its deep end spills out over the
+  // far rim onto the ground (a flat mesh inside the frame alone read as a racket)
+  const inner = [], cen = [], ha = bh / 2, rs = 0.0012; for (let i = 0; i <= N; i++) { const p = fp[i], t = ft[i]; if (p.x < xc - Rc && Math.abs(p.z) < g + 0.003) continue; inner.push([p.x + t.z * (bw / 2 - 0.001), p.z - t.x * (bw / 2 - 0.001)]); cen.push([p.x, p.z]); }
+  const xcut = inner[0][0], zin = Math.abs(inner[0][1]);   // the bag starts where the two strips are 6 mm apart; a strand reaching the throat there ties into the nearer strip
+  const inPoly = (pl, x, z) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [xi, zi] = pl[i], [xj, zj] = pl[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const dPoly = (pl, x, z) => { let m = 1; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [ax, az] = pl[j], [bx, bz] = pl[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - ax - t * dx, z - az - t * dz)); } return m; };
+  const inside = (x, z) => inPoly(inner, x, z), tx = Lh - 0.01, ta = 0.12 * W / 0.24, tb = 0.42 * W, inTail = (x, z) => ((x - tx) / ta) ** 2 + (z / tb) ** 2 < 1;
+  const lump = (x, z) => 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(x * 47 + 1.3) * Math.sin(z * 41 - 0.7));
+  const hAt = (x, z) => { const q = ((x - tx) / ta) ** 2 + (z / tb) ** 2, tl = q < 1 ? sstep(0, 0.35, 1 - q) : 0;
+    if (inside(x, z)) { const e = dPoly(inner, x, z), pile = rs + (ha - rs) * (1 - sstep(0, 0.02, e)) + 0.026 * sstep(0.012, 0.07, e) * lump(x, z);
+      return Math.max(pile, tl * (bh + rs + 0.0015 + 0.012 * sstep(0, 0.06, e))); }   // toward the far rim the bag rises to go over it
+    const ec = dPoly(cen, x, z), overB = ec < bw / 2 + 0.006 ? bh + rs + 0.0015 - 0.006 * sstep(bw / 2, bw / 2 + 0.006, ec) : 0;   // over the band (flat, then rounding down past its edge)
+    return Math.max(overB, rs + 0.032 * Math.max(0, 1 - 1.1 * q) ** 0.6 * lump(x, z)); };   // the spilled end, heaped and settling to the ground at its edge
+  const s2 = Math.SQRT1_2, sp = 0.016, box = inner.concat([...Array(24)].map((_, k) => [tx + ta * Math.cos(k * Math.PI / 12), tb * Math.sin(k * Math.PI / 12)]));
+  for (const sg of [1, -1]) { const us = box.map(([x, z]) => (x + sg * z) * s2), vs = box.map(([x, z]) => (x - sg * z) * s2), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+    for (let u = u0 + sp / 2; u < u1; u += sp) { let run = [], pv = null, pA = false, pN = false;
+      const flush = () => { if (run.length >= 3) parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), run.length * 2, rs, 6, false)); run = []; };
+      for (let v = v0; v <= v1 + 1e-9; v += 0.008) { const x = (u + v) * s2, z = sg * (u - v) * s2, cA = inside(x, z), cN = cA || inTail(x, z);
+        if (pv !== null && pA !== cA) { let a = pv, b = v; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (inside((u + m) * s2, sg * (u - m) * s2) === pA) a = m; else b = m; }
+          // a strand reaching the frame is tied into it there, unless it carries on over the rim into the spilled end
+          const m = (a + b) / 2, xm = (u + m) * s2, zm0 = sg * (u - m) * s2, zm = xm < xcut + 0.0015 ? Math.sign(zm0 || 1) * zin : zm0, over = pN && cN, bp = V3(xm, over ? hAt(xm, zm) : ha, zm);
+          if (over) run.push(bp); else if (pA) { run.push(bp); flush(); } else { flush(); run.push(bp); } }
+        else if (pN && !cN) flush();
+        if (cN) run.push(V3(x, hAt(x, z), z)); pv = v; pA = cA; pN = cN; }
+      flush(); } }
+  gr.add(tagMesh(tcMerge(parts.glass), 'glass'));
+  return centreGroup(new THREE.Group().add(gr));
+}
 function landingNetMesh(P) {
+  if (P.kind === 'trout') return lntTroutMesh(P);
   const parts = { glass: [], cap: [], label: [], foot: [] }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = P.size / 2, C = R + 0.06, rh = 0.006, out = [];
   // the hoop in plan, from the yoke Y round and back: a circle round (C, 0), or that arc joined to Y by two straight sides
   let Y;
