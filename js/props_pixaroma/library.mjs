@@ -29379,13 +29379,13 @@ function webcamMesh(P) {
 // PROJECTOR: a home cinema projector (Epson-like box 302 x 87 x 249 on four feet, lens front left, a vent grille), a
 // portable can (Nebula Capsule 78 across, 160 tall, lens on its side near the top) or a tall mini block on a cradle
 // (XGIMI MoGo 95 x 205 x 95).
-const PJTR_ZONES = 'Zones colours: blue = the body, purple = the lens, yellow = the vents and the speaker band, red = the lens ring, buttons and top, green = the feet or cradle.';
+const PJTR_ZONES = 'Zones colours: blue = the body, purple = the lens, yellow = the vents, the speaker band and the connector panel, red = the lens ring, buttons, ports and top, green = the feet or cradle.';
 const PJTR_DEF = { kind: 'home' };
 const PJTR_PRESETS = [['Home projector', {}], ['Portable projector', { kind: 'can' }], ['Mini projector', { kind: 'tall' }]];
 const PJTR_TABS = [{ id: 'shape', name: 'Projector', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['home', 'Home cinema box'], ['can', 'Portable can'], ['tall', 'Mini block']] }] }];
 const projectorWords = P => P.kind === 'can' ? 'A portable can-shaped projector with a speaker band around its lower half and the lens on its side near the top.'
   : P.kind === 'tall' ? 'A mini projector, a tall rounded block on a small cradle, the lens near the top of its front.'
-  : 'A home cinema projector, a wide low box on four feet, the lens at the front left beside a vent grille.';
+  : 'A home cinema projector, a wide low box on four feet, the lens at the front left beside a vent grille, the connector panel and power inlet at the back.';
 function projectorMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'can') {
@@ -29411,6 +29411,19 @@ function projectorMesh(P) {
     for (let i = 0; i < 6; i++) add(sfBox(W * 0.34, 0.003, 0.003, W * 0.22, yb + 0.02 + i * 0.009, D / 2 - 0.0005, 'label', 0.001));
     add(sfBox(W * 0.5, 0.002, D * 0.4, W * 0.12, yb + H - 0.001, -D * 0.05, 'cap', 0.0008));
     for (let i = 0; i < 4; i++) add(fsCyl(0.005, 0.002, 'y', W * 0.3, yb + H + 0.001, -D * 0.2 + i * 0.016, 'label', 16));
+    // (12-07, back-view looker: a blank back) the BACK: a connector panel (two HDMI, USB-A, an audio jack, a 9-pin serial
+    // port, network), a figure-8 power inlet and an air-intake grille; every part sits 0.5 mm into what holds it
+    { const zb = -D / 2, on = (w, h, d, x, y, zone, b = 0.0006, z = zb) => add(sfBox(w, h, d, x, y, z - d / 2 + 0.0005, zone, b)), zp = zb - 0.0015, py = yb + 0.02;
+      on(0.13, 0.04, 0.002, W * 0.2, py, 'label');
+      for (const x of [0.008, 0.028]) on(0.014, 0.0045, 0.003, x, py + 0.022, 'cap', 0.0004, zp);
+      on(0.0131, 0.0057, 0.003, 0.048, py + 0.0214, 'cap', 0.0004, zp);
+      add(fsCyl(0.0025, 0.003, 'z', 0.064, py + 0.0243, zp - 0.001, 'cap', 16));
+      on(0.017, 0.008, 0.003, 0.085, py + 0.0203, 'cap', 0.001, zp);
+      on(0.016, 0.0135, 0.004, 0.11, py + 0.0175, 'cap', 0.0006, zp);
+      on(0.016, 0.002, 0.003, -0.1, yb + 0.039, 'cap'); on(0.016, 0.002, 0.003, -0.1, yb + 0.03, 'cap');
+      for (const s of [-1, 1]) on(0.002, 0.007, 0.003, -0.1 + s * 0.007, yb + 0.032, 'cap');
+      for (const s of [-1, 1]) on(0.0012, 0.004, 0.0025, -0.1 + s * 0.003, yb + 0.0335, 'cap', 0.0003);
+      for (let i = 0; i < 6; i++) on(0.07, 0.003, 0.002, -0.05, yb + 0.02 + i * 0.009, 'label', 0.001); }
   }
   return centreGroup(new THREE.Group().add(g));
 }
