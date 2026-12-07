@@ -3924,8 +3924,8 @@ function chTube(pts, r, bend, zone) {
     const q0 = p.clone().add(a.clone().sub(p).setLength(d)), q1 = p.clone().add(b.clone().sub(p).setLength(d));
     if (prev.distanceTo(q0) > 1e-5) path.add(new THREE.LineCurve3(prev, q0)); path.add(new THREE.QuadraticBezierCurve3(q0, p.clone(), q1)); prev = q1; }
   path.add(new THREE.LineCurve3(prev, pts[pts.length - 1].clone()));
-  const grp = new THREE.Group(); grp.add(tagMesh(new THREE.TubeGeometry(path, Math.max(24, Math.round(path.getLength() / 0.005)), r, 14, false), zone));   // (12-06 sweep) a segment every 5 mm: at 8 mm a 25 mm bent tube stepped 11.6 degrees round its corners
-  for (const e of [pts[0], pts[pts.length - 1]]) grp.add(tagMesh(new THREE.SphereGeometry(r, 14, 10).translate(e.x, e.y, e.z), zone));
+  const grp = new THREE.Group(); grp.add(tagMesh(new THREE.TubeGeometry(path, Math.max(24, Math.round(path.getLength() / 0.005)), r, 32, false), zone));   // (12-06 sweep) a segment every 5 mm: at 8 mm a 25 mm bent tube stepped 11.6 degrees round its corners
+  for (const e of [pts[0], pts[pts.length - 1]]) grp.add(tagMesh(new THREE.SphereGeometry(r, 32, 16).translate(e.x, e.y, e.z), zone));
   return grp;
 }
 // a flat board along a centre line a -> b (width w across x, thickness t), 1/2 t longer at each end so corners overlap
@@ -3998,15 +3998,15 @@ function chairMesh(P) {
     const gam = P.style === 'gaming', exe = P.style === 'executive';
     const R = Math.max(0.26, W * 0.72), hub = chV(0, 0.1, 0);
     for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5 + Math.PI / 10, e = chV(Math.cos(a) * R, 0.065, Math.sin(a) * R);
-      add(chRod(hub, e, 0.02, 'glass', 8, 0.026)); add(chRod(e, chV(e.x, 0.035, e.z), 0.01, 'glass', 8));
-      const wh = new THREE.CylinderGeometry(0.028, 0.028, 0.024, 24); wh.rotateZ(Math.PI / 2); wh.rotateY(-a); wh.translate(e.x * 1.02, 0.028, e.z * 1.02); add(tagMesh(wh, 'glass')); }
-    add(chRod(chV(0, 0.06, 0), chV(0, 0.26, 0), 0.036, 'glass', 18)); add(chRod(chV(0, 0.2, 0), chV(0, SH - 0.09, 0), 0.024, 'glass', 18));
+      add(chRod(hub, e, 0.02, 'glass', 24, 0.026)); add(chRod(e, chV(e.x, 0.035, e.z), 0.01, 'glass', 16));
+      const wh = new THREE.CylinderGeometry(0.028, 0.028, 0.024, 44); wh.rotateZ(Math.PI / 2); wh.rotateY(-a); wh.translate(e.x * 1.02, 0.028, e.z * 1.02); add(tagMesh(wh, 'glass')); }
+    add(chRod(chV(0, 0.06, 0), chV(0, 0.26, 0), 0.036, 'glass', 41)); add(chRod(chV(0, 0.2, 0), chV(0, SH - 0.09, 0), 0.024, 'glass', 33));
     add(chBox(0.22, 0.04, 0.22, 0.01, 0, SH - 0.12, 0, 'glass'));
     add(chBox(W, 0.085, D, 0.034, 0, SH - 0.085, 0, 'cap', 12));
     // the back post ends INSIDE the tilted back panel, 4 cm above its bottom (12-06, the user: 'things in the air'): it
     // ended at a fixed SH + 6 cm while the panel's bottom is at SH + 7 cm and leans with the recline, a 1 cm gap
     const bkO = chV(0, SH + 0.03, -D / 2 - 0.03), bkIn = chV(0, 0.04 + 0.04, -0.008).applyAxisAngle(chV(1, 0, 0), -rec).add(bkO);
-    add(chRod(chV(0, SH - 0.075, -D * 0.25), bkIn, 0.016, 'glass', 10, 0.016));   // (12-06, contact audit) the back's post starts INSIDE the seat (it began 1.5 cm under it, in the air)
+    add(chRod(chV(0, SH - 0.075, -D * 0.25), bkIn, 0.016, 'glass', 21, 0.016));   // (12-06, contact audit) the back's post starts INSIDE the seat (it began 1.5 cm under it, in the air)
     const bk = new THREE.Group(); bk.position.copy(bkO); bk.rotation.x = -rec; g.add(bk);
     bk.add(chBox(W * 0.92, BH, exe ? 0.1 : 0.075, 0.032, 0, 0.04, 0, 'label', 12));
     if (gam) {   // racing look: side WINGS on the back, a headrest pillow + a lumbar pillow on its front, raised seat sides
@@ -4020,8 +4020,8 @@ function chairMesh(P) {
       bk.add(chPillow(W * 0.5, Math.min(0.15, BH * 0.4), 0.09, 0, 0.04 + Math.min(0.245, BH * 0.36), 0.0375 + 0.045 - 0.012, 'foot'));
       for (const sx of [-1, 1]) add(chPillow(0.11, D * 0.86, 0.07, sx * W * 0.41, SH - 0.008, 0, 'cap', -Math.PI / 2, -sx * 0.35, 0)); }
     if (exe) bk.add(chBox(W * 0.62, BH * 0.24, 0.095, 0.045, 0, 0.04 + BH - 0.005, 0, 'label', 12));   // the headrest on top
-    if (P.arms === 'yes') for (const sx of [-1, 1]) { add(chRod(chV(sx * 0.08, SH - 0.1, -0.03), chV(sx * (W / 2 + 0.03), SH - 0.1, -0.03), 0.012, 'glass', 10));
-      add(chRod(chV(sx * (W / 2 + 0.03), SH - 0.11, -0.03), chV(sx * W * 0.52, SH + 0.2, -0.03), 0.013, 'glass', 10));
+    if (P.arms === 'yes') for (const sx of [-1, 1]) { add(chRod(chV(sx * 0.08, SH - 0.1, -0.03), chV(sx * (W / 2 + 0.03), SH - 0.1, -0.03), 0.012, 'glass', 17));
+      add(chRod(chV(sx * (W / 2 + 0.03), SH - 0.11, -0.03), chV(sx * W * 0.52, SH + 0.2, -0.03), 0.013, 'glass', 18));
       add(chBox(0.065, 0.026, 0.25, 0.012, sx * W * 0.52, SH + 0.2, -0.03, 'foot', 10)); }
   } else if (P.style === 'shell') {          // one cupped sheet: seat dish rising at the sides, back cupping forward
     const pts = [chV(0, SH - 0.03, D / 2), chV(0, SH - 0.002, D / 2 - 0.04), chV(0, SH - 0.012, 0), chV(0, SH + 0.004, -D / 2 + 0.07), chV(0, SH + 0.07, -D / 2 - 0.005),
@@ -4043,21 +4043,21 @@ function chairMesh(P) {
     yLow -= 0.03;
     for (const [sx, sz, tx, tz] of LP) { const ys = under(tx, tz), b = chV(sx * W * 0.44 + sx * P.splay * SH, 0, sz * D * 0.4 + sz * P.splay * SH), t = chV(tx, yLow + 0.012, tz);
       add(chBar(chV(tx, yLow, tz), chV(tx, ys + 0.002, tz), 0.017, 0.016, 32, 'glass', true));
-      add(chBar(b, t, 0.012, 0.014, 12, 'glass', true)); sl[sx + ',' + sz] = y => b.clone().lerp(t, y / t.y); cup[sx + ',' + sz] = chV(tx, yLow + 0.02, tz); }
+      add(chBar(b, t, 0.012, 0.014, 32, 'glass', true)); sl[sx + ',' + sz] = y => b.clone().lerp(t, y / t.y); cup[sx + ',' + sz] = chV(tx, yLow + 0.02, tz); }
     for (const [p, q] of [['-1,-1', '1,1'], ['-1,1', '1,-1']]) add(chBar(cup[p], cup[q], 0.0065, 0.0065, 4, 'glass', false));
     // the wires join leg to leg at a point ON each leg (fixed numbers missed the legs once they moved: floating wires)
-    if (P.stretchers === 'yes') for (const sz of [-1, 1]) add(chRod(sl['-1,' + sz](SH * 0.3), sl['1,' + sz](SH * 0.3), 0.006, 'glass', 8));
+    if (P.stretchers === 'yes') for (const sz of [-1, 1]) add(chRod(sl['-1,' + sz](SH * 0.3), sl['1,' + sz](SH * 0.3), 0.006, 'glass', 12));
   } else if (P.style === 'folding') {        // two tube frames crossing under the seat
     const xb = W * 0.47, tube = 0.012;
     const fA = chV(0, 0, D * 0.42), kA = chV(0, SH - 0.022 - 0.008, -D * 0.38), tA = chV(0, SH + BH, -D * 0.4 - (BH + 0.03) * Math.tan(rec));   // front legs -> bend -> backrest
     const fB = chV(0, 0, -D * 0.5), tB = chV(0, SH - 0.022 - 0.008, D * 0.34), xi = xb - 0.024;                                               // rear legs -> seat front
     for (const sx of [-1, 1]) { const o = chV(sx * xb, 0, 0), oi = chV(sx * xi, 0, 0);
-      add(chRod(fA.clone().add(o), kA.clone().add(o), tube, 'glass', 12)); add(chRod(kA.clone().add(o), tA.clone().add(o), tube, 'glass', 12));
-      add(tagMesh(new THREE.SphereGeometry(tube, 16, 8).translate(sx * xb, kA.y, kA.z), 'glass'));
-      add(chRod(fB.clone().add(oi), tB.clone().add(oi), tube, 'glass', 12)); }
-    add(chRod(chV(-xb, 0.07, fA.z - 0.07 * (fA.z - kA.z) / kA.y), chV(xb, 0.07, fA.z - 0.07 * (fA.z - kA.z) / kA.y), 0.008, 'glass', 8));
-    add(chRod(chV(-xi, 0.07, fB.z + 0.07 * (tB.z - fB.z) / tB.y), chV(xi, 0.07, fB.z + 0.07 * (tB.z - fB.z) / tB.y), 0.008, 'glass', 8));
-    add(chRod(chV(-xi, tB.y, tB.z), chV(xi, tB.y, tB.z), 0.008, 'glass', 8)); add(chRod(chV(-xb, kA.y, kA.z), chV(xb, kA.y, kA.z), 0.008, 'glass', 8));   // the seat sits ON these two bars (it floated)
+      add(chRod(fA.clone().add(o), kA.clone().add(o), tube, 'glass', 24)); add(chRod(kA.clone().add(o), tA.clone().add(o), tube, 'glass', 24));
+      add(tagMesh(new THREE.SphereGeometry(tube, 32, 16).translate(sx * xb, kA.y, kA.z), 'glass'));
+      add(chRod(fB.clone().add(oi), tB.clone().add(oi), tube, 'glass', 24)); }
+    add(chRod(chV(-xb, 0.07, fA.z - 0.07 * (fA.z - kA.z) / kA.y), chV(xb, 0.07, fA.z - 0.07 * (fA.z - kA.z) / kA.y), 0.008, 'glass', 16));
+    add(chRod(chV(-xi, 0.07, fB.z + 0.07 * (tB.z - fB.z) / tB.y), chV(xi, 0.07, fB.z + 0.07 * (tB.z - fB.z) / tB.y), 0.008, 'glass', 16));
+    add(chRod(chV(-xi, tB.y, tB.z), chV(xi, tB.y, tB.z), 0.008, 'glass', 16)); add(chRod(chV(-xb, kA.y, kA.z), chV(xb, kA.y, kA.z), 0.008, 'glass', 16));   // the seat sits ON these two bars (it floated)
     // (12-06, slider sweep) the seat reaches over BOTH bars (a 20 cm deep seat stopped short of the front bar and hung off
     // the back one), and the back panel reaches into both posts (on a 1 m wide seat it stopped 8 mm short of them)
     const sz0 = Math.min(-0.02 - D * 0.4, kA.z - 0.004), sz1 = Math.max(-0.02 + D * 0.4, tB.z + 0.004);
@@ -4072,7 +4072,7 @@ function chairMesh(P) {
     for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 3, dir = chV(Math.cos(a), 0, Math.sin(a));   // one leg at the back, two in front
       const top = chV(dir.x * R * 0.6, SH + lw * 0.5 * Math.sin(tilt) + 0.002, dir.z * R * 0.6), foot = top.clone().add(dir.clone().multiplyScalar(Math.tan(tilt) * SH)); foot.y = 0;
       const below = foot.clone().add(foot.clone().sub(top).normalize().multiplyScalar(lw * 0.6));
-      const m = chRod(below, top, lw * 0.43, 'glass', 24, lw * 0.5); m.updateMatrix(); m.geometry.applyMatrix4(m.matrix); m.position.set(0, 0, 0); m.quaternion.identity();
+      const m = chRod(below, top, lw * 0.43, 'glass', 56, lw * 0.5); m.updateMatrix(); m.geometry.applyMatrix4(m.matrix); m.position.set(0, 0, 0); m.quaternion.identity();
       const pa = m.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { if (pa.getY(k) < 0) pa.setY(k, 0); else if (pa.getY(k) > SH + 0.0006) pa.setY(k, SH + 0.0006); }   // foot cut flat on the floor, top cut FLUSH with the seat (a full round, not a half-moon)
       m.geometry.computeVertexNormals(); add(m); }
   } else if (P.style === 'beach') {          // a LOW beach sling chair: two bent side frames, one fabric sling, wooden arm rests
@@ -4081,9 +4081,9 @@ function chairMesh(P) {
     for (const sx of [-1, 1]) { const x = sx * xr;
       add(chTube([X(foot, x), X(cB, x), X(fTop, x), X(fFoot, x)], r, 0.05, 'glass'));   // rear leg -> seat rail -> front leg, one bent tube
       add(chTube([X(cB, x), X(tp, x)], r, 0.05, 'glass'));                              // back post
-      if (P.arms === 'yes') { const zA = zb - (AH + 0.03) * Math.tan(rec); add(chRod(X(fTop, x), chV(x, ys + AH, zf), r, 'glass', 12));
+      if (P.arms === 'yes') { const zA = zb - (AH + 0.03) * Math.tan(rec); add(chRod(X(fTop, x), chV(x, ys + AH, zf), r, 'glass', 24));
         add(chBox(0.05, 0.02, zf - zA + 0.06, 0.006, x, ys + AH, (zf + zA) / 2 + 0.02, 'foot')); } }
-    const bar = (a, b) => add(chRod(chV(-xr, a.y, a.z), chV(xr, a.y, a.z), r * 0.85, 'glass', 12));
+    const bar = (a, b) => add(chRod(chV(-xr, a.y, a.z), chV(xr, a.y, a.z), r * 0.85, 'glass', 24));
     bar(chLerpY(fFoot, fTop, 0.05)); bar(chLerpY(foot, cB, 0.05)); bar(tp); bar(cB.clone().lerp(fTop, 0.92));
     // the sling: its EDGES lie on the rails (seat rail, then back post), its middle sags; one sheet seat + back
     const rail = t => cB.clone().lerp(fTop, t), post = t => cB.clone().lerp(tp, t);
@@ -4096,9 +4096,9 @@ function chairMesh(P) {
     const seat = lathe([{ r: 0.001, y: yS, c: L }, { r: R * 0.96, y: yS, c: L }, { r: R, y: yS + T * 0.3, c: L }, { r: R, y: yS + T * 0.7, c: L }, { r: R * 0.96, y: SH, c: L }, { r: 0.001, y: SH, c: L }], 72); seat.userData.zone = 'cap'; add(seat);
     const legs = [];
     for (const a of [Math.PI / 2 + deg(55), Math.PI / 2 - deg(55), -Math.PI / 2]) { const top = chV(Math.cos(a) * R * 0.62, yS + 0.006, Math.sin(a) * R * 0.62), sp = R * 0.62 + (0.07 + P.splay) * yS, bot = chV(Math.cos(a) * sp, 0, Math.sin(a) * sp);
-      add(chRod(bot, top, lw * 0.4, 'glass', 14, lw * 0.5)); legs.push({ bot, top }); }
-    const ring = legs.map(l => chLerpY(l.bot, l.top, yS * 0.32)); for (let i = 0; i < 3; i++) add(chRod(ring[i], ring[(i + 1) % 3], lw * 0.2, 'glass', 10));
-    const ph = BH * 0.8, pz = -R * 0.75; add(chRod(chV(0, SH - 0.01, pz), chV(0, SH + ph, pz - ph * Math.sin(rec)), lw * 0.55, 'glass', 14, lw * 0.48));
+      add(chRod(bot, top, lw * 0.4, 'glass', 30, lw * 0.5)); legs.push({ bot, top }); }
+    const ring = legs.map(l => chLerpY(l.bot, l.top, yS * 0.32)); for (let i = 0; i < 3; i++) add(chRod(ring[i], ring[(i + 1) % 3], lw * 0.2, 'glass', 15));
+    const ph = BH * 0.8, pz = -R * 0.75; add(chRod(chV(0, SH - 0.01, pz), chV(0, SH + ph, pz - ph * Math.sin(rec)), lw * 0.55, 'glass', 31, lw * 0.48));
     // a back band you can lean on: 150 deg, 13 cm tall (the first was a tiny tag)
     const yt = SH + ph, fn = (u, v) => { const th = -Math.PI / 2 + (u - 0.5) * deg(150), y = yt - 0.12 + v * 0.13; const Rb = -pz - lw * 0.55 - 0.018; return chV(Math.cos(th) * Rb, y, Math.sin(th) * Rb - (y - SH) * Math.sin(rec)); };   // in FRONT of the post, resting on it
     add(chSheet(fn, 36, 8, 0.022, 'label'));
@@ -4210,14 +4210,14 @@ function chairMesh(P) {
       c.bezierCurveTo(cw * 0.75, hc * 0.35, cw * 0.55, hc * 0.55, cw * 0.35, hc * 0.6); c.bezierCurveTo(cw * 0.2, hc * 0.65, cw * 0.1, hc * 0.85, 0, hc);
       c.bezierCurveTo(-cw * 0.1, hc * 0.85, -cw * 0.2, hc * 0.65, -cw * 0.35, hc * 0.6); c.bezierCurveTo(-cw * 0.55, hc * 0.55, -cw * 0.75, hc * 0.35, -cw, hc * 0.35); c.closePath();
       const cg = slabGeo(c, 0.04, 0.006), yc = pb + ph - 0.012; cg.translate(0, yc, zB); add(tagMesh(cg, 'glass'));
-      add(tagMesh(new THREE.SphereGeometry(0.028, 24, 12).translate(0, yc + hc * 0.62, zB + 0.034), 'liquid')); }
+      add(tagMesh(new THREE.SphereGeometry(0.028, 36, 20).translate(0, yc + hc * 0.62, zB + 0.034), 'liquid')); }
     if (P.arms === 'yes') for (const sx of [-1, 1]) { const x = sx * xL, ya = SH + AH;
       add(chTurned(x, zF, yS + 0.03, ya, R * 0.75, 'glass', 'post'));
       add(chBox(0.07, 0.05, zF - zB + 0.12, 0.015, x, ya - 0.005, (zF + zB) / 2 + 0.06, 'glass'));
-      const sc = new THREE.CylinderGeometry(0.036, 0.036, 0.09, 24); sc.rotateZ(Math.PI / 2); sc.translate(x, ya + 0.012, zF + 0.11); add(tagMesh(sc, 'glass'));   // a ROLLED scroll end (a torus read as a donut)
-      for (const ex of [-0.047, 0.047]) { const k = new THREE.SphereGeometry(0.026, 24, 12); k.scale(0.45, 1, 1); k.translate(x + ex, ya + 0.012, zF + 0.11); add(tagMesh(k, 'glass')); } }
-    for (const sx of [-1, 1]) add(chRod(chV(sx * xL, 0.12, zF), chV(sx * xL, 0.12, zB), R * 0.42, 'glass', 14));
-    add(chRod(chV(-xL, 0.12, 0), chV(xL, 0.12, 0), R * 0.38, 'glass', 14));
+      const sc = new THREE.CylinderGeometry(0.036, 0.036, 0.09, 40); sc.rotateZ(Math.PI / 2); sc.translate(x, ya + 0.012, zF + 0.11); add(tagMesh(sc, 'glass'));   // a ROLLED scroll end (a torus read as a donut)
+      for (const ex of [-0.047, 0.047]) { const k = new THREE.SphereGeometry(0.026, 36, 20); k.scale(0.45, 1, 1); k.translate(x + ex, ya + 0.012, zF + 0.11); add(tagMesh(k, 'glass')); } }
+    for (const sx of [-1, 1]) add(chRod(chV(sx * xL, 0.12, zF), chV(sx * xL, 0.12, zB), R * 0.42, 'glass', 22));
+    add(chRod(chV(-xL, 0.12, 0), chV(xL, 0.12, 0), R * 0.38, 'glass', 21));
   } else {                                   // WOOD: legs, aprons, seat, back posts carrying on up, back filling, arms
     const lw = P.leg_w, T = P.seat_t, inset = lw * 0.5 + 0.006, xL = W / 2 - inset, zF = D / 2 - inset, zB = -D / 2 + inset, yS = SH - T;
     const seg = P.legs === 'round' ? 14 : 4, rr = P.legs === 'round' ? lw / 2 : lw / Math.SQRT2, rBot = P.legs === 'tapered' ? rr * 0.6 : P.legs === 'round' ? rr * 0.85 : rr;
@@ -4229,10 +4229,10 @@ function chairMesh(P) {
     add(chBox(2 * xL - lw, ah, lw * 0.55, rnd, 0, yS - ah, zF, 'glass', 6)); add(chBox(2 * xL - lw, ah, lw * 0.55, rnd, 0, yS - ah, zB, 'glass', 6));
     for (const sx of [-1, 1]) add(chBox(lw * 0.55, ah, zF - zB - lw, rnd, sx * xL, yS - ah, 0, 'glass', 6));
     if (P.stretchers === 'yes') { const ys = SH * 0.22, L = legs;
-      for (const sx of [-1, 1]) add(chRod(at(L.find(l => l.sx === sx && l.front), ys), at(L.find(l => l.sx === sx && !l.front), ys), lw * 0.24, 'glass', 10));
+      for (const sx of [-1, 1]) add(chRod(at(L.find(l => l.sx === sx && l.front), ys), at(L.find(l => l.sx === sx && !l.front), ys), lw * 0.24, 'glass', 18));
       // the cross stretcher joins the MIDDLE of the two side stretchers at THEIR height (it hung 5 cm above them,
       // touching nothing: seen by the user on a big side view, 11-26)
-      const m = sx => at(L.find(l => l.sx === sx && l.front), ys).lerp(at(L.find(l => l.sx === sx && !l.front), ys), 0.5); add(chRod(m(-1), m(1), lw * 0.2, 'glass', 10)); }
+      const m = sx => at(L.find(l => l.sx === sx && l.front), ys).lerp(at(L.find(l => l.sx === sx && !l.front), ys), 0.5); add(chRod(m(-1), m(1), lw * 0.2, 'glass', 16)); }
     add(chBox(W, T, D, Math.min(T * 0.45, 0.003 + 0.012 * P.round), 0, yS, 0, 'cap', 10));
     if (P.cushion > 0) add(chBox(W * 0.92, 0.02 + 0.05 * P.cushion, D * 0.88, 0.008 + 0.02 * P.cushion, 0, SH, 0.012, 'foot', 12));
     if (P.back !== 'none') {
@@ -4242,7 +4242,7 @@ function chairMesh(P) {
       if (P.back !== 'ladder') bk.add(chBox(span + lw * 0.3, 0.07, lw * 0.75, rnd, 0, BH - 0.075, 0, 'label', 8));
       if (P.back === 'slats') { bk.add(chBox(span, 0.035, lw * 0.6, rnd, 0, 0.1, 0, 'label', 6)); const w = Math.min(0.07, span / (n * 1.7));
         for (let i = 0; i < n; i++) { const x = n === 1 ? 0 : -span / 2 + w + (span - 2 * w) * i / (n - 1); bk.add(chBox(w, BH - 0.075 - 0.135, lw * 0.35, rnd * 0.6, x, 0.135, 0, 'label', 6)); } }
-      else if (P.back === 'spindles') for (let i = 0; i < n; i++) { const x = -span / 2 + span * (i + 0.5) / n; bk.add(chRod(chV(x, -0.005, 0), chV(x, BH - 0.07, 0), 0.0085, 'label', 10, 0.0075)); }
+      else if (P.back === 'spindles') for (let i = 0; i < n; i++) { const x = -span / 2 + span * (i + 0.5) / n; bk.add(chRod(chV(x, -0.005, 0), chV(x, BH - 0.07, 0), 0.0085, 'label', 16, 0.0075)); }
       else if (P.back === 'ladder') for (let i = 0; i < Math.max(2, n); i++) { const y = BH * (0.32 + 0.6 * i / (Math.max(2, n) - 1)); bk.add(chBox(span, 0.045, lw * 0.5, rnd, 0, y, 0, 'label', 6)); }
       else if (P.back === 'solid') bk.add(chBox(span, BH * 0.62, 0.02, rnd + 0.003, 0, BH * 0.3, 0, 'label', 10));
     }
@@ -4309,8 +4309,8 @@ function csHandle(kind, x, y, z, vertical, len, zone) {
   const g = new THREE.Group();
   if (kind === 'none') return g;
   if (kind === 'knob') {
-    g.add(chRod(chV(x, y, z - 0.002), chV(x, y, z + 0.018), 0.006, zone, 12));
-    const k = tagMesh(new THREE.SphereGeometry(0.014, 16, 12), zone); k.scale.set(1, 1, 0.75); k.position.set(x, y, z + 0.026); g.add(k);
+    g.add(chRod(chV(x, y, z - 0.002), chV(x, y, z + 0.018), 0.006, zone, 24));
+    const k = tagMesh(new THREE.SphereGeometry(0.014, 44, 24), zone); k.scale.set(1, 1, 0.75); k.position.set(x, y, z + 0.026); g.add(k);
     return g;
   }
   if (kind === 'edge') {   // a slim aluminium pull along the top of a drawer / the side of a door
@@ -4320,9 +4320,9 @@ function csHandle(kind, x, y, z, vertical, len, zone) {
   }
   const off = 0.028, r = 0.006, a = vertical ? chV(x, y - len / 2, z + off) : chV(x - len / 2, y, z + off), b = vertical ? chV(x, y + len / 2, z + off) : chV(x + len / 2, y, z + off);
   const p0 = a.clone().lerp(b, 0.1), p1 = a.clone().lerp(b, 0.9);
-  for (const p of [p0, p1]) g.add(chRod(chV(p.x, p.y, z - 0.002), chV(p.x, p.y, z + off), r * 0.85, zone, 10));
-  g.add(chRod(a, b, r, zone, 12));
-  for (const e of [a, b]) { const s = tagMesh(new THREE.SphereGeometry(r, 10, 8), zone); s.position.copy(e); g.add(s); }
+  for (const p of [p0, p1]) g.add(chRod(chV(p.x, p.y, z - 0.002), chV(p.x, p.y, z + off), r * 0.85, zone, 13));
+  g.add(chRod(a, b, r, zone, 20));
+  for (const e of [a, b]) { const s = tagMesh(new THREE.SphereGeometry(r, 22, 12), zone); s.position.copy(e); g.add(s); }
   return g;
 }
 const csFitIn = (v, lo, hi) => lo <= hi ? clamp(v, lo, hi) : (lo + hi) / 2;   // v kept in [lo, hi]; the middle when the range is empty
@@ -4537,7 +4537,7 @@ function tableMesh(P) {
       add(chBox(0.1, 0.006, 0.1, 0.002, c[0], yT - 0.006, c[1], 'glass', 2));
       const L = Math.hypot(c[0], c[1]) || 1, tx = -c[1] / L, tz = c[0] / L;   // the two prongs spread along the tangent
       for (const s of [-1, 1]) add(chRod(chV(foot.x, 0.012, foot.z), chV(c[0] + s * tx * 0.035, yT - 0.004, c[1] + s * tz * 0.035), 0.0055, 'glass', 10));
-      const k = tagMesh(new THREE.SphereGeometry(0.012, 16, 8), 'glass'); k.position.set(foot.x, 0.012, foot.z); add(k); });
+      const k = tagMesh(new THREE.SphereGeometry(0.012, 28, 16), 'glass'); k.position.set(foot.x, 0.012, foot.z); add(k); });
   } else if (legs === 'pedestal') {      // ONE column on a round foot (tulip / bistro)
     const cr = Math.max(0.025, lw / 2), R = P.kind === 'stool' ? Math.max(0.17, W * 0.5) : Math.min(0.32, W * 0.3), y1 = yT;
     // (12-06, the user from below: a star of sharp spikes where the column flares under the top) the flare is a smooth
@@ -4577,10 +4577,10 @@ function tableMesh(P) {
     const p = out.map(at); add(tbBar(p[0], p[3], lw * 0.55, lw * 0.55, 'foot')); add(tbBar(p[1], p[2], lw * 0.55, lw * 0.55, 'foot'));
     add(tbBar(p[0].clone().lerp(p[3], 0.5), p[1].clone().lerp(p[2], 0.5), lw * 0.5, lw * 0.5, 'foot')); }
   if (P.stretch === 'ring' && (legs === 'four') && out.length >= 3) { const y = Math.min(0.3, H * 0.4), p = out.map(([f, t]) => chLerpY(f, t, y));
-    for (let i = 0; i < p.length; i++) add(chRod(p[i], p[(i + 1) % p.length], lw * 0.22, 'foot', 12)); }
-  if (P.stretch === 'ring' && legs === 'pedestal') { const y = Math.min(0.3, H * 0.4), rr = Math.max(0.13, W * 0.42), tor = tagMesh(new THREE.TorusGeometry(rr, 0.009, 10, 48), 'foot');
+    for (let i = 0; i < p.length; i++) add(chRod(p[i], p[(i + 1) % p.length], lw * 0.22, 'foot', 24)); }
+  if (P.stretch === 'ring' && legs === 'pedestal') { const y = Math.min(0.3, H * 0.4), rr = Math.max(0.13, W * 0.42), tor = tagMesh(new THREE.TorusGeometry(rr, 0.009, 29, 64), 'foot');
     tor.rotation.x = Math.PI / 2; tor.position.y = y; add(tor); const cr = Math.max(0.025, lw / 2);
-    for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; add(chRod(chV(Math.cos(a) * cr * 0.9, y, Math.sin(a) * cr * 0.9), chV(Math.cos(a) * rr, y, Math.sin(a) * rr), 0.006, 'foot', 8)); } }
+    for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; add(chRod(chV(Math.cos(a) * cr * 0.9, y, Math.sin(a) * cr * 0.9), chV(Math.cos(a) * rr, y, Math.sin(a) * rr), 0.006, 'foot', 12)); } }
   if (P.shelf === 'yes' && legs === 'four' && out.length === 4) { const y = H * 0.2, p = out.map(([f, t]) => chLerpY(f, t, y)), xs = Math.min(...p.map(v => Math.abs(v.x))), zs = Math.min(...p.map(v => Math.abs(v.z)));
     add(chBox(2 * xs + lw * 0.6, 0.018, 2 * zs + lw * 0.6, 0.003, 0, y, 0, 'foot', 4)); }
   // desk: drawer pedestals (a small cabinet under the top with 3 fronts) and a modesty panel at the back
@@ -7192,7 +7192,7 @@ function cakeSliceMesh(P) {
     const arcC = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI / 2; arcC.push([R - 0.006 + 0.006 * Math.cos(t), yf - 0.006 + 0.006 * Math.sin(t)]); }
     add(ckslPart([[0.0005, yb - 0.001], [R, yb - 0.001], ...arcC, [0.0005, yf]], 'cap', a0, w));
     add(ckslPart([[0.0005, yf - 0.001], [R - 0.009, yf - 0.001], [R - 0.0065, yf + 0.0012], [R - 0.0075, yf + 0.0038], [R - 0.0105, yf + 0.0045], [0.0005, yf + 0.0045]], 'liquid', a0 + 0.006, w - 0.012)   /* (12-06 hunt) the glaze's cut faces 0.3-0.6 mm inside the filling's (in one plane they z-fought along the top of the cut; the raised sauce band covers them) */); stripe(0.005, R - 0.0095, yf + 0.0002, yf + 0.004, 0.002, 'liquid');
-    for (const [rad, fr] of [[0.045, 0.5], [0.07, 0.3], [0.075, 0.72], [0.095, 0.5]]) { const a = a0 + w * fr; add(nyEll(0.0055, 0.005, 0.0055, rad * Math.sin(a), yf + 0.0085, rad * Math.cos(a), 'label', 20, 14)); }
+    for (const [rad, fr] of [[0.045, 0.5], [0.07, 0.3], [0.075, 0.72], [0.095, 0.5]]) { const a = a0 + w * fr; add(nyEll(0.0055, 0.005, 0.0055, rad * Math.sin(a), yf + 0.0085, rad * Math.cos(a), 'label', 60, 29)); }
   } else { const R = 0.1, L = Math.round(P.layers), ls = 0.03, lc = 0.008, Hc = L * ls + (L - 1) * lc, Ro = R + 0.005, yt = Hc + 0.006;
     add(ckslPart([[0.0005, 0], [R, 0], [R, Hc], [0.0005, Hc]], 'glass', a0, w));
     // (12-03, the user: 'the edges not like rectangle edges, check the top corner') the frosting's top edge is a real 7 mm
@@ -7200,7 +7200,7 @@ function cakeSliceMesh(P) {
     const arc = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI / 2; arc.push([Ro - 0.007 + 0.007 * Math.cos(t), yt - 0.007 + 0.007 * Math.sin(t)]); }
     add(ckslPart([[R - 0.001, 0], [Ro, 0], ...arc, [0.0005, yt], [0.0005, Hc - 0.001], [R - 0.001, Hc - 0.001], [R - 0.001, 0]], 'cap', a0, w));
     // the cream between the layers bulges 2.2 mm out of each cut face as a rounded bead (a flat raised band read as thin lines)
-    for (let k = 0; k < L - 1; k++) { const yc = (k + 1) * ls + k * lc; for (const f of [a0, a0 + w]) { const c = new THREE.CylinderGeometry(lc / 2, lc / 2, R - 0.007, 24, 1); c.rotateZ(Math.PI / 2); c.scale(1, 1, 0.25); /* (12-03, ChatGPT: 'raised rods stuck onto the side') a 1 mm soft swell, flush-looking (a 2.2 mm round bead read as a rod) */ c.translate(0.0025 + R / 2, yc + lc / 2, 0); c.rotateY(f - Math.PI / 2); (stripes.cap = stripes.cap || []).push(c); } }
+    for (let k = 0; k < L - 1; k++) { const yc = (k + 1) * ls + k * lc; for (const f of [a0, a0 + w]) { const c = new THREE.CylinderGeometry(lc / 2, lc / 2, R - 0.007, 52, 1); c.rotateZ(Math.PI / 2); c.scale(1, 1, 0.25); /* (12-03, ChatGPT: 'raised rods stuck onto the side') a 1 mm soft swell, flush-looking (a 2.2 mm round bead read as a rod) */ c.translate(0.0025 + R / 2, yc + lc / 2, 0); c.rotateY(f - Math.PI / 2); (stripes.cap = stripes.cap || []).push(c); } }
     // (12-03, the user: 'not like rectangle edges, check the top corner') the frosting on each cut face is ONE L-shaped band
     // that follows the frosting round its 7 mm top corner, its edges bevelled; it was two square boxes that stopped short of
     // the corner, a notch at the top and hard box edges
@@ -7213,8 +7213,8 @@ function cakeSliceMesh(P) {
     // (12-03, the user: 'the cherry cannot stay on top of the whipped cream like that') it balanced on the tip of a narrow
     // 17 mm star: with a cherry the cream is a WIDE LOW dollop (16 x 11 mm) and the cherry sits sunk 7 mm into it
     if (P.topper !== 'none') { const am = a0 + w / 2, rr = Ro - 0.022 /* 12-03: clear of the 7 mm round top edge (at -0.016 the dollop hung over it) */, x = rr * Math.sin(am), z = rr * Math.cos(am), ch = P.topper === 'cherry'; add(ch ? swKiss(0.016, 0.011, 7, 0.9, x, yTop - 0.001, z, COL.cap) : swKiss(0.011, 0.017, 7, 1.1, x, yTop - 0.001, z, COL.cap));
-      if (ch) { const ty = yTop - 0.001 + 0.0165 - 0.0092 - 0.0035; add(nyEll(0.0105, 0.0105, 0.0105, x, ty + 0.0092, z, 'label', 28, 18));
-        add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(x, ty + 0.0185, z), swV(x + 0.003, ty + 0.028, z), swV(x + 0.011, ty + 0.036, z + 0.002)]), 16, 0.0011, 6, false), 'label')); } } }
+      if (ch) { const ty = yTop - 0.001 + 0.0165 - 0.0092 - 0.0035; add(nyEll(0.0105, 0.0105, 0.0105, x, ty + 0.0092, z, 'label', 64, 32));
+        add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(x, ty + 0.0185, z), swV(x + 0.003, ty + 0.028, z), swV(x + 0.011, ty + 0.036, z + 0.002)]), 24, 0.0011, 23, false), 'label')); } } }
   for (const [zone, geos] of Object.entries(stripes)) add(tagMesh(tcMerge(geos), zone));
   const bb = new THREE.Box3().setFromObject(s, true), c = bb.getCenter(new THREE.Vector3()); s.position.set(-c.x, 0, -c.z); g.add(s);
   // the borrowed plate (blue) and fork (yellow) are re-zoned green, as the zones text says (review: blue merged with the sponge)
@@ -7274,7 +7274,7 @@ function pizzaSliceMesh(P) {
     // yC + 0.8 mm, ABOVE the sauce top (yC + 0.4 mm: flat at yC let the sauce show through along the cut edges) (review)
     return pts; }, COL.label, 0.0003));
   // cupped pepperoni (the edge curls up 2-3 mm): the profile runs out along the underside, round the rim, back on top
-  for (const [px, pz] of pep) { const m = tagMesh(fdLathe([[0.0003, 0.0004], [0.012, 0.0007], [0.017, 0.0019], [0.019, 0.0034], [0.0185, 0.0046], [0.016, 0.0042], [0.011, 0.0028], [0.0003, 0.0025]], 32), 'cap');
+  for (const [px, pz] of pep) { const m = tagMesh(fdLathe([[0.0003, 0.0004], [0.012, 0.0007], [0.017, 0.0019], [0.019, 0.0034], [0.0185, 0.0046], [0.016, 0.0042], [0.011, 0.0028], [0.0003, 0.0025]], 64), 'cap');
     m.position.set(px, yC + cheeseTop(px, pz) - 0.001, pz); m.rotation.y = px * 50; add(m); }
   if (top === 'margherita') { const rr = rng(9), blobs = [], segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(px - ax - t * dx, pz - az - t * dz); };
     for (let t = 0; t < 300 && blobs.length < 3; t++) { const rho = 0.055 + rr() * (R - 0.105), th = (rr() - 0.5) * W, rad = 0.016 + rr() * 0.006, px = rho * Math.cos(th), pz = rho * Math.sin(th);
@@ -7354,7 +7354,7 @@ function friesMesh(P) {
     const pot = swRev(15, 192, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [0.0215, 0]; if (i <= 9) { const t = (i - 2) / 7; return [(0.0225 + 0.0085 * t) * (1 + 0.03 * (2 * tri(th * 24 / (2 * Math.PI)) - 1) * Math.min(1, t * 4)), 0.001 + 0.033 * t]; }
       return [[0.0318, 0.0352], [0.0303, 0.0347], [0.0295, 0.031], [0.02, 0.0305], [0.01, 0.0305], [0, 0.0305]][i - 10]; }, COL.foot);
     pot.geometry.translate(x0, 0, z0); add(pot);
-    add(tagMesh(fdLathe([[0.0003, 0.029], [0.0292, 0.029], [0.0296, 0.0318], [0.022, 0.0338], [0.0003, 0.0345]], 48).translate(x0, 0, z0), 'liquid')); }
+    add(tagMesh(fdLathe([[0.0003, 0.029], [0.0292, 0.029], [0.0296, 0.0318], [0.022, 0.0338], [0.0003, 0.0345]], 64).translate(x0, 0, z0), 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // ---- SODA CUP
@@ -7377,7 +7377,7 @@ function sodaCupMesh(P) {
   add(tagMesh(fdLathe(lid, 72), 'glass'));
   // the straw: 7 mm, 7 cm down into the cup and 7.5 cm above the lid, leaning 7 degrees
   if (P.straw === 'yes') { const yTop = P.lid === 'dome' ? h + Hd : h + 0.0018, x0 = P.lid === 'dome' ? 0 : 0.012, d = new THREE.Vector3(Math.sin(0.12), Math.cos(0.12), 0), L = 0.145;
-    const st = new THREE.CylinderGeometry(0.0035, 0.0035, L, 24, 30); st.translate(0, L / 2 - 0.07, 0); st.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); st.translate(x0, yTop, 0); add(tagMesh(st, 'label')); }
+    const st = new THREE.CylinderGeometry(0.0035, 0.0035, L, 36, 30); st.translate(0, L / 2 - 0.07, 0); st.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); st.translate(x0, yTop, 0); add(tagMesh(st, 'label')); }
   return centreGroup(g);
 }
 // ---- PANCAKES
@@ -7414,7 +7414,7 @@ function pancakesMesh(P) {
       add(gaTube(pts, t => 0.0018 * (0.85 + 0.45 * t) * Math.min(1, Math.sqrt(Math.min(t, 1 - t) / 0.04)), 10, COL.liquid, 60)); } }
   if (P.top === 'syrup' || P.top === 'butter') { const b = sfBox(0.026, 0.008, 0.022, 0, 0, 0, 'label', 0.0025); b.rotation.y = 0.5; b.position.set(c.dx + 0.004, top(0, 0) + (syrup ? 0.0012 : 0) - 0.0006, c.dz - 0.003); add(b); }
   if (P.top === 'berries') { const br = rng(77), placed = []; for (let t = 0; t < 200 && placed.length < 9; t++) { const r = Math.sqrt(br()) * 0.5 * c.R, th = br() * 6.283, x = r * Math.cos(th), z = r * Math.sin(th); if (placed.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 0.0125)) continue; placed.push([x, z]);
-      add(nyEll(0.0058, 0.0052, 0.0058, c.dx + x, top(r, th) + 0.0058, c.dz + z, 'label', 20, 14)); } }
+      add(nyEll(0.0058, 0.0052, 0.0058, c.dx + x, top(r, th) + 0.0058, c.dz + z, 'label', 40, 20)); } }
   g.add(st); if (P.plate === 'yes') { const pl = plateMesh({ kind: 'dinner', dia: 0.26, stack: 1 }); pl.traverse(m => { if (m.isMesh) m.userData.zone = 'foot'; }); g.add(pl); st.position.y = 0.0097; }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -7632,9 +7632,9 @@ function sofaMesh(P) {
   add(chBox(W, backH - legH, backT, 0.04, 0, legH, -D / 2 + backT / 2, 'glass', 6));
   if (aw > 0) for (const s of [-1, 1]) {
     if (P.arm === 'rolled') { const rr = aw * 0.6; add(chBox(aw, armH - legH - rr, D, Math.min(0.04, aw * 0.3), s * (W / 2 - aw / 2), legH, 0, 'glass', 6));
-      const xr = s * (W / 2 - aw / 2 + aw * 0.12); add(chBar(chV(xr, armH - rr, -D / 2 + 0.01), chV(xr, armH - rr, D / 2), rr, rr, 32, 'glass', false, 0, Math.min(0.03, rr * 0.3)));   // the roll: a soft rounded back end (it was a flat disc with a sharp rim, 11-27)
+      const xr = s * (W / 2 - aw / 2 + aw * 0.12); add(chBar(chV(xr, armH - rr, -D / 2 + 0.01), chV(xr, armH - rr, D / 2), rr, rr, 60, 'glass', false, 0, Math.min(0.03, rr * 0.3)));   // the roll: a soft rounded back end (it was a flat disc with a sharp rim, 11-27)
       // the scroll front: a panel a little wider than the roll, round on top (a bare roll end read as a log, sheet SOFA_LAMP_close_v1)
-      const fx = s * (W / 2 - aw / 2 + aw * 0.12); add(chBar(chV(fx, armH - rr, D / 2 - 0.02), chV(fx, armH - rr, D / 2 + 0.005), rr + 0.008, rr + 0.008, 36, 'glass', false, 0, 0.008));
+      const fx = s * (W / 2 - aw / 2 + aw * 0.12); add(chBar(chV(fx, armH - rr, D / 2 - 0.02), chV(fx, armH - rr, D / 2 + 0.005), rr + 0.008, rr + 0.008, 60, 'glass', false, 0, 0.008));
       add(chBox(2 * rr + 0.016, armH - legH - rr, 0.025, 0.008, fx, legH, D / 2 - 0.0075, 'glass', 4)); }
     else add(chBox(aw, armH - legH, D, Math.min(0.05, aw * 0.35), s * (W / 2 - aw / 2), legH, 0, 'glass', 6)); }
   const sd = D - backT + 0.02, bct = 0.17, bch = backH - seatY - ct + 0.12;
@@ -7646,7 +7646,7 @@ function sofaMesh(P) {
   const lx = [W / 2 - 0.07, -(W / 2 - 0.07)].concat(W > 1.6 ? [0] : []);
   for (const x of lx) for (const sz of [-1, 1]) { const z = sz * (D / 2 - 0.07);
     if (P.leg === 'block') add(chBox(0.05, legH, 0.05, 0.006, x, 0, z, 'foot', 2));
-    else add(chBar(chV(x, 0, z), chV(x, legH, z), P.leg === 'metal' ? 0.008 : 0.014, P.leg === 'metal' ? 0.008 : 0.022, 16, 'foot', true, 0.006)); }   // softened ends (11-27)
+    else add(chBar(chV(x, 0, z), chV(x, legH, z), P.leg === 'metal' ? 0.008 : 0.014, P.leg === 'metal' ? 0.008 : 0.022, 36, 'foot', true, 0.006)); }   // softened ends (11-27)
   // throw pillows (12-06, the user: they "went INTO the other cushions ... should not be so square"): they were hard
   // rounded boxes sunk half into the back cushion and 2 cm into the seat. Now soft plump pillows (softPillowGeo, like the
   // gaming chair's) tucked into the corners, leaning back, placed BY THE NUMBERS: the lowest point rests on the seat top and
@@ -7671,25 +7671,25 @@ function lmShade(rb, rt, y0, y1, t, zone, seg = 56) {
 function lampMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   // socket + bulb + harp + spider + finial: the shade hangs from the harp top, like a real lamp
-  const upright = (sy, Rb, Rt, hs) => { const sock = new THREE.CylinderGeometry(0.017, 0.017, 0.05, 20); sock.translate(0, sy + 0.025, 0); add(tagMesh(sock, 'cap'));
-    const bulb = new THREE.SphereGeometry(0.03, 24, 14); bulb.scale(1, 1.25, 1); bulb.translate(0, sy + 0.05 + 0.032, 0); add(tagMesh(bulb, 'liquid'));
+  const upright = (sy, Rb, Rt, hs) => { const sock = new THREE.CylinderGeometry(0.017, 0.017, 0.05, 44); sock.translate(0, sy + 0.025, 0); add(tagMesh(sock, 'cap'));
+    const bulb = new THREE.SphereGeometry(0.03, 64, 32); bulb.scale(1, 1.25, 1); bulb.translate(0, sy + 0.05 + 0.032, 0); add(tagMesh(bulb, 'liquid'));
     const yb = sy + 0.015, yt = yb + hs; add(lmShade(Rb, Rt, yb, yt, 0.003, 'label'));
     for (const s of [-1, 1]) add(ppTube(v3(s * 0.016, sy + 0.01, 0), v3(s * 0.003, yt + 0.004, 0), 0.0022, 0, 'cap', false, false, 8));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5; add(ppTube(v3(0, yt - 0.003, 0), v3((Rt - 0.002) * Math.cos(a), yt - 0.003, (Rt - 0.002) * Math.sin(a)), 0.0018, 0, 'cap', false, false, 6)); }
-    const fin = new THREE.SphereGeometry(0.012, 14, 10); fin.translate(0, yt + 0.01, 0); add(tagMesh(fin, 'cap')); };
+    const fin = new THREE.SphereGeometry(0.012, 37, 19); fin.translate(0, yt + 0.01, 0); add(tagMesh(fin, 'cap')); };
   const shapeR = (R, hs) => P.shade === 'empire' ? [R, R * 0.6, hs] : [R, R, hs];
   if (P.kind === 'table') { const R = P.shade_d / 2, [Rb, Rt, hs] = shapeR(R, R * 1.05), hb = Math.max(0.12, P.h - 0.075 - hs), rb = Math.min(0.11, hb * 0.32);
-    add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(rb * 0.55, 0), V(rb * 0.56, 0.015), V(0.0005, 0.015)], 48), 'foot'));
+    add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(rb * 0.55, 0), V(rb * 0.56, 0.015), V(0.0005, 0.015)], 64), 'foot'));
     const pts = [V(0.0005, 0.014)]; for (let i = 0; i <= 24; i++) { const t = i / 24, r = P.base === 'column' ? rb * 0.62 : rb * (0.3 + 0.7 * Math.pow(Math.sin(Math.PI * Math.min(0.97, t * 0.94 + 0.03)), 0.8)); pts.push(V(r, 0.014 + t * (hb - 0.014))); }
     pts.push(V(0.0005, hb)); add(tagMesh(new THREE.LatheGeometry(pts, 56), 'glass'));
-    const neck = new THREE.CylinderGeometry(0.011, 0.014, 0.05, 16); neck.translate(0, hb + 0.025, 0); add(tagMesh(neck, 'cap'));
+    const neck = new THREE.CylinderGeometry(0.011, 0.014, 0.05, 40); neck.translate(0, hb + 0.025, 0); add(tagMesh(neck, 'cap'));
     upright(hb + 0.05, Rb, Rt, hs);
   } else if (P.kind === 'floor') { const R = P.shade_d / 2, [Rb, Rt, hs] = shapeR(R, R * 0.75), sy = P.h - hs - 0.015;
     add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(0.14, 0), V(0.145, 0.008), V(0.12, 0.026), V(0.02, 0.032), V(0.0005, 0.032)], 56), 'foot'));
-    const pole = new THREE.CylinderGeometry(0.0125, 0.0125, sy - 0.03, 18); pole.translate(0, 0.03 + (sy - 0.03) / 2, 0); add(tagMesh(pole, 'cap'));
+    const pole = new THREE.CylinderGeometry(0.0125, 0.0125, sy - 0.03, 23); pole.translate(0, 0.03 + (sy - 0.03) / 2, 0); add(tagMesh(pole, 'cap'));
     upright(sy, Rb, Rt, hs);
   } else if (P.kind === 'desk') { const l1 = 0.33 * P.h / 0.6, l2 = 0.33 * P.h / 0.6, a1 = P.lean * Math.PI / 180, a2 = P.reach * Math.PI / 180, ha = P.head * Math.PI / 180;
-    add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(0.085, 0), V(0.09, 0.008), V(0.085, 0.022), V(0.03, 0.03), V(0.0005, 0.03)], 48), 'foot'));
+    add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(0.085, 0), V(0.09, 0.008), V(0.085, 0.022), V(0.03, 0.03), V(0.0005, 0.03)], 64), 'foot'));
     const p0 = v3(0, 0.055, -0.02), p1 = p0.clone().add(v3(0, Math.cos(a1) * l1, -Math.sin(a1) * l1));
     // (12-06, slider sweep: a low lean with a steep upper arm put the head's rim INTO the base or the floor) the upper arm
     // bends up a degree at a time until the rim's lowest point clears the base (31 mm high, 92 mm round) or the floor by 4 mm
@@ -7707,15 +7707,15 @@ function lampMesh(P) {
     add(ppTube(p2.clone().setX(-0.013), p2.clone().setX(0.013), 0.011, 0, 'foot', false, false, 16));
     const ax = v3(0, -Math.cos(ha), Math.sin(ha)), L = 0.14 * P.h / 0.6, open = p2.clone().addScaledVector(ax, L + 0.012);
     const hd = lmShade(0.075 * P.h / 0.6, 0.0272, 0, L, 0.0025, 'label'); ppAlong(hd.geometry, open, p2); add(hd);   // (12-06, contact audit) neck 27.2 mm: it closes round the 27 mm cap instead of leaving a ring of air
-    const cap = new THREE.SphereGeometry(0.027, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2); ppAlong(cap, p2.clone().addScaledVector(ax, 0.012), p2.clone().addScaledVector(ax, -1)); add(tagMesh(cap, 'label'));
-    const bulb = new THREE.SphereGeometry(0.024, 16, 12); const bc = p2.clone().addScaledVector(ax, L * 0.55); bulb.translate(bc.x, bc.y, bc.z); add(tagMesh(bulb, 'liquid'));
+    const cap = new THREE.SphereGeometry(0.027, 64, 16, 0, 2 * Math.PI, 0, Math.PI / 2); ppAlong(cap, p2.clone().addScaledVector(ax, 0.012), p2.clone().addScaledVector(ax, -1)); add(tagMesh(cap, 'label'));
+    const bulb = new THREE.SphereGeometry(0.024, 64, 32); const bc = p2.clone().addScaledVector(ax, L * 0.55); bulb.translate(bc.x, bc.y, bc.z); add(tagMesh(bulb, 'liquid'));
     add(ppTube(p2.clone().addScaledVector(ax, 0.006), bc, 0.011, 0, 'cap', false, false, 14));
   } else { const H = P.h, reach = P.reach_m, Rd = P.shade_d / 2;
     add(chBox(0.32, 0.12, 0.26, 0.01, 0, 0, 0, 'foot', 4));
     const c = new THREE.CubicBezierCurve3(v3(0, 0.11, 0), v3(0, H * 0.85, 0), v3(reach * 0.35, H * 1.08, 0), v3(reach, H - 0.06, 0));
-    add(tagMesh(new THREE.TubeGeometry(c, 80, 0.013, 14, false), 'cap'));
+    add(tagMesh(new THREE.TubeGeometry(c, 80, 0.013, 21, false), 'cap'));
     const end = c.getPoint(1), drop = 0.12, top = end.clone().add(v3(0, -drop, 0));
-    const kn = new THREE.SphereGeometry(0.017, 16, 12); kn.translate(end.x, end.y, end.z); add(tagMesh(kn, 'cap'));
+    const kn = new THREE.SphereGeometry(0.017, 24, 12); kn.translate(end.x, end.y, end.z); add(tagMesh(kn, 'cap'));
     add(ppTube(end, top.clone().add(v3(0, 0.0045, 0)), 0.006, 0, 'cap', false, false, 10));
     const dome = []; for (let i = 0; i <= 16; i++) { const f = i / 16 * Math.PI / 2; dome.push(V(Math.max(0.0005, Rd * Math.sin(f)), top.y - Rd * (1 - Math.cos(f)) * 0.8 + 0.006)); }
     // lathe normal = (dy, -dx): the INNER face runs top -> rim (faces down / in), then the OUTER face rim -> top (faces up / out)
@@ -7727,8 +7727,8 @@ function lampMesh(P) {
     for (let k = 1; k <= 5; k++) { const a = Math.PI + k * Math.PI / 6; bead.push(V(Rd - 0.0015 + 0.0015 * Math.cos(a), rimY + 0.0015 * Math.sin(a))); }
     const prof = inner.concat(bead, [V(Rd, rimY)], dome.slice().reverse());
     const dg = new THREE.LatheGeometry(prof, 96); dg.translate(top.x, 0, top.z); add(tagMesh(dg, 'label'));
-    const bulb = new THREE.SphereGeometry(0.03, 24, 12); bulb.translate(top.x, top.y - Rd * 0.45, top.z); add(tagMesh(bulb, 'liquid'));
-    const sk = new THREE.CylinderGeometry(0.012, 0.012, Rd * 0.45 - 0.02, 16); sk.translate(top.x, top.y - (Rd * 0.45 - 0.02) / 2 + 0.004, top.z); add(tagMesh(sk, 'cap')); }
+    const bulb = new THREE.SphereGeometry(0.03, 32, 16); bulb.translate(top.x, top.y - Rd * 0.45, top.z); add(tagMesh(bulb, 'liquid'));
+    const sk = new THREE.CylinderGeometry(0.012, 0.012, Rd * 0.45 - 0.02, 20); sk.translate(top.x, top.y - (Rd * 0.45 - 0.02) / 2 + 0.004, top.z); add(tagMesh(sk, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 const SOFA_DEF = { seats: 3, seat_w: 0.6, d: 0.92, arm: 'square', arm_w: 0.2, arm_h: 0.62, back_h: 0.78, leg_h: 0.12, leg: 'taper', cushion: 0.16, pillows: 'yes' };
@@ -8438,8 +8438,8 @@ function panMesh(P) {
     const NB = Math.max(8, Math.round((uEnd - 0.012 - U1) / 0.01)); for (let i = 1; i <= NB; i++) { const u = U1 + (uEnd - 0.012 - U1) * i / NB, [hw, hh] = prof(u), ring = []; for (let j = 0; j < M; j++) { const [w, v] = sec(hw, hh, 2 * Math.PI * j / M); ring.push(new THREE.Vector3(u, v, w)); } rings.push(ring); }
     for (let i = 1; i < 6; i++) { const th = Math.PI / 2 * i / 6, u = uEnd - 0.012 + 0.012 * Math.sin(th), [hw, hh] = prof(uEnd), k = Math.cos(th), ring = []; for (let j = 0; j < M; j++) { const [w, v] = sec(hw * k, hh * k, 2 * Math.PI * j / M); ring.push(new THREE.Vector3(u, v, w)); } rings.push(ring); }
     hg.add(tagMesh(ktRows(rings, null, new THREE.Vector3(uEnd, 0, 0)), 'cap'));
-    const hole = new THREE.CylinderGeometry(0.0065, 0.0065, 2 * prof(uEnd)[1] + 0.0004, 16); hole.translate(L + 0.012, 0, 0); hg.add(tagMesh(hole, 'liquid'));
-    for (const z of [-0.008, 0.008]) { const rv = new THREE.SphereGeometry(0.0045, 12, 8); rv.scale(0.5, 1, 1); rv.translate(-t - 0.0005, 0, z); hg.add(tagMesh(rv, 'label')); } }
+    const hole = new THREE.CylinderGeometry(0.0065, 0.0065, 2 * prof(uEnd)[1] + 0.0004, 36); hole.translate(L + 0.012, 0, 0); hg.add(tagMesh(hole, 'liquid'));
+    for (const z of [-0.008, 0.008]) { const rv = new THREE.SphereGeometry(0.0045, 32, 16); rv.scale(0.5, 1, 1); rv.translate(-t - 0.0005, 0, z); hg.add(tagMesh(rv, 'label')); } }
   // the lid: a shallow dome sitting on the rim with a lip inside, a knob on top
   if (P.lid === 'yes') { const lr = Rt + 0.004, dh = Rt * 0.18, lp = [ktV(0, 0.002), ktV(Rt - t - 0.002, 0.002), ktV(Rt - t - 0.002, -0.008), ktV(Rt - t - 0.0005, -0.008), ktV(Rt - t + 0.001, 0)];
     for (let i = 0; i <= 16; i++) { const r = lr * (1 - i / 16); lp.push(ktV(r, 0.0018 + dh * (1 - Math.pow(r / lr, 2)) + (i === 0 ? 0 : 0))); }
@@ -8447,7 +8447,7 @@ function panMesh(P) {
     // (12-06) a smooth turned knob (a neck flaring to a rounded cap, 60 profile points; was a 6-point cone with hard rings and a dot on top)
     const kp = [new THREE.Vector2(0, -0.0028), new THREE.Vector2(0.0125, -0.0028)].concat(new THREE.SplineCurve([[0.0125, 0], [0.0108, 0.004], [0.0088, 0.0088], [0.0094, 0.013], [0.0138, 0.0172], [0.0182, 0.0205],
       [0.0196, 0.0236], [0.0178, 0.0266], [0.012, 0.0289], [0.005, 0.0298], [0, 0.03]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(60)); kp[kp.length - 1].x = 0;
-    const kg = new THREE.LatheGeometry(kp, 48); kg.translate(0, H + 0.0018 + dh + 0.0015, 0); add(tagMesh(kg, 'cap')); }
+    const kg = new THREE.LatheGeometry(kp, 64); kg.translate(0, H + 0.0018 + dh + 0.0015, 0); add(tagMesh(kg, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function kettleMesh(P) {
@@ -8478,12 +8478,12 @@ function kettleMesh(P) {
     bg.computeVertexNormals(); add(tagMesh(bg, 'glass'));
     // the lid: a low dome sitting on the rim, set back so the lip's channel stays open; a hinge bar at the back
     const lr = Rt - 0.003, lx = -0.004; const lg = new THREE.LatheGeometry([V2(0, yT - 0.006)].concat(spl([[lr - 0.003, yT - 0.006], [lr, yT - 0.002], [lr - 0.001, yT + 0.002], [lr - 0.006, yT + 0.0045], [lr * 0.5, yT + 0.0075], [0, yT + 0.0085]], 24)), 72); lg.translate(lx, 0, 0); add(tagMesh(lg, 'cap'));
-    const hb = new THREE.CylinderGeometry(0.004, 0.004, 0.03, 16); hb.rotateX(Math.PI / 2); hb.translate(lx - lr + 0.001, yT + 0.0005, 0); add(tagMesh(hb, 'cap'));
+    const hb = new THREE.CylinderGeometry(0.004, 0.004, 0.03, 36); hb.rotateX(Math.PI / 2); hb.translate(lx - lr + 0.001, yT + 0.0005, 0); add(tagMesh(hb, 'cap'));
     // the C handle at the back: one swept rounded-rect section from under the rim, out, down, back into the lower body
     const hp = new THREE.CatmullRomCurve3([v3(-Rt + 0.012, yT - 0.012, 0), v3(-Rt - 0.022, yT - 0.006, 0), v3(-Rt - 0.05, yT - 0.022 * k, 0), v3(-Rb - 0.062, yT - 0.075 * k, 0), v3(-Rb - 0.063, BH + (yT - BH) * 0.38, 0),
       v3(-Rb - 0.04, BH + (yT - BH) * 0.17, 0), v3(-Rb - 0.006, BH + (yT - BH) * 0.13, 0), v3(-Rb + 0.014, BH + (yT - BH) * 0.12, 0)], false, 'centripetal');
     tube(t => hp.getPoint(t), t => [0.0125, 0.0105], 32, 64, true, true, 'cap', a => sq(a, 0.6));
-    const bt = new THREE.SphereGeometry(1, 24, 12); bt.scale(0.011, 0.004, 0.008); const tp = hp.getPoint(0.12); bt.translate(tp.x, tp.y + 0.0095, 0); add(tagMesh(bt, 'label'));
+    const bt = new THREE.SphereGeometry(1, 56, 28); bt.scale(0.011, 0.004, 0.008); const tp = hp.getPoint(0.12); bt.translate(tp.x, tp.y + 0.0095, 0); add(tagMesh(bt, 'label'));
     // the water window: a slim pill-shaped pane set into the side (+z), half in the wall (dark in zones)
     const op = body.slice(3, 73), wr = [], wy = b2 => BH + (yT - BH) * (0.5 + 0.27 * Math.sign(Math.sin(b2)) * Math.pow(Math.abs(Math.sin(b2)), 0.35)), wpt = (y, f, d) => { const r = rAt(op, y) + d, a = Math.PI / 2 + 0.1 * f; return v3(r * Math.cos(a), y, r * Math.sin(a)); };
     for (let i = 1; i < 14; i++) { const b2 = -Math.PI / 2 + Math.PI * i / 14, ring = []; for (let j = 0; j < 28; j++) { const a = 2 * Math.PI * j / 28; ring.push(wpt(wy(b2), Math.cos(b2) * Math.sin(a), 0.0006 * Math.cos(b2) * Math.cos(a))); } wr.push(ring); }
@@ -8497,21 +8497,21 @@ function kettleMesh(P) {
     const lid = [V2(0, 0.113 * s), V2(0.0598 * s, 0.1122 * s), V2(0.0604 * s, 0.1142 * s)].concat(spl([[0.0606, 0.1185], [0.0638, 0.1222], [0.0672, 0.1229], [0.0686, 0.1238], [0.0676, 0.125], [0.056, 0.1278], [0.03, 0.1322], [0, 0.1336]].map(([x, y]) => sc(x, y)), 40));
     add(tagMesh(new THREE.LatheGeometry(lid, 72), 'foot'));
     const kp = [V2(0, 0.13 * s), V2(0.009 * s, 0.13 * s)].concat(spl([[0.009, 0.1325], [0.0068, 0.1365], [0.0082, 0.1395], [0.0135, 0.1425], [0.0148, 0.1455], [0.0128, 0.1488], [0.006, 0.1506], [0, 0.151]].map(([x, y]) => sc(x, y)), 40)); kp[kp.length - 1].x = 0;
-    add(tagMesh(new THREE.LatheGeometry(kp, 48), 'cap'));
+    add(tagMesh(new THREE.LatheGeometry(kp, 60), 'cap'));
     // the bail handle arches front to back (in the spout's plane) over the lid: a round grip, its legs turning down into
     // eyes on pins held by two lugs on the shoulder
     const XP = 0.083 * s, YP = 0.111 * s, R2 = (x, y) => rAt(out, y);
-    for (const sx of [-1, 1]) { const lug = new THREE.SphereGeometry(1, 20, 14); lug.scale(0.0075 * s, 0.011 * s, 0.006 * s); lug.translate(sx * (R2(0, YP - 0.004 * s) - 0.0035 * s), YP - 0.004 * s, 0); add(tagMesh(lug, 'cap'));
-      const pin = new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, 0.02 * s, 20); pin.rotateX(Math.PI / 2); pin.translate(sx * XP, YP, 0); add(tagMesh(pin, 'label')); }
+    for (const sx of [-1, 1]) { const lug = new THREE.SphereGeometry(1, 52, 26); lug.scale(0.0075 * s, 0.011 * s, 0.006 * s); lug.translate(sx * (R2(0, YP - 0.004 * s) - 0.0035 * s), YP - 0.004 * s, 0); add(tagMesh(lug, 'cap'));
+      const pin = new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, 0.02 * s, 28); pin.rotateX(Math.PI / 2); pin.translate(sx * XP, YP, 0); add(tagMesh(pin, 'label')); }
     const bail = t => { const a = Math.PI * (t - 0.5), c = Math.cos(a); return v3(XP * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.8), YP + (H - YP - 0.0065 * s) * Math.pow(c, 0.6), 0); };
     tube(bail, t => { const e = Math.min(t, 1 - t); return [0.0065 * s * (1 + 0.25 * Math.max(0, 1 - e / 0.08)), 0.0065 * s]; }, 24, 72, true, true, 'cap');
     // the spout: one smooth tapered tube growing out of the lower front, curving up; a whistle cap fits over its tip
     const sp = new THREE.CubicBezierCurve3(v3(0.07 * s, 0.035 * s, 0), v3(0.125 * s, 0.038 * s, 0), v3(0.15 * s, 0.072 * s, 0), v3(0.162 * s, 0.112 * s, 0));
     let te = 0; for (let i = 0; i <= 100; i++) { const q = sp.getPoint(i / 100); if (Math.hypot(q.x, q.z) > rAt(out, q.y) - 0.002 * s) { te = i / 100; break; } }   // where the spout leaves the wall: the flare is there
     tube(t => sp.getPoint(t), t => { const r = (0.0175 - 0.0085 * Math.pow(t, 0.8)) * s * (t < te ? 1.3 : 1 + 0.3 * Math.max(0, 1 - (t - te) / 0.16) ** 2); return [r, r]; }, 28, 64, true, true, 'glass');
-    const tip = sp.getPoint(1), td = sp.getTangent(1).normalize(), cap = new THREE.LatheGeometry([V2(0, -0.007 * s)].concat(spl([[0.0103, -0.007], [0.0107, 0.0], [0.0102, 0.006], [0.0088, 0.0095], [0.006, 0.0112], [0, 0.0118]].map(([x, y]) => sc(x, y)), 20)), 32);
+    const tip = sp.getPoint(1), td = sp.getTangent(1).normalize(), cap = new THREE.LatheGeometry([V2(0, -0.007 * s)].concat(spl([[0.0103, -0.007], [0.0107, 0.0], [0.0102, 0.006], [0.0088, 0.0095], [0.006, 0.0112], [0, 0.0118]].map(([x, y]) => sc(x, y)), 20)), 52);
     cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), td)); cap.translate(tip.x, tip.y, tip.z); add(tagMesh(cap, 'label'));
-    const hole = new THREE.CylinderGeometry(0.0022 * s, 0.0022 * s, 0.003 * s, 16); hole.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), td)); hole.translate(tip.x + td.x * 0.0105 * s, tip.y + td.y * 0.0105 * s, 0); add(tagMesh(hole, 'liquid')); }
+    const hole = new THREE.CylinderGeometry(0.0022 * s, 0.0022 * s, 0.003 * s, 24); hole.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), td)); hole.translate(tip.x + td.x * 0.0105 * s, tip.y + td.y * 0.0105 * s, 0); add(tagMesh(hole, 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function knifeMesh(P, parts) {
@@ -8550,7 +8550,7 @@ function knifeMesh(P, parts) {
     if (!cleaver && i === NX) break; brings.push(ring(x, ys, ye, bladeZ(x), tsAt(x) / 2, tEdge / 2)); }
   if (cleaver) { for (let k = 1; k <= 4; k++) { const x = BL + 0.0012 * Math.sin(Math.PI / 2 * k / 4), c = Math.cos(Math.PI / 2 * k / 4); brings.push(ring(x, spine(BL) - 0.0004 * (1 - c), edge(BL) + 0.0004 * (1 - c), s => bladeZ(BL)(s) * c, tsAt(BL) / 2 * c, tEdge / 2 * c)); } }
   if (!parts) add(tagMesh(ktRows(brings, null, cleaver ? null : new THREE.Vector3(BL, tipY, 0)), 'label'));
-  if (cleaver && !parts) { const hx = BL - 0.025, hyy = -0.018, s0 = (0 - hyy) / BH, hz = bladeZ(hx)(s0); const h = new THREE.CylinderGeometry(0.009, 0.009, 2 * hz + 0.0003, 28); h.rotateX(Math.PI / 2); h.translate(hx, hyy, 0); add(tagMesh(h, 'liquid')); }
+  if (cleaver && !parts) { const hx = BL - 0.025, hyy = -0.018, s0 = (0 - hyy) / BH, hz = bladeZ(hx)(s0); const h = new THREE.CylinderGeometry(0.009, 0.009, 2 * hz + 0.0003, 44); h.rotateX(Math.PI / 2); h.translate(hx, hyy, 0); add(tagMesh(h, 'liquid')); }
   // THE HANDLE (centred on the blade's upper part) and the half BOLSTER that grows from the heel into it
   const hy = -Math.min(BH, 0.045) * 0.4, HH = cleaver ? 0.013 : paring ? 0.0095 : 0.0115, HW = cleaver ? 0.0098 : paring ? 0.0072 : 0.0085, XB = -0.012;
   const hRing = (x, k) => { const hh = HH * k, hw = HW * k; return ring(x, hy + hh, hy - hh, s => hw * (0.9 + 0.1 * Math.sin(Math.PI * s)), hw, hw); };
@@ -8566,7 +8566,7 @@ function knifeMesh(P, parts) {
   const kEnd = 1.13; for (let k = 1; k < 6; k++) { const th = Math.PI / 2 * k / 6; hr.push(hRing(XB + 0.0015 - (HL - 0.008) - 0.008 * Math.sin(th), kEnd * Math.cos(th))); }
   add(tagMesh(ktRows(hr, null, new THREE.Vector3(XB + 0.0015 - HL, hy, 0)), 'glass'));
   // three rivets: flush round dots on both faces (0.15 mm proud), along the handle's middle
-  for (let i = 0; i < 3; i++) { const u = (0.18 + i * 0.3), x = XB + 0.0015 - (HL - 0.008) * u, k = 1 + 0.06 * Math.sin(Math.PI * u * 0.9) + 0.07 * u * u, rv = new THREE.CylinderGeometry(0.0026, 0.0026, 2 * HW * k + 0.0003, 20); rv.rotateX(Math.PI / 2); rv.translate(x, hy, 0); add(tagMesh(rv, 'label')); }
+  for (let i = 0; i < 3; i++) { const u = (0.18 + i * 0.3), x = XB + 0.0015 - (HL - 0.008) * u, k = 1 + 0.06 * Math.sin(Math.PI * u * 0.9) + 0.07 * u * u, rv = new THREE.CylinderGeometry(0.0026, 0.0026, 2 * HW * k + 0.0003, 32); rv.rotateX(Math.PI / 2); rv.translate(x, hy, 0); add(tagMesh(rv, 'label')); }
   if (parts) return g;   // (12-06) the knife block stands bolster + handle in its slots, in this frame
   g.rotation.x = -Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
@@ -8621,7 +8621,7 @@ function glassMesh(P) {
     fillTop = fh + stem + bowlH * Math.max(0.1, P.fill * 0.75); }
   add(tagMesh(new THREE.LatheGeometry(outer.concat([V(outer[outer.length - 1].x - t * 0.5, outer[outer.length - 1].y + 0.0006)]).concat(inner), 64), 'glass'));
   if (P.fill > 0.02) { const pts = inner.slice().reverse(), lp = [V(0, pts[0].y + 0.0003)]; for (const p of pts) { if (p.y > fillTop) break; if (p.x > 0.0012) lp.push(V(p.x - 0.0003, p.y + 0.0003)); }
-    const last = lp[lp.length - 1]; lp.push(V(last.x, fillTop), V(0, fillTop)); if (lp.length > 3) { const lg = new THREE.LatheGeometry(lp, 48); add(tagMesh(lg, 'liquid')); } }
+    const last = lp[lp.length - 1]; lp.push(V(last.x, fillTop), V(0, fillTop)); if (lp.length > 3) { const lg = new THREE.LatheGeometry(lp, 64); add(tagMesh(lg, 'liquid')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function cutleryMesh(P) {
@@ -9135,7 +9135,7 @@ const RPIN_TABS = [{ id: 'shape', name: 'Rolling pin', rows: [{ k: 'kind', l: 'K
 const rollingPinWords = P => P.kind === 'handled' ? 'A wooden rolling pin with two turned handles, lying on its side.' : 'A long tapered French rolling pin lying on its side.';
 function rollingPinMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), L = P.len;
-  const lie = (pts, zone, R) => { const l = new THREE.LatheGeometry(pts, 48); l.rotateZ(Math.PI / 2); l.translate(0, R, 0); return add(tagMesh(l, zone)); };
+  const lie = (pts, zone, R) => { const l = new THREE.LatheGeometry(pts, 64); l.rotateZ(Math.PI / 2); l.translate(0, R, 0); return add(tagMesh(l, zone)); };
   if (P.kind === 'handled') { const R = 0.0255, B = L * 0.56, hl = (L - B) / 2 - 0.003;
     lie([O(-B / 2), V(R - 0.003, -B / 2), V(R, -B / 2 + 0.003), V(R, B / 2 - 0.003), V(R - 0.003, B / 2), O(B / 2)], 'glass', R);
     for (const s of [-1, 1]) { const y0 = s * (B / 2 + 0.003), q = (t) => y0 + s * t, pts = [O(q(-0.003)), V(0.006, q(-0.003)), V(0.01, q(0.004)), V(0.009, q(0.01)), V(0.013, q(hl * 0.45)), V(0.0135, q(hl * 0.8)), V(0.011, q(hl - 0.004)), V(0.006, q(hl)), O(q(hl + 0.0005))];
@@ -9183,7 +9183,7 @@ function ladleMesh(P) {
   const tA = V(pts[1].x - pts[0].x, pts[1].y - pts[0].y).normalize(), n2 = pts.length - 1, tB = V(pts[n2].x - pts[n2 - 1].x, pts[n2].y - pts[n2 - 1].y).normalize();
   add(tagMesh(ktRows(rings, new THREE.Vector3(pts[0].x - tA.x * 0.0012, pts[0].y - tA.y * 0.0012, 0), new THREE.Vector3(pts[n2].x + tB.x * 0.0012, pts[n2].y + tB.y * 0.0012, 0)), 'cap'));
   // two flush rivets through the strip on the wall
-  for (const ii of [4, 11]) { const p = pts[ii], s = 1.15 + (Math.PI / 2 - 1.15) * ii / 16, n = wn(s), rv = new THREE.CylinderGeometry(0.0019, 0.0019, th + 0.0004, 16);
+  for (const ii of [4, 11]) { const p = pts[ii], s = 1.15 + (Math.PI / 2 - 1.15) * ii / 16, n = wn(s), rv = new THREE.CylinderGeometry(0.0019, 0.0019, th + 0.0004, 24);
     rv.rotateZ(Math.PI / 2); rv.rotateZ(Math.atan2(n.y, n.x)); rv.translate(p.x, p.y, 0); add(tagMesh(rv, 'cap')); }
   // lay it down: the near group (bowl + the handle up to just past the bend) and the far group (the rest + the hook)
   const near = [], far = []; for (const p of prof) near.push(V(p.x, p.y), V(-p.x, p.y));
@@ -9301,9 +9301,9 @@ function tomatoMesh(P) {
   s.computeVertexNormals(); s.translate(0, R * flat, 0); const top = 2 * R * flat * 0.96;
   add(tagMesh(s, 'glass'));
   // the sepals lie ON the shoulder around the dip (placed at the dip's depth they were buried and showed as dots)
-  for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5 + 0.3, sp = new THREE.SphereGeometry(1, 12, 6); sp.scale(R * 0.4, R * 0.045, R * 0.11); sp.translate(R * 0.34, 0, 0);
+  for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5 + 0.3, sp = new THREE.SphereGeometry(1, 64, 32); sp.scale(R * 0.4, R * 0.045, R * 0.11); sp.translate(R * 0.34, 0, 0);
     sp.rotateZ(-0.3); sp.rotateY(-a); sp.translate(0, top + R * 0.11, 0); add(tagMesh(sp, 'foot')); }
-  const st = new THREE.CylinderGeometry(R * 0.06, R * 0.08, R * 0.32, 10); st.translate(0, top + R * 0.2, 0); add(tagMesh(st, 'foot'));
+  const st = new THREE.CylinderGeometry(R * 0.06, R * 0.08, R * 0.32, 52); st.translate(0, top + R * 0.2, 0); add(tagMesh(st, 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 // AVOCADO: a typical dark-skinned one ~100 x 70 mm, pear-shaped with a pebbly skin; whole (lying) or a half, cut face up, with the pit.
@@ -9320,7 +9320,7 @@ function avocadoMesh(P) {
   const yW = L * 0.36, pebble = geo => { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), rr = Math.hypot(x, z);
       if (rr < 1e-5) continue; const k = 1 + 0.012 * Math.sin(x * 900) * Math.sin(y * 800) * Math.sin(z * 950); q.setX(i, x * k); q.setZ(i, z * k); } geo.computeVertexNormals(); return geo; };
   if (P.cut === 'whole') { const b = pebble(new THREE.LatheGeometry(prof, 96)); b.translate(0, -yW, 0); b.rotateZ(Math.PI / 2 - 0.12); add(tagMesh(b, 'glass'));
-    const st = new THREE.CylinderGeometry(0.003, 0.004, 0.006, 10); st.translate(0, L - yW + 0.002, 0); st.rotateZ(Math.PI / 2 - 0.12); add(tagMesh(st, 'foot'));
+    const st = new THREE.CylinderGeometry(0.003, 0.004, 0.006, 51); st.translate(0, L - yW + 0.002, 0); st.rotateZ(Math.PI / 2 - 0.12); add(tagMesh(st, 'foot'));
     return centreGroup(new THREE.Group().add(g)); }
   // the half: the x >= 0 half of the lathe, turned so the cut face (x = 0) faces up
   const half = pebble(new THREE.LatheGeometry(prof, 64, 0, Math.PI)); half.translate(0, -yW, 0); half.rotateZ(-Math.PI / 2); add(tagMesh(half, 'glass'));
@@ -9328,8 +9328,8 @@ function avocadoMesh(P) {
   // pit removed: the face gets a HOLE where the hollow is (a solid face covered the hollow, only a ring showed)
   if (P.cut === 'empty') { const ho = new THREE.Path(); ho.absellipse(-yW * 0.02, 0, 0.0205 * 1.08, 0.0205, 0, Math.PI * 2, false); sh.holes.push(ho); }
   const face = new THREE.ShapeGeometry(sh, 24); face.rotateX(-Math.PI / 2); face.translate(0, 0.0003, 0); add(tagMesh(face, 'liquid'));
-  if (P.cut === 'half') { const pit = new THREE.SphereGeometry(0.021, 48, 32); pit.scale(1.08, 1, 1); pit.translate(-yW * 0.02, 0.002, 0); add(tagMesh(pit, 'label')); }
-  else { const hole = new THREE.SphereGeometry(0.0205, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hole.scale(1.08, 0.75, 1); hole.translate(-yW * 0.02, 0.0003, 0); add(tagMesh(hole, 'liquid')); }
+  if (P.cut === 'half') { const pit = new THREE.SphereGeometry(0.021, 64, 32); pit.scale(1.08, 1, 1); pit.translate(-yW * 0.02, 0.002, 0); add(tagMesh(pit, 'label')); }
+  else { const hole = new THREE.SphereGeometry(0.0205, 64, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hole.scale(1.08, 0.75, 1); hole.translate(-yW * 0.02, 0.0003, 0); add(tagMesh(hole, 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // CROISSANT: ~140 mm tip to tip, ~70 deep, ~45 tall: a crescent tube whose section swells in the middle, rolled bands.
@@ -9494,7 +9494,7 @@ function burgerMesh(P) {
   // the top bun: a dome, slightly wider than the base, sesame seeds on it
   const top = [O(y)]; for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 * i / 12; top.push(i === 12 ? O(y + 0.036) : V((R + 0.002) * Math.cos(a) * (i === 0 ? 0.92 : 1), y + 0.036 * Math.sin(a) * (i === 0 ? 0 : 1))); }
   lathe(top, 'glass');
-  const seeds = []; for (let i = 0; i < 28; i++) { const a = i * 2.39996, r = 0.04 * Math.sqrt((i + 0.5) / 28), hgt = 0.036 * Math.sqrt(Math.max(0, 1 - (r / (R + 0.002)) ** 2)), s = new THREE.SphereGeometry(1, 8, 6);
+  const seeds = []; for (let i = 0; i < 28; i++) { const a = i * 2.39996, r = 0.04 * Math.sqrt((i + 0.5) / 28), hgt = 0.036 * Math.sqrt(Math.max(0, 1 - (r / (R + 0.002)) ** 2)), s = new THREE.SphereGeometry(1, 44, 21);
     s.scale(0.0028, 0.0011, 0.0016); s.rotateY(a * 1.7); s.translate(r * Math.cos(a), y + hgt + 0.0003, r * Math.sin(a)); seeds.push(s); }
   add(tagMesh(tcMerge(seeds), 'label'));
   return centreGroup(new THREE.Group().add(g));
@@ -9509,21 +9509,21 @@ function pizzaMesh(P) {
   const part = (a0, len, dx, dz) => { const grp = new THREE.Group();
     const base = new THREE.CylinderGeometry(R - 0.008, R - 0.008, 0.006, 64, 1, false, a0, len); base.translate(0, 0.003, 0); grp.add(tagMesh(base, 'glass'));
     const ch = new THREE.CylinderGeometry(R - 0.014, R - 0.014, 0.003, 64, 1, false, a0, len); ch.translate(0, 0.0075, 0); grp.add(tagMesh(ch, 'label'));
-    const cr = new THREE.TorusGeometry(R - 0.011, 0.011, 18, 96, len); cr.rotateX(-Math.PI / 2); cr.rotateY(a0 - Math.PI / 2); cr.translate(0, 0.009, 0); grp.add(tagMesh(cr, 'glass'));
+    const cr = new THREE.TorusGeometry(R - 0.011, 0.011, 50, 96, len); cr.rotateX(-Math.PI / 2); cr.rotateY(a0 - Math.PI / 2); cr.translate(0, 0.009, 0); grp.add(tagMesh(cr, 'glass'));
     // (12-06 hunt) a cut part shows its cut: the dough's and the cheese's cut faces and the crust's end discs (a partial
     // cylinder has no side faces: one looked into the hollow slab and the crust ended as an open tube)
     const open = len < Math.PI * 2 - 1e-6;
     if (open) for (const th of [a0, a0 + len]) { grp.add(tagMesh(new THREE.BoxGeometry(R - 0.008, 0.006, 0.0006).translate((R - 0.008) / 2, 0.003, 0).rotateY(th - Math.PI / 2), 'glass'));
       grp.add(tagMesh(new THREE.BoxGeometry(R - 0.014, 0.003, 0.0006).translate((R - 0.014) / 2, 0.0075, 0).rotateY(th - Math.PI / 2), 'label'));
-      grp.add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, 0.0006, 24).rotateX(Math.PI / 2).rotateY(th + Math.PI / 2).translate((R - 0.011) * Math.sin(th), 0.009, (R - 0.011) * Math.cos(th)), 'glass')); }
+      grp.add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, 0.0006, 48).rotateX(Math.PI / 2).rotateY(th + Math.PI / 2).translate((R - 0.011) * Math.sin(th), 0.009, (R - 0.011) * Math.cos(th)), 'glass')); }
     // a pepperoni at (r sin a, r cos a) sits at the cylinder's own angle a (three's cylinder: x = sin, z = cos); on a cut part
     // one stays whole inside its own part: its centre 18 mm or more from both cut lines (the 0.08 rad test let 16 mm discs hang 8 mm over the cut)
     const pp = []; for (let i = 0; i < 40; i++) { const a = i * 2.39996, r = 0.115 * Math.sqrt((i + 0.5) / 40), th = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       let rel = th - a0; rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       if (r < 0.02 || (open ? rel > len || r * Math.sin(Math.min(rel, len - rel, Math.PI / 2)) < 0.018 : rel < 0.08 || rel > len - 0.08)) continue;
-      const d = new THREE.CylinderGeometry(0.016, 0.016, 0.002, 20); d.translate(r * Math.sin(a), 0.0098, r * Math.cos(a)); pp.push(d); }
+      const d = new THREE.CylinderGeometry(0.016, 0.016, 0.002, 60); d.translate(r * Math.sin(a), 0.0098, r * Math.cos(a)); pp.push(d); }
     // the pulled slice (a narrow cut part) keeps three whole slices of its own (the spiral left it one or two)
-    if (open && len < Math.PI / 2) { pp.length = 0; for (const [r, f] of [[0.06, 0.5], [0.103, 0.27], [0.103, 0.73]]) { const a = a0 + f * len; pp.push(new THREE.CylinderGeometry(0.016, 0.016, 0.002, 20).translate(r * Math.sin(a), 0.0098, r * Math.cos(a))); } }
+    if (open && len < Math.PI / 2) { pp.length = 0; for (const [r, f] of [[0.06, 0.5], [0.103, 0.27], [0.103, 0.73]]) { const a = a0 + f * len; pp.push(new THREE.CylinderGeometry(0.016, 0.016, 0.002, 56).translate(r * Math.sin(a), 0.0098, r * Math.cos(a))); } }
     if (pp.length) grp.add(tagMesh(tcMerge(pp), 'cap'));
     grp.position.set(dx, 0, dz); add(grp); };
   if (!cut) part(0, Math.PI * 2, 0, 0);
@@ -9540,9 +9540,9 @@ function sushiMesh(P) {
   const nigiri = (x, z, ry) => { const r = soapGeo(0.045, 0.019, 0.022, 0.6, 0.7, 0.7), f = new THREE.BoxGeometry(0.052, 0.005, 0.026, 20, 1, 4), p = f.attributes.position;
       for (let i = 0; i < p.count; i++) { const xx = p.getX(i), zz = p.getZ(i); p.setY(i, p.getY(i) + 0.019 - 0.35 * xx * xx / 0.026 * 0.5 - 0.003 * (zz / 0.013) ** 2); } f.computeVertexNormals();   // a gentle drape over the rice
       const grp = new THREE.Group(); grp.add(tagMesh(r, 'glass')); grp.add(tagMesh(f, 'cap')); grp.position.set(x, y0, z); grp.rotation.y = ry; add(grp); };
-  const maki = (x, z) => { const nori = new THREE.CylinderGeometry(0.013, 0.013, 0.02, 32, 1, true); nori.translate(x, y0 + 0.01, z); add(tagMesh(nori, 'foot'));
-      const rice = new THREE.CylinderGeometry(0.0125, 0.0125, 0.0202, 32); rice.translate(x, y0 + 0.0101, z); add(tagMesh(rice, 'glass'));
-      const fil = new THREE.CylinderGeometry(0.005, 0.005, 0.0206, 16); fil.translate(x, y0 + 0.0102, z); add(tagMesh(fil, 'cap')); };
+  const maki = (x, z) => { const nori = new THREE.CylinderGeometry(0.013, 0.013, 0.02, 64, 1, true); nori.translate(x, y0 + 0.01, z); add(tagMesh(nori, 'foot'));
+      const rice = new THREE.CylinderGeometry(0.0125, 0.0125, 0.0202, 64); rice.translate(x, y0 + 0.0101, z); add(tagMesh(rice, 'glass'));
+      const fil = new THREE.CylinderGeometry(0.005, 0.005, 0.0206, 64); fil.translate(x, y0 + 0.0102, z); add(tagMesh(fil, 'cap')); };
   if (board) { add(chBox(0.25, 0.016, 0.11, 0.002, 0, 0.008, 0, 'liquid', 2)); for (const s of [-1, 1]) add(arBox(0.016, 0.008, 0.1, 0, s * 0.085, 0, 0, 'liquid')); }
   if (P.show !== 'maki') { nigiri(board ? -0.07 : -0.016, board ? -0.01 : 0, 0.1); nigiri(board ? -0.03 : 0.016, board ? 0.02 : 0.004, -0.15); }
   if (P.show !== 'nigiri') { const pts = board ? [[0.025, -0.022], [0.053, -0.022], [0.039, 0.004], [0.067, 0.004]] : [[-0.014, -0.014], [0.014, -0.014], [-0.014, 0.014], [0.014, 0.014]]; pts.forEach(([x, z]) => maki(x, z)); }
@@ -9796,7 +9796,7 @@ const squeezeWords = P => P.kind === 'flip' ? 'A plastic ketchup bottle standing
 function squeezeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
   if (P.kind === 'flip') { const R = 0.033, H = 0.16;
-    const cap = new THREE.LatheGeometry([O(0), V(0.026, 0), V(0.028, 0.004), V(0.028, 0.03), O(0.03)], 48); add(tagMesh(cap, 'cap'));
+    const cap = new THREE.LatheGeometry([O(0), V(0.026, 0), V(0.028, 0.004), V(0.028, 0.03), O(0.03)], 64); add(tagMesh(cap, 'cap'));
     // the body meets the wide cap without a pinch (a neck there read wrong)
     const prof = [O(0.03), V(0.0285, 0.03), V(0.032, 0.042)];
     for (let i = 1; i <= 8; i++) prof.push(V(R + 0.002 * Math.sin(i / 8 * Math.PI), 0.045 + (H - 0.06) * i / 8));
@@ -9811,7 +9811,7 @@ function squeezeMesh(P) {
     return centreGroup(new THREE.Group().add(g)); }
   const R = 0.03, H = 0.17;
   add(tagMesh(new THREE.LatheGeometry([O(0), V(R - 0.003, 0), V(R, 0.004), V(R, H - 0.01), V(R - 0.006, H), O(H)], 56), 'glass'));
-  add(tagMesh(new THREE.LatheGeometry([V(0.02, H - 0.002), V(0.02, H + 0.012), V(0.012, H + 0.016), V(0.003, H + 0.05), V(0.0015, H + 0.052), O(H + 0.052)], 40), 'cap'));
+  add(tagMesh(new THREE.LatheGeometry([V(0.02, H - 0.002), V(0.02, H + 0.012), V(0.012, H + 0.016), V(0.003, H + 0.05), V(0.0015, H + 0.052), O(H + 0.052)], 64), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 // KNIFE BLOCK: a wooden block ~150 deep, ~220 at the back, the top slanted, five knife handles in two rows.
@@ -9972,10 +9972,10 @@ function lunchboxMesh(P) {
   for (const s of [-1, 1]) { const ze = lidZ + s * (D / 2 + 0.002);
     if (!open) { add(chBox(0.04, 0.022, 0.004, 0.0015, 0, H - 0.012, s * (D / 2 + 0.0045), 'foot', 2));          // the clip over the ridge
       add(chBox(0.03, 0.002, 0.003, 0.0006, 0, H - 0.0135, s * (D / 2 + 0.0028), 'foot', 2));                     // its hook under the ridge
-      const hg = new THREE.CylinderGeometry(0.0022, 0.0022, 0.036, 16); hg.rotateZ(Math.PI / 2); hg.translate(0, H + 0.0085, s * (D / 2 + 0.0035)); add(tagMesh(hg, 'foot')); }
+      const hg = new THREE.CylinderGeometry(0.0022, 0.0022, 0.036, 28); hg.rotateZ(Math.PI / 2); hg.translate(0, H + 0.0085, s * (D / 2 + 0.0035)); add(tagMesh(hg, 'foot')); }
     else { const hy = LH - 0.0085, hz = ze + s * 0.0015, th = Math.asin(Math.min(1, (hy + 0.0002) / 0.022)), fg = new THREE.Group();
       fg.add(chBox(0.04, 0.0035, 0.022, 0.0012, 0, -0.00175, s * 0.011, 'foot', 2)); fg.position.set(0, hy, hz); fg.rotation.x = s * th; add(fg);
-      const hg = new THREE.CylinderGeometry(0.0022, 0.0022, 0.036, 16); hg.rotateZ(Math.PI / 2); hg.translate(0, hy, hz); add(tagMesh(hg, 'foot')); } }
+      const hg = new THREE.CylinderGeometry(0.0022, 0.0022, 0.036, 24); hg.rotateZ(Math.PI / 2); hg.translate(0, hy, hz); add(tagMesh(hg, 'foot')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= SNEAKER (11-27, metres; accessories) ======================= */
@@ -10694,7 +10694,7 @@ function eggLying(L, B, yaw) {
   for (let i = 1; i < pr.length - 1; i++) { const dy = (pr[i + 1].y - pr[i - 1].y) / 2, a = pr[i].x * pr[i].x * dy; m += a; my += a * pr[i].y; }
   const yc = my / m; let best = 1;
   for (let i = 2; i < pr.length - 2; i++) if (Math.hypot(pr[i].x, pr[i].y - yc) < Math.hypot(pr[best].x, pr[best].y - yc)) best = i;
-  const geo = new THREE.LatheGeometry(pr, 48); geo.translate(0, -yc, 0); geo.rotateZ(-Math.PI / 2 - Math.atan2(pr[best].y - yc, pr[best].x)); geo.rotateY(yaw);
+  const geo = new THREE.LatheGeometry(pr, 64); geo.translate(0, -yc, 0); geo.rotateZ(-Math.PI / 2 - Math.atan2(pr[best].y - yc, pr[best].x)); geo.rotateY(yaw);
   geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); return geo;
 }
 // a rounded rectangle outline (half sizes hx, hz, corner r) for the carton walls
@@ -10717,7 +10717,7 @@ function eggsMesh(P) {
       const half = new THREE.LatheGeometry(pr, 32, 0, Math.PI); half.rotateZ(-Math.PI / 2); parts.push([half, 'glass']);
       const sh = new THREE.Shape(); pr.forEach((v, i) => (i ? sh.lineTo(v.y, v.x) : sh.moveTo(v.y, v.x))); for (let i = pr.length - 2; i > 0; i--) sh.lineTo(pr[i].y, -pr[i].x); sh.closePath();
       const face = new THREE.ShapeGeometry(sh, 16); face.rotateX(-Math.PI / 2); face.translate(0, 0.0002, 0); parts.push([face, 'liquid']);
-      const yolk = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, 0, Math.PI / 2); yolk.scale(B * 0.31, 0.0009, B * 0.3); yolk.translate(L * 0.46, 0.0002, 0); parts.push([yolk, 'label']);
+      const yolk = new THREE.SphereGeometry(1, 64, 16, 0, Math.PI * 2, 0, Math.PI / 2); yolk.scale(B * 0.31, 0.0009, B * 0.3); yolk.translate(L * 0.46, 0.0002, 0); parts.push([yolk, 'label']);
       for (const [geo, z] of parts) { if (side) { geo.rotateY(Math.PI + 0.18); geo.translate(L * 0.98, 0, B / 2 + 0.004); } else geo.translate(0, 0, -(B / 2 + 0.004)); add(tagMesh(geo, z)); } }
     return centreGroup(new THREE.Group().add(g));
   }
@@ -10732,7 +10732,7 @@ function eggsMesh(P) {
     const prof = [new THREE.Vector2(0, 0), ...outer.getPoints(40), new THREE.Vector2(0.0229, rimY), new THREE.Vector2(ri + 0.0004, rimY)];
     for (let k = 1; k <= 24; k++) { const y = rimY - (rimY - (eb - 0.0012)) * k / 24, r = k === 24 ? 0 : Math.min(ri, rAt(Math.max(0, y - eb)) + 0.0012); prof.push(new THREE.Vector2(r, y)); }
     add(tagMesh(new THREE.LatheGeometry(prof, 56), 'cap'));
-    const egg = new THREE.LatheGeometry(down, 48); egg.translate(0, eb, 0); add(tagMesh(egg, 'glass'));
+    const egg = new THREE.LatheGeometry(down, 64); egg.translate(0, eb, 0); add(tagMesh(egg, 'glass'));
     return centreGroup(new THREE.Group().add(g));
   }
   if (P.show === 'carton') {
@@ -10752,8 +10752,8 @@ function eggsMesh(P) {
       const ox = Math.abs(x) - (hx - cr), oz = Math.abs(z) - (hz - cr); if (ox > 0 && oz > 0 && Math.hypot(ox, oz) > cr) { const k = cr / Math.hypot(ox, oz); x = Math.sign(x) * (hx - cr + ox * k); z = Math.sign(z) * (hz - cr + oz * k); }
       tp.setXYZ(i, x, cupY(x, z), z); }
     top.computeVertexNormals(); add(tagMesh(top, 'cap'));
-    for (const x of [-0.025, 0.025]) { const cn = new THREE.CylinderGeometry(0.0025, 0.008, 0.03, 16, 3); cn.translate(x, h - 0.001 + 0.015, 0); add(tagMesh(cn, 'cap')); }
-    for (const [cx, cz] of cups) { let e = -1; for (const v of down) e = Math.max(e, cupY(cx + v.x, cz) - v.y); const egg = new THREE.LatheGeometry(down, 40); egg.translate(cx, e, cz); add(tagMesh(egg, 'glass')); }
+    for (const x of [-0.025, 0.025]) { const cn = new THREE.CylinderGeometry(0.0025, 0.008, 0.03, 52, 3); cn.translate(x, h - 0.001 + 0.015, 0); add(tagMesh(cn, 'cap')); }
+    for (const [cx, cz] of cups) { let e = -1; for (const v of down) e = Math.max(e, cupY(cx + v.x, cz) - v.y); const egg = new THREE.LatheGeometry(down, 64); egg.translate(cx, e, cz); add(tagMesh(egg, 'glass')); }
     const gap = 0.012, lz = -(D + gap);
     const lid = ring(LH); lid.translate(0, 0, lz); add(tagMesh(lid, 'cap')); add(chBox(W, t, D, 0.003, 0, 0, lz, 'cap', 2));
     // y' = y cos - z sin: a MINUS angle raises the +z (box) end
@@ -11049,7 +11049,7 @@ function strawCalyx(L, Rm, half) {   // the sepals over the shoulder + the stem,
     if (half && dx < -0.1) continue;   // cut in half: the sepals of the cut-away half (x < 0) are gone too
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, L - 0.0015, 0), new THREE.Vector3(dx * out * 0.5, L - 0.0002, dz * out * 0.5), new THREE.Vector3(dx * out, L - 0.006, dz * out)]);
     parts.push([leafStrip(c, 0.0022, 10), 'foot']); }
-  const st = new THREE.CylinderGeometry(0.0011, 0.0014, 0.011, 10); st.rotateZ(0.25); st.translate(-0.0012, L + 0.003, 0); parts.push([st, 'foot']);
+  const st = new THREE.CylinderGeometry(0.0011, 0.0014, 0.011, 49); st.rotateZ(0.25); st.translate(-0.0012, L + 0.003, 0); parts.push([st, 'foot']);
   return parts;
 }
 function strawberryMesh(P) {
@@ -11059,7 +11059,7 @@ function strawberryMesh(P) {
     const { body, prof, L, Rm } = strawBody(true); body.rotateZ(-Math.PI / 2); g.add(tagMesh(body, 'glass'));
     const sh = new THREE.Shape(); prof.forEach((v, i) => (i ? sh.lineTo(v.y, v.x) : sh.moveTo(v.y, v.x))); for (let i = prof.length - 2; i > 0; i--) sh.lineTo(prof[i].y, -prof[i].x); sh.closePath();
     const face = new THREE.ShapeGeometry(sh, 16); face.rotateX(-Math.PI / 2); face.translate(0, 0.0002, 0); g.add(tagMesh(face, 'liquid'));
-    const core = new THREE.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2); core.scale(L * 0.33, 0.0007, Rm * 0.22); core.translate(L * 0.62, 0.0002, 0); g.add(tagMesh(core, 'cap'));
+    const core = new THREE.SphereGeometry(1, 64, 16, 0, Math.PI * 2, 0, Math.PI / 2); core.scale(L * 0.33, 0.0007, Rm * 0.22); core.translate(L * 0.62, 0.0002, 0); g.add(tagMesh(core, 'cap'));
     const cal = strawCalyx(L, Rm, true); for (const [geo, z] of cal) { geo.rotateZ(-Math.PI / 2); geo.translate(0, 0.0002, 0); g.add(tagMesh(geo, z)); }
     return centreGroup(new THREE.Group().add(g));
   }
@@ -11086,14 +11086,14 @@ const CHERRY_TABS = [{ id: 'shape', name: 'Cherries', rows: [{ k: 'show', l: 'Sh
 const cherryWords = P => P.show === 'one' ? 'A single shiny dark red cherry with a long thin stem.' : 'A pair of shiny dark red cherries joined by their long thin stems arching over them.';
 function cherriesMesh(P) {
   const g = new THREE.Group(), add = (geo, z) => g.add(tagMesh(geo, z)), r = 0.013, pair = P.show !== 'one';
-  const fruit = () => { const s = new THREE.SphereGeometry(r, 40, 28), q = s.attributes.position;
+  const fruit = () => { const s = new THREE.SphereGeometry(r, 64, 28), q = s.attributes.position;
     for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), up = y / r, k = 1 - 0.16 * Math.exp(-(((1 - up) / 0.12) ** 2)) - 0.05 * Math.max(0, -up) ** 2; q.setXYZ(i, x * (1 + 0.04 * up), y * k, z * (1 + 0.04 * up)); }
     s.computeVertexNormals(); s.translate(0, r * 0.95, 0); return s; };
   const xs = pair ? [-0.0165, 0.0165] : [0], top = new THREE.Vector3(pair ? 0.002 : 0.01, 0.062, pair ? -0.004 : 0);
   xs.forEach((x, i) => { const f = fruit(); f.translate(x, 0, i ? 0.004 : 0); add(f, 'glass');
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 2 * r * 0.95 * 0.86, i ? 0.004 : 0), new THREE.Vector3(x * 0.8, 0.04, i ? 0.003 : 0), new THREE.Vector3(x * 0.35 + top.x * 0.5, 0.056, top.z * 0.5), top]);
-    add(new THREE.TubeGeometry(c, 30, 0.0008, 6, false), 'foot'); });
-  const knot = new THREE.SphereGeometry(0.0016, 10, 8); knot.translate(top.x, top.y, top.z); add(knot, 'foot');
+    add(new THREE.TubeGeometry(c, 30, 0.0008, 29, false), 'foot'); });
+  const knot = new THREE.SphereGeometry(0.0016, 42, 24); knot.translate(top.x, top.y, top.z); add(knot, 'foot');
   return centreGroup(new THREE.Group().add(g));
 }
 // GRAPES: a bunch ~160 long, ~90 across the shoulder, ~45 berries 19 x 21 packed so each one touches another, on a
@@ -11108,9 +11108,9 @@ function grapesMesh(P) {
   for (let t = 0; t < 6000 && cs.length < want; t++) { const d = rb + (Lb - 2 * rb) * rnd(), a = rnd() * Math.PI * 2, rr = Math.max(0, rmax(d) - rb * 0.6) * Math.sqrt(rnd()), p = new THREE.Vector3(Math.cos(a) * rr, -d, Math.sin(a) * rr);
     let near = 9; for (const c of cs) near = Math.min(near, c.distanceTo(p)); if (near >= 2 * rb * 0.95 && near <= 2 * rb * 1.04) cs.push(p); }
   const berries = [], stalks = [];
-  for (const c of cs) { const s = new THREE.SphereGeometry(rb, 18, 12); s.scale(1, 1.1, 1); s.translate(c.x, c.y, c.z); berries.push(s);
-    const a = new THREE.Vector3(0, Math.min(-0.004, c.y + rb * 0.8), 0); if (c.distanceTo(a) > 1e-4) stalks.push(new THREE.TubeGeometry(new THREE.LineCurve3(a, c), 2, 0.0008, 5, false)); }
-  stalks.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.004, 0.022, 0), new THREE.Vector3(0, 0.006, 0), new THREE.Vector3(0, -Lb * 0.75, 0)]), 30, 0.0018, 8, false));
+  for (const c of cs) { const s = new THREE.SphereGeometry(rb, 40, 24); s.scale(1, 1.1, 1); s.translate(c.x, c.y, c.z); berries.push(s);
+    const a = new THREE.Vector3(0, Math.min(-0.004, c.y + rb * 0.8), 0); if (c.distanceTo(a) > 1e-4) stalks.push(new THREE.TubeGeometry(new THREE.LineCurve3(a, c), 2, 0.0008, 22, false)); }
+  stalks.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.004, 0.022, 0), new THREE.Vector3(0, 0.006, 0), new THREE.Vector3(0, -Lb * 0.75, 0)]), 30, 0.0018, 36, false));
   const bm = tcMerge(berries), sm = tcMerge(stalks), lie = new THREE.Group(); lie.add(tagMesh(bm, 'glass'), tagMesh(sm, 'foot'));
   lie.rotation.z = Math.PI / 2 - 0.08; lie.rotation.y = 0.5; g.add(lie);
   return centreGroup(new THREE.Group().add(g));
@@ -11246,12 +11246,12 @@ function whiskMesh(P) {
   const lowW = a => Math.min(...flat.map(p => p.x * Math.sin(a) - (Math.abs(p.y) + WR) * Math.cos(a)));
   let lo = 0, hi = 0.4;
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (lowH(m) > lowW(m)) lo = m; else hi = m; }
-  const handle = new THREE.LatheGeometry(HP.map(([r, x]) => V2(r, x)), 40); handle.rotateZ(-Math.PI / 2); g.add(tagMesh(handle, 'foot'));
+  const handle = new THREE.LatheGeometry(HP.map(([r, x]) => V2(r, x)), 48); handle.rotateZ(-Math.PI / 2); g.add(tagMesh(handle, 'foot'));
   const collar = new THREE.LatheGeometry([V2(0, -9), V2(8.2, -9), V2(9, -7.5), V2(9, -1), V2(6.8, 1.5), V2(0, 1.5)], 40); collar.rotateZ(-Math.PI / 2); g.add(tagMesh(collar, 'cap'));
   // loop k lies in the plane at angle k PI / N around the axis; k = 0 is upright, so one wire is the lowest
   for (let k = 0; k < N; k++) { const f = k * Math.PI / N, c = Math.cos(f), s = Math.sin(f);
     const cu = new THREE.CatmullRomCurve3(loop.map(([x, r]) => new THREE.Vector3(x * mm, r * c * mm, r * s * mm)), false, 'centripetal');
-    g.add(tagMesh(new THREE.TubeGeometry(cu, 200, WR * mm, 8, false), 'glass')); }
+    g.add(tagMesh(new THREE.TubeGeometry(cu, 480, WR * mm, 16, false), 'glass')); }
   g.rotation.z = (lo + hi) / 2; g.scale.setScalar(P.size === '10' ? 254 / 305 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -11787,7 +11787,7 @@ function notebookMesh(P) {
     add(sfBox(W - 0.0004, T - cb - ct, Hh - 0.0006, 0.0002, cb, 0, 'glass', 0.0003));
     add(sfBox(W, ct, Hh, 0, T - ct, 0, 'label', 0.0002));
     const rr = T / 2 + 0.0028, cx = -W / 2 + 0.006 - rr, pitch = 0.00847, n = Math.floor((Hh - 0.016) / pitch), loops = [], holes = [];
-    for (let i = 0; i < n; i++) { const z = -(n - 1) * pitch / 2 + i * pitch, tg = new THREE.TorusGeometry(rr, 0.0006, 6, 24); tg.rotateX(0.13); tg.translate(cx, T / 2, z); loops.push(tg);
+    for (let i = 0; i < n; i++) { const z = -(n - 1) * pitch / 2 + i * pitch, tg = new THREE.TorusGeometry(rr, 0.0006, 14, 56); tg.rotateX(0.13); tg.translate(cx, T / 2, z); loops.push(tg);
       holes.push(new THREE.BoxGeometry(0.0022, 0.0004, 0.003).translate(-W / 2 + 0.006, T - 0.0001, z), new THREE.BoxGeometry(0.0022, 0.0004, 0.003).translate(-W / 2 + 0.006, 0.0001, z)); }
     add(tagMesh(tcMerge(loops), 'label')); add(tagMesh(tcMerge(holes), 'liquid'));
   } else { const bt = 0.0018, r = 0.008, sq = 0.002, e = 0.0012;
@@ -11806,20 +11806,20 @@ function dkPen(kind, len, d, eraser) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y), r = d / 2;
   const lathe = (pts, zone, seg = 24) => add(tagMesh(new THREE.LatheGeometry(pts.map(([a, b]) => V2(a, b)), seg), zone));
   if (kind === 'pencil') { const rf = r * Math.cos(Math.PI / 6), e = eraser === 'yes', ye = e ? 0.019 : 0, tipL = Math.min(0.022, len * 0.2), yb = len - tipL;
-    if (e) { lathe([[0.0005, 0], [r * 0.84, 0], [r * 0.9, 0.0015], [r * 0.9, 0.009], [0.0005, 0.009]], 'foot', 20);
-      lathe([[0.0005, 0.007], [r * 1.02, 0.007], [r * 1.02, ye], [0.0005, ye]], 'label', 24);
-      for (const y of [0.0095, 0.0165]) { const tr = new THREE.TorusGeometry(r * 1.02, 0.00035, 6, 24); tr.rotateX(Math.PI / 2); tr.translate(0, y, 0); add(tagMesh(tr, 'label')); } }
+    if (e) { lathe([[0.0005, 0], [r * 0.84, 0], [r * 0.9, 0.0015], [r * 0.9, 0.009], [0.0005, 0.009]], 'foot', 52);
+      lathe([[0.0005, 0.007], [r * 1.02, 0.007], [r * 1.02, ye], [0.0005, ye]], 'label', 56);
+      for (const y of [0.0095, 0.0165]) { const tr = new THREE.TorusGeometry(r * 1.02, 0.00035, 17, 56); tr.rotateX(Math.PI / 2); tr.translate(0, y, 0); add(tagMesh(tr, 'label')); } }
     add(sfPrism(r, r, yb - ye + 0.001, 6, 0, ye - 0.0005, 0, 'cap', 0));
-    lathe([[0.0005, yb - 0.001], [rf, yb - 0.001], [rf, yb], [0.0011, yb + tipL - 0.005], [0.0005, yb + tipL - 0.005]], 'glass', 24);
-    lathe([[0.0005, yb + tipL - 0.0052], [0.00115, yb + tipL - 0.0052], [0.0002, len], [0.0001, len]], 'liquid', 16);
+    lathe([[0.0005, yb - 0.001], [rf, yb - 0.001], [rf, yb], [0.0011, yb + tipL - 0.005], [0.0005, yb + tipL - 0.005]], 'glass', 52);
+    lathe([[0.0005, yb + tipL - 0.0052], [0.00115, yb + tipL - 0.0052], [0.0002, len], [0.0001, len]], 'liquid', 32);
   } else if (kind === 'ballpoint') { const y1 = len * 0.62, y2 = len * 0.86;
-    lathe([[0.0005, 0], [r * 0.45, 0], [r * 0.47, 0.0005], [r * 0.47, 0.007], [0.0005, 0.007]], 'label', 20);
-    lathe([[0.0005, 0.005], [r * 0.9, 0.005], [r * 0.96, 0.007], [r, 0.012], [r, y1], [0.0005, y1]], 'cap', 28);
-    lathe([[0.0005, y1 - 0.001], [r * 1.03, y1 - 0.001], [r * 1.05, y1 + 0.004], [r * 1.05, y2 - 0.003], [r * 0.95, y2], [0.0005, y2]], 'foot', 28);
-    lathe([[0.0005, y2 - 0.001], [r * 0.93, y2 - 0.001], [r * 0.55, len - 0.008], [0.0014, len - 0.0015], [0.0005, len - 0.0015]], 'label', 24);
-    const ball = new THREE.SphereGeometry(0.0006, 8, 6); ball.translate(0, len - 0.0012, 0); add(tagMesh(ball, 'liquid'));
+    lathe([[0.0005, 0], [r * 0.45, 0], [r * 0.47, 0.0005], [r * 0.47, 0.007], [0.0005, 0.007]], 'label', 36);
+    lathe([[0.0005, 0.005], [r * 0.9, 0.005], [r * 0.96, 0.007], [r, 0.012], [r, y1], [0.0005, y1]], 'cap', 52);
+    lathe([[0.0005, y1 - 0.001], [r * 1.03, y1 - 0.001], [r * 1.05, y1 + 0.004], [r * 1.05, y2 - 0.003], [r * 0.95, y2], [0.0005, y2]], 'foot', 52);
+    lathe([[0.0005, y2 - 0.001], [r * 0.93, y2 - 0.001], [r * 0.55, len - 0.008], [0.0014, len - 0.0015], [0.0005, len - 0.0015]], 'label', 52);
+    const ball = new THREE.SphereGeometry(0.0006, 20, 9); ball.translate(0, len - 0.0012, 0); add(tagMesh(ball, 'liquid'));
     add(sfBox(0.0024, 0.007, 0.0034, -(r + 0.0002), 0.006, 0, 'label', 0.0003)); add(sfBox(0.0008, 0.044, 0.003, -(r + 0.0012), 0.008, 0, 'label', 0.0002));
-    const bump = new THREE.SphereGeometry(0.0011, 10, 8); bump.translate(-(r + 0.0007), 0.05, 0); add(tagMesh(bump, 'label'));
+    const bump = new THREE.SphereGeometry(0.0011, 23, 12); bump.translate(-(r + 0.0007), 0.05, 0); add(tagMesh(bump, 'label'));
   } else { const yc = len * 0.64, rc = r * 1.06, fb = Math.min(0.003, r * 0.4), ft = rc * 0.35, arc = (cx, cy, R, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
     // (12-07, the coordinator at 225,15 R35mm: the cap's top shaded as flat bands: a 3-step chamfer whose corners the
     // soft-edge pass keeps crisp) the body's end and the cap's top are now real fillets sampled every 15 deg (under the
@@ -11889,7 +11889,7 @@ function fdCutFace(prof) { const s = new THREE.Shape(); s.moveTo(prof[0][0] * 0,
   const g = new THREE.ShapeGeometry(s, 1); g.rotateY(-Math.PI / 2); return g; }
 // a curved stem from p0 going up and leaning, with a rounded tip
 function fdStem(p0, len, lean, r, zone) { const g = new THREE.Group(), pts = [p0.clone().add(fdV(0, -0.005, 0)), p0.clone().add(fdV(lean * 0.15, len * 0.45, 0)), p0.clone().add(fdV(lean, len, 0))];
-  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, r, 8, false), zone)); const tip = new THREE.SphereGeometry(r * 1.15, 10, 8); tip.translate(pts[2].x, pts[2].y, pts[2].z); g.add(tagMesh(tip, zone)); return g; }
+  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, r, 40, false), zone)); const tip = new THREE.SphereGeometry(r * 1.15, 43, 24); tip.translate(pts[2].x, pts[2].y, pts[2].z); g.add(tagMesh(tip, zone)); return g; }
 // a leaf (thick sheet) L long, W wide, its base at the origin pointing +y, cupped and curving to +z
 // a leaf (thick sheet) L long, W wide: base at the origin, pointing +x, folded up along the midrib (a shallow V),
 // rising a little then drooping at the tip; narrow at the base, widest a third along, a pointed tip
@@ -11912,10 +11912,10 @@ function fruitMesh(P) {
     const skin = fdDisp(fdLathe(pts, 96, 0, half ? Math.PI : Math.PI * 2), shape); sfSmooth(skin); const body = new THREE.Group(); body.add(tagMesh(skin, 'glass'));
     if (half) { const face = fdDisp(fdCutFace(pts), shape); face.computeVertexNormals(); body.add(tagMesh(face, 'liquid'));
       const core = new THREE.Shape(); core.absellipse(0, 0, R * 0.22, H * 0.3, 0, Math.PI * 2, false); const cg = new THREE.ShapeGeometry(core, 24); cg.rotateY(-Math.PI / 2); cg.translate(-0.0004, H * 0.5, 0); body.add(tagMesh(cg, 'cap'));
-      for (const s of [-1, 1]) { const pip = new THREE.SphereGeometry(1, 12, 8); pip.scale(0.0012, 0.0055, 0.0032); pip.rotateX(s * 0.35); pip.translate(-0.0005, H * 0.5 + s * 0.006, s * 0.0055); body.add(tagMesh(pip, 'label')); } }
+      for (const s of [-1, 1]) { const pip = new THREE.SphereGeometry(1, 64, 32); pip.scale(0.0012, 0.0055, 0.0032); pip.rotateX(s * 0.35); pip.translate(-0.0005, H * 0.5 + s * 0.006, s * 0.0055); body.add(tagMesh(pip, 'label')); } }
     if (P.stem > 0.001) { const s0 = fdV(lean, top, 0); body.add(fdStem(s0, P.stem, (pear ? 0.006 : 0.004), pear ? 0.0022 : 0.0017, 'foot'));
       if (P.leaf === 'yes') { const lf = fdLeaf(pear ? 0.07 : 0.055, pear ? 0.035 : 0.03, 'cap'); lf.rotation.set(0, -0.5, 0.35); lf.position.set(lean + 0.0012, top + P.stem * 0.5, 0); body.add(lf); } }
-    const cal = new THREE.SphereGeometry(0.0032, 10, 8); cal.scale(1, 0.5, 1); cal.translate(0, 0.05 * H, 0); body.add(tagMesh(cal, 'foot'));
+    const cal = new THREE.SphereGeometry(0.0032, 55, 28); cal.scale(1, 0.5, 1); cal.translate(0, 0.05 * H, 0); body.add(tagMesh(cal, 'foot'));
     if (half) body.rotation.z = -Math.PI / 2;
     add(body);
   } else if (K === 'banana') { const bk = P.ban || 'cavendish', L = P.d * (bk === 'baby' ? 3.6 : bk === 'plantain' ? 6.4 : 5.3), Rb = P.d / 2, span = bk === 'baby' ? 1.2 : bk === 'plantain' ? 1.05 : 1.55, Rc = L / span, NU = 160, M = 60, rowsP = [], rowsC = [];
@@ -11964,7 +11964,7 @@ function fruitMesh(P) {
       prof.push([r, y]); }
     const k1 = 1 / 0.0011, k2 = 1 / 0.012, peel = p => { const r = Math.hypot(p.x, p.z); const d = fdV(p.x, p.y - Hc / 2, p.z).normalize(); p.addScaledVector(d, sp[2] * (0.0003 * nz(p.x * k1, p.y * k1, p.z * k1) + 0.0004 * nz(p.x * k2, p.y * k2, p.z * k2))); };
     if (!half) { const geo = fdDisp(fdLathe(prof, 160), peel); sfSmooth(geo); const fr = new THREE.Group(); fr.add(tagMesh(geo, 'glass'));
-      const btn = new THREE.SphereGeometry(R * 0.07, 12, 8); btn.scale(1, 0.45, 1); btn.translate(0, Hc - 0.0005, 0); fr.add(tagMesh(btn, 'foot'));
+      const btn = new THREE.SphereGeometry(R * 0.07, 52, 28); btn.scale(1, 0.45, 1); btn.translate(0, Hc - 0.0005, 0); fr.add(tagMesh(btn, 'foot'));
       if (lemon) fr.rotation.z = Math.PI / 2; add(fr); }
     else { const low = prof.filter(([, y]) => y <= Hc / 2 + 1e-9), geo = fdDisp(fdLathe(low, 160), peel); sfSmooth(geo); add(tagMesh(geo, 'glass'));
       const yT = Hc / 2, Rr = low[low.length - 1][0];
@@ -12532,7 +12532,7 @@ const MUS_ZONES = 'Zones colours: blue = the guitar top and back, the drum shell
 function apV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a box with ROUND footprint corners (r) and a soft bevel (b), bottom at y, centred on x / z
 function apBox(w, h, d, r, b, x, y, z, zone) { const m = gdSlab(w, d, h, Math.max(r, b + 0.0006), Math.min(b, h * 0.3, w * 0.3, d * 0.3), zone); m.geometry.translate(x, y, z); return m; }
-function apKnob(r, h, x, y, z, axis, zone) { const g = new THREE.CylinderGeometry(r, r * 1.05, h, 28); if (axis === 'z') g.rotateX(Math.PI / 2); else if (axis === 'x') g.rotateZ(-Math.PI / 2); g.translate(x, y, z); return tagMesh(g, zone); }
+function apKnob(r, h, x, y, z, axis, zone) { const g = new THREE.CylinderGeometry(r, r * 1.05, h, 60); if (axis === 'z') g.rotateX(Math.PI / 2); else if (axis === 'x') g.rotateZ(-Math.PI / 2); g.translate(x, y, z); return tagMesh(g, zone); }
 // (12-06 fix 42) REAL OPENINGS, not coloured panels on a face. In a face's own 2D frame (top: u, v = x, -z; +x side:
 // u, v = -z, y; front: u, v = x, y), w = the coordinate along the face's normal.
 const apTo3 = { y: (u, v, w) => [u, w, -v], x: (u, v, w) => [w, v, -u], z: (u, v, w) => [u, v, w] }, apTo2 = { y: (x, y, z) => [x, -z], x: (x, y, z) => [-z, y], z: (x, y, z) => [x, y] };
@@ -12578,7 +12578,7 @@ function apPocket(axis, w0, pts, depth) {
 }
 function toasterMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.28, D = 0.17, H = 0.19, f = 0.008, up = P.toast === 'up';
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, f + 0.002, 16).translate(sx * (W / 2 - 0.04), (f + 0.002) / 2, sz * (D / 2 - 0.035)), 'foot'));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, f + 0.002, 44).translate(sx * (W / 2 - 0.04), (f + 0.002) / 2, sz * (D / 2 - 0.035)), 'foot'));
   // (12-06 fix 42, the user: "the toaster is missing holes there, and that purple rectangle should be a hole, where the
   // button moves") the two bread slots and the lever's slot are REAL openings (they were flat purple panels lying on the
   // body): the flat top and the flat +x side come out of the soft box and go back with the openings cut in them, each
@@ -12617,13 +12617,13 @@ function coffeeMesh(P) {
     add(sfBox(0.03, 0.008, 0.014, 0, 0.276, 0.088, 'cap', 0.003));   // its lift tab
     add(apBox(0.1, 0.2, 0.06, 0.015, 0.006, 0, 0.03, -0.147, 'liquid'));   // the water tank behind
     add(apBox(0.08, 0.016, 0.05, 0.012, 0.004, 0, 0.228, -0.145, 'cap'));   // its lid
-    add(tagMesh(new THREE.CylinderGeometry(0.006, 0.008, 0.012, 20).translate(0, 0.205, 0.06), 'label'));   // the spout
-    add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 48).translate(0, 0.021, 0.06), 'label'));   // the drip tray's grate
+    add(tagMesh(new THREE.CylinderGeometry(0.006, 0.008, 0.012, 44).translate(0, 0.205, 0.06), 'label'));   // the spout
+    add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 64).translate(0, 0.021, 0.06), 'label'));   // the drip tray's grate
     for (let i = 0; i < 3; i++) add(sfBox(0.018, 0.006, 0.01, -0.03 + i * 0.03, 0.277, 0.1, 'label', 0.002));   // brew buttons
-    const mug = new THREE.Group(); mug.add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.032, 0], [0.036, 0.004], [0.038, 0.09], [0.035, 0.09], [0.034, 0.008], [0, 0.008]].map(([r, y]) => V2(r, y)), 48), 'liquid'));
+    const mug = new THREE.Group(); mug.add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.032, 0], [0.036, 0.004], [0.038, 0.09], [0.035, 0.09], [0.034, 0.008], [0, 0.008]].map(([r, y]) => V2(r, y)), 64), 'liquid'));
     // the handle's two ends in the middle of the 3 mm wall (12-07 mount audit: they started at r 34 mm, the inner wall's
     // radius, and their open ends showed as a bump inside the mug)
-    mug.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(-0.0362, 0.072, 0), apV(-0.058, 0.07, 0), apV(-0.062, 0.045, 0), apV(-0.054, 0.024, 0), apV(-0.0353, 0.022, 0)]), 92, 0.006, 10, false), 'cap'));
+    mug.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(-0.0362, 0.072, 0), apV(-0.058, 0.07, 0), apV(-0.062, 0.045, 0), apV(-0.054, 0.024, 0), apV(-0.0353, 0.022, 0)]), 120, 0.006, 37, false), 'cap'));
     mug.position.set(0, 0.023, 0.06); mug.rotation.y = 0.9; add(mug);
     g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
   add(apBox(W, yb, D, 0.02, 0.006, 0, 0, 0, 'glass'));
@@ -12631,18 +12631,18 @@ function coffeeMesh(P) {
   add(apBox(W, 0.075, 0.2, 0.025, 0.012, 0, yb + 0.25, -0.02, 'glass'));
   add(sfBox(0.004, 0.2, 0.016, W / 2 + 0.001, yb + 0.05, -D / 2 + 0.05, 'liquid', 0.001));
   for (let i = 0; i < 3; i++) add(sfBox(0.022, 0.012, 0.006, -0.05 + i * 0.035, 0.016, D / 2 - 0.001, i === 2 ? 'cap' : 'label', 0.002));
-  add(tagMesh(new THREE.CylinderGeometry(0.072, 0.072, 0.004, 48).translate(0, yb + 0.002, 0.04), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.072, 0.072, 0.004, 64).translate(0, yb + 0.002, 0.04), 'label'));
   const car = new THREE.Group(), pr = [[0.0005, 0], [0.068, 0], [0.072, 0.006], [0.074, 0.05], [0.066, 0.1], [0.052, 0.128], [0.053, 0.14], [0.058, 0.15], [0.0555, 0.151], [0.051, 0.141], [0.05, 0.13], [0.062, 0.1], [0.0705, 0.05], [0.068, 0.008], [0.0005, 0.008]];
   car.add(tagMesh(new THREE.LatheGeometry(pr.map(([r, y]) => V2(r, y)), 64), 'liquid'));
-  car.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0.155], [0.056, 0.155], [0.056, 0.144], [0.053, 0.144], [0.052, 0.15], [0.03, 0.162], [0.0005, 0.164]].map(([r, y]) => V2(r, y)), 48), 'cap'));
+  car.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0.155], [0.056, 0.155], [0.056, 0.144], [0.053, 0.144], [0.052, 0.15], [0.03, 0.162], [0.0005, 0.164]].map(([r, y]) => V2(r, y)), 64), 'cap'));
   const hp = [apV(0, 0.13, -0.05), apV(0, 0.135, -0.09), apV(0, 0.1, -0.11), apV(0, 0.045, -0.105), apV(0, 0.03, -0.07)].map(p => p.applyAxisAngle(apV(0, 1, 0), 0));
-  car.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 80, 0.009, 12, false), 'cap'));
+  car.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 124, 0.009, 44, false), 'cap'));
   car.position.set(0, yb + 0.004, 0.04); car.rotation.y = Math.PI; add(car);
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 function microwaveMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.48, H = 0.28, D = 0.37, f = 0.012, zf = D / 2;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, f + 0.002, 16).translate(sx * (W / 2 - 0.05), (f + 0.002) / 2, sz * (D / 2 - 0.05)), 'foot'));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, f + 0.002, 44).translate(sx * (W / 2 - 0.05), (f + 0.002) / 2, sz * (D / 2 - 0.05)), 'foot'));
   add(apBox(W, H, D, 0.01, 0.006, 0, f, 0, 'glass'));
   const dw = 0.345, dx = -W / 2 + 0.008 + dw / 2;
   add(sfBox(dw, H - 0.02, 0.012, dx, f + 0.01, zf + 0.005, 'cap', 0.004));
@@ -12686,7 +12686,7 @@ function fridgeMesh(P) {
     const n = Math.max(2, Math.round((b - a - 2 * rb) / 0.02)); for (let i = 1; i < n; i++) pts.push(P3(a + rb + (b - a - 2 * rb) * i / n, zo));
     for (let i = 0; i <= 8; i++) { const t = Math.PI / 2 * i / 8; pts.push(P3(b - rb + rb * Math.sin(t), zo - rb + rb * Math.cos(t))); }
     for (let i = 1; i <= 3; i++) pts.push(P3(b, zo - rb + (zi - (zo - rb)) * i / 3));
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 200, 0.012, 24, false);
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 200, 0.012, 32, false);
     if (axis === 'y') geo.translate(-fixed, 0, 0).scale(0.75, 1, 1).translate(fixed, 0, 0); else geo.translate(0, -fixed, 0).scale(1, 0.75, 1).translate(0, fixed, 0);
     return add(tagMesh(geo, 'label')); };
   const doors = K === 'single' ? [[kb, H]] : K === 'top' ? [[kb, kb + (H - kb) * 0.7], [kb + (H - kb) * 0.7, H]] : [[kb, kb + (H - kb) * 0.33], [kb + (H - kb) * 0.33, H]];
@@ -12700,24 +12700,24 @@ function fridgeMesh(P) {
   for (let i = 0; i < N; i++) { const y = ya + i * s, d = i % 2 ? -1 : 1;
     for (let k = 0; k <= 6; k++) cp.push(new THREE.Vector3(d * (-xr + 2 * xr * k / 6), y, zc));
     if (i < N - 1) for (let k = 1; k < 8; k++) { const t = Math.PI * k / 8; cp.push(new THREE.Vector3(d * (xr + s / 2 * Math.sin(t)), y + s / 2 - s / 2 * Math.cos(t), zc)); } }
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp, false, 'centripetal'), N * 60, 0.0035, 10, false), 'foot'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp, false, 'centripetal'), N * 60, 0.0035, 17, false), 'foot'));
   const wr = [], nW = Math.floor((2 * xr - 0.02) / 0.012);
-  for (let k = 0; k <= nW; k++) wr.push(new THREE.CylinderGeometry(0.0011, 0.0011, (N - 1) * s + 0.02, 6).translate(-xr + 0.01 + k * (2 * xr - 0.02) / nW, ya + (N - 1) * s / 2, zc - 0.0046));
+  for (let k = 0; k <= nW; k++) wr.push(new THREE.CylinderGeometry(0.0011, 0.0011, (N - 1) * s + 0.02, 10).translate(-xr + 0.01 + k * (2 * xr - 0.02) / nW, ya + (N - 1) * s / 2, zc - 0.0046));
   add(tagMesh(tcMerge(wr), 'foot'));
   for (const sx of [-1, 1]) add(sfBox(0.012, (N - 1) * s + 0.06, 0.0215, sx * (xr - 0.04), ya - 0.03, -D / 2 - 0.01075, 'foot', 0.002));
   return centreGroup(new THREE.Group().add(g));
 }
 function blenderMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.13, Hj = P.jar, f = 0.006;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.01, 0.011, f + 0.002, 16).translate(sx * 0.06, (f + 0.002) / 2, sz * 0.05), 'foot'));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.01, 0.011, f + 0.002, 44).translate(sx * 0.06, (f + 0.002) / 2, sz * 0.05), 'foot'));
   const base = gdSlab(0.18, 0.16, yb, 0.03, 0.01, 'glass'); fdDisp(base.geometry, p => { const t = p.y / yb; p.x *= 1 - 0.12 * t; p.z *= 1 - 0.12 * t; if (p.z > 0) p.z -= 0.025 * t * t; }); base.geometry.computeVertexNormals(); base.geometry.translate(0, f, 0); add(base);
   const keys = []; for (let i = 0; i < 4; i++) { const kgeo = new THREE.BoxGeometry(0.022, 0.012, 0.008); kgeo.rotateX(-0.25); kgeo.translate(-0.05 + i * 0.024, f + 0.035, 0.074); keys.push(kgeo); } add(tagMesh(tcMerge(keys), 'label'));
   const kn = apKnob(0.017, 0.014, 0.0, f + 0.075, 0.064, 'z', 'label'); kn.rotation.x = -0.25; kn.geometry.center(); kn.position.set(0.0, f + 0.075, 0.061); add(kn);
-  add(tagMesh(new THREE.CylinderGeometry(0.062, 0.066, 0.03, 40).translate(0, f + yb + 0.012, 0), 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(0.062, 0.066, 0.03, 64).translate(0, f + yb + 0.012, 0), 'cap'));
   const y0 = f + yb + 0.025, y1 = y0 + Hj, sq = (a, b, ph, n = 4) => { const c = Math.cos(ph), s = Math.sin(ph), r = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), -1 / n); return [a * r, b * r]; };
   add(tlSweep(y0, y1, 40, 64, (y, ph) => { const t = (y - y0) / Hj, a = 0.055 + 0.03 * t; return sq(a, a, ph); }, COL.liquid));
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(0.07, y1 - 0.03, 0), apV(0.115, y1 - 0.05, 0), apV(0.125, y0 + Hj * 0.45, 0), apV(0.1, y0 + Hj * 0.15, 0), apV(0.06, y0 + Hj * 0.1, 0)]), 96, 0.011, 20, false), 'liquid'));
-  add(apBox(0.18, 0.018, 0.18, 0.03, 0.005, 0, y1 - 0.004, 0, 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.028, 0.03, 0.022, 32).translate(0, y1 + 0.021, 0), 'cap'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(0.07, y1 - 0.03, 0), apV(0.115, y1 - 0.05, 0), apV(0.125, y0 + Hj * 0.45, 0), apV(0.1, y0 + Hj * 0.15, 0), apV(0.06, y0 + Hj * 0.1, 0)]), 96, 0.011, 44, false), 'liquid'));
+  add(apBox(0.18, 0.018, 0.18, 0.03, 0.005, 0, y1 - 0.004, 0, 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.028, 0.03, 0.022, 64).translate(0, y1 + 0.021, 0), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 const TS_DEF = { toast: 'no' };
@@ -12781,9 +12781,9 @@ function baMixer(x, y, z, h, reach, ang, zone, seat) {
     for (let q = 0; q < p.count; q++) { if (p.getY(q) > -0.005) continue; const lx = p.getX(q), lz = p.getZ(q), sy = seat(x + lx * c + lz * s, z - lx * s + lz * c); if (sy !== null) p.setY(q, Math.min(-0.002, sy - y - 0.002)); } }   /* only y moves: the lathe's own normals stay right (a recompute made the skirt look melted) */
   g.add(tagMesh(body, zone));
   const sp = [baV(0, ys, 0), baV(0, ys, rb + 0.008), baV(0, ys + 0.0025, reach * 0.55), baV(0, ys - 0.003, reach * 0.88), baV(0, ys - 0.015, reach * 0.985), baV(0, ys - 0.03, reach)];   /* the outlet faces straight down (a slanted one showed as a dark disc from the front) */
-  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 64, 0.009, 20, false), zone));
+  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 92, 0.009, 28, false), zone));
   const hub = new THREE.SphereGeometry(0.0105, 28, 10, 0, 2 * Math.PI, 0, Math.PI / 2); hub.translate(0, h - 0.0015, 0); g.add(tagMesh(hub, zone));
-  const a0 = baV(0, h + 0.0055, 0.004), a1 = baV(0, h + 0.018, -0.048), dir = a1.clone().sub(a0), lev = new THREE.CapsuleGeometry(0.0042, dir.length(), 6, 18);
+  const a0 = baV(0, h + 0.0055, 0.004), a1 = baV(0, h + 0.018, -0.048), dir = a1.clone().sub(a0), lev = new THREE.CapsuleGeometry(0.0042, dir.length(), 6, 22);
   lev.scale(1.6, 1, 0.68); lev.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(baV(0, 1, 0), dir.normalize())); lev.translate((a0.x + a1.x) / 2, (a0.y + a1.y) / 2, (a0.z + a1.z) / 2); g.add(tagMesh(lev, zone));
   g.position.set(x, y, z); g.rotation.y = ang; return g; }
 // (12-06) a floor-standing tub filler from real ones: a base rose on the floor, then ONE swept tube: the column rising
@@ -12842,7 +12842,7 @@ function sinkMesh(P) {
     /* (12-06) the tap's base seated on the rolled rim's crest (it stood 8 mm off the rim at its front and back) */
     const v = add(baVessel(y0, y1, 0.115, 0.06, A, B, 2.4, 1, 0, COL.glass)), top = crnRayGrid(v.geometry, -1), seat = (x, z) => top.at(x, z);
     add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.12, 0], [0.12, 0.012], [0.1, 0.04], [0.085, 0.2], [0.08, 0.5], [0.09, 0.69], [0.07, 0.717], [0.0005, 0.717]].map(([r, y]) => V2(r, y)), 64), 'glass'));   /* top 2 mm off the basin's 0.715 vertex row (the float check's ray ran along that row) */
-    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 24).translate(0, y1 - 0.115 + 0.0012, 0), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 40).translate(0, y1 - 0.115 + 0.0012, 0), 'label'));
     add(baMixer(0, seat(0, -0.19), -0.19, 0.1, 0.12, 0, 'label', seat));
   } else { const H = 0.82;
     add(apBox(0.8, H - 0.1, 0.5, 0.01, 0.006, 0, 0.1, 0, 'foot')); add(sfBox(0.76, 0.1, 0.46, 0, 0, -0.02, 'foot', 0.004));
@@ -12851,7 +12851,7 @@ function sinkMesh(P) {
     const yb = H + 0.026;
     /* (12-06) the bowl 3 cm forward and the tap 1 cm back: the tap's body ran through the bowl's rim */
     add(tagMesh(new THREE.LatheGeometry([[0.0005, yb], [0.08, yb], [0.17, yb + 0.05], [0.205, yb + 0.12], [0.2, yb + 0.125], [0.19, yb + 0.12], [0.16, yb + 0.055], [0.075, yb + 0.012], [0.0005, yb + 0.012]].map(([r, y]) => V2(r, y)), 72).translate(0, 0, 0.03), 'glass'));
-    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 24).translate(0, yb + 0.0125, 0.03), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 36).translate(0, yb + 0.0125, 0.03), 'label'));
     add(baMixer(0, H + 0.028, -0.21, 0.26, 0.17, 0, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -12885,8 +12885,8 @@ function toiletMesh(P) {
   add(apBox(0.46, 0.37, 0.18, 0.02, 0.012, 0, ty, tz, 'glass')); add(apBox(0.48, 0.028, 0.2, 0.02, 0.008, 0, ty + 0.366, tz, 'glass'));
   /* (12-03) the pan's rear deck down to the floor under the cistern: the cistern hung in the air behind the bowl */
   add(baVessel(0, ty + 0.004, 0.003, 0.015, y => A(y) - 0.004, () => 0.13, 3.2, 1, tz + 0.05, COL.glass));   /* as wide as the bowl at every height, so the two read as one moulded pan */
-  add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 28).translate(0, ty + 0.392, tz), 'label'));
-  for (const sx of [-1, 1]) { const d = new THREE.SphereGeometry(0.016, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); d.translate(sx * 0.112, 0, zc - 0.02); add(tagMesh(d, 'cap')); }
+  add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 44).translate(0, ty + 0.392, tz), 'label'));
+  for (const sx of [-1, 1]) { const d = new THREE.SphereGeometry(0.016, 38, 12, 0, Math.PI * 2, 0, Math.PI / 2); d.translate(sx * 0.112, 0, zc - 0.02); add(tagMesh(d, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // (12-06 fix 47) A THICK SOFT TOWEL hung over a round bar: one closed mesh whose cross-section is a flat stadium (two
@@ -12949,9 +12949,9 @@ function drapeCloth(o) {
 }
 function towelMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, Wd = P.w, ys = [0.42 * H / 0.9, 0.64 * H / 0.9, H - 0.04], rb = 0.009;
-  for (const sx of [-1, 1]) { const x = sx * Wd / 2; add(sfBox(0.04, 0.025, 0.34, x, 0, 0, 'foot', 0.008)); add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, H - 0.01, 18, Math.round(H / 0.02)).translate(x, 0.015 + (H - 0.01) / 2, 0), 'label'));
-    const cap = new THREE.SphereGeometry(0.016, 14, 10); cap.translate(x, H + 0.005, 0); add(tagMesh(cap, 'label')); }
-  ys.forEach(y => add(tagMesh(new THREE.CylinderGeometry(rb, rb, Wd, 16).rotateZ(Math.PI / 2).translate(0, y, 0), 'label')));
+  for (const sx of [-1, 1]) { const x = sx * Wd / 2; add(sfBox(0.04, 0.025, 0.34, x, 0, 0, 'foot', 0.008)); add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, H - 0.01, 30, Math.round(H / 0.02)).translate(x, 0.015 + (H - 0.01) / 2, 0), 'label'));
+    const cap = new THREE.SphereGeometry(0.016, 35, 18); cap.translate(x, H + 0.005, 0); add(tagMesh(cap, 'label')); }
+  ys.forEach(y => add(tagMesh(new THREE.CylinderGeometry(rb, rb, Wd, 28).rotateZ(Math.PI / 2).translate(0, y, 0), 'label')));
   // (12-06 fix 47) the towel: a thick soft drapeCloth over the top bar (was a thin flat board folded over it, knife-edged)
   if (P.towel === 'yes') { const drop = 0.36 * H / 0.9; add(drapeCloth({ bar: [0, ys[2], rb], ax: 'x', a0: -Wd * 0.41, a1: Wd * 0.41, dA: drop, dB: drop * 0.82, T: 0.009, zone: 'cap', seed: 3 })); }
   return centreGroup(new THREE.Group().add(g));
@@ -12966,7 +12966,7 @@ function mirrorMesh(P) {
   const gg = new THREE.ExtrudeGeometry(gl, { depth: 0.004, bevelEnabled: false, curveSegments: 48 }); gg.translate(0, 0, -0.002); fr.add(tagMesh(gg, 'liquid'));
   const px = Wm / 2 + 0.035;
   for (const sx of [-1, 1]) { add(sfBox(0.05, 0.035, 0.5, sx * px, 0, 0, 'foot', 0.008)); add(sfBox(0.035, yc + 0.12, 0.035, sx * px, 0.03, 0, 'foot', 0.006));
-    add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 20).rotateZ(Math.PI / 2).translate(sx * (Wm / 2 + 0.012), yc, 0), 'label')); }
+    add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 28).rotateZ(Math.PI / 2).translate(sx * (Wm / 2 + 0.012), yc, 0), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 const SNK_DEF = { kind: 'pedestal' };
@@ -13040,7 +13040,7 @@ function swSwirl(R0, Hs, turns, rho0, ridges, col) {
 // sprinkles: [point, outward normal] -> little rods lying on the surface, one merged mesh
 const SW_ROD = { g: null };
 function swSprinkles(list, seed) { const r = rng(seed), Y = swV(0, 1, 0), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = swV(0, 0, 0), sc = swV(1, 1, 1), at = swV(0, 0, 0);
-  if (!SW_ROD.g) { const c = THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.0011, 0.0055, 2, 6) : new THREE.CylinderGeometry(0.0011, 0.0011, 0.0077, 6); SW_ROD.g = c.index ? c.toNonIndexed() : c; }
+  if (!SW_ROD.g) { const c = THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.0011, 0.0055, 7, 6) : new THREE.CylinderGeometry(0.0011, 0.0011, 0.0077, 6); SW_ROD.g = c.index ? c.toNonIndexed() : c; }
   const sp = SW_ROD.g.attributes.position.array, sn = SW_ROD.g.attributes.normal.array, nv = sp.length / 3, pos = new Float32Array(list.length * sp.length), nor = new Float32Array(list.length * sp.length); let o = 0;
   for (const [p, n] of list) { const t = n.clone().cross(swV(r() - 0.5, r() - 0.5, r() - 0.5)).normalize(); if (!isFinite(t.x)) continue;
     q.setFromUnitVectors(Y, t); sc.set(1, 0.8 + r() * 0.4, 1); at.set(p.x + n.x * 0.0003, p.y + n.y * 0.0003, p.z + n.z * 0.0003); m4.compose(at, q, sc);
@@ -13110,8 +13110,8 @@ function cupcakeMesh(P) {
   else if (P.top === 'rosette') { const y0 = 0.049, ks = add(swKiss(0.031, 0.044, 8, 1.4, 0, y0, 0, COL.cap)); tip = swV(0, y0 + 0.044, 0);
     if (P.sprinkles === 'yes') for (let k = 0; k < 60; k++) { const t = 0.05 + r() * 0.75, th = r() * 2 * Math.PI, [rad, yy] = ks.userData.rf(t, th); pts.push([swV(rad * Math.cos(th), y0 + yy, rad * Math.sin(th)), swV(Math.cos(th), 0.6, Math.sin(th)).normalize()]); } }
   if (pts.length) add(swSprinkles(pts, 8));
-  if (P.cherry === 'yes' && P.top !== 'none') { const c = new THREE.SphereGeometry(0.0105, 28, 18); c.translate(tip.x, tip.y + 0.0092, tip.z); add(tagMesh(c, 'label'));
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(tip.x, tip.y + 0.0185, tip.z), swV(tip.x + 0.003, tip.y + 0.028, tip.z), swV(tip.x + 0.011, tip.y + 0.036, tip.z + 0.002)]), 16, 0.0011, 6, false), 'label')); }
+  if (P.cherry === 'yes' && P.top !== 'none') { const c = new THREE.SphereGeometry(0.0105, 64, 32); c.translate(tip.x, tip.y + 0.0092, tip.z); add(tagMesh(c, 'label'));
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(tip.x, tip.y + 0.0185, tip.z), swV(tip.x + 0.003, tip.y + 0.028, tip.z), swV(tip.x + 0.011, tip.y + 0.036, tip.z + 0.002)]), 24, 0.0011, 24, false), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function donutMesh(P) {
@@ -13137,8 +13137,8 @@ function iceMesh(P) {
   let ty = 0;
   if (P.stand === 'holder') { const rr = 0.0185, yr = 0.1027;
     add(tagMesh(fdLathe([[0.0005, 0], [0.038, 0], [0.04, 0.003], [0.04, 0.009], [0.037, 0.012], [0.0005, 0.012]], 64), 'foot'));
-    const ring = new THREE.TorusGeometry(rr, 0.0018, 10, 64); ring.rotateX(Math.PI / 2); ring.translate(0, yr, 0); add(tagMesh(ring, 'foot'));
-    for (let k = 0; k < 3; k++) { const a = 2 * Math.PI * k / 3 + 0.5; add(tagMesh(new THREE.TubeGeometry(new THREE.LineCurve3(swV(0.032 * Math.cos(a), 0.008, 0.032 * Math.sin(a)), swV(rr * Math.cos(a), yr, rr * Math.sin(a))), 12, 0.0018, 8, false), 'foot')); }
+    const ring = new THREE.TorusGeometry(rr, 0.0018, 26, 64); ring.rotateX(Math.PI / 2); ring.translate(0, yr, 0); add(tagMesh(ring, 'foot'));
+    for (let k = 0; k < 3; k++) { const a = 2 * Math.PI * k / 3 + 0.5; add(tagMesh(new THREE.TubeGeometry(new THREE.LineCurve3(swV(0.032 * Math.cos(a), 0.008, 0.032 * Math.sin(a)), swV(rr * Math.cos(a), yr, rr * Math.sin(a))), 12, 0.0018, 28, false), 'foot')); }
     ty = yr - (rr + 0.0013) * Hc / Rm; }
   const NR = 170, gr = x => Math.pow(Math.abs(Math.cos(Math.PI * x)), 10);
   const ck = ty.toFixed(5); let cg = SW_CONE.get(ck); if (!cg) { cg = swRev(NR, 216, (i, th) => { if (i === 0) return [0, ty]; if (i === NR) return [0, ty + Hc]; const t = (i - 1) / (NR - 2), y = Hc * t, u = th / (2 * Math.PI) * 18 + y / 0.0085, v = th / (2 * Math.PI) * 18 - y / 0.0085; return [Rm * t + 0.0009 * Math.max(gr(u), gr(v)) * Math.min(1, t * 5), ty + y]; }, COL.glass).geometry; SW_CONE.set(ck, cg); }
@@ -13243,7 +13243,7 @@ function cuPillow(cx, ySeat, cz, hx, hz, H, seed, col = COL.label, o = {}) {
     P.push(p); C.push(c); }
   const m = gridMesh(P, C, 2 * NU + 2);
   const sp = []; for (let k = 0; k < 200; k++) { const s = k / 200 * 4, e = Math.floor(s), f = (s - e) * 2 - 1, [u, v] = e === 0 ? [1, f] : e === 1 ? [-f, 1] : e === 2 ? [-1, -f] : [f, -1], [x, z] = planAt(u, v, hx, hz); sp.push(new THREE.Vector3(x, yc, z)); }
-  m.userData.pipe = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp, true, 'centripetal'), 8056, pr, 8, true);
+  m.userData.pipe = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp, true, 'centripetal'), 8056, pr, 12, true);
   m.userData.top = yc + H / 2; return m;
 }
 function bedMesh(P) {
@@ -13254,12 +13254,12 @@ function bedMesh(P) {
     for (const sx of [-1, 1]) { add(sfBox(0.04, 0.2, L + 0.03, sx * (hw + 0.025), 0.14, 0.015, 'foot', 0.006)); add(sfBox(0.04, 0.15, 0.04, sx * (hw + 0.025), 0, hl + 0.01, 'foot', 0.004)); }
     add(sfBox(w + 0.09, 0.2, 0.04, 0, 0.14, hl + 0.025, 'foot', 0.006));
     const zb = -hl - 0.03; add(sfBox(w + 0.1, 0.8, 0.035, 0, 0.18, zb, 'foot', 0.006));
-    for (const sx of [-1, 1]) { add(sfBox(0.07, 1.04, 0.07, sx * (hw + 0.06), 0, zb, 'foot', 0.008)); add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12).translate(sx * (hw + 0.06), 1.06, zb), 'foot')); }
+    for (const sx of [-1, 1]) { add(sfBox(0.07, 1.04, 0.07, sx * (hw + 0.06), 0, zb, 'foot', 0.008)); add(tagMesh(new THREE.SphereGeometry(0.03, 32, 16).translate(sx * (hw + 0.06), 1.06, zb), 'foot')); }
     add(sfBox(w + 0.1, 0.05, 0.05, 0, 0.98, zb, 'foot', 0.008));
     add(apBox(w, 0.224, L, 0.03, 0.03, 0, 0.298, 0, 'glass'));
   } else { top = 0.56; gx = 0.075;
     add(apBox(w + 0.12, 0.28, L + 0.06, 0.05, 0.035, 0, 0.06, 0.03, 'liquid'));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.025, 0.02, 0.062, 24).translate(sx * (hw - 0.02), 0.031, 0.03 + sz * (hl - 0.02)), 'foot'));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.025, 0.02, 0.062, 28).translate(sx * (hw - 0.02), 0.031, 0.03 + sz * (hl - 0.02)), 'foot'));
     const nC = Math.max(5, Math.round((w + 0.2) / 0.14)), cw = (w + 0.2) / nC;
     add(apBox(w + 0.2, 1.16, 0.05, 0.03, 0.02, 0, 0, -hl - 0.03, 'liquid'));
     for (let k = 0; k < nC; k++) add(apBox(cw - 0.004, 0.84, 0.04, 0.02, 0.018, -(w + 0.2) / 2 + cw * (k + 0.5), 0.3, -hl - 0.012, 'liquid'));
@@ -13299,13 +13299,13 @@ function cushionMesh(P) {
     if (two) { const g2 = new THREE.Group(), m2 = cuPillow(0, capY, 0, hx * 0.9, hz * 0.9, H * 0.9, 42, COL.label); g2.add(m2, tagMesh(m2.userData.pipe, 'label')); g2.rotation.y = 0.35; add(g2); } }
   else if (K === 'round') { const R = 0.2, H = 0.1, Kn = 30, h = r => H / 2 * Math.pow(Math.max(0, 1 - Math.pow(r / R, 2.5)), 0.55), dimple = r => 0.018 * Math.exp(-Math.pow(r / 0.035, 2)), y0 = 0.35 * H / 2 - 0.002;
     add(swRev(2 * Kn, 128, (i, th) => { const t = i <= Kn ? i / Kn : (2 * Kn - i) / Kn, r = R * Math.sin(Math.PI / 2 * t), pl = 0.0045 * Math.cos(16 * th) * sstep(0.08, 0.35, t) * (1 - sstep(0.8, 0.98, t)); return i <= Kn ? [r, y0 - 0.35 * h(r) + 0.6 * dimple(r) - 0.5 * pl] : [r, y0 + h(r) - dimple(r) + pl]; }, COL.cap));
-    for (const s of [1, -1]) { const b = new THREE.SphereGeometry(0.013, 18, 10); b.scale(1, 0.45, 1); b.translate(0, s > 0 ? y0 + h(0) - dimple(0) + 0.002 : y0 - 0.35 * h(0) + 0.6 * dimple(0) - 0.002, 0); add(tagMesh(b, 'label')); } }
+    for (const s of [1, -1]) { const b = new THREE.SphereGeometry(0.013, 47, 24); b.scale(1, 0.45, 1); b.translate(0, s > 0 ? y0 + h(0) - dimple(0) + 0.002 : y0 - 0.35 * h(0) + 0.6 * dimple(0) - 0.002, 0); add(tagMesh(b, 'label')); } }
   else { const R = 0.09, Lb = 0.25, NE = 14;
     add(swRev(2 * NE + 2, 128, (i, th) => { if (i <= NE) { const t = i / NE, r = R * Math.sin(Math.PI / 2 * t) * (1 + 0.06 * Math.cos(16 * th) * Math.sin(Math.PI * t)); return [r, -Lb - 0.025 * Math.cos(Math.PI / 2 * t)]; }
       if (i >= NE + 2) { const t = (2 * NE + 2 - i) / NE, r = R * Math.sin(Math.PI / 2 * t) * (1 + 0.06 * Math.cos(16 * th) * Math.sin(Math.PI * t)); return [r, Lb + 0.025 * Math.cos(Math.PI / 2 * t)]; }
       return [R, 0]; }, COL.cap));
     const end = g.children[g.children.length - 1]; end.geometry.rotateZ(Math.PI / 2); end.geometry.translate(0, R, 0);
-    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.014, 16, 10).scale(0.5, 1, 1).translate(s * (Lb + 0.025), R, 0), 'label')); }
+    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.014, 44, 21).scale(0.5, 1, 1).translate(s * (Lb + 0.025), R, 0), 'label')); }
   if (P.stand === 'upright' && K !== 'bolster') g.rotation.x = Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
 }
@@ -13333,19 +13333,19 @@ function clockMesh(P) {
   else { const body = lathe0([[0, -D / 2 - 0.006], [R * 0.7, -D / 2 - 0.005], [R - 0.004, -D / 2], [R, -D / 2 + 0.006], [R, D / 2 - 0.004], [R + 0.004, D / 2 - 0.002], [R + 0.004, D / 2 + 0.003], [R - 0.003, D / 2 + 0.005], [R - 0.005, D / 2 - 0.002], [0, D / 2 - 0.002]], 96); body.rotateX(Math.PI / 2); face.add(tagMesh(body, 'cap'));
     // two bells on stalks, a hammer between them, a carry loop, two splayed legs
     for (const s of [-1, 1]) { const a = s * 0.62, bx = Math.sin(a) * (R + 0.022), by = Math.cos(a) * (R + 0.022);
-      face.add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 24, 6).rotateZ(-a).translate(Math.sin(a) * (R + 0.02), Math.cos(a) * (R + 0.02), -0.004), 'label'));
+      face.add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 40, 6).rotateZ(-a).translate(Math.sin(a) * (R + 0.02), Math.cos(a) * (R + 0.02), -0.004), 'label'));
       const bell = lathe0([...chlSpline([[0, 0.03], [0.008, 0.0295], [0.02, 0.025], [0.029, 0.014], [0.033, 0.002]], 28), [0.034, -0.002], [0.031, -0.002], ...chlSpline([[0.03, 0.002], [0.026, 0.013], [0.018, 0.022], [0.006, 0.026], [0, 0.026]], 20)].reverse(), 64); bell.translate   /* reversed (12-03): drawn top-down it faced INWARD and rendered dark */(0, -0.006, 0); bell.rotateZ(-a); bell.translate(bx, by, -0.004); face.add(tagMesh(bell, 'label'));
-      const leg = new THREE.CylinderGeometry(0.0032, 0.0042, 0.04, 24, 4);   /* (12-06 fix 52) slim round legs to smooth ball feet (were 10-sided rods to faceted blobs) */ leg.translate(0, -0.02, 0); leg.rotateZ(s * 0.5); leg.translate(s * 0.026, -R + 0.006, -0.004); face.add(tagMesh(leg, 'label'));
-      const foot = new THREE.SphereGeometry(0.0072, 36, 24); foot.scale(1, 0.78, 1.45); foot.translate(s * (0.026 + Math.sin(0.5) * 0.04), -R + 0.006 - Math.cos(0.5) * 0.04, -0.004); face.add(tagMesh(foot, 'label')); }
+      const leg = new THREE.CylinderGeometry(0.0032, 0.0042, 0.04, 40, 4);   /* (12-06 fix 52) slim round legs to smooth ball feet (were 10-sided rods to faceted blobs) */ leg.translate(0, -0.02, 0); leg.rotateZ(s * 0.5); leg.translate(s * 0.026, -R + 0.006, -0.004); face.add(tagMesh(leg, 'label'));
+      const foot = new THREE.SphereGeometry(0.0072, 64, 32); foot.scale(1, 0.78, 1.45); foot.translate(s * (0.026 + Math.sin(0.5) * 0.04), -R + 0.006 - Math.cos(0.5) * 0.04, -0.004); face.add(tagMesh(foot, 'label')); }
     // (12-06 fix 52) the hammer at the back between the bells (a smooth rod to a ball, was 8-sided), a carry handle arched over the top in front of it (the words promised one)
-    face.add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.035, 24, 4).translate(0, R + 0.016, -0.014), 'label')); face.add(tagMesh(new THREE.SphereGeometry(0.0058, 32, 20).translate(0, R + 0.034, -0.014), 'label'));
-    face.add(tagMesh(new THREE.TorusGeometry(0.02, 0.0024, 16, 64, Math.PI).translate(0, R - 0.006, 0.008), 'label'));
+    face.add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.035, 32, 4).translate(0, R + 0.016, -0.014), 'label')); face.add(tagMesh(new THREE.SphereGeometry(0.0058, 48, 20).translate(0, R + 0.034, -0.014), 'label'));
+    face.add(tagMesh(new THREE.TorusGeometry(0.02, 0.0024, 32, 64, Math.PI).translate(0, R - 0.006, 0.008), 'label'));
     // (12-06 hunt) the back: two butterfly winding keys (time + alarm) on short stems and the round alarm-set knob above
     // them (it was a bare dome); the stems start 1 mm inside the back plate
     const zb = -D / 2 - 0.0055, keys = [];
-    for (const s of [-1, 1]) { keys.push(new THREE.CylinderGeometry(0.0022, 0.0022, 0.006, 20).rotateX(Math.PI / 2).translate(s * 0.02, -0.014, zb - 0.002));   // the wing stands OUT, edge-on, in line with the stem
-      for (const l of [-1, 1]) keys.push(new THREE.SphereGeometry(1, 24, 16).scale(0.0018, 0.0062, 0.0055).translate(s * 0.02, -0.014 + l * 0.0052, zb - 0.0095)); }
-    keys.push(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0045, 32).rotateX(Math.PI / 2).translate(0, 0.018, zb - 0.0018));
+    for (const s of [-1, 1]) { keys.push(new THREE.CylinderGeometry(0.0022, 0.0022, 0.006, 32).rotateX(Math.PI / 2).translate(s * 0.02, -0.014, zb - 0.002));   // the wing stands OUT, edge-on, in line with the stem
+      for (const l of [-1, 1]) keys.push(new THREE.SphereGeometry(1, 48, 24).scale(0.0018, 0.0062, 0.0055).translate(s * 0.02, -0.014 + l * 0.0052, zb - 0.0095)); }
+    keys.push(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0045, 48).rotateX(Math.PI / 2).translate(0, 0.018, zb - 0.0018));
     face.add(tagMesh(tcMerge(keys), 'label')); }
   // the dial: 12 raised marks, three hands and a centre cap (the time from P.hour / P.min)
   const zf = P.kind === 'cube' ? 0.016 : D / 2 - 0.001, rm = P.kind === 'cube' ? 0.038 : R - 0.013, marks = [];
@@ -13356,7 +13356,7 @@ function clockMesh(P) {
   const hand = (len, wd, a, z) => { const s = new THREE.Shape(); s.moveTo(-wd / 2, -len * 0.18); s.lineTo(wd / 2, -len * 0.18); s.lineTo(wd * 0.3, len); s.lineTo(-wd * 0.3, len); const hg = new THREE.ExtrudeGeometry(s, wd > 0.002 ? { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0005, bevelSegments: 1 } : { depth: 0.0012, bevelEnabled: false }); hg.rotateZ(-a); hg.translate(0, 0, z); return tagMesh(hg, 'liquid'); };
   const hr = (P.hour % 12 + P.min / 60) * Math.PI / 6, mn = P.min * Math.PI / 30;
   face.add(hand(rm * 0.55, 0.005, hr, zf + 0.0006)); face.add(hand(rm * 0.85, 0.0035, mn, zf + 0.0026)); face.add(hand(rm * 0.9, 0.0012, mn + 1.9, zf + 0.0042));
-  face.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.007, 16).rotateX(Math.PI / 2).translate(0, 0, zf + 0.003), 'label'));
+  face.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.007, 48).rotateX(Math.PI / 2).translate(0, 0, zf + 0.003), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 function frameMesh(P) {
@@ -13750,7 +13750,7 @@ function whV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // 6-sided prism: a thick handle, pole or leg read as a hexagon up close. Now each rod gets as many sides as keep a
 // facet under ~2 mm across (8 for a thin wire, up to 32 for a 12 mm pole).
 const WH_ROD = { g: null };
-const whRodSeg = r => { for (const s of [8, 12, 16, 24, 32]) if (2 * Math.PI * r / s <= 0.002) return s; return 32; };
+const whRodSeg = r => { for (const s of [12, 16, 24, 32, 48]) if (2 * Math.PI * r / s <= 0.0012) return s; return 48; };   // (12-07 facets) a chord of 1.2 mm, never under 12 sides (8-sided spokes showed at the user's zoom)
 function whRods(list, col = 'label') { const tpl = s => { if (!WH_ROD[s]) { const c = new THREE.CylinderGeometry(1, 1, 1, s, 1); c.translate(0, 0.5, 0); WH_ROD[s] = c.toNonIndexed(); } return WH_ROD[s]; };
   const pos = [], nor = [], q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = whV(0, 0, 0), sc = whV(1, 1, 1), Y = whV(0, 1, 0);
   for (const [a, b, r] of list) { const d = b.clone().sub(a), L = d.length(); if (L < 1e-6) continue; q.setFromUnitVectors(Y, d.divideScalar(L)); sc.set(r, L, r); m4.compose(a, q, sc);
@@ -14232,15 +14232,15 @@ function ofPad(hx, hz, H, rr, rc, col, wx = null, warp = null, n = 96, top = 0) 
 // a twin-wheel castor standing on the floor at (x, z): hood top at y 0.058, axle turned by ang; stemTo = the height of the part above it
 function ofCastor(x, z, ang, stemTo = 0) { const g = new THREE.Group(), c = Math.cos(ang), s = Math.sin(ang);
   const hood = new THREE.CylinderGeometry(0.03, 0.03, 0.022, 24, 1, false, 0, Math.PI); hood.rotateZ(Math.PI / 2); hood.rotateY(ang); hood.translate(x, 0.028, z); g.add(tagMesh(hood, 'foot'));
-  for (const o of [-1, 1]) { const w = new THREE.CylinderGeometry(0.025, 0.025, 0.012, 24); w.rotateZ(Math.PI / 2); w.rotateY(ang); w.translate(x + c * o * 0.016, 0.025, z - s * o * 0.016); g.add(tagMesh(w, 'foot')); }
-  if (stemTo > 0.06) g.add(tagMesh(new THREE.CylinderGeometry(0.007, 0.007, stemTo - 0.055, 10, 2).translate(x, (stemTo + 0.055) / 2, z), 'label'));
+  for (const o of [-1, 1]) { const w = new THREE.CylinderGeometry(0.025, 0.025, 0.012, 40); w.rotateZ(Math.PI / 2); w.rotateY(ang); w.translate(x + c * o * 0.016, 0.025, z - s * o * 0.016); g.add(tagMesh(w, 'foot')); }
+  if (stemTo > 0.06) g.add(tagMesh(new THREE.CylinderGeometry(0.007, 0.007, stemTo - 0.055, 18, 2).translate(x, (stemTo + 0.055) / 2, z), 'label'));
   return g; }
 function officeChairMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, exec = P.kind === 'exec', r = rng(5);
-  add(tagMesh(fdLathe([[0.0005, 0.058], [0.05, 0.058], [0.058, 0.07], [0.058, 0.1], [0.046, 0.115], [0.0005, 0.115]], 32), 'glass'));
+  add(tagMesh(fdLathe([[0.0005, 0.058], [0.05, 0.058], [0.058, 0.07], [0.058, 0.1], [0.046, 0.115], [0.0005, 0.115]], 60), 'glass'));
   for (let k = 0; k < 5; k++) { const a = 2 * Math.PI * k / 5 + Math.PI / 2, leg = ofLoft(24, t => { const e = t > 0.9 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.9) / 0.1, 2))) : 1; return [0.03 + 0.27 * t, (0.026 - 0.008 * t) * (0.4 + 0.6 * e), 0.062 - 0.008 * t, 0.104 - 0.03 * t - 0.012 * t * t, 0.012]; }, COL.glass, 32);
     leg.geometry.rotateY(-a); add(leg); const cx = 0.278 * Math.cos(a), cz = 0.278 * Math.sin(a); add(ofCastor(cx, cz, a + Math.PI / 2 + (r() - 0.5) * 1.2)); }
-  add(tagMesh(fdLathe([[0.0005, 0.1], [0.03, 0.1], [0.03, 0.3], [0.026, 0.312], [0.014, 0.312], [0.014, 0.4], [0.0005, 0.4]], 32), 'label'));
+  add(tagMesh(fdLathe([[0.0005, 0.1], [0.03, 0.1], [0.03, 0.3], [0.026, 0.312], [0.014, 0.312], [0.014, 0.4], [0.0005, 0.4]], 44), 'label'));
   add(sfBox(0.22, 0.05, 0.24, 0, 0.385, 0.0, 'label', 0.008));
   add(whRods([[ofV(0.09, 0.41, 0.06), ofV(0.2, 0.405, 0.075), 0.005]], 'label')); add(sfBox(0.045, 0.012, 0.03, 0.215, 0.4, 0.075, 'foot', 0.004));
   // (12-06 fix 54, the user: "a strange stripe on those chairs") the seat's top gets 6 rings of its own that follow the
@@ -14272,7 +14272,7 @@ function filingCabinetMesh(P) {
     add(sfBox(W - 0.006, hh, 0.018, 0, yb, fz, 'liquid', 0.004));
     add(gaTube([ofV(-0.065, yh, fr - 0.003), ofV(-0.064, yh, fr + 0.018), ofV(-0.054, yh, fr + 0.028), ofV(0.054, yh, fr + 0.028), ofV(0.064, yh, fr + 0.018), ofV(0.065, yh, fr - 0.003)], () => 0.0055, 10, COL.label, 40));
     add(sfBox(0.09, 0.04, 0.004, 0, yh + 0.035, fr - 0.001, 'label', 0.0012));
-    if (k === n - 1) add(tagMesh(new THREE.CylinderGeometry(0.009, 0.01, 0.012, 18).rotateX(Math.PI / 2).translate(W / 2 - 0.05, yb + hh - 0.035, fr + 0.004), 'label'));
+    if (k === n - 1) add(tagMesh(new THREE.CylinderGeometry(0.009, 0.01, 0.012, 26).rotateX(Math.PI / 2).translate(W / 2 - 0.05, yb + hh - 0.035, fr + 0.004), 'label'));
     if (k === openK) { const zf = fz - 0.009, L = D - 0.06, z0 = zf - L, bh = hh - 0.05, iw = W - 0.07;
       for (const s of [-1, 1]) { add(sfBox(0.008, bh, L, s * (iw / 2 - 0.004), yb + 0.004, zf - L / 2, 'cap', 0.002)); add(whRods([[ofV(s * (iw / 2 - 0.004), yb + 0.004 + bh, z0 + 0.01), ofV(s * (iw / 2 - 0.004), yb + 0.004 + bh, zf - 0.005), 0.004]], 'label'));
         const rw = W / 2 - 0.012 - iw / 2 + 0.002; add(sfBox(rw, 0.032, D - 0.08, s * (iw / 2 - 0.001 + rw / 2), yb + 0.03, zf - 0.03 - (D - 0.08) / 2, 'label', 0.002)); }
@@ -14357,7 +14357,7 @@ function clipbMesh(P) {
     for (let k = 0; k < 14; k++) add(sfBox(k % 5 === 4 ? 0.1 : 0.17, 0.0004, 0.0018, k % 5 === 4 ? -0.035 : 0, 0.0033, -0.09 + k * 0.016, 'liquid', 0.0001)); }   // ruled lines
   add(sfBox(0.11, 0.004, 0.032, 0, 0.0025, -0.138, 'label', 0.0015));   // the clip's base plate
   add(sfBox(0.1, 0.003, 0.018, 0, 0.0055, -0.124, 'label', 0.0012));   // the jaw
-  add(tagMesh(new THREE.TorusGeometry(0.014, 0.0022, 10, 24, Math.PI).translate(0, 0.006, -0.142), 'label'));   // the lever (a half ring standing on the plate)
+  add(tagMesh(new THREE.TorusGeometry(0.014, 0.0022, 22, 32, Math.PI).translate(0, 0.006, -0.142), 'label'));   // the lever (a half ring standing on the plate)
   return centreGroup(new THREE.Group().add(g));
 }
 // RUBBER STAMP (a wooden-handled office stamp 8 cm tall; optionally beside its ink pad): a turned handle (knob + neck),
@@ -14371,7 +14371,7 @@ function stampMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(sfBox(0.048, 0.004, 0.032, 0, 0, 0, 'liquid', 0.001));   // the rubber
   add(sfBox(0.05, 0.022, 0.035, 0, 0.0035, 0, 'cap', 0.003));   // the block
-  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], ...chlSpline([[0.0075, 0.026], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.0118, 0.079], [0.008, 0.0826], [0.0035, 0.0838], [0.0003, 0.084]], 40)].map(q => new THREE.Vector2(q[0], q[1])), 48), 'cap'));   // the handle
+  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], ...chlSpline([[0.0075, 0.026], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.0118, 0.079], [0.008, 0.0826], [0.0035, 0.0838], [0.0003, 0.084]], 40)].map(q => new THREE.Vector2(q[0], q[1])), 64), 'cap'));   // the handle
   if (P.pad === 'yes') { const x = 0.075;
     add(sfBox(0.07, 0.01, 0.05, x, 0, 0, 'label', 0.003)); add(sfBox(0.062, 0.0015, 0.042, x, 0.0092, 0, 'liquid', 0.001));   // the tin + the inked felt
     const lid = sfBox(0.07, 0.003, 0.05, 0, 0, 0, 'label', 0.0015); lid.geometry.translate(0, 0, 0.025); lid.geometry.rotateX(-1.9); lid.geometry.translate(x, 0.0095, 0.025); add(lid); }   // the lid, open on its hinge
@@ -14411,10 +14411,10 @@ function whistleMesh() {
   if (!WHISTLE_GEO.body) WHISTLE_GEO.body = sdNets((x, y, z) => S(x, z, y), [xe - eR - eT - 0.001, -0.001, -R - 0.001], [L + 0.001, W + 0.001, R + 0.001], 0.0003);
   add(tagMesh(WHISTLE_GEO.body.clone(), 'label'));
   // the cork pea, resting on the inside of the lower wall, seen through the sound window
-  const pr = 0.0032; add(tagMesh(new THREE.SphereGeometry(pr, 24, 16).translate(-0.0015, wt + pr - 0.0001, 0.0022), 'liquid'));
+  const pr = 0.0032; add(tagMesh(new THREE.SphereGeometry(pr, 60, 32).translate(-0.0015, wt + pr - 0.0001, 0.0022), 'liquid'));
   // the split ring through the eye, sitting on the eye's inner bottom, its far side resting on the table
   const rr = 0.0085, rt = 0.0007, yn = ye - (eR - eT - rt) - 0.0001, al = Math.asin((yn - rt) / (2 * rr));
-  add(tagMesh(new THREE.TorusGeometry(rr, rt, 8, 48).rotateX(Math.PI / 2).rotateZ(al).translate(xe - rr * Math.cos(al), yn - rr * Math.sin(al), 0), 'foot'));
+  add(tagMesh(new THREE.TorusGeometry(rr, rt, 28, 64).rotateX(Math.PI / 2).rotateZ(al).translate(xe - rr * Math.cos(al), yn - rr * Math.sin(al), 0), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 // BOWLING (REAL sizes: a pin 38 cm tall, 12.1 cm across its belly; a ball 21.8 cm across): the pin a closed lathe with
@@ -14470,7 +14470,7 @@ function hangerMesh(P) {
   // ~1 mm and 16 round; the wooden hanger's arms, hook and bar the same care.
   const tube = (P3, r, zone, rad = 16) => { const c = new THREE.CatmullRomCurve3(P3, false, 'centripetal'), n = Math.max(60, Math.round(c.getLength() / 0.0004));   // 0.4 mm rings: the twist bends on a 2.6 mm radius
     add(tagMesh(new THREE.TubeGeometry(c, n, r, rad, false), zone));
-    for (const e of [P3[0], P3[P3.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 20, 16).translate(e.x, e.y, e.z), zone)); };
+    for (const e of [P3[0], P3[P3.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 40, 20).translate(e.x, e.y, e.z), zone)); };
   // a 2D path (x, z) through corners, each corner rounded on its own radius (0 = none), sampled about every 1.5 mm
   const fillet = (C, R) => { const out = [], V = (x, z) => [x, z], seg = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.0015)); for (let k = 1; k <= n; k++) out.push(V(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)); };
     out.push(C[0]); let last = C[0];
@@ -14484,7 +14484,7 @@ function hangerMesh(P) {
   const hookPts = (y, z0, rh = 0.0135) => { const p = [], cz = -0.104; for (let k = 0; k <= 12; k++) p.push(new THREE.Vector3(0, y, z0 + (cz - z0) * k / 12));
     for (let k = 1; k <= 64; k++) { const b = Math.PI + (Math.PI + 0.6) * k / 64; p.push(new THREE.Vector3(rh + rh * Math.cos(b), y, cz + rh * Math.sin(b))); } return p; };
   if (P.kind === 'wood') { const y = 0.009, arms = new THREE.CatmullRomCurve3([[-0.21, 0], [-0.15, -0.022], [-0.08, -0.042], [0, -0.052], [0.08, -0.042], [0.15, -0.022], [0.21, 0]].map(q => new THREE.Vector3(q[0], y, q[1])), false, 'centripetal');
-    tube(arms.getSpacedPoints(240), 0.009, 'cap', 32);   // the arms (the tube's end caps = the round tips)
+    tube(arms.getSpacedPoints(240), 0.009, 'cap', 40);   // the arms (the tube's end caps = the round tips)
     add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 32).rotateZ(Math.PI / 2).translate(0, 0.005, 0.004), 'cap'));   // the trouser bar, tip to tip
     tube(hookPts(y, -0.045), 0.0022, 'label'); }   // the hook out of the arms' top
   else { const r = 0.0016, y = r, zT = -0.086, zB = -0.066, T = 2.5, w = [];
@@ -15856,7 +15856,7 @@ function fplMesh(P) {
   if (P.fire !== 'none') {
     add(sfBox(0.5, 0.03, 0.22, 0, 0.12, -0.02, 'foot', 0.006));   // the grate's bed
     for (const s of [-1, 1]) for (const t of [-1, 1]) add(sfBox(0.025, 0.09, 0.025, s * 0.22, 0.04, -0.02 + t * 0.09, 'foot', 0.005));   // its legs, from inside the hearth
-    for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 24).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
+    for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 48).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
     if (P.fire === 'lit') { const T = [];   // (12-03, both reviewers: 'a cluster of smooth bulbous cones') the shared flame builder: a wide body along the logs, tongues rising and splitting out of it, their ribbons facing the room
       // (12-06, fix 15: "the fire comes out through the back, and in front it floats strangely") the two wide body flames
       // were turned side-on (yaw 0.08 / 1.4) so their 15 cm width stuck out through the firebox's back wall; now turned to
@@ -16961,7 +16961,7 @@ const RADR_TABS = [{ id: 'shape', name: 'Radiator', rows: [{ k: 'kind', l: 'Kind
   srow('h', 'Height', 0.3, 1.2, 0.01), srow('n', 'Sections', 4, 30, 1, { int: true }), srow('len', 'Panel length', 0.4, 2, 0.01)] }];
 const radiatorWords = P => P.kind === 'panel' ? `A white steel panel radiator ${Math.round(P.len * 100)} cm long on two floor feet, ribbed front panels and a top grille.` : `A cast-iron ${P.cols}-column radiator of ${Math.round(P.n)} sections, ${Math.round(P.h * 100)} cm tall on short feet, a valve at one end.`;
 function radiatorMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, pipe = (x0, x1, y, z, r) => tagMesh(new THREE.CylinderGeometry(r, r, Math.abs(x1 - x0), 16).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, z), 'label');
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, pipe = (x0, x1, y, z, r) => tagMesh(new THREE.CylinderGeometry(r, r, Math.abs(x1 - x0), 44).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, z), 'label');
   if (P.kind === 'panel') { const L = P.len, D = 0.1, y0 = 0.12, t = 0.012, rib = [];
     for (const s of [-1, 1]) { add(sfBox(L, H, t, 0, y0, s * (D / 2 - t / 2), 'cap', 0.002));   // the two panels
       for (let x = -L / 2 + 0.03; x <= L / 2 - 0.029; x += 0.033) rib.push(new THREE.BoxGeometry(0.018, H - 0.05, 0.004).translate(x, y0 + H / 2, s * D / 2)); }   // their ribs, 2 mm proud
@@ -16971,8 +16971,8 @@ function radiatorMesh(P) {
     add(sfBox(L, 0.004, D, 0, y0 + H - 0.003, 0, 'glass', 0.001)); add(tagMesh(tcMerge(gr), 'glass'));
     for (const s of [-1, 1]) add(sfBox(0.006, H, D + 0.002, s * (L / 2 - 0.002), y0, 0, 'glass', 0.002));   // the side covers
     for (const fx of [-0.3 * L, 0.3 * L]) { add(sfBox(0.04, y0 + 0.06, 0.03, fx, 0.006, 0, 'foot', 0.004)); add(sfBox(0.06, 0.008, 0.13, fx, 0, 0, 'foot', 0.003)); }   // the floor feet: a post up into the fins on a foot plate
-    const vx = L / 2 - 0.035; add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, y0 + 0.03, 14).translate(vx, (y0 + 0.03) / 2, 0), 'label'));   // the pipe from the floor 1 cm up into the fins (the valve clear of the foot down to the 40 cm panel)
-    add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.045, 18).translate(vx, 0.06, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.022, 0.02, 0.05, 20).rotateX(Math.PI / 2).translate(vx, 0.06, 0.035), 'label'));   // its valve and a thermostat head
+    const vx = L / 2 - 0.035; add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, y0 + 0.03, 24).translate(vx, (y0 + 0.03) / 2, 0), 'label'));   // the pipe from the floor 1 cm up into the fins (the valve clear of the foot down to the 40 cm panel)
+    add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.045, 32).translate(vx, 0.06, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.022, 0.02, 0.05, 40).rotateX(Math.PI / 2).translate(vx, 0.06, 0.035), 'label'));   // its valve and a thermostat head
     return centreGroup(new THREE.Group().add(g)); }
   const n = Math.round(P.n), nc = +P.cols, pitch = 0.06, cw = 0.05, cd = 0.036, dep = nc === 4 ? 0.2 : 0.11, y0 = 0.07, hub = 0.055, X = i => (i - (n - 1) / 2) * pitch;
   const zc = k => -dep / 2 + cd / 2 + k * (dep - cd) / (nc - 1), sec = [], nip = [];
@@ -16980,13 +16980,13 @@ function radiatorMesh(P) {
     // (12-06, fix 16: "the radiator has square things") the hubs were chamfered blocks (an extrusion with 2 bevel steps);
     // now smooth rounded cast knuckles: a round box with a 22 mm radius (the section is 50 mm wide) and 16 steps per corner
     sec.push(roundBoxGeo(cw, hub, dep, 0.022, 16).translate(x, y0, 0), roundBoxGeo(cw, hub, dep, 0.022, 16).translate(x, H - hub, 0));   // the bottom and top hubs
-    for (let k = 0; k < nc; k++) sec.push(new THREE.CapsuleGeometry(cd / 2, H - y0 - 2 * hub + 0.02 - cd, 6, 16).scale(cw * 0.88 / cd, 1, 1).translate(x, (y0 + H) / 2, zc(k)));   // the columns, 1 cm into each hub, rounded
-    if (i < n - 1) for (const y of [y0 + hub / 2, H - hub / 2]) nip.push(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 18).rotateZ(Math.PI / 2).translate(x + pitch / 2, y, 0)); }   // the nipples between sections, 1 cm into each hub
+    for (let k = 0; k < nc; k++) sec.push(new THREE.CapsuleGeometry(cd / 2, H - y0 - 2 * hub + 0.02 - cd, 11, 44).scale(cw * 0.88 / cd, 1, 1).translate(x, (y0 + H) / 2, zc(k)));   // the columns, 1 cm into each hub, rounded
+    if (i < n - 1) for (const y of [y0 + hub / 2, H - hub / 2]) nip.push(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 42).rotateZ(Math.PI / 2).translate(x + pitch / 2, y, 0)); }   // the nipples between sections, 1 cm into each hub
   add(tagMesh(tcMerge(sec), 'cap')); add(tagMesh(tcMerge(nip), 'cap'));
   for (const i of [0, n - 1]) for (let k = 0; k < nc; k++) add(chBox(0.04, y0 + 0.012, cd, 0.008, X(i), 0, zc(k), 'foot', 8));   // feet under the end sections' columns, 1.2 cm into the hub (12-06: smooth rounded, like the hubs)
   const xl = X(0) - cw / 2, xr = X(n - 1) + cw / 2;
-  add(pipe(xl + 0.012, xl - 0.07, y0 + hub / 2, 0, 0.011)); add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.05, 18).translate(xl - 0.08, y0 + hub / 2, 0), 'label'));   // the valve's tail into the left bottom tapping, the valve body
-  add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 24).translate(xl - 0.08, y0 + hub / 2 + 0.031, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, y0 + hub / 2, 14).translate(xl - 0.08, (y0 + hub / 2) / 2, 0), 'label'));   // its handwheel, its pipe down to the floor
+  add(pipe(xl + 0.012, xl - 0.07, y0 + hub / 2, 0, 0.011)); add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.05, 39).translate(xl - 0.08, y0 + hub / 2, 0), 'label'));   // the valve's tail into the left bottom tapping, the valve body
+  add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 48).translate(xl - 0.08, y0 + hub / 2 + 0.031, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, y0 + hub / 2, 32).translate(xl - 0.08, (y0 + hub / 2) / 2, 0), 'label'));   // its handwheel, its pipe down to the floor
   add(pipe(xr - 0.012, xr + 0.016, H - hub / 2, 0, 0.007)); add(sfBox(0.006, 0.008, 0.008, xr + 0.018, H - hub / 2 - 0.004, 0, 'label', 0.001));   // the bleed screw (its square key on the end)
   add(pipe(xl + 0.006, xl - 0.006, H - hub / 2, 0, 0.02)); add(pipe(xr - 0.006, xr + 0.006, y0 + hub / 2, 0, 0.02));   // the plugs in the other two tappings
   return centreGroup(new THREE.Group().add(g));
@@ -17124,14 +17124,14 @@ function sharpenerMesh(P) {
   add(sfBox(0.002, H - 0.002, Wd - 0.002, L / 2 - 0.0012, 0.001, 0, 'cap', 0.0004));   // the far end, closed (its plate 0.8 mm into the walls)
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) add(sfBox(0.0008, H - 0.005, 0.0008, -0.004 + i * 0.0025, 0.0025, s * (Wd / 2 + 0.0002), 'cap', 0.0003));   // grip ribs on both sides, 0.2 mm into the wall
   for (const [z, r] of hs) { const D = L - 0.003, V2 = (a, c) => new THREE.Vector2(a, c);   // the cone inside the hole, 1 mm in from the mouth to the closed end (11 degrees, a pencil's point)
-    add(tagMesh(new THREE.LatheGeometry([V2(0.0005, D), V2(r, 0), V2(r + 0.0002, 0), V2(r + 0.0002, D), V2(0.0005, D)], 28).rotateZ(-Math.PI / 2).translate(-L / 2 + 0.001, H / 2 + hy, -z), 'cap')); }
+    add(tagMesh(new THREE.LatheGeometry([V2(0.0005, D), V2(r, 0), V2(r + 0.0002, 0), V2(r + 0.0002, D), V2(0.0005, D)], 64).rotateZ(-Math.PI / 2).translate(-L / 2 + 0.001, H / 2 + hy, -z), 'cap')); }
   for (const [z, r] of hs) { const bw = 2 * r + 0.002; add(sfBox(L * 0.8, 0.0006, bw, -0.001, H - 0.0002, -z, 'glass', 0.0002));   // the blade over the hole, 0.2 mm into the top
-    add(tagMesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.001, 16).translate(0.004, H + 0.0008, -z), 'glass')); }   // its screw head
+    add(tagMesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.001, 64).translate(0.004, H + 0.0008, -z), 'glass')); }   // its screw head
   if (P.pencil === 'yes') { const [z, r] = hs[0], pr = r + 0.0001, x0 = -L / 2 + 0.001, x1 = -L / 2 - 0.075, pc = new THREE.Vector3(0, H / 2 + hy, -z);
     const rod = (a, c, rad, seg, zone) => tagMesh(new THREE.CylinderGeometry(rad, rad, Math.abs(a - c), seg).rotateZ(Math.PI / 2).translate((a + c) / 2, pc.y, pc.z), zone);
     add(rod(x0, x1, pr, 6, 'label'));   // a used pencil (its 7.5 cm out), hexagonal, its corners 0.1 mm into the hole's wall, up to the cone's mouth
-    const tl = (r - 0.0004) / r * (L - 0.003); add(tagMesh(new THREE.CylinderGeometry(0.00008, r - 0.0004, tl, 20).rotateZ(-Math.PI / 2).translate(x0 + tl / 2, pc.y, pc.z), 'label'));   // its sharpened point (the tip deep), just inside the cone
-    add(rod(x1 + 0.0005, x1 - 0.008, 0.004, 20, 'foot')); add(rod(x1 - 0.0075, x1 - 0.015, 0.0035, 20, 'foot')); }   // its ferrule and eraser
+    const tl = (r - 0.0004) / r * (L - 0.003); add(tagMesh(new THREE.CylinderGeometry(0.00008, r - 0.0004, tl, 48).rotateZ(-Math.PI / 2).translate(x0 + tl / 2, pc.y, pc.z), 'label'));   // its sharpened point (the tip deep), just inside the cone
+    add(rod(x1 + 0.0005, x1 - 0.008, 0.004, 52, 'foot')); add(rod(x1 - 0.0075, x1 - 0.015, 0.0035, 48, 'foot')); }   // its ferrule and eraser
   return centreGroup(new THREE.Group().add(g));
 }
 // PROTRACTOR (REAL size: a school protractor 15 or 10 cm across, 2 mm clear plastic; the 0-180 baseline 1 cm above the
@@ -17171,8 +17171,8 @@ const CRY_TABS = [{ id: 'shape', name: 'Crayons', rows: [{ k: 'set', l: 'Crayons
 const crayonsWords = P => P.set === 'loose' ? 'Six wax crayons lying loose on the table, paper wrappers, pointed tips.' : `A cardboard box of ${P.n} wax crayons, the lid open, their pointed tips standing up${P.n === '16' ? ' in two rows' : ''}.`;
 function crayonsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, wax = [], pap = [], r = 0.004;
-  const crayon = (m4) => { wax.push(new THREE.CylinderGeometry(r, r, 0.0805, 16).translate(0, 0.04025, 0).applyMatrix4(m4), new THREE.CylinderGeometry(0.0012, r, 0.0125, 16).translate(0, 0.0858, 0).applyMatrix4(m4));   // body + cone tip (0.5 mm into it)
-    pap.push(new THREE.CylinderGeometry(r + 0.00018, r + 0.00018, 0.066, 16).translate(0, 0.006 + 0.033, 0).applyMatrix4(m4)); };   // the wrapper, 0.18 mm proud
+  const crayon = (m4) => { wax.push(new THREE.CylinderGeometry(r, r, 0.0805, 56).translate(0, 0.04025, 0).applyMatrix4(m4), new THREE.CylinderGeometry(0.0012, r, 0.0125, 56).translate(0, 0.0858, 0).applyMatrix4(m4));   // body + cone tip (0.5 mm into it)
+    pap.push(new THREE.CylinderGeometry(r + 0.00018, r + 0.00018, 0.066, 56).translate(0, 0.006 + 0.033, 0).applyMatrix4(m4)); };   // the wrapper, 0.18 mm proud
   if (P.set === 'loose') { const rnd = rng(11);
     for (let i = 0; i < 6; i++) { const a = (i % 2 ? Math.PI : 0) + (i % 2 ? 1 : -1) * 0.1 + (rnd() - 0.5) * 0.03, m4 = new THREE.Matrix4().makeTranslation(i * 0.02 - 0.05, r + 0.00018, (i % 3 - 1) * 0.012).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -0.046, 0));
       crayon(m4); } }   // lying side by side along z on their wrappers, 2 cm apart, every other one turned round, tilted 0.1 rad (2 mm or more between them)
@@ -17389,10 +17389,10 @@ function deskClipsMesh(P) {
       arc = (cx, cz, r, a0, a1) => { for (let i = 1; i < 12; i++) { const t = a0 + (a1 - a0) * i / 12; pts.push(V(cx + r * Math.cos(t), 0, cz + r * Math.sin(t))); } };
     seg(29, -3.8, 3.8, -3.8); arc(3.8, 0, 3.8, -Math.PI / 2, -3 * Math.PI / 2); seg(3.8, 3.8, 29.2, 3.8); arc(29.2, 1.2, 2.6, Math.PI / 2, -Math.PI / 2); seg(29.2, -1.4, 8, -1.4); arc(8, 0.6, 2, -Math.PI / 2, -3 * Math.PI / 2); seg(8, 2.6, 24, 2.6);
     const m4 = new THREE.Matrix4().makeTranslation(x, 0.45, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-16, 0, 0));
-    wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 424, 0.45, 6, false).applyMatrix4(m4));
-    for (const q of [pts[0], pts[pts.length - 1]]) wire.push(new THREE.SphereGeometry(0.45, 8, 6).translate(q.x, q.y, q.z).applyMatrix4(m4)); };   // the outer leg's end and the inner tip, capped
+    wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 424, 0.45, 21, false).applyMatrix4(m4));
+    for (const q of [pts[0], pts[pts.length - 1]]) wire.push(new THREE.SphereGeometry(0.45, 24, 11).translate(q.x, q.y, q.z).applyMatrix4(m4)); };   // the outer leg's end and the inner tip, capped
   const pin = (x, z, a) => { const pr = [[0.0005, 0], [5, 0], [5, 1.5], [3, 2], [2.6, 4], [3.2, 8], [3.5, 10], [3.2, 11], [0.0005, 11.2]].map(([r, y]) => new THREE.Vector2(r, y));
-    const hd = tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 24))), st = tcMerge([new THREE.CylinderGeometry(0.5, 0.5, 6.7, 10).translate(0, -3.15, 0), new THREE.CylinderGeometry(0.5, 0.05, 1.5, 10).translate(0, -7.25, 0)]);   // the pin 0.2 mm into the disc, its point (the 0.5 mm end on the pin at -6.5, the sharp end at -8)
+    const hd = tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 64))), st = tcMerge([new THREE.CylinderGeometry(0.5, 0.5, 6.7, 63).translate(0, -3.15, 0), new THREE.CylinderGeometry(0.5, 0.05, 1.5, 63).translate(0, -7.25, 0)]);   // the pin 0.2 mm into the disc, its point (the 0.5 mm end on the pin at -6.5, the sharp end at -8)
     for (const geo of [hd, st]) geo.rotateZ(-Math.PI / 2);   // the axis along +x: the disc at x 0, the grip toward +x, the pin toward -x
     const both = tcMerge([hd.clone(), st.clone()]); both.computeBoundingBox();
     // tilt about z until the hull rests on two points: the disc's rim and the grip's top (the lowest line under it)
@@ -17441,7 +17441,7 @@ function calendarMesh(P) {
   // the wire-O loops round the apex, through both plates' top edges, gap toward the inside of the tent (the centre 2 mm
   // under the top: at 3 mm the front pad's outer top corner cut through the wire)
   const nl = Math.floor((W - 0.012) / 0.00635), ap = new THREE.Vector3(0, Ht - 0.002, za);
-  for (let i = 0; i <= nl; i++) parts.foot.push(new THREE.TorusGeometry(0.0045, 0.0006, 6, 16, 1.7 * Math.PI).rotateZ(-1.1).rotateY(Math.PI / 2).translate(-nl * 0.00635 / 2 + i * 0.00635, ap.y, ap.z));
+  for (let i = 0; i <= nl; i++) parts.foot.push(new THREE.TorusGeometry(0.0045, 0.0006, 17, 44, 1.7 * Math.PI).rotateZ(-1.1).rotateY(Math.PI / 2).translate(-nl * 0.00635 / 2 + i * 0.00635, ap.y, ap.z));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -17920,7 +17920,7 @@ function litterBoxMesh(P) {
   if (P.litter === 'yes') { const y = 52, t = (y - 6) / 140, w = 456 + 40 * t, d = 336 + 40 * t; parts.foot.push(flat(w + 1, d + 1, 38 + 10 * t, y));   // the level litter, 0.5 mm into the walls
     const rnd = rng(21); for (let i = 0; i < 260; i++) { const r = 2.2 + 1.6 * rnd(); parts.foot.push(new THREE.SphereGeometry(r, 6, 4).translate((rnd() - 0.5) * (w - 30), y + r * 0.2, (rnd() - 0.5) * (d - 30))); } }   // loose granules, 80 % sunk
   if (P.hood === 'yes') { parts.cap.push(...wall([[522, 402, 56, 143], [522, 402, 56, 170], [504, 384, 66, 370], [498, 378, 68, 388], [488, 368, 70, 396], [476, 356, 70, 398]]), flat(476, 356, 70, 398));   // the hood, 3 mm down into the lip, rounded over the top
-    parts.cap.push(new THREE.TorusGeometry(90, 11, 8, 24, Math.PI).translate(0, 392, 0));   // the handle, its ends inside the hood
+    parts.cap.push(new THREE.TorusGeometry(90, 11, 36, 32, Math.PI).translate(0, 392, 0));   // the handle, its ends inside the hood
     const ang = Math.atan(9 / 200), yd = 265, zd = 201 - 9 * (yd - 170) / 200;   // the front face leans back 9 mm over 200
     const fr = pkRR(220, 200, 24); fr.holes.push(new THREE.Path(pkRR(186, 166, 16).getPoints(8)));
     parts.liquid.push(new THREE.ExtrudeGeometry(fr, { depth: 8, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -3).rotateX(-ang).translate(0, yd, zd), new THREE.BoxGeometry(184, 164, 4).translate(0, 0, -1).rotateX(-ang).translate(0, yd, zd)); }   // the flap's frame (3 mm into the face) and the flap, set back in it
@@ -17980,8 +17980,8 @@ function petCarrierMesh(P) {
   parts.cap.push(sweep(lc.getSpacedPoints(300), V(0, 1, 0), t => { const s = sstep(0, 16 / lL, Math.min(t, 1 - t)); return lip0.map(([u, v]) => [-3 + (u + 3) * s, v * (0.4 + 0.6 * s)]); }, false, COL.cap));
   // round wing nuts on the lip (a domed boss and two wings along the lip) with a bolt head under it
   const boss = new THREE.LatheGeometry([V2(0, -1), V2(5.5, -1), V2(5.5, 1.8), V2(4.8, 3.6), V2(3.2, 5.4), V2(0, 6)], 24);
-  const nut = (x, z, alongX) => { parts.cap.push(boss.clone().translate(x, yc + 4.6, z), new THREE.SphereGeometry(5, 18, 8, 0, 2 * PI, 0, PI / 2).scale(1, 0.5, 1).rotateX(PI).translate(x, yc - 4.6, z));
-    for (const s of [-1, 1]) parts.cap.push(new THREE.SphereGeometry(1, 16, 10).scale(alongX ? 5.5 : 1.4, 7, alongX ? 1.4 : 5.5)[alongX ? 'rotateZ' : 'rotateX'](alongX ? -0.35 * s : 0.35 * s).translate(x + (alongX ? 8 * s : 0), yc + 10.4, z + (alongX ? 0 : 8 * s))); };
+  const nut = (x, z, alongX) => { parts.cap.push(boss.clone().translate(x, yc + 4.6, z), new THREE.SphereGeometry(5, 27, 8, 0, 2 * PI, 0, PI / 2).scale(1, 0.5, 1).rotateX(PI).translate(x, yc - 4.6, z));
+    for (const s of [-1, 1]) parts.cap.push(new THREE.SphereGeometry(1, 32, 16).scale(alongX ? 5.5 : 1.4, 7, alongX ? 1.4 : 5.5)[alongX ? 'rotateZ' : 'rotateX'](alongX ? -0.35 * s : 0.35 * s).translate(x + (alongX ? 8 * s : 0), yc + 10.4, z + (alongX ? 0 : 8 * s))); };
   for (let k = 0; k < 6; k++) { nut(-180 + k * 72, W / 2 + 2, true); nut(-180 + k * 72, -W / 2 - 2, true); nut(-242, -110 + k * 44, false); }
   // the carry handle: one moulded arch, flaring into the top at both feet
   parts.foot.push(gaTube([V(-74, 296, 0), V(-72, 312, 0), V(-64, 330, 0), V(-48, 340, 0), V(-20, 343, 0), V(20, 343, 0), V(48, 340, 0), V(64, 330, 0), V(72, 312, 0), V(74, 296, 0)], t => 11 + 6 * (1 - sstep(0, 0.2, Math.min(t, 1 - t))), 20, COL.foot, 72).geometry.scale(1, 1, 1.25));
@@ -17989,9 +17989,9 @@ function petCarrierMesh(P) {
   // of them (in the same plane they cut each other into dashes, behind them the uprights' shadows did), the hinge rod with
   // two knuckles, a slide latch on the free edge
   const Dz = 210, Dy = 182, door = [sweep(pkRR(Dz, Dy, 8).getSpacedPoints(120).slice(0, -1).map(p => V(0, p.y + Dy / 2, p.x + Dz / 2)), V(1, 0, 0), circ(4), true, COL.glass)];
-  for (let k = 1; k <= 10; k++) door.push(new THREE.CylinderGeometry(2.2, 2.2, Dy, 12).translate(0, Dy / 2, k * Dz / 11));
-  for (const y of [Dy / 3, 2 * Dy / 3]) door.push(new THREE.CylinderGeometry(2, 2, Dz, 12).rotateX(PI / 2).translate(2.6, y, Dz / 2));
-  door.push(new THREE.CylinderGeometry(3, 3, Dy + 20, 16).translate(0, Dy / 2, 0), ...[22, Dy - 22].map(y => new THREE.CylinderGeometry(5, 5, 16, 20).translate(0, y, 0)), roundBoxGeo(12, 34, 14, 3).translate(2, Dy / 2, Dz - 4));
+  for (let k = 1; k <= 10; k++) door.push(new THREE.CylinderGeometry(2.2, 2.2, Dy, 20).translate(0, Dy / 2, k * Dz / 11));
+  for (const y of [Dy / 3, 2 * Dy / 3]) door.push(new THREE.CylinderGeometry(2, 2, Dz, 20).rotateX(PI / 2).translate(2.6, y, Dz / 2));
+  door.push(new THREE.CylinderGeometry(3, 3, Dy + 20, 24).translate(0, Dy / 2, 0), ...[22, Dy - 22].map(y => new THREE.CylinderGeometry(5, 5, 16, 28).translate(0, y, 0)), roundBoxGeo(12, 34, 14, 3).translate(2, Dy / 2, Dz - 4));
   const th = P.door === 'open' ? 1.75 : 0; parts.glass.push(...door.map(g => g.rotateY(th).translate(234, 54, -106)));   // the hinge rod's ends 4 mm into the reveal's top and bottom
   const sc = P.size === 'small' ? 0.0008 : 0.001;
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(sc, sc, sc), z));
@@ -18986,10 +18986,10 @@ function stackRingsMesh(P) {
   const floor = [[0.105, 0.035], [0.06, -0.1]];
   for (let k = 0; k < 4; k++) parts[Z[k]].push(k < on ? ring(R[k]).translate(0, yk(k), 0) : ring(R[k]).translate(floor[k - 2][0], 0, floor[k - 2][1]));
   const ptop = yk(4) + 0.01;   // the peg reaches into the ball when all four are on
-  parts.liquid.push(new THREE.LatheGeometry([[0, 0.02], [0.008, 0.02], [0.008, ptop - 0.004], [0.006, ptop - 0.0005], [0, ptop]].map(q => V2(...q)), 32));
+  parts.liquid.push(new THREE.LatheGeometry([[0, 0.02], [0.008, 0.02], [0.008, ptop - 0.004], [0.006, ptop - 0.0005], [0, ptop]].map(q => V2(...q)), 56));
   // the ball sits in the top ring's hole (on its rim at r 11 mm), or on the floor
   const rbl = 0.02, by = yk(4) + Math.sqrt(rbl * rbl - 0.011 * 0.011) - 0.0005;
-  parts.liquid.push(new THREE.SphereGeometry(rbl, 32, 20).translate(...(play ? [-0.1, rbl - 0.0003, 0.06] : [0, by, 0])));
+  parts.liquid.push(new THREE.SphereGeometry(rbl, 64, 32).translate(...(play ? [-0.1, rbl - 0.0003, 0.06] : [0, by, 0])));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -19679,7 +19679,7 @@ function shapeSorterMesh(P) {
   // poking out of the box's side: now front-left, in full view, with 2.5 mm rounded edges like a wooden block (a lathe)
   const cf = 0.0025, cp = [[0.0001, -0.0175], [0.018 - cf, -0.0175]]; for (let k = 1; k <= 6; k++) { const a = -Math.PI / 2 + k / 6 * Math.PI / 2; cp.push([0.018 - cf + cf * Math.cos(a), -0.0175 + cf + cf * Math.sin(a)]); }
   for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI / 2; cp.push([0.018 - cf + cf * Math.cos(a), 0.0175 - cf + cf * Math.sin(a)]); } cp.push([0.0001, 0.0175]);
-  parts.foot.push(new THREE.LatheGeometry(cp.map(([r, y]) => new THREE.Vector2(r, y)), 40).rotateZ(Math.PI / 2).rotateY(-0.6).translate(-0.118, 0.018, 0.098), sfBox(0.032, 0.032, 0.032, 0, 0, 0, 'foot', 0.003).geometry.rotateY(0.4).translate(0.125, 0, 0));
+  parts.foot.push(new THREE.LatheGeometry(cp.map(([r, y]) => new THREE.Vector2(r, y)), 64).rotateZ(Math.PI / 2).rotateY(-0.6).translate(-0.118, 0.018, 0.098), sfBox(0.032, 0.032, 0.032, 0, 0, 0, 'foot', 0.003).geometry.rotateY(0.4).translate(0.125, 0, 0));
   // the triangle: a 3-sided cylinder shares one normal per corner (its faces shaded round, its edges gone): unweld it
   const tb = new THREE.CylinderGeometry(0.0231, 0.0231, 0.032, 3).toNonIndexed(); tb.computeVertexNormals();
   parts.liquid.push(tb.rotateY(0.3).translate(-0.03, 0.016, 0.125));
@@ -20732,7 +20732,7 @@ function washboardMesh(P) {
     for (const s of [-1, 1]) { const turn = gm => s < 0 ? gm.rotateY(Math.PI) : gm;
       for (const ze of [-0.062, 0.062]) { const ph = Math.asin(ze / Rh);
         const bits = [sfBox(0.0025, 0.036, 0.03, 0.00075, -0.018, 0, 'foot', 0.001).geometry,   // the ear plate, its back 0.5 mm into the wall
-          ...[0, 0.0135, -0.0135].map((yy, i) => new THREE.SphereGeometry(i ? 0.0025 : 0.0042, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateZ(-Math.PI / 2).translate(i ? 0.0019 : 0.0049, yy, 0))];
+          ...[0, 0.0135, -0.0135].map((yy, i) => new THREE.SphereGeometry(i ? 0.0025 : 0.0042, 21, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateZ(-Math.PI / 2).translate(i ? 0.0019 : 0.0049, yy, 0))];
         for (const gm of bits) parts.foot.push(turn(gm.rotateZ(-f).rotateY(-ph).translate(Rh * Math.cos(ph), yh, Rh * Math.sin(ph)))); }
       const sp = [-0.077, -0.07, -0.062, -0.054, -0.047].map(z => { const a = Math.asin(z / Rh); return new THREE.Vector3((Rh + 0.0035) * Math.cos(a), yh, (Rh + 0.0035) * Math.sin(a)); });
       const pts = [...sp, new THREE.Vector3(Rh + 0.012, yh, -0.04), new THREE.Vector3(Rh + 0.028, yh, -0.032), new THREE.Vector3(Rh + 0.038, yh, -0.016), new THREE.Vector3(Rh + 0.04, yh, 0)];
@@ -20742,7 +20742,7 @@ function washboardMesh(P) {
       const yw = 0.2; parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0.0035), V2(R(0.0035) - 0.0025, 0.0035), V2(R(yw) - 0.0025, yw), V2(0.0005, yw)], 160));
       const r = rng(77); for (const [cx, cz] of [[0.06, 0.12], [-0.13, 0.05], [0.15, -0.06], [-0.05, 0.19], [0.17, 0.12], [-0.17, -0.02], [0.13, 0.06]]) { const nb = 30 + Math.floor(r() * 12);
         for (let k = 0; k < nb; k++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.04, br = 0.003 + r() * 0.007 * (1 - d / 0.05), bump = Math.min(0.008 * Math.exp(-Math.pow(d / 0.018, 2)), br * 0.9);
-          parts.liquid.push(new THREE.SphereGeometry(br, 16, 10).translate(cx + d * Math.cos(a), yw - br * 0.3 + bump, cz + d * Math.sin(a))); } }
+          parts.liquid.push(new THREE.SphereGeometry(br, 16, 16).translate(cx + d * Math.cos(a), yw - br * 0.3 + bump, cz + d * Math.sin(a))); } }
       parts.liquid.push(sfBox(0.07, 0.025, 0.045, 0.12, yw - 0.012, 0.08, 'liquid', 0.008).geometry.rotateY(0.4));
     }
   }
@@ -21107,13 +21107,13 @@ function pullDuckMesh(P) {
   // a screw eye: a shank into the wood along x and a ring standing in the x-y plane; returns the point under the ring
   // where a cord is knotted
   const screwEye = (s, x0, xs, y, dir) => { const ring = 0.004 * s, wire = 0.0011 * s, xsf = x0 + xs, rx = xsf + dir * (0.0015 * s + ring - wire);
-    put(new THREE.CylinderGeometry(wire, wire, 0.0045 * s, 10).rotateZ(Math.PI / 2).translate(xsf - dir * 0.00075 * s, y, 0), 'foot');   // the shank, 3 mm into the wood
-    put(new THREE.TorusGeometry(ring, wire, 8, 20).translate(rx, y, 0), 'foot');
+    put(new THREE.CylinderGeometry(wire, wire, 0.0045 * s, 15).rotateZ(Math.PI / 2).translate(xsf - dir * 0.00075 * s, y, 0), 'foot');   // the shank, 3 mm into the wood
+    put(new THREE.TorusGeometry(ring, wire, 16, 32).translate(rx, y, 0), 'foot');
     return V(rx, y - ring, 0); };
   const duck = (s, x0) => {
     const sc = geo => geo.clone().scale(s, s, s).translate(x0, 0, 0);
     put(sc(PLD_GEO.body), 'label'); put(sc(PLD_GEO.wings), 'glass'); put(sc(PLD_GEO.bill), 'cap');
-    put(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T * s + 0.004 * s, 16).rotateX(Math.PI / 2).translate(x0 + 0.85 * 0.055 * s, 0.135 * s, 0), 'foot');   // the eye dowel
+    put(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T * s + 0.004 * s, 32).rotateX(Math.PI / 2).translate(x0 + 0.85 * 0.055 * s, 0.135 * s, 0), 'foot');   // the eye dowel
     // the turned wheels, 30 mm x s, 2 mm off the body, a hole the axle runs through; the axle; a domed cap at each end
     const rw = 0.03 * s, tw = 0.012 * s, zw = T * s / 2 + 0.002 * s + tw / 2, rh = 0.0042 * s, e = 0.003 * s, prof = [[rh, -tw / 2], [rw - e, -tw / 2]];
     for (let k = 1; k < 6; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 6; prof.push([rw - e + e * Math.cos(a), -tw / 2 + e + e * Math.sin(a)]); }
@@ -21121,19 +21121,19 @@ function pullDuckMesh(P) {
     prof.push([rw - e, tw / 2], [rh, tw / 2], [rh, -tw / 2]);
     const cap = [[0.0001, 0]]; for (let k = 0; k <= 8; k++) { const a = Math.PI / 2 * k / 8; cap.push([Math.max(0.0001, 0.0075 * s * Math.cos(a)), 0.0035 * s * Math.sin(a)]); }
     for (const xa of [-0.04 * s, 0.036 * s]) {
-      put(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + tw + 0.002 * s, 16).rotateX(Math.PI / 2).translate(x0 + xa, rw, 0), 'foot');
+      put(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + tw + 0.002 * s, 28).rotateX(Math.PI / 2).translate(x0 + xa, rw, 0), 'foot');
       for (const sz of [-1, 1]) { const wgeo = lbRev(prof, COL.cap, null, 48).geometry; wgeo.rotateX(Math.PI / 2).translate(x0 + xa, rw, sz * zw); put(wgeo, 'cap');
         const cg = lbRev(cap, COL.foot, null, 24).geometry; cg.rotateX(sz * Math.PI / 2).translate(x0 + xa, rw, sz * (zw + tw / 2 - 0.0003)); put(cg, 'foot'); } }
     return { chest: screwEye(s, x0, PLD_GEO.xc * s, 0.055 * s, 1), tail: () => screwEye(s, x0, PLD_GEO.xt * s, 0.06 * s, -1) }; };
   // the cord: a CatmullRom through the given points, sampled and clamped to lie ON the floor, a 2.5 mm tube; a knot
   // where it is tied to a screw eye
   const cord = (pts, r = 0.0025) => { const sp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(120); for (const p of sp) p.y = Math.max(p.y, r);
-    put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 120, r, 10), 'liquid'); put(new THREE.SphereGeometry(r * 1.5, 12, 10).translate(pts[0].x, pts[0].y, pts[0].z), 'liquid'); return sp; };
+    put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 160, r, 23), 'liquid'); put(new THREE.SphereGeometry(r * 1.5, 28, 14).translate(pts[0].x, pts[0].y, pts[0].z), 'liquid'); return sp; };
   const m = duck(1, 0), k0 = m.chest;
   // the pull cord from the chest's screw eye down to the floor and out 0.25 m in front to a 24 mm bead lying there
   const sp = cord([k0, V(k0.x + 0.025, 0.022, 0.004), V(k0.x + 0.065, 0.0025, 0.012), V(0.18, 0.0025, -0.02), V(0.25, 0.0025, 0.012)]), e = sp[sp.length - 1];
   const dv = e.clone().sub(sp[sp.length - 2]).setY(0).normalize();
-  put(new THREE.SphereGeometry(0.012, 20, 14).translate(e.x + 0.004 * dv.x, 0.012, e.z + 0.004 * dv.z), 'liquid');
+  put(new THREE.SphereGeometry(0.012, 52, 25).translate(e.x + 0.004 * dv.x, 0.012, e.z + 0.004 * dv.z), 'liquid');
   if (P.train === 'yes') {   // a duckling at 0.6, 0.2 m behind, tied from the duck's tail eye to its chest eye on a short cord sagging to the floor
     const d = duck(0.6, -0.2), t0 = m.tail(), c1 = d.chest;
     cord([t0, V((t0.x + c1.x) / 2, 0.002, 0.006), c1], 0.002); }
@@ -21625,21 +21625,21 @@ function dryRackMesh(P) {
   const parts = { cap: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), Y = 0.92, X0 = 0.38, Z = 0.28;
   const tube = (a, b, r, seg = 12, zone = 'label') => { const d = b.clone().sub(a), L = d.length(); parts[zone].push(new THREE.CylinderGeometry(r, r, L, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
   // the centre: two side tubes, an end tube at each end, 11 rails
-  for (const s of [-1, 1]) { tube(V(-X0, Y, s * Z), V(X0, Y, s * Z), 0.009, 16); tube(V(s * (X0 - 0.01), Y, -Z), V(s * (X0 - 0.01), Y, Z), 0.008, 16); }
-  const rails = []; for (let i = 0; i < 11; i++) { const x = -0.36 + 0.072 * i; tube(V(x, Y, -Z), V(x, Y, Z), 0.0025, 8); rails.push(V(x, Y, 0)); }
+  for (const s of [-1, 1]) { tube(V(-X0, Y, s * Z), V(X0, Y, s * Z), 0.009, 28); tube(V(s * (X0 - 0.01), Y, -Z), V(s * (X0 - 0.01), Y, Z), 0.008, 24); }
+  const rails = []; for (let i = 0; i < 11; i++) { const x = -0.36 + 0.072 * i; tube(V(x, Y, -Z), V(x, Y, Z), 0.0025, 16); rails.push(V(x, Y, 0)); }
   // the wings: a hinge block on each side tube's end, the wing's side tubes from inside it, six rails, a tip tube with caps
   const ang = { up: 35, flat: 0, down: -88 }[P.wings] * Math.PI / 180, wr = {};
   for (const s of [-1, 1]) { const dir = V(s * Math.cos(ang), Math.sin(ang), 0), at = (t, z) => V(s * X0, Y, z).addScaledVector(dir, t); wr[s] = [];
-    for (const zs of [-1, 1]) { parts.foot.push(sfBox(0.04, 0.026, 0.03, s * X0, Y - 0.013, zs * Z, 'foot', 0.004).geometry, new THREE.SphereGeometry(0.011, 24, 16).translate(...at(0.48, zs * Z).toArray())); tube(at(0.012, zs * Z), at(0.48, zs * Z), 0.008, 16); }
-    tube(at(0.48, -Z), at(0.48, Z), 0.007, 14);
-    for (let k = 0; k < 6; k++) { tube(at(0.05 + 0.072 * k, -Z), at(0.05 + 0.072 * k, Z), 0.0025, 8); wr[s].push(at(0.05 + 0.072 * k, 0)); } }
+    for (const zs of [-1, 1]) { parts.foot.push(sfBox(0.04, 0.026, 0.03, s * X0, Y - 0.013, zs * Z, 'foot', 0.004).geometry, new THREE.SphereGeometry(0.011, 32, 16).translate(...at(0.48, zs * Z).toArray())); tube(at(0.012, zs * Z), at(0.48, zs * Z), 0.008, 24); }
+    tube(at(0.48, -Z), at(0.48, Z), 0.007, 23);
+    for (let k = 0; k < 6; k++) { tube(at(0.05 + 0.072 * k, -Z), at(0.05 + 0.072 * k, Z), 0.0025, 16); wr[s].push(at(0.05 + 0.072 * k, 0)); } }
   // the X legs: one frame inside (z 0.262) from x -0.34 on the floor up to +0.34, one outside (z 0.28) the other way; they
   // cross at x 0 on a pivot bolt through both; a bracket under the side tube holds each top; a floor bar and end caps
   const XL = 0.34, yl = 0.012, yt = Y - 0.016;
-  for (const [x0, zl] of [[-XL, Z - 0.018], [XL, Z]]) { for (const zs of [-1, 1]) { tube(V(x0, yl, zs * zl), V(-x0, yt, zs * zl), 0.008, 14);
-      parts.foot.push(sfBox(0.03, 0.02, 0.034, -x0, Y - 0.026, zs * (Z - 0.009), 'foot', 0.003).geometry, new THREE.CylinderGeometry(0.012, 0.012, 0.03, 24).rotateX(Math.PI / 2).translate(x0, 0.012, zs * zl)); }
-    tube(V(x0, yl, -zl), V(x0, yl, zl), 0.008, 14); }
-  for (const zs of [-1, 1]) tube(V(0, (yl + yt) / 2, zs * (Z - 0.028)), V(0, (yl + yt) / 2, zs * (Z + 0.01)), 0.005, 12, 'foot');
+  for (const [x0, zl] of [[-XL, Z - 0.018], [XL, Z]]) { for (const zs of [-1, 1]) { tube(V(x0, yl, zs * zl), V(-x0, yt, zs * zl), 0.008, 24);
+      parts.foot.push(sfBox(0.03, 0.02, 0.034, -x0, Y - 0.026, zs * (Z - 0.009), 'foot', 0.003).geometry, new THREE.CylinderGeometry(0.012, 0.012, 0.03, 32).rotateX(Math.PI / 2).translate(x0, 0.012, zs * zl)); }
+    tube(V(x0, yl, -zl), V(x0, yl, zl), 0.008, 24); }
+  for (const zs of [-1, 1]) tube(V(0, (yl + yt) / 2, zs * (Z - 0.028)), V(0, (yl + yt) / 2, zs * (Z + 0.01)), 0.005, 20, 'foot');
   // a towel over a rail at c: z0..z1 across, l0 hanging on the -x side and l1 on the +x side; (12-06 fix 47) a thick soft
   // drapeCloth (was a thin flat sheet), each its own mesh
   const cloths = [], towel = (c, z0, z1, l0, l1, sdv) => cloths.push(drapeCloth({ bar: [c.x, c.y, 0.0025], ax: 'z', a0: z0, a1: z1, dA: l1, dB: l0, T: 0.005, zone: 'cap', seed: sdv, rc: 0.025, fold: 0.8 }));
@@ -21697,8 +21697,8 @@ function staplerMesh(P) {
     const c = ext(s, 0.0016, 0.0005); c.translate(0, 0, zs > 0 ? D.chz : -D.chz - 0.0016); add(tagMesh(c, 'label')); }
   // the pin across (through the cheeks, the cover's back end and the channel walls), a round head on each side
   const pz = D.chz + 0.0018;   // to 0.3 mm inside each cheek's outer face, the head over it
-  add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 2 * pz, 20, 8).rotateX(Math.PI / 2).translate(px, py, 0), 'label'));
-  for (const zs of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.0008, 24).rotateX(Math.PI / 2).translate(px, py, zs * (pz + 0.0002)), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 2 * pz, 40, 8).rotateX(Math.PI / 2).translate(px, py, 0), 'label'));
+  for (const zs of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.0008, 52).rotateX(Math.PI / 2).translate(px, py, zs * (pz + 0.0002)), 'label'));
   // the steel channel: floor + walls (1 mm) from behind the pin to the nose block over the anvil; a riser under its back (desk)
   const cL = D.c1 - D.c0, cw = 0.001;
   add(sfBox(cL, 0.0015, 2 * D.cz, D.c0 + cL / 2, D.cb, 0, 'label', 0.0003));
@@ -22990,10 +22990,10 @@ function clTub(bx, bz, tx, tz, H, th, rc, col, rel = null, N = 128, K = 24) { co
 function broomMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(4), rods = [];
   if (P.kind === 'besom') { for (let k = 0; k < 160; k++) { const a = r() * 2 * Math.PI, f = Math.sqrt(r()), top = clV(0.03 * f * Math.cos(a), 0.46 + r() * 0.04, 0.03 * f * Math.sin(a)), mid = clV(0.06 * f * Math.cos(a + 0.1), 0.25, 0.06 * f * Math.sin(a + 0.1)), bot = clV((0.09 + 0.04 * r()) * f * Math.cos(a + 0.15), r() * 0.002, (0.09 + 0.04 * r()) * f * Math.sin(a + 0.15)); rods.push([top, mid, 0.0028], [mid, bot, 0.0024]); }
-    add(whRods(rods, 'label')); for (const y of [0.36, 0.41, 0.46]) { const t = new THREE.TorusGeometry(0.033 + (0.46 - y) * 0.12, 0.005, 8, 40); t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'cap')); }
+    add(whRods(rods, 'label')); for (const y of [0.36, 0.41, 0.46]) { const t = new THREE.TorusGeometry(0.033 + (0.46 - y) * 0.12, 0.005, 16, 48); t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'cap')); }
     const hp = []; for (let i = 0; i <= 12; i++) { const t = i / 12; hp.push(clV(0.012 * Math.sin(t * 9), 0.3 + 1.2 * t, 0.01 * Math.sin(t * 7 + 1))); } add(gaTube(hp, t => 0.017 - 0.004 * t, 10, COL.liquid, 80)); return centreGroup(new THREE.Group().add(g)); }
-  add(sfBox(0.28, 0.05, 0.048, 0, 0.12, 0, 'cap', 0.012)); add(tagMesh(new THREE.CylinderGeometry(0.019, 0.021, 0.05, 20).translate(0, 0.19, 0), 'cap'));
-  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 16).translate(0, 0.18 + 0.6, 0), 'liquid')); add(tagMesh(fdLathe([[0.0005, 1.37], [0.0135, 1.37], [0.0135, 1.4], [0.0005, 1.402]], 16), 'cap'));
+  add(sfBox(0.28, 0.05, 0.048, 0, 0.12, 0, 'cap', 0.012)); add(tagMesh(new THREE.CylinderGeometry(0.019, 0.021, 0.05, 32).translate(0, 0.19, 0), 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 24).translate(0, 0.18 + 0.6, 0), 'liquid')); add(tagMesh(fdLathe([[0.0005, 1.37], [0.0135, 1.37], [0.0135, 1.4], [0.0005, 1.402]], 28), 'cap'));
   for (let i = 0; i < 60; i++) for (let j = 0; j < 3; j++) { const x = -0.13 + 0.26 * i / 59 + (r() - 0.5) * 0.002, z = (j - 1) * 0.013 + (r() - 0.5) * 0.002, sp = 1 + 0.18 * (Math.abs(x) / 0.13) + 0.1 * r(); rods.push([clV(x, 0.125, z), clV(x * sp, r() * 0.003, z * (1.3 + 0.3 * r())), 0.0028]); }
   add(whRods(rods, 'foot'));
   if (P.pan === 'yes') { const pz = 0.32; add(sfBox(0.3, 0.003, 0.2, 0, 0.0, pz, 'glass', 0.001)); add(sfBox(0.3, 0.075, 0.004, 0, 0.0, pz - 0.1, 'glass', 0.0015)); for (const s of [-1, 1]) add(sfBox(0.004, 0.05, 0.2, s * 0.148, 0, pz, 'glass', 0.0015));
@@ -23016,7 +23016,7 @@ function mopBucketMesh(P) {
     const pg = fdLathe([[0.0003, 0], [0.0118, 0], [0.012, 0.002], [0.012, L - 0.15], [0.0128, L - 0.146], [0.0135, L - 0.14], [0.0135, L - 0.02], [0.0128, L - 0.01], [0.011, L - 0.0045], [0.008, L - 0.0012], [0.004, L - 0.0002], [0.0003, L]], 40);
     pg.applyQuaternion(q).translate(a.x, a.y, a.z); add(tagMesh(pg, zone));
     const lp = new THREE.TorusGeometry(0.011, 0.0028, 12, 40); lp.translate(0, L + 0.0075, 0).applyQuaternion(q).translate(a.x, a.y, a.z); add(tagMesh(lp, 'cap')); return q; };
-  const rod = (a, b, rr, zone) => { const d = b.clone().sub(a), c = new THREE.CapsuleGeometry(rr, d.length(), 8, 24); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Yax, d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
+  const rod = (a, b, rr, zone) => { const d = b.clone().sub(a), c = new THREE.CapsuleGeometry(rr, d.length(), 8, 32); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Yax, d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
   { const dw = 0.11, rimT = y0 + H + 0.002, yb = rimT + 0.004 - dw, cx = -0.091;   // the hopper: lip underside on the bucket's rim top, its floor 6 mm over the water; its walls 2 mm inside the bucket's, round its corners too (a tighter corner went through the rim)
     const hop = clTub(0.078, 0.115, 0.093, 0.134, dw, 0.004, 0.054, COL.label); hop.geometry.translate(cx, yb, 0); add(hop);
     const ps = new THREE.Shape(gaRR(0.095, 0.042, 0.012, 64).map(([u, v]) => new THREE.Vector2(u, v)));
@@ -23058,7 +23058,7 @@ function laundryMesh(P) {
     { const lp = [[0.012, 0], [0.0155, 0.0015], [0.0172, 0.006], [0.0168, 0.012], [0.014, 0.0165], [0.009, 0.019], [0, 0.021], [-0.03, 0.03], [-0.06, 0.038], [-0.09, 0.044], [-0.12, 0.048], [-0.145, 0.0505], [-0.158, 0.051]];
       const yl = H + 0.002, rows = lp.map(([d, dy]) => gaRR(0.2 + d, 0.17 + d, Math.max(0.002, Math.min(0.15 + d, 0.169 + d)), 256).map(([x, z]) => [x, yl + dy, z]));
       add(swLoops(rows, COL.label, false)); }
-    add(tagMesh(new THREE.TorusGeometry(0.03, 0.0065, 16, 64).translate(0, H + 0.077, 0), 'cap'));
+    add(tagMesh(new THREE.TorusGeometry(0.03, 0.0065, 28, 64).translate(0, H + 0.077, 0), 'cap'));
     for (const s of [-1, 1]) { const yh = H - 0.12, hx = 0.17 + 0.03 * yh / H, yb = H - 0.156, hb = 0.17 + 0.03 * yb / H;
       const pts = [[hx - 0.006, yh, -0.045], [hx + 0.008, yh - 0.004, -0.044], [hb + 0.011, yh - 0.025, -0.032], [hb + 0.012, yb, 0], [hb + 0.011, yh - 0.025, 0.032], [hx + 0.008, yh - 0.004, 0.044], [hx - 0.006, yh, 0.045]].map(([x, y, z]) => clV(s * x, y, z));
       add(gaTube(pts, () => 0.0065, 16, COL.cap, 90)); }
@@ -23144,7 +23144,7 @@ function ironingMesh(P) {
   // button; its cord leaves the back of the handle in a tapered strain-relief sleeve, arcs up and over the board's side
   // edge (or off the rest's end) and falls in a soft curve to lie on the floor, never through the board.
   const bd = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.011, bevelSize: 0.014, bevelSegments: 6, curveSegments: 16 }); bd.rotateX(Math.PI / 2); bd.translate(0, Y - 0.003, 0); add(tagMesh(bd, 'cap'));
-  { const hp = full.map(v => new THREE.Vector3(v.x * (0.6 / 0.61), Y - 0.0245, v.y * (0.175 / 0.19))); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp, true, 'centripetal'), 637, 0.004, 12, true), 'cap')); }   // the drawstring hem
+  { const hp = full.map(v => new THREE.Vector3(v.x * (0.6 / 0.61), Y - 0.0245, v.y * (0.175 / 0.19))); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp, true, 'centripetal'), 637, 0.004, 16, true), 'cap')); }   // the drawstring hem
   add(sfBox(1.02, 0.012, 0.34, -0.06, Y - 0.026, 0, 'label', 0.003));
   const cyl = (a, b, r, zone, seg = 24) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), seg); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(clV(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
   const leg = (xb, xt, zs) => { for (const z of [-zs, zs]) cyl(clV(xb, 0.02, z), clV(xt, Y - 0.025, z), 0.011, 'label'); cyl(clV(xb, 0.02, -zs - 0.03), clV(xb, 0.02, zs + 0.03), 0.012, 'label'); cyl(clV(xt, Y - 0.025, -zs - 0.006), clV(xt, Y - 0.025, zs + 0.006), 0.009, 'label');
@@ -23183,22 +23183,22 @@ function vacuumMesh(P) {
   const head = (x, z, yaw, hy = 0, neck = false) => { const h = new THREE.Group();
     h.add(tagMesh(wfLoft([[0.044, 0.018, -0.13, 0.012], [0.05, 0.0225, -0.124, 0.015], [0.05, 0.0225, 0.124, 0.015], [0.044, 0.018, 0.13, 0.012]], 0, 0, (u, v, w) => [w, 0.0255 + v, u]), 'cap'));
     h.add(sfBox(0.2, 0.0035, 0.034, 0, 0.0465, 0.008, 'glass', 0.0015));   // the brush window, 1.5 mm into the top
-    h.add(tagMesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.22, 28).rotateZ(Math.PI / 2).translate(0, 0.0175, 0.04), 'liquid'));   // the brush roll at the front lip
-    for (const s of [-1, 1]) h.add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 24).rotateZ(Math.PI / 2).translate(s * 0.1, 0.02, -0.046), 'foot'));
-    if (neck) { h.add(tagMesh(new THREE.SphereGeometry(0.022, 24, 16).translate(0, 0.05, -0.046), 'label')); h.add(whRods([[clV(0, 0.05, -0.046), clV(0, 0.13, -0.05), 0.017]], 'label')); }
+    h.add(tagMesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.22, 36).rotateZ(Math.PI / 2).translate(0, 0.0175, 0.04), 'liquid'));   // the brush roll at the front lip
+    for (const s of [-1, 1]) h.add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 36).rotateZ(Math.PI / 2).translate(s * 0.1, 0.02, -0.046), 'foot'));
+    if (neck) { h.add(tagMesh(new THREE.SphereGeometry(0.022, 40, 20).translate(0, 0.05, -0.046), 'label')); h.add(whRods([[clV(0, 0.05, -0.046), clV(0, 0.13, -0.05), 0.017]], 'label')); }
     h.children.forEach(m => { m.geometry.rotateY(yaw); m.geometry.translate(x, hy, z); }); g.add(...h.children.slice()); };
   if (P.kind === 'stick') {   // standing IN its dock: the head on the dock's floor plate, the body held by the column's bracket
     add(sfBox(0.34, 0.016, 0.26, 0, 0, -0.01, 'foot', 0.006)); add(sfBox(0.07, 0.76, 0.035, 0, 0.012, -0.225, 'foot', 0.01)); add(sfBox(0.07, 0.03, 0.07, 0, 0.72, -0.2, 'foot', 0.008));
     head(0, 0, 0, 0.016, true); add(whRods([[clV(0, 0.12, -0.05), clV(0, 0.81, -0.06), 0.016]], 'label'));   // the slim wand, 1 cm into the neck
-    add(tagMesh(fdLathe([[0, 0], [0.046, 0], [0.05, 0.004], [0.05, 0.176], [0.048, 0.18], [0, 0.18]], 48).translate(0, 0.8, -0.02), 'glass'));   // the clear bin
-    add(tagMesh(new THREE.TorusGeometry(0.05, 0.0025, 8, 48).rotateX(Math.PI / 2).translate(0, 0.806, -0.02), 'cap'));   // the bin's flap seam
-    add(tagMesh(fdLathe([[0, 0], [0.052, 0], [0.052, 0.03], [0.04, 0.05], [0, 0.05]], 48).translate(0, 0.978, -0.02), 'cap'));   // the cyclone shroud
+    add(tagMesh(fdLathe([[0, 0], [0.046, 0], [0.05, 0.004], [0.05, 0.176], [0.048, 0.18], [0, 0.18]], 60).translate(0, 0.8, -0.02), 'glass'));   // the clear bin
+    add(tagMesh(new THREE.TorusGeometry(0.05, 0.0025, 16, 60).rotateX(Math.PI / 2).translate(0, 0.806, -0.02), 'cap'));   // the bin's flap seam
+    add(tagMesh(fdLathe([[0, 0], [0.052, 0], [0.052, 0.03], [0.04, 0.05], [0, 0.05]], 60).translate(0, 0.978, -0.02), 'cap'));   // the cyclone shroud
     // the cyclone ring: 12 small cones round the shroud, tips down, half sunk in it, under a rounded cap
-    for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12; add(tagMesh(new THREE.ConeGeometry(0.0095, 0.048, 16).rotateX(Math.PI).translate(0.047 * Math.cos(a), 1.005, -0.02 + 0.047 * Math.sin(a)), 'cap')); }
-    add(tagMesh(fdLathe([[0, 0], [0.057, 0], [0.059, 0.002], [0.059, 0.01], [0.056, 0.013], [0, 0.013]], 48).translate(0, 1.027, -0.02), 'cap'));
-    add(tagMesh(new THREE.CylinderGeometry(0.042, 0.042, 0.11, 32).rotateX(Math.PI / 2).translate(0, 1.0, -0.115), 'cap'));   // the motor
-    add(tagMesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 32).rotateX(Math.PI / 2).translate(0, 1.0, -0.171), 'foot'));   // the exhaust grille: a disc + raised rings
-    for (const r of [0.012, 0.022, 0.031]) add(tagMesh(new THREE.TorusGeometry(r, 0.0018, 8, 40).translate(0, 1.0, -0.173), 'foot'));
+    for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12; add(tagMesh(new THREE.ConeGeometry(0.0095, 0.048, 28).rotateX(Math.PI).translate(0.047 * Math.cos(a), 1.005, -0.02 + 0.047 * Math.sin(a)), 'cap')); }
+    add(tagMesh(fdLathe([[0, 0], [0.057, 0], [0.059, 0.002], [0.059, 0.01], [0.056, 0.013], [0, 0.013]], 64).translate(0, 1.027, -0.02), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.042, 0.042, 0.11, 52).rotateX(Math.PI / 2).translate(0, 1.0, -0.115), 'cap'));   // the motor
+    add(tagMesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 52).rotateX(Math.PI / 2).translate(0, 1.0, -0.171), 'foot'));   // the exhaust grille: a disc + raised rings
+    for (const r of [0.012, 0.022, 0.031]) add(tagMesh(new THREE.TorusGeometry(r, 0.0018, 12, 40).translate(0, 1.0, -0.173), 'foot'));
     add(sfBox(0.06, 0.2, 0.065, 0, 0.8, -0.0925, 'cap', 0.01));   // the body between the bin, the motor and the battery
     add(gaTube([clV(0, 0.99, -0.15), clV(0, 0.95, -0.2), clV(0, 0.88, -0.215), clV(0, 0.83, -0.2)], () => 0.017, 14, COL.label, 40));   // the pistol grip
     add(sfBox(0.014, 0.035, 0.024, 0, 0.885, -0.192, 'liquid', 0.005));   // the trigger, 8 mm into the grip's front
@@ -23206,9 +23206,9 @@ function vacuumMesh(P) {
     add(sfBox(0.016, 0.03, 0.008, 0, 0.94, 0.028, 'liquid', 0.003));   // the bin's release button
     return centreGroup(new THREE.Group().add(g)); }
   const body = ofPad(0.2, 0.14, 0.24, 0.06, 0.11, COL.cap, null, ([x, y, z]) => [x, y * (1 - 0.18 * Math.max(0, x / 0.2)), z]); body.geometry.translate(0, 0.03, 0); add(body);
-  for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.035, 32).rotateX(Math.PI / 2).translate(-0.1, 0.085, s * 0.145), 'foot')); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.037, 24).rotateX(Math.PI / 2).translate(-0.1, 0.085, s * 0.146), 'label')); }
-  add(tagMesh(new THREE.SphereGeometry(0.025, 24, 12).translate(0.15, 0.025, 0), 'foot')); add(gaTube([clV(-0.12, 0.22, 0), clV(-0.06, 0.3, 0), clV(0.06, 0.29, 0), clV(0.12, 0.2, 0)], () => 0.015, 10, COL.liquid, 40));
-  add(tagMesh(new THREE.CylinderGeometry(0.027, 0.03, 0.03, 24).rotateZ(Math.PI / 2 - 0.4).translate(0.2, 0.17, 0), 'liquid'));
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.035, 60).rotateX(Math.PI / 2).translate(-0.1, 0.085, s * 0.145), 'foot')); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.037, 36).rotateX(Math.PI / 2).translate(-0.1, 0.085, s * 0.146), 'label')); }
+  add(tagMesh(new THREE.SphereGeometry(0.025, 36, 20).translate(0.15, 0.025, 0), 'foot')); add(gaTube([clV(-0.12, 0.22, 0), clV(-0.06, 0.3, 0), clV(0.06, 0.29, 0), clV(0.12, 0.2, 0)], () => 0.015, 10, COL.liquid, 40));
+  add(tagMesh(new THREE.CylinderGeometry(0.027, 0.03, 0.03, 36).rotateZ(Math.PI / 2 - 0.4).translate(0.2, 0.17, 0), 'liquid'));
   const hp = new THREE.CatmullRomCurve3([clV(0.215, 0.18, 0), clV(0.32, 0.17, 0.02), clV(0.42, 0.03, 0.1), clV(0.55, 0.02, 0.35), clV(0.4, 0.02, 0.6), clV(0.2, 0.06, 0.7), clV(0.05, 0.08, 0.72)]), HL = hp.getLength();
   // (12-06 fix 64) the hose's ribs a smooth wave, 10 rows to a rib (3.7 rows made them jagged)
   onFloor(add(gaTube(hp.getSpacedPoints(60), t => 0.019 * (1 + 0.07 * Math.pow(Math.sin(t * HL / 0.011 * Math.PI), 2)), 16, COL.liquid, Math.round(HL / 0.0011))));   /* the hose dipped under the floor and the vacuum stood on it (balance check 11-27) */
@@ -23216,7 +23216,7 @@ function vacuumMesh(P) {
   onFloor(add(gaTube([clV(-0.19, 0.07, -0.02), clV(-0.26, 0.02, 0.02), clV(-0.34, 0.0035, 0.08), clV(-0.5, 0.0035, 0.05), clV(-0.6, 0.0035, -0.08), clV(-0.62, 0.0035, -0.16)], () => 0.0035, 10, COL.foot, 90)), 0);
   add(sfBox(0.03, 0.022, 0.045, -0.623, 0, -0.18, 'foot', 0.006)); for (const s of [-1, 1]) add(whRods([[clV(-0.623 + s * 0.007, 0.011, -0.2), clV(-0.623 + s * 0.007, 0.011, -0.218), 0.0018]], 'label'));
   onFloor(add(gaTube([clV(0.05, 0.08, 0.72), clV(-0.04, 0.1, 0.73), clV(-0.1, 0.06, 0.74), clV(-0.14, 0.02, 0.75)], () => 0.02, 12, COL.cap, 30))); add(gaTube([clV(-0.02, 0.105, 0.73), clV(-0.05, 0.16, 0.73), clV(-0.11, 0.08, 0.74)], () => 0.011, 8, COL.cap, 20));
-  const w0 = clV(-0.14, 0.018, 0.75), w1 = clV(-0.92, 0.018, 0.85); add(whRods([[w0, w1, 0.017]], 'label')); head(w1.x - 0.05, w1.z + 0.01, Math.PI / 2 - 0.13); add(tagMesh(new THREE.SphereGeometry(0.025, 24, 12).translate(w1.x - 0.01, 0.025, w1.z), 'cap'));
+  const w0 = clV(-0.14, 0.018, 0.75), w1 = clV(-0.92, 0.018, 0.85); add(whRods([[w0, w1, 0.017]], 'label')); head(w1.x - 0.05, w1.z + 0.01, Math.PI / 2 - 0.13); add(tagMesh(new THREE.SphereGeometry(0.025, 36, 20).translate(w1.x - 0.01, 0.025, w1.z), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 const BRM_DEF = { kind: 'broom', pan: 'yes' };
@@ -23252,7 +23252,7 @@ function peV(x, y, z) { return new THREE.Vector3(x, y, z); }
 function dogBedMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, big = P.size === 'large', R = big ? 0.45 : 0.3, rt = big ? 0.08 : 0.06, nz = sfValue(21), fl = P.fur === 'fluffy';
   const fur = (v, k) => fl ? 1 + 0.09 * Math.max(0, nz(v.x * k, v.y * k, v.z * k)) + 0.03 * nz(v.x * k * 0.3, v.y * k * 0.3, v.z * k * 0.3) : 1 + 0.015 * nz(v.x * 8, v.y * 8, v.z * 8);
-  if (P.shape === 'round') { const t = new THREE.TorusGeometry(R - rt, rt, 32, 140), p = t.attributes.position, v = peV(0, 0, 0), c = peV(0, 0, 0);
+  if (P.shape === 'round') { const t = new THREE.TorusGeometry(R - rt, rt, 64, 140), p = t.attributes.position, v = peV(0, 0, 0), c = peV(0, 0, 0);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.y, v.x); c.set((R - rt) * Math.cos(a), (R - rt) * Math.sin(a), 0); const d = v.clone().sub(c), f = fur(v, 60); v.copy(c).addScaledVector(d, f); p.setXYZ(i, v.x, v.y, v.z * 0.92); }
     t.computeVertexNormals(); fmSmoothSeams(t); t.rotateX(-Math.PI / 2); t.translate(0, rt * 0.92, 0); add(tagMesh(t, 'cap'));   // (12-06 hunt) the torus seams welded (a line round the bolster)
     // (12-07 bath, shard audit) the fluffy cushion's fur was max(0, noise) on an 8 x 10 mm grid: creased peaks cut into
@@ -23272,18 +23272,18 @@ function catTreeMesh(P) {
   const cx = 0.12, cz = 0.06, cw = 0.34, ch = 0.32, cd = 0.32, cy = 0.025;
   add(sfBox(cw, 0.02, cd, cx, cy + ch - 0.02, cz, 'liquid', 0.005)); add(sfBox(cw, ch, 0.02, cx, cy, cz - cd / 2 + 0.01, 'liquid', 0.004)); for (const s of [-1, 1]) add(sfBox(0.02, ch, cd, cx + s * (cw / 2 - 0.01), cy, cz, 'liquid', 0.004));
   { const sh = new THREE.Shape([[-cw / 2, 0], [cw / 2, 0], [cw / 2, ch], [-cw / 2, ch]].map(([a, b]) => new THREE.Vector2(a, b))), h = new THREE.Path(); h.absarc(0, ch * 0.5, 0.095, 0, 2 * Math.PI, true); sh.holes = [h]; const e = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: false, curveSegments: 24 }); e.translate(cx, cy, cz + cd / 2 - 0.02); add(tagMesh(e, 'liquid')); }
-  const px = -0.15, pz = -0.1; add(post(px, pz, 0.02, 0.6)); add(tagMesh(new THREE.CylinderGeometry(0.19, 0.19, 0.025, 48).translate(px, 0.6125, pz), 'liquid'));
+  const px = -0.15, pz = -0.1; add(post(px, pz, 0.02, 0.6)); add(tagMesh(new THREE.CylinderGeometry(0.19, 0.19, 0.025, 64).translate(px, 0.6125, pz), 'liquid'));
   add(post(cx, cz, cy + ch - 0.005, 0.955)); add(post(px, pz, 0.62, 0.955)); add(sfBox(0.42, 0.025, 0.4, -0.02, 0.95, -0.02, 'liquid', 0.008));
-  add(tagMesh(fdLathe([[0.0005, 0], [0.17, 0], [0.185, 0.015], [0.195, 0.075], [0.182, 0.085], [0.165, 0.03], [0.0005, 0.03]], 48).translate(-0.02, 0.975, -0.02), 'cap'));
+  add(tagMesh(fdLathe([[0.0005, 0], [0.17, 0], [0.185, 0.015], [0.195, 0.075], [0.182, 0.085], [0.165, 0.03], [0.0005, 0.03]], 64).translate(-0.02, 0.975, -0.02), 'cap'));
   // (12-07 bath, seen audit) the toy hangs from the round platform's front-left edge, in the open over the base board: from
   // its old point (17 cm off the post toward the condo) the string ran through the condo's roof and the pompom hung INSIDE
   // the condo, never seen
-  { const top = peV(px - 0.12, 0.6, pz + 0.12), end = peV(px - 0.135, 0.33, pz + 0.135); add(gaTube([top, top.clone().lerp(end, 0.5).add(peV(0.01, 0, 0.01)), end], () => 0.0015, 5, COL.label, 30)); const pm = new THREE.SphereGeometry(0.022, 24, 16), p = pm.attributes.position, v = peV(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.3 * Math.max(0, nz(v.x * 600, v.y * 600, v.z * 600))); p.setXYZ(i, v.x, v.y, v.z); } pm.computeVertexNormals(); pm.translate(end.x, end.y - 0.018, end.z); add(tagMesh(pm, 'glass')); }
+  { const top = peV(px - 0.12, 0.6, pz + 0.12), end = peV(px - 0.135, 0.33, pz + 0.135); add(gaTube([top, top.clone().lerp(end, 0.5).add(peV(0.01, 0, 0.01)), end], () => 0.0015, 5, COL.label, 30)); const pm = new THREE.SphereGeometry(0.022, 40, 20), p = pm.attributes.position, v = peV(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.3 * Math.max(0, nz(v.x * 600, v.y * 600, v.z * 600))); p.setXYZ(i, v.x, v.y, v.z); } pm.computeVertexNormals(); pm.translate(end.x, end.y - 0.018, end.z); add(tagMesh(pm, 'glass')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function aquariumMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(13), W = 0.8, D = 0.35, Ht = 0.45, yS = P.stand === 'yes' ? 0.7 : 0, wl = yS + 0.42;
-  if (P.stand === 'yes') { add(sfBox(W + 0.02, 0.7, D + 0.02, 0, 0, 0, 'cap', 0.006)); for (const s of [-1, 1]) { add(sfBox(0.385, 0.6, 0.004, s * 0.2, 0.05, D / 2 + 0.012, 'cap', 0.002)); add(tagMesh(new THREE.SphereGeometry(0.012, 16, 8).translate(s * 0.03, 0.42, D / 2 + 0.022), 'label')); } }
+  if (P.stand === 'yes') { add(sfBox(W + 0.02, 0.7, D + 0.02, 0, 0, 0, 'cap', 0.006)); for (const s of [-1, 1]) { add(sfBox(0.385, 0.6, 0.004, s * 0.2, 0.05, D / 2 + 0.012, 'cap', 0.002)); add(tagMesh(new THREE.SphereGeometry(0.012, 28, 16).translate(s * 0.03, 0.42, D / 2 + 0.022), 'label')); } }
   add(sfBox(W, 0.02, D, 0, yS, 0, 'foot', 0.003)); for (const [a, b, c, x, z] of [[W, 0.02, 0.02, 0, D / 2 - 0.01], [W, 0.02, 0.02, 0, -D / 2 + 0.01], [0.02, 0.02, D, W / 2 - 0.01, 0], [0.02, 0.02, D, -W / 2 + 0.01, 0]]) add(sfBox(a, b, c, x, yS + Ht - 0.02, z, 'foot', 0.003));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(sfBox(0.012, Ht - 0.03, 0.012, sx * (W / 2 - 0.006), yS + 0.015, sz * (D / 2 - 0.006), 'foot', 0.002)); add(sfBox(W - 0.02, Ht - 0.03, 0.004, 0, yS + 0.015, -D / 2 + 0.004, 'foot', 0.001));
   const gh = (x, z) => 0.03 + 0.035 * (0.5 - z / D) + 0.004 * Math.sin(x * 40) * Math.cos(z * 37), rows = [];
@@ -23315,10 +23315,10 @@ function aquariumMesh(P) {
       const nw = Math.round(h / 0.015); for (let j = 1; j <= nw; j++) { const t = j / nw, p = cv.getPointAt(Math.min(0.999, t)), L = 0.03 * (1 - 0.45 * t * t), el = 0.35 + 0.5 * t * t;
         for (let m = 0; m < 4; m++) ms.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (j % 2) * Math.PI / 4 + m * Math.PI / 2 + a, el, 'YZX')), peV(L, L, L))); } }
     add(ptScatter(lf, ms, 'foot')); }
-  { const s = new THREE.SphereGeometry(1, 24, 16), p = s.attributes.position, v = peV(0, 0, 0), n2 = sfValue(77); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.25 * n2(v.x * 1.5, v.y * 1.5, v.z * 1.5)); p.setXYZ(i, v.x * 0.09, v.y * 0.07, v.z * 0.06); } s.computeVertexNormals(); s.translate(0.22, yS + 0.02 + gh(0.22, -0.08) + 0.04, -0.08); add(tagMesh(s, 'glass')); }
-  for (const [x, z, k, sd] of [[0.31, 0.06, 0.5, 78], [0.15, 0.06, 0.38, 79]]) { const s = new THREE.SphereGeometry(1, 20, 14), p = s.attributes.position, v = peV(0, 0, 0), n2 = sfValue(sd); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.22 * n2(v.x * 1.5, v.y * 1.5, v.z * 1.5)); p.setXYZ(i, v.x * 0.09 * k, v.y * 0.065 * k, v.z * 0.075 * k); } s.computeVertexNormals(); s.translate(x, gy(x, z) + 0.035 * k, z); add(tagMesh(s, 'glass')); }
+  { const s = new THREE.SphereGeometry(1, 64, 32), p = s.attributes.position, v = peV(0, 0, 0), n2 = sfValue(77); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.25 * n2(v.x * 1.5, v.y * 1.5, v.z * 1.5)); p.setXYZ(i, v.x * 0.09, v.y * 0.07, v.z * 0.06); } s.computeVertexNormals(); s.translate(0.22, yS + 0.02 + gh(0.22, -0.08) + 0.04, -0.08); add(tagMesh(s, 'glass')); }
+  for (const [x, z, k, sd] of [[0.31, 0.06, 0.5, 78], [0.15, 0.06, 0.38, 79]]) { const s = new THREE.SphereGeometry(1, 64, 32), p = s.attributes.position, v = peV(0, 0, 0), n2 = sfValue(sd); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.22 * n2(v.x * 1.5, v.y * 1.5, v.z * 1.5)); p.setXYZ(i, v.x * 0.09 * k, v.y * 0.065 * k, v.z * 0.075 * k); } s.computeVertexNormals(); s.translate(x, gy(x, z) + 0.035 * k, z); add(tagMesh(s, 'glass')); }
   if (P.lid === 'yes') add(sfBox(W, 0.05, D, 0, yS + Ht, 0, 'cap', 0.01)); else add(sfBox(W - 0.02, 0.004, D - 0.012, 0, wl, 0, 'glass', 0.001));   // the water's surface (12-06, contact audit) reaches into the corner posts and the back panel: it met them only at its rounded corners, 1.6 mm off
-  const fish = (x, y, z, yaw, s) => { const f = new THREE.Group(), b = new THREE.SphereGeometry(1, 20, 12); b.scale(0.034 * s, 0.014 * s, 0.007 * s); f.add(tagMesh(b, 'cap'));
+  const fish = (x, y, z, yaw, s) => { const f = new THREE.Group(), b = new THREE.SphereGeometry(1, 64, 32); b.scale(0.034 * s, 0.014 * s, 0.007 * s); f.add(tagMesh(b, 'cap'));
     const tl = new THREE.Shape([[0, 0], [-0.03, 0.014], [-0.025, 0], [-0.03, -0.014]].map(([a, c]) => new THREE.Vector2(a * s, c * s))); const tg = new THREE.ExtrudeGeometry(tl, { depth: 0.002 * s, bevelEnabled: false }); tg.translate(-0.026 * s, 0, -0.001 * s); f.add(tagMesh(tg, 'cap'));
     const dr = new THREE.Shape([[-0.012, 0.01], [0.004, 0.01], [-0.008, 0.024]].map(([a, c]) => new THREE.Vector2(a * s, c * s))); const dg = new THREE.ExtrudeGeometry(dr, { depth: 0.0015 * s, bevelEnabled: false }); dg.translate(0, 0, -0.00075 * s); f.add(tagMesh(dg, 'cap'));
     f.children.forEach(m => { m.geometry.rotateY(yaw); m.geometry.translate(x, y, z); }); g.add(...f.children.slice()); };
@@ -23339,10 +23339,10 @@ function birdCageMesh(P) {
     for (let i = 1; i <= 30; i++) { const t = Math.PI / 2 * i / 30, rr = rh + 0.002 + (R - rh - 0.002) * Math.cos(t); pts.push(peV(rr * c, yb + Hs + Hd * Math.sin(t), rr * s)); }
     bars.push(gaTube(pts, () => 0.0018, 8, COL.label, 84).geometry); }
   const I4 = new THREE.Matrix4(); add(tagMesh(trMerge(bars.map(geo => ({ geo, m: I4 }))), 'label'));
-  const Rr = R - 0.0045; for (const y of [yb + 0.012, yb + 0.15, yb + Hs]) { const t = new THREE.TorusGeometry(Rr, 0.0032, 12, 192);   /* rings soldered just INSIDE the bars (through them before) */ t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'label')); }
-  { const t = new THREE.TorusGeometry(rh, 0.0035, 12, 64); t.rotateX(Math.PI / 2); t.translate(0, yT, 0); add(tagMesh(t, 'label')); }   // the hub ring the bars end on
+  const Rr = R - 0.0045; for (const y of [yb + 0.012, yb + 0.15, yb + Hs]) { const t = new THREE.TorusGeometry(Rr, 0.0032, 20, 192);   /* rings soldered just INSIDE the bars (through them before) */ t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'label')); }
+  { const t = new THREE.TorusGeometry(rh, 0.0035, 20, 64); t.rotateX(Math.PI / 2); t.translate(0, yT, 0); add(tagMesh(t, 'label')); }   // the hub ring the bars end on
   add(tagMesh(lathe0([[0, yT + 0.003], [0.034, yT + 0.003], [0.034, yT + 0.0045], [0.026, yT + 0.009], [0.014, yT + 0.0135], [0, yT + 0.015]], 64), 'label'));   // the domed cap resting on the hub ring
-  { const h = new THREE.TorusGeometry(0.03, 0.004, 12, 64); h.translate(0, yT + 0.015 + 0.03 - 0.002, 0); add(tagMesh(h, 'label')); }
+  { const h = new THREE.TorusGeometry(0.03, 0.004, 24, 64); h.translate(0, yT + 0.015 + 0.03 - 0.002, 0); add(tagMesh(h, 'label')); }
   // the perch, wood, from bar to bar at 0 and 180 deg (11-29: set off-centre its ends fell between two bars and hung free)
   const yp = yb + 0.12, rp = 0.0055; add(tagMesh(new THREE.CylinderGeometry(rp, rp, 2 * R, 32, 1).rotateZ(Math.PI / 2).translate(0, yp, 0), 'foot'));
   // the swing: two wires from the hub ring down to a wooden bar
@@ -23354,7 +23354,7 @@ function birdCageMesh(P) {
   { const a = 1.25 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), yr = yb + 0.15, Rc = R - 0.0018 - 0.025 + 0.0003, cx = Rc * ca, cz = Rc * sa, y0 = yr - 0.032, cup = lathe0([[0, 0], [0.021, 0], [0.024, 0.003], [0.025, 0.028], [0.0232, 0.028], [0.022, 0.004], [0, 0.004]], 72);
     cup.translate(cx, y0, cz); add(tagMesh(cup, 'label'));
     const heap = lathe0([[0, 0.0045], [0.0225, 0.0045], [0.0226, 0.0135], [0.012, 0.0175], [0, 0.019]], 48); heap.translate(cx, y0, cz); add(tagMesh(heap, 'liquid'));
-    const sd = [], sr = rng(7); for (let i = 0; i < 26; i++) { const rr = 0.0185 * Math.sqrt(sr()), th = 2 * Math.PI * sr(), yy = 0.019 - 0.0055 * (rr / 0.0212) ** 2, s1 = new THREE.SphereGeometry(0.0014, 10, 8); s1.scale(1.6, 0.8, 1); s1.rotateY(th * 3); s1.translate(cx + rr * Math.cos(th), y0 + yy + 0.0004, cz + rr * Math.sin(th)); sd.push(s1); }
+    const sd = [], sr = rng(7); for (let i = 0; i < 26; i++) { const rr = 0.0185 * Math.sqrt(sr()), th = 2 * Math.PI * sr(), yy = 0.019 - 0.0055 * (rr / 0.0212) ** 2, s1 = new THREE.SphereGeometry(0.0014, 16, 8); s1.scale(1.6, 0.8, 1); s1.rotateY(th * 3); s1.translate(cx + rr * Math.cos(th), y0 + yy + 0.0004, cz + rr * Math.sin(th)); sd.push(s1); }
     add(tagMesh(trMerge(sd.map(geo => ({ geo, m: I4 }))), 'liquid'));
     const rim = Rc + 0.0245, hk = [peV(rim * ca, y0 + 0.026, rim * sa), peV((Rr - 0.0042) * ca, yr + 0.002, (Rr - 0.0042) * sa), peV(Rr * ca, yr + 0.0044, Rr * sa), peV((Rr + 0.0042) * ca, yr + 0.0005, (Rr + 0.0042) * sa), peV((Rr + 0.0040) * ca, yr - 0.005, (Rr + 0.0040) * sa)];   /* over the ring, its end down between the ring and the bars */
     add(gaTube(hk, () => 0.0012, 8, COL.label, 40)); }
@@ -23385,7 +23385,7 @@ function budgie(g, x0, y0, z0, rp) {
   { const t = 0.79, { c, B } = frame(t), fw = B.clone().negate(), dn = peV(0, -1, 0), base = c.clone().addScaledVector(fw, tab(RF, t) * cap(t) - 0.0025).addScaledVector(dn, 0.004);
     const pts = [base, base.clone().addScaledVector(fw, 0.0045).addScaledVector(dn, 0.0005), base.clone().addScaledVector(fw, 0.0068).addScaledVector(dn, 0.0042), base.clone().addScaledVector(fw, 0.0058).addScaledVector(dn, 0.0085), base.clone().addScaledVector(fw, 0.0038).addScaledVector(dn, 0.0105)];
     beakParts.push(gaTube(pts, s => 0.0042 * Math.pow(1 - s, 0.7) + 0.0002, 16, COL.label, 30).geometry);
-    const ce = new THREE.SphereGeometry(0.0034, 16, 10); ce.scale(1.35, 0.65, 0.9); ce.translate(base.x, base.y + 0.0042, base.z + 0.0012); beakParts.push(ce);
+    const ce = new THREE.SphereGeometry(0.0034, 24, 10); ce.scale(1.35, 0.65, 0.9); ce.translate(base.x, base.y + 0.0042, base.z + 0.0012); beakParts.push(ce);
     for (const s of [1, -1]) { const e = surf(0.81, Math.PI * (s > 0 ? -0.23 : -0.77), -0.0012), eg = new THREE.SphereGeometry(0.0022, 16, 12); eg.translate(e.x, e.y, e.z); beakParts.push(eg); } }
   // legs and feet: short legs from the belly to the perch top; per foot two toes forward and two back on arcs round the perch
   for (const s of [-1, 1]) { const lx = s * 0.0065;
@@ -23408,9 +23408,9 @@ function dogHouseMesh(P) {
   add(sfBox(0.05, 0.04, D + 0.2, 0, y0 + Hp + 0.01, 0, 'liquid', 0.006)); add(sfBox(0.22, 0.06, 0.012, 0, y0 + 0.53, D / 2 + 0.005, 'label', 0.004));
   if (P.bowls === 'yes') { const bowl = (x, z, food) => { add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.095, 0.004], [0.11, 0.055], [0.104, 0.058], [0.088, 0.012], [0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)), 96).translate(x, 0, z), 'label'));   // (12-06 fix 69) closed on its axis, 96 sides
       // the food: the shared kibble heap, 15 mm large-breed kibble (12-06 fix 69: was 90 dodecahedra 16 mm across, one layer)
-      if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 48).translate(x, 0.04, z), 'glass')); else for (const k of kbHeap(y => 0.088 + 0.016 * (y - 0.012) / 0.046, 0.012, 0.058, x, z, 31, 1, 1.5, [12, 8])) add(tagMesh(k, 'cap')); };
+      if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 64).translate(x, 0.04, z), 'glass')); else for (const k of kbHeap(y => 0.088 + 0.016 * (y - 0.012) / 0.046, 0.012, 0.058, x, z, 31, 1, 1.5, [12, 8])) add(tagMesh(k, 'cap')); };
     bowl(-0.22, D / 2 + 0.22, false); bowl(0.08, D / 2 + 0.28, true);
-    const bn = new THREE.Group(); bn.add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 16).rotateZ(Math.PI / 2), 'glass')); for (const s of [-1, 1]) for (const t of [-1, 1]) bn.add(tagMesh(new THREE.SphereGeometry(0.017, 16, 12).translate(s * 0.07, 0, t * 0.012), 'glass'));
+    const bn = new THREE.Group(); bn.add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 24).rotateZ(Math.PI / 2), 'glass')); for (const s of [-1, 1]) for (const t of [-1, 1]) bn.add(tagMesh(new THREE.SphereGeometry(0.017, 32, 16).translate(s * 0.07, 0, t * 0.012), 'glass'));
     bn.children.forEach(m => { m.geometry.rotateY(0.6); m.geometry.translate(0.32, 0.017, D / 2 + 0.2); }); g.add(...bn.children.slice()); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -23617,21 +23617,21 @@ function nyLeg(a, b, w, d, zone, ny = 1) { const g = new THREE.BoxGeometry(w, 1,
   for (let i = 0; i < p.count; i++) { const v = p.getY(i) + 0.5; p.setXYZ(i, a.x + (b.x - a.x) * v + p.getX(i), a.y + (b.y - a.y) * v, a.z + (b.z - a.z) * v + p.getZ(i)); }
   g.computeVertexNormals(); return tagMesh(g, zone); }
 function nyEll(rx, ry, rz, x, y, z, zone, ws = 32, hs = 24) { const g = new THREE.SphereGeometry(1, ws, hs); g.scale(rx, ry, rz); g.translate(x, y, z); return tagMesh(g, zone); }
-function nyEllR(rx, ry, rz, rx0, rz0, x, y, z, zone) { const g = new THREE.SphereGeometry(1, 32, 24); g.scale(rx, ry, rz); g.rotateX(rx0); g.rotateZ(rz0); g.translate(x, y, z); return tagMesh(g, zone); }
+function nyEllR(rx, ry, rz, rx0, rz0, x, y, z, zone) { const g = new THREE.SphereGeometry(1, 64, 32); g.scale(rx, ry, rz); g.rotateX(rx0); g.rotateZ(rz0); g.translate(x, y, z); return tagMesh(g, zone); }
 // a pram wheel in the x-y plane: white tyre, chrome rim, hub, 24 laced spokes
 function nyWheel(R, x, y, z, add) { const tw = 0.013;
-  add(tagMesh(new THREE.TorusGeometry(R - tw, tw, 16, 64).translate(x, y, z), 'foot'));
-  add(tagMesh(new THREE.TorusGeometry(R - tw * 2 - 0.004, 0.005, 8, 64).translate(x, y, z), 'label'));
-  add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 24).rotateX(Math.PI / 2).translate(x, y, z), 'label'));
-  const sp = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 6, 1).translate(0, 0.5, 0), mats = [], r0 = 0.02, r1 = R - tw * 2 - 0.002, q = new THREE.Quaternion();
+  add(tagMesh(new THREE.TorusGeometry(R - tw, tw, 28, 64).translate(x, y, z), 'foot'));
+  add(tagMesh(new THREE.TorusGeometry(R - tw * 2 - 0.004, 0.005, 20, 64).translate(x, y, z), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 44).rotateX(Math.PI / 2).translate(x, y, z), 'label'));
+  const sp = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 12, 1).translate(0, 0.5, 0), mats = [], r0 = 0.02, r1 = R - tw * 2 - 0.002, q = new THREE.Quaternion();
   for (let k = 0; k < 24; k++) { const a = 2 * Math.PI * k / 24, dz = (k % 2 ? 1 : -1) * 0.012; q.setFromUnitVectors(nyV(0, 1, 0), nyV(Math.cos(a) * (r1 - r0), Math.sin(a) * (r1 - r0), -dz).normalize());
     mats.push(new THREE.Matrix4().compose(nyV(x + Math.cos(a) * r0, y + Math.sin(a) * r0, z + dz), q.clone(), nyV(1, Math.hypot(r1 - r0, dz), 1))); }
   add(ptScatter(sp, mats, 'label')); }
 function cribMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, us = P.kind === 'us', ML = us ? 1.33 : 1.2, MW = us ? 0.71 : 0.6, ps = 0.045, gap = 0.012;
   const IL = ML + 2 * gap, IW = MW + 2 * gap, XL = IL / 2 + ps / 2, ZW = IW / 2 + ps / 2, H = 0.96, rail = 0.9, ys = P.mattress === 'high' ? 0.4 : 0.1;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(sfBox(ps, H, ps, sx * XL, 0, sz * ZW, 'cap', 0.006)); add(nyEll(ps * 0.62, 0.02, ps * 0.62, sx * XL, H, sz * ZW, 'cap', 20, 12)); }
-  const tpl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1).translate(0, 0.5, 0), slats = [], Q = new THREE.Quaternion();
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(sfBox(ps, H, ps, sx * XL, 0, sz * ZW, 'cap', 0.006)); add(nyEll(ps * 0.62, 0.02, ps * 0.62, sx * XL, H, sz * ZW, 'cap', 40, 20)); }
+  const tpl = new THREE.CylinderGeometry(0.5, 0.5, 1, 64, 1).translate(0, 0.5, 0), slats = [], Q = new THREE.Quaternion();
   for (const sz of [-1, 1]) { add(sfBox(IL + 0.02, 0.05, 0.03, 0, 0.14, sz * ZW, 'cap', 0.006)); add(sfBox(IL + 0.02, 0.04, 0.04, 0, rail - 0.04, sz * ZW, 'cap', 0.012));
     const n = Math.ceil((IL - 0.055) / 0.086), gp = (IL - n * 0.03) / (n + 1); for (let k = 0; k < n; k++) slats.push(new THREE.Matrix4().compose(nyV(-IL / 2 + gp + 0.015 + k * (0.03 + gp), 0.18, sz * ZW), Q, nyV(0.03, rail - 0.04 - 0.18 + 0.01, 0.02))); }
   for (const sx of [-1, 1]) { add(sfBox(0.03, 0.1, IW + 0.02, sx * XL, 0.12, 0, 'cap', 0.006));
@@ -23645,11 +23645,11 @@ function cribMesh(P) {
   if (P.mobile === 'yes') { const x0 = -IL / 2 + 0.32, y0 = rail;
     add(sfBox(0.05, 0.08, 0.07, x0, y0 - 0.07, ZW, 'foot', 0.008));
     add(gaTube([nyV(x0, y0, ZW), nyV(x0, y0 + 0.4, ZW), nyV(x0, y0 + 0.57, ZW - 0.06), nyV(x0, y0 + 0.62, ZW - 0.22), nyV(x0, y0 + 0.6, 0.02)], () => 0.009, 10, COL.foot, 60));
-    const yh = y0 + 0.585; add(nyEll(0.026, 0.02, 0.026, x0, yh, 0, 'foot', 20, 14));
+    const yh = y0 + 0.585; add(nyEll(0.026, 0.02, 0.026, x0, yh, 0, 'foot', 36, 17));
     const toys = [[0.12, 'star'], [0.17, 'moon'], [0.14, 'cloud'], [0.19, 'heart']];
     toys.forEach(([len, kind], k) => { const a = Math.PI / 4 + k * Math.PI / 2, tx = x0 + 0.16 * Math.cos(a), tz = 0.16 * Math.sin(a), yb = yh - 0.01 - len;
       add(whRods([[nyV(x0, yh - 0.01, 0), nyV(tx, yh - 0.01, tz), 0.0035], [nyV(tx, yh - 0.01, tz), nyV(tx, yb, tz), 0.0012]], 'label'));
-      if (kind === 'cloud') { for (const [dx, dy, r] of [[-0.022, -0.026, 0.017], [0.02, -0.027, 0.016], [0, -0.02, 0.021]]) add(nyEll(r, r * 0.9, 0.012, tx + dx, yb + dy + 0.003, tz, 'glass', 20, 14)); return; }
+      if (kind === 'cloud') { for (const [dx, dy, r] of [[-0.022, -0.026, 0.017], [0.02, -0.027, 0.016], [0, -0.02, 0.021]]) add(nyEll(r, r * 0.9, 0.012, tx + dx, yb + dy + 0.003, tz, 'glass', 32, 14)); return; }
       let pts = []; if (kind === 'star') for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.015 : 0.034, b = Math.PI / 2 + i * Math.PI / 5; pts.push(new THREE.Vector2(r * Math.cos(b), r * Math.sin(b))); }
       else if (kind === 'moon') { for (let i = 0; i <= 24; i++) { const b = 0.75 + (2 * Math.PI - 1.5) * i / 24; pts.push(new THREE.Vector2(0.032 * Math.cos(b), 0.032 * Math.sin(b))); } for (let i = 0; i <= 20; i++) { const b = 2 * Math.PI - 1.1 - (2 * Math.PI - 2.2) * i / 20; pts.push(new THREE.Vector2(0.014 + 0.027 * Math.cos(b), 0.004 + 0.027 * Math.sin(b))); } }
       else for (let i = 0; i < 40; i++) { const t = 2 * Math.PI * i / 40; pts.push(new THREE.Vector2(0.0021 * 16 * Math.sin(t) ** 3, 0.0021 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)))); }
@@ -23693,15 +23693,15 @@ function pramMesh(P) {
     add(gaTube([nyV(x, R + 0.005, z), nyV(x + dir * 0.06, R + 0.05, z), nyV(x + dir * 0.085, R + 0.15, z), nyV(x + dir * 0.06, 0.43, z), nyV(x + dir * 0.01, 0.465, z)], () => 0.008, 10, COL.label, 40));
     const yt = yB(x + dir * 0.01, z) + 0.006; add(sfBox(0.022, yt - 0.45, 0.026, x + dir * 0.01, 0.45, z, 'liquid', 0.003)); }   // the hanger, from the spring's end 6 mm up into the tub's underside
   for (const s of [-1, 1]) add(gaTube([nyV(xr, Rr, s * zc), nyV(-0.47, 0.55, s * 0.19), nyV(-0.62, 0.88, s * 0.21), nyV(-0.67, 1.0, s * 0.21), nyV(-0.68, 1.03, s * 0.21)], () => 0.01, 10, COL.label, 50));
-  add(gaTube([nyV(-0.68, 1.03, -0.21), nyV(-0.68, 1.03, 0.21)], () => 0.009, 10, COL.label, 8)); for (const s of [-1, 1]) add(nyEll(0.0115, 0.0115, 0.0115, -0.68, 1.03, s * 0.21, 'label', 16, 12)); add(gaTube([nyV(-0.68, 1.03, -0.16), nyV(-0.68, 1.03, 0.16)], () => 0.017, 14, COL.liquid, 8));
+  add(gaTube([nyV(-0.68, 1.03, -0.21), nyV(-0.68, 1.03, 0.21)], () => 0.009, 10, COL.label, 8)); for (const s of [-1, 1]) add(nyEll(0.0115, 0.0115, 0.0115, -0.68, 1.03, s * 0.21, 'label', 28, 12)); add(gaTube([nyV(-0.68, 1.03, -0.16), nyV(-0.68, 1.03, 0.16)], () => 0.017, 14, COL.liquid, 8));
   const a0 = 0.5, amax = P.hood === 'up' ? 1.8 : 0.78, NA = 40, NT = 32, th = 0.005, Hh = 0.28, Wz = 0.222, xp = -0.2, yp = 0.76, R = [], C = [];   // from a0 the hood clears the cover and its sides pass outside the seam bead; folded, its bows lie back on the cover's end
   const hp = (fr, t, o) => { const s = Math.sin(t), al = a0 - 0.35 * s ** 4, a = al + (amax - al) * fr, dx = -Math.cos(a), dy = Math.sin(a); /* fr = 0..1 up the hood; at the middle its lowest bow drops behind the back end of the tub (over the cover it floated) */ return [xp + dx * (Hh + o) * s, yp + dy * (Hh + o) * s, (Wz + o) * Math.cos(t)]; };
   for (let i = 0; i <= NA; i++) { const a = i / NA, lp = []; for (let j = 0; j <= NT; j++) lp.push(hp(a, Math.PI * j / NT, 0)); for (let j = NT; j >= 0; j--) lp.push(hp(a, Math.PI * j / NT, -th));
     R.push(new Float32Array(lp.flat())); const c = new Float32Array(lp.length * 3); for (let k = 0; k < lp.length; k++) { c[k * 3] = COL.glass.r; c[k * 3 + 1] = COL.glass.g; c[k * 3 + 2] = COL.glass.b; } C.push(c); }
   add(gridMesh(R, C, 2 * (NT + 1)));
   for (const f of [0, 0.5, 1]) { const a = f, pts = []; for (let j = 0; j <= 24; j++) pts.push(nyV(...hp(a, Math.PI * j / 24, 0.003))); add(gaTube(pts, () => 0.005, 8, COL.label, 60)); }
-  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.016, 20, 10, 0, 2 * Math.PI, 0, Math.PI / 2).rotateX(s * Math.PI / 2).scale(1, 1, 0.6).translate(xp, yp, s * 0.224), 'label'));   // a domed cap over the bows' ends
-  for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.026, 24).rotateX(Math.PI / 2).translate(xp, yp, s * 0.211), 'label'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.016, 32, 10, 0, 2 * Math.PI, 0, Math.PI / 2).rotateX(s * Math.PI / 2).scale(1, 1, 0.6).translate(xp, yp, s * 0.224), 'label'));   // a domed cap over the bows' ends
+  for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.026, 36).rotateX(Math.PI / 2).translate(xp, yp, s * 0.211), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 function highChairMesh(P) {
@@ -23797,22 +23797,22 @@ function rockingHorseMesh(P) {
   add(gaTube([...cheek(-1), pj(e0[0] - 0.022, e0[1] + 0.02, 0, 0.003), ...cheek(1).reverse()], () => 0.0045, 8, COL.liquid, 80));   // ONE crown strap: cheek, over the poll behind the ears, cheek
   for (const s of [-1, 1]) {
     const bit = pj(Bm[0] - 0.012, Bm[1] - 0.012, s * 0.1, 0.002);
-    add(tagMesh(new THREE.TorusGeometry(0.014, 0.0035, 8, 45).translate(bit.x, bit.y, bit.z), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(0.014, 0.0035, 16, 45).translate(bit.x, bit.y, bit.z), 'label'));
     if (!td) { const rp = [bit]; for (const t of [0.85, 0.6, 0.35, 0.1]) { const N = S.neck, i = t > 0.5 ? 1 : 0, u = t > 0.5 ? (t - 0.5) * 2 : t * 2, q0 = N[i], q1 = N[i + 1]; rp.push(pj(q0[0] + (q1[0] - q0[0]) * u, q0[1] + (q1[1] - q0[1]) * u - 0.02, s * 0.2, 0.004)); }
       rp.push(pj(S.x1 + 0.005, S.yc + 0.13, s * 0.05, 0.018)); add(gaTube(rp, () => 0.0045, 8, COL.liquid, 70)); }
-    const ey = pj(S.head[0][0] + (td ? 0.06 : 0.055), S.head[0][1] + 0.005, s * 0.2, -0.004); add(nyEll(td ? 0.016 : 0.012, td ? 0.016 : 0.01, 0.007, ey.x, ey.y, ey.z, 'liquid', 20, 14)); }
+    const ey = pj(S.head[0][0] + (td ? 0.06 : 0.055), S.head[0][1] + 0.005, s * 0.2, -0.004); add(nyEll(td ? 0.016 : 0.012, td ? 0.016 : 0.01, 0.007, ey.x, ey.y, ey.z, 'liquid', 32, 14)); }
   // the handle through the head behind the ears, round knobs at its ends
-  const [hx, hy] = S.handle, hl = td ? 0.3 : 0.26; add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, hl, 16).rotateX(Math.PI / 2).translate(hx, hy, 0), 'label'));
-  for (const s of [-1, 1]) add(nyEll(0.019, 0.019, 0.016, hx, hy, s * hl / 2, 'label', 20, 14));
+  const [hx, hy] = S.handle, hl = td ? 0.3 : 0.26; add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, hl, 28).rotateX(Math.PI / 2).translate(hx, hy, 0), 'label'));
+  for (const s of [-1, 1]) add(nyEll(0.019, 0.019, 0.016, hx, hy, s * hl / 2, 'label', 32, 14));
   if (!td) {   // stirrup leathers hanging from the saddle's flap, the irons on them
     for (const s of [-1, 1]) { const xs = S.x1 - 0.06, top = rhProject(rhBody(S), V(xs, S.yc - 0.045, s * 0.2), -0.001), yb = 0.47;
-      add(sfBox(0.022, top.y - yb, 0.004, xs, yb, top.z, 'liquid', 0.0015)); add(tagMesh(new THREE.TorusGeometry(0.03, 0.005, 10, 45).rotateY(Math.PI / 2).translate(xs, yb - 0.026, top.z), 'label'));
+      add(sfBox(0.022, top.y - yb, 0.004, xs, yb, top.z, 'liquid', 0.0015)); add(tagMesh(new THREE.TorusGeometry(0.03, 0.005, 14, 45).rotateY(Math.PI / 2).translate(xs, yb - 0.026, top.z), 'label'));
       add(sfBox(0.04, 0.005, 0.05, xs, yb - 0.058, top.z, 'label', 0.002)); } }
   else {   // the toddler's seat: a high rounded back and a rail each side on two spindles
     const bk = new THREE.Shape(); bk.moveTo(-0.12, 0); bk.lineTo(0.12, 0); bk.lineTo(0.12, 0.15); bk.absarc(0, 0.15, 0.12, 0, Math.PI, false); bk.lineTo(-0.12, 0);   // the back: an arched top
     add(tagMesh(new THREE.ExtrudeGeometry(bk, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 4, curveSegments: 24 }).rotateY(Math.PI / 2).translate(S.x0 - 0.003, S.yc + 0.07, 0), 'liquid'));
     for (const s of [-1, 1]) { add(gaTube([V(S.x0 + 0.01, 0.95, s * 0.115), V(S.x1 + 0.03, 0.95, s * 0.115)], () => 0.012, 12, COL.liquid, 12));
-      for (const xs of [S.x0 + 0.08, S.x1 + 0.02]) { const b = rhProject(rhBody(S), V(xs, S.yc + 0.05, s * 0.115), -0.004); add(tagMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.95 - b.y, 12).translate(xs, (0.95 + b.y) / 2, s * 0.115), 'liquid')); } } }
+      for (const xs of [S.x0 + 0.08, S.x1 + 0.02]) { const b = rhProject(rhBody(S), V(xs, S.yc + 0.05, s * 0.115), -0.004); add(tagMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.95 - b.y, 24).translate(xs, (0.95 + b.y) / 2, s * 0.115), 'liquid')); } } }
   // hoof blocks on the rockers, the rockers (bows with round ends), the bars (and the toddler's footrest board)
   for (const L of S.legs) { const hx2 = L[L.length - 1][0] > 0 ? S.hx : -S.hx, s = Math.sign(L[0][2]);
     add(tagMesh(sfBox(td ? 0.12 : 0.1, 0.035, td ? 0.075 : 0.06, 0, -0.003, 0, 'label', 0.006).geometry.rotateZ(S.ang(hx2)).translate(hx2, S.bowTop(hx2), s * S.bz), 'label')); }
@@ -23823,7 +23823,7 @@ function rockingHorseMesh(P) {
     for (let i = 1; i < 12; i++) { const a = Math.PI / 2 + Math.PI * i / 12; pts.push(new THREE.Vector2(-X + r * Math.cos(a), yb(-X) + r + r * Math.sin(a))); }
     return new THREE.Shape(pts); };
   for (const s of [-1, 1]) { const bg = new THREE.ExtrudeGeometry(bow(), { depth: 0.032, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 4 }); bg.translate(0, 0, s * S.bz - 0.016); add(tagMesh(bg, 'foot')); }
-  for (const x of td ? [-(S.X - 0.12), S.X - 0.12] : [-(S.X - 0.16), 0, S.X - 0.16]) add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 2 * S.bz + 0.01, 20).rotateX(Math.PI / 2).translate(x, S.Rb - Math.sqrt(S.Rb * S.Rb - x * x) + 0.035, 0), 'label'));
+  for (const x of td ? [-(S.X - 0.12), S.X - 0.12] : [-(S.X - 0.16), 0, S.X - 0.16]) add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 2 * S.bz + 0.01, 32).rotateX(Math.PI / 2).translate(x, S.Rb - Math.sqrt(S.Rb * S.Rb - x * x) + 0.035, 0), 'label'));
   if (td) add(sfBox(0.17, 0.02, 2 * S.bz - 0.02, 0, S.bowTop(0) - 0.035, 0, 'label', 0.005));
   Hg.scale.setScalar(sc); g.add(Hg);
   return centreGroup(new THREE.Group().add(g));
@@ -23856,14 +23856,14 @@ function teddyMesh(P) {
   add(tagMesh(TED_GEO[key].clone(), 'cap'));
   // a point on the surface: from p (inside) along dir
   const surf = (p, dir) => { let lo = 0, hi = 0.15; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (S(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
-  const facing = (rx, ry, rz, at, dir, zone) => { const m = new THREE.SphereGeometry(1, 24, 16); m.scale(rx, ry, rz);
+  const facing = (rx, ry, rz, at, dir, zone) => { const m = new THREE.SphereGeometry(1, 64, 32); m.scale(rx, ry, rz);
     m.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...dir).normalize())); m.translate(...at); return add(tagMesh(m, zone)); };
   const my = hy - 0.017 * Hd, mf = surf([0, my, 0], [0, 0, 1]), mr = [0.031 * Hd, 0.024 * Hd, 0.026 * Hd], mc = [0, my, mf[2] + mr[2] - 0.014];
   add(nyEll(mr[0], mr[1], mr[2], 0, mc[1], mc[2], 'label'));                                                               // the muzzle
   const ny = mc[1] + 0.009 * Hd, nz = mc[2] + mr[2] * Math.sqrt(1 - ((ny - mc[1]) / mr[1]) ** 2) - 0.001;
-  add(nyEll(0.012 * Hd, 0.008 * Hd, 0.007 * Hd, 0, ny, nz, 'liquid', 20, 14));                                             // the nose
+  add(nyEll(0.012 * Hd, 0.008 * Hd, 0.007 * Hd, 0, ny, nz, 'liquid', 56, 28));                                             // the nose
   for (const s of [-1, 1]) {
-    const ep = surf([s * 0.025 * Hd, hy + 0.013 * Hd, 0], [0, 0, 1]); add(nyEll(0.0065 * Hd, 0.0065 * Hd, 0.0065 * Hd, ep[0], ep[1], ep[2] - 0.0015, 'liquid', 16, 12));   // a bead eye, a little sunk
+    const ep = surf([s * 0.025 * Hd, hy + 0.013 * Hd, 0], [0, 0, 1]); add(nyEll(0.0065 * Hd, 0.0065 * Hd, 0.0065 * Hd, ep[0], ep[1], ep[2] - 0.0015, 'liquid', 44, 24));   // a bead eye, a little sunk
     const fp = surf([s * F[0], F[1], F[2]], [0, 0, 1]); facing(0.020 * Fe, 0.024 * Fe, 0.005, [fp[0], fp[1], fp[2] - 0.0015], [0, 0, 1], 'label');                       // a foot pad
     const dv = [A1[0] - A0[0], A1[1] - A0[1], A1[2] - A0[2]], dl = Math.hypot(...dv), du = dv.map(v => v / dl), pp = surf([s * A1[0], A1[1], A1[2]], [s * du[0], du[1], du[2]]);
     facing(0.013 * (big ? 1.1 : 1), 0.015 * (big ? 1.1 : 1), 0.004, [pp[0] - s * du[0] * 0.001, pp[1] - du[1] * 0.001, pp[2] - du[2] * 0.001], [s * du[0], du[1], du[2]], 'label'); }   // a paw pad
@@ -23880,7 +23880,7 @@ function teddyMesh(P) {
       const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals(); TED_GEO[key + 'rib'] = rg; }
     add(tagMesh(TED_GEO[key + 'rib'].clone(), 'glass'));                                                                    // the ribbon round the neck
     const zf = 0.004 + rS(Math.PI / 2, yc) + 0.002;
-    add(nyEll(0.009, 0.010, 0.007, 0, yc, zf + 0.003, 'glass', 16, 12));                                                   // the knot
+    add(nyEll(0.009, 0.010, 0.007, 0, yc, zf + 0.003, 'glass', 52, 28));                                                   // the knot
     for (const s of [-1, 1]) { add(nyEllR(0.022, 0.013, 0.008, 0, s * 0.25, s * 0.022, yc + 0.003, zf + 0.001, 'glass'));                 // a loop
       const tp = surf([s * 0.012, yc - 0.019, 0], [0, 0, 1]); add(nyEllR(0.006, 0.02, 0.004, 0, s * 0.35, tp[0], tp[1], tp[2] + 0.0025, 'glass')); } }   // a tail on the chest
   T.scale.setScalar(+P.size || 1); g.add(T);
@@ -29221,7 +29221,7 @@ function grSlab(c, t, nx = 1, ny = 1) {   // a thin plate through 4 corners [p00
     v.copy(a).multiplyScalar((1 - u) * (1 - w)).addScaledVector(bb, u * (1 - w)).addScaledVector(cc, (1 - u) * w).addScaledVector(d, u * w).addScaledVector(n, (s - 0.5) * t);
     p.setXYZ(i, v.x, v.y, v.z); }
   b.computeVertexNormals(); return { geo: b, n }; }
-function grEdge(a, b, r, zone) { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r, r, d.length(), 10);
+function grEdge(a, b, r, zone) { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r, r, d.length(), 18);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return tagMesh(g, zone); }
 function graterMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.24, Y0 = 0.006, bw = 0.057, bd = 0.037, tw = 0.046, td = 0.029;
@@ -29249,8 +29249,8 @@ function graterMesh(P) {
   add(tagMesh(pkRRSolid(2 * bw + 0.008, 2 * bd + 0.008, 0.008, 0.009, 0, 0.0045), 'cap'));
   add(tagMesh(pkRRSolid(2 * tw + 0.006, 2 * td + 0.006, 0.007, 0.008, H - 0.002), 'label'));
   const hp = []; for (let j = 0; j <= 24; j++) { const a = Math.PI * j / 24; hp.push(V(-0.036 * Math.cos(a), H + 0.006 + 0.052 * Math.sin(a), 0)); }
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 48, 0.0075, 12, false), 'foot'));
-  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0075, 12, 8).translate(s * 0.036, H + 0.006, 0), 'foot'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 56, 0.0075, 44, false), 'foot'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0075, 44, 24).translate(s * 0.036, H + 0.006, 0), 'foot'));
   // a turn about y by +PI/2 sends +x to -z (the back): the +x side (medium) comes to the front with -PI/2 (review r13)
   g.rotation.y = { coarse: 0, medium: -Math.PI / 2, fine: Math.PI, slicer: Math.PI / 2 }[P.face] || 0;
   g.scale.setScalar(P.size === 'small' ? 0.77 : 1);
@@ -29309,15 +29309,15 @@ function colanderMesh(P) {
     for (const v of cc) for (const d of [0, T1]) { const x = Pp[v * 3] - Nn[v * 3] * d, y = Pp[v * 3 + 1] - Nn[v * 3 + 1] * d, z = Pp[v * 3 + 2] - Nn[v * 3 + 2] * d, l = Math.hypot(cx - x, cy - y, cz - z) || 1; WP.push(x, y, z); WN.push((cx - x) / l, (cy - y) / l, (cz - z) / l); }
     for (let i = 0; i < 16; i++) { const a = b0 + i * 2, b = b0 + ((i + 1) % 16) * 2; tri(a, b, a + 1, WI, WP, WN); tri(a + 1, b, b + 1, WI, WP, WN); } }
   const walls = new THREE.BufferGeometry(); walls.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); walls.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3)); walls.setIndex(WI); add(tagMesh(walls, 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(R0 + RA, 0.0026, 8, 120).rotateX(Math.PI / 2).translate(0, top, 0), 'glass'));   // the rolled rim
+  add(tagMesh(new THREE.TorusGeometry(R0 + RA, 0.0026, 24, 120).rotateX(Math.PI / 2).translate(0, top, 0), 'glass'));   // the rolled rim
   // two loop handles across the x axis, 350 handle to handle
   for (const s of [-1, 1]) { const hp = [[0.141, -0.001, -0.034], [0.163, 0.002, -0.026], [0.177, 0.003, 0], [0.163, 0.002, 0.026], [0.141, -0.001, 0.034]]   /* (12-03) the ends sit ON the rim (r 0.143), they reached 13 mm into the bowl */.map(([x, y, z]) => new THREE.Vector3(s * x, top + y, z));
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, 0.0035, 10, false), 'foot'));
-    for (const e of [hp[0], hp[4]]) add(tagMesh(new THREE.SphereGeometry(0.0035, 10, 8).translate(e.x, e.y, e.z), 'foot')); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 64, 0.0035, 26, false), 'foot'));
+    for (const e of [hp[0], hp[4]]) add(tagMesh(new THREE.SphereGeometry(0.0035, 26, 16).translate(e.x, e.y, e.z), 'foot')); }
   // three feet: each top follows the bowl's curved underside, 0.4 mm into the steel (a flat top 17 mm up poked 1 mm
   // through the floor inside, where the underside sits at 14.7-17.9 mm over the foot)
   const outerY = r => r <= R0 ? yb : yy(Math.asin(Math.min(1, (r - R0) / RA)));
-  if (P.base === 'feet') for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 2 * Math.PI * i / 3, fx = 0.065 * Math.cos(a), fz = 0.065 * Math.sin(a), h = 0.02, fg = new THREE.CylinderGeometry(0.008, 0.011, h, 18, 1).translate(fx, h / 2, fz), fp = fg.attributes.position;
+  if (P.base === 'feet') for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 2 * Math.PI * i / 3, fx = 0.065 * Math.cos(a), fz = 0.065 * Math.sin(a), h = 0.02, fg = new THREE.CylinderGeometry(0.008, 0.011, h, 46, 1).translate(fx, h / 2, fz), fp = fg.attributes.position;
     for (let v = 0; v < fp.count; v++) if (fp.getY(v) > h - 1e-6) fp.setY(v, outerY(Math.hypot(fp.getX(v), fp.getZ(v))) + 0.0004); fg.computeVertexNormals(); add(tagMesh(fg, 'cap')); }
   // the ring's top stays under the 0.9 mm floor (at yb + 2 mm it showed through inside as a circle)
   else add(tagMesh(lbRev([[0.05, 0], [0.058, 0], [0.056, yb + 0.0006], [0.048, yb + 0.0006], [0.05, 0]], COL.cap, null, 64).geometry, 'cap'));
@@ -29347,7 +29347,7 @@ function measJugMesh(P) {
   const inner = lbInset(outer, th); add(tagMesh(lbRev(outer.concat(inner.slice().reverse()), COL.glass, sp, 160).geometry, 'glass'));
   if (P.fill === 'water') add(tagMesh(lbLiquid(inner, 0.082).geometry, 'liquid'));
   const hp = [[-0.0545, 0.106], [-0.085, 0.104], [-0.096, 0.08], [-0.09, 0.042], [-0.0515, 0.03]].map(([x, y]) => new THREE.Vector3(x, y, 0));
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp, false, 'centripetal'), 120, 0.0065, 16, false), 'glass'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp, false, 'centripetal'), 120, 0.0065, 52, false), 'glass'));
   // the marks: a tick every 100 ml (about 9 mm), a longer one every 250 ml, toward +z beside the spout (lathe angle 0.5)
   for (let k = 1; k <= 9; k++) { const yc = 0.012 + k * 0.0092, w = k % 2 === 1 ? 0.016 : 0.009, m = new THREE.BoxGeometry(w, 0.0014, 0.0008, 10, 6, 1), p = m.attributes.position;
     // the front bulges (a bead, so the clay shows it); the back sits 0.2 mm inside the wall
@@ -29450,7 +29450,7 @@ function tongsMesh(P) {
   g.add(apBox(0.030, 0.023, 0.021, 0.0095, 0.003, 0.009, -0.0115, 0, 'glass'));
   const pin = new THREE.CylinderGeometry(0.0032, 0.0032, 0.024, 28); pin.translate(XP * S, 0, 0); g.add(tagMesh(pin, 'glass'));
   const rodL = open ? 2.5 : 7, rod = new THREE.CylinderGeometry(0.0014, 0.0014, (rodL + 3) * S, 16); rod.rotateZ(Math.PI / 2).translate((-6 - rodL / 2 + 1.5) * S, 0, 0); g.add(tagMesh(rod, 'foot'));
-  const ring = new THREE.TorusGeometry(0.009, 0.0016, 12, 48); ring.rotateX(Math.PI / 2).translate((-15 - rodL) * S, 0, 0); g.add(tagMesh(ring, 'foot'));
+  const ring = new THREE.TorusGeometry(0.009, 0.0016, 20, 48); ring.rotateX(Math.PI / 2).translate((-15 - rodL) * S, 0, 0); g.add(tagMesh(ring, 'foot'));
   // the rest pose: the lower outline (x, y of every point) -> its hull edge under the middle, turned level
   g.updateMatrixWorld(true); const P2 = [], v = new THREE.Vector3();
   g.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P2.push([v.x, v.y]); } });
@@ -29493,16 +29493,16 @@ function corkscrewMesh(P) {
     lobe(-11.8, 0, Math.PI + 0.6); yk.lineTo(-13.6 * S, 78 * S);
     for (const s of [-1, 1]) { const pg = new THREE.ExtrudeGeometry(yk, { depth: 0.001, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 12 });
       pg.translate(0, 0, s > 0 ? 0.0023 : -0.0033); add(tagMesh(pg, 'glass'));
-      const rv = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.0028, 0.0012, 0.0028).rotateX(s * Math.PI / 2);   // the pins' domed rivet heads
+      const rv = new THREE.SphereGeometry(1, 36, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.0028, 0.0012, 0.0028).rotateX(s * Math.PI / 2);   // the pins' domed rivet heads
       for (const x of [-0.0118, 0.0118]) add(tagMesh(rv.clone().translate(x, 0.096, s * 0.0036), 'glass')); }
     // the rack: a bar 7.2 x 4 mm from inside the bell up to the neck, square teeth on both sides every 3.77 mm
     const RY0 = 72, RY1 = 150; add(chBox(0.0072, (RY1 - RY0) * S, 0.004, 0.0006, 0, RY0 * S, 0, 'glass', 2));
     for (let y = RY0 + 14; y < RY1 - 3; y += 3.77) for (const s of [-1, 1]) add(chBox(0.0024, 0.002, 0.004, 0.0004, s * 0.0046, y * S, 0, 'glass', 1));   // square teeth at the gears' pitch
-    add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.009, 24).translate(0, (RY1 + 4) * S, 0), 'glass'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.009, 40).translate(0, (RY1 + 4) * S, 0), 'glass'));
     add(tagMesh(new THREE.LatheGeometry([[0, 158], [15.5, 158], [17, 159.5], [17.4, 162], [17, 164.5], [15.5, 166], [0, 166]].map(([r, y]) => V2(r, y)), 64), 'cap'));   // the round knob
     // the worm: an open helix from the rack's foot down inside the bell, its tip at the mouth
     const wp = []; for (let i = 0; i <= 160; i++) { const u = i / 160, a = u * 2 * Math.PI * 4.5, rr = 5.5 * Math.min(1, u * 8); wp.push(new THREE.Vector3(rr * Math.sin(a) * S, (RY0 + 1 - (RY0 - 2) * u) * S, rr * Math.cos(a) * S)); }
-    const wc = new THREE.CatmullRomCurve3(wp), wt = new THREE.TubeGeometry(wc, 320, 0.0012, 8, false), wpp = wt.attributes.position, wC = new THREE.Vector3();
+    const wc = new THREE.CatmullRomCurve3(wp), wt = new THREE.TubeGeometry(wc, 456, 0.0012, 24, false), wpp = wt.attributes.position, wC = new THREE.Vector3();
     for (let i = 0; i <= 320; i++) { const u = i / 320, f = u > 0.88 ? Math.max(0.03, (1 - u) / 0.12) : 1; if (f === 1) continue; wc.getPointAt(u, wC);
       for (let j = 0; j <= 8; j++) { const k = i * 9 + j; wpp.setXYZ(k, wC.x + (wpp.getX(k) - wC.x) * f, wC.y + (wpp.getY(k) - wC.y) * f, wC.z + (wpp.getZ(k) - wC.z) * f); } }
     add(tagMesh(wt, 'glass'));
@@ -29516,7 +29516,7 @@ function corkscrewMesh(P) {
       const gg = new THREE.ExtrudeGeometry(gear, { depth: 0.0036, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1 }); gg.translate(0, 0, -0.0018); W.add(tagMesh(gg, 'foot'));
       const ag = new THREE.ExtrudeGeometry(arm, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 3, curveSegments: 8 }); ag.translate(0, 0, -0.0012); W.add(tagMesh(ag, 'foot'));
       W.position.set(s * 0.0118, 0.096, 0); W.rotation.z = -s * (Math.PI - 0.4); g.add(W);   // the pins 12 mm over the bell's top and the wings 23 deg out, so they clear its shoulder
-      add(tagMesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.008, 20).rotateX(Math.PI / 2).translate(s * 0.0118, 0.096, 0), 'glass')); }   // the pin through plates + gear
+      add(tagMesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.008, 32).rotateX(Math.PI / 2).translate(s * 0.0118, 0.096, 0), 'glass')); }   // the pin through plates + gear
     return centreGroup(new THREE.Group().add(g));
   }
   // (12-06 REBUILD from a ChatGPT model sheet, props_refs_1206\waiters_corkscrew_views.png; it was a plain box with a
@@ -29537,17 +29537,17 @@ function corkscrewMesh(P) {
     geo.rotateX(Math.PI / 2).translate(0, (y0 + t - b) * S, 0); return add(tagMesh(geo, zone)); };   // rotateX: the shape's (x, y) -> world (x, z), the depth -> down
   slab(outline(1), 0, 4.5, 1, 'cap'); slab(outline(1), 6.5, 4.5, 1, 'cap'); slab(outline(1.3), 4.4, 2.2, 0.4, 'glass');   // two scales on a steel liner
   const xw = -18, zw = zc(xw) + hw(xw);   // the worm's pivot, near the worm's edge
-  for (const [x, z] of [[-56, zc(-56)], [xw, zw - 3], [52, zc(52)]]) add(tagMesh(new THREE.CylinderGeometry(1.5 * S, 1.6 * S, 0.7 * S, 20).translate(x * S, (TH + 0.25) * S, z * S), 'glass'));   // rivets
+  for (const [x, z] of [[-56, zc(-56)], [xw, zw - 3], [52, zc(52)]]) add(tagMesh(new THREE.CylinderGeometry(1.5 * S, 1.6 * S, 0.7 * S, 32).translate(x * S, (TH + 0.25) * S, z * S), 'glass'));   // rivets
   // the folded knife's back along the top edge (a rounded steel strip half out of the groove between the scales)
   const kp = []; for (let k = 0; k <= 16; k++) { const x = 14 + 36 * k / 16; kp.push(new THREE.Vector3(x * S, ym * S, (zc(x) - hw(x) + 0.3) * S)); }
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp), 48, 1.1 * S, 10, false), 'glass'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp), 48, 1.1 * S, 25, false), 'glass'));
   if (open) {
     // the worm: a short flat shank from the pivot out of the edge, then 5 turns resting on the table (coil radius = the
     // handle's half thickness less the wire), the wire tapering to a point over its last 14 %
     add(tagMesh(new THREE.BoxGeometry(3 * S, 2 * S, 9 * S).translate(xw * S, ym * S, (zw + 1.5) * S), 'glass'));
     const rw = 0.85, R0 = ym - rw, z0 = zw + 5, pts = [];
     for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * 2 * Math.PI * 5.2, rr = R0 * Math.min(1, u * 14, (1 - u) * 6 + 0.75); pts.push(new THREE.Vector3((xw + rr * Math.cos(a)) * S, (ym - rr * Math.sin(a)) * S, (z0 + 47 * u) * S)); }
-    const wc = new THREE.CatmullRomCurve3(pts), wt = new THREE.TubeGeometry(wc, 360, rw * S, 8, false), wp = wt.attributes.position, wC = new THREE.Vector3();
+    const wc = new THREE.CatmullRomCurve3(pts), wt = new THREE.TubeGeometry(wc, 596, rw * S, 20, false), wp = wt.attributes.position, wC = new THREE.Vector3();
     for (let i = 0; i <= 360; i++) { const u = i / 360, f = u > 0.86 ? Math.max(0.03, (1 - u) / 0.14) : 1; if (f === 1) continue; wc.getPointAt(u, wC);
       for (let j = 0; j <= 8; j++) { const k = i * 9 + j; wp.setXYZ(k, wC.x + (wp.getX(k) - wC.x) * f, wC.y + (wp.getY(k) - wC.y) * f, wC.z + (wp.getZ(k) - wC.z) * f); } }
     add(tagMesh(wt, 'glass'));
@@ -29558,7 +29558,7 @@ function corkscrewMesh(P) {
     lv.lineTo(27, -1.0); lv.lineTo(27, -3.8); lv.lineTo(23, -3.8); lv.lineTo(21.5, -1.4); lv.lineTo(5, -1.4); lv.lineTo(3.2, -2.4); lv.absarc(0, 0, 4, a0, -1.5 * Math.PI, true);   // round the back of the boss to its top
     const lg = new THREE.ExtrudeGeometry(lv, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.6, bevelSegments: 2, curveSegments: 12 });
     lg.rotateX(Math.PI / 2).translate(0, ym + 1.2, 0).rotateY(Math.PI + 0.42).scale(S, S, S).translate(-56 * S, 0, zc(-56) * S); add(tagMesh(lg, 'foot'));
-    add(tagMesh(new THREE.CylinderGeometry(1.3 * S, 1.3 * S, 4.4 * S, 16).translate((-56 - 24 * Math.cos(0.42)) * S, ym * S, (zc(-56) + 24 * Math.sin(0.42)) * S), 'glass'));   // the middle hinge pin of the two steps
+    add(tagMesh(new THREE.CylinderGeometry(1.3 * S, 1.3 * S, 4.4 * S, 24).translate((-56 - 24 * Math.cos(0.42)) * S, ym * S, (zc(-56) + 24 * Math.sin(0.42)) * S), 'glass'));   // the middle hinge pin of the two steps
   }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -29590,7 +29590,7 @@ function shakerMesh(P) {
     for (const [x, z] of holes) { const h = new THREE.Path(); h.absarc(x, -z, hr, 0, Math.PI * 2, true); plate.holes.push(h); }
     const pg = new THREE.ShapeGeometry(plate, 24); pg.rotateX(-Math.PI / 2); pg.translate(0, py, 0); add(tagMesh(pg, 'glass'));
     add(ptScatter(new THREE.LatheGeometry([V2(hr, 0), V2(hr, -0.0012), V2(0, -0.0012)], 24), holes.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, py, z)), 'glass')); }
-  for (const [y, r] of [[0.158, 0.0466], [0.03, 0.0352]]) add(tagMesh(new THREE.TorusGeometry(r, 0.0012, 6, 72).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
+  for (const [y, r] of [[0.158, 0.0466], [0.03, 0.0352]]) add(tagMesh(new THREE.TorusGeometry(r, 0.0012, 20, 72).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
   // the cap: a hollow domed shell (the inside from its top down to the rim, a rolled rim, the outside up to the top)
   const co = chlSpline([[0.0205, 0], [0.0207, 0.012], [0.0203, 0.02], [0.018, 0.026], [0.0125, 0.0298], [0.006, 0.0312], [0.0003, 0.0315]], 24).slice(0, -1).concat([[0, 0.0315]]);
   const ci = co.map((p, i) => { const a = co[Math.max(0, i - 1)], b = co[Math.min(co.length - 1, i + 1)], tr = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tr, ty) || 1; return [Math.max(0, p[0] - 0.0008 * ty / l), p[1] + 0.0008 * tr / l]; });
@@ -29624,11 +29624,11 @@ function kitchenScaleMesh(P) {
   // (turned to their angle round the body, tilted with the wall's lean). Rect: the flat front as before.
   if (rnd) { const Rw = y => 88 - 2 * (y - 6) / 26, lean = Math.atan2(2, 26), th = Math.asin(23 / Rw(16));
     add(tagMesh(new THREE.CylinderGeometry((Rw(22.5) + 0.8) / 1000, (Rw(9.5) + 0.8) / 1000, 0.013, 32, 1, false, -th, 2 * th).translate(0, 0.016, 0), 'liquid'));
-    for (const x of [-34, 34]) { const f = Math.asin(x / Rw(16)), bg = new THREE.CylinderGeometry(0.0042, 0.0042, 0.003, 24); bg.rotateX(Math.PI / 2).rotateX(-lean).rotateY(f);
+    for (const x of [-34, 34]) { const f = Math.asin(x / Rw(16)), bg = new THREE.CylinderGeometry(0.0042, 0.0042, 0.003, 40); bg.rotateX(Math.PI / 2).rotateX(-lean).rotateY(f);
       bg.translate((Rw(16) + 0.3) / 1000 * Math.sin(f), 0.016, (Rw(16) + 0.3) / 1000 * Math.cos(f)); add(tagMesh(bg, 'label')); } }
   else { const zf = 0.076;
     add(tagMesh(new THREE.BoxGeometry(0.046, 0.013, 0.002).translate(0, 0.016, zf), 'liquid'));
-    for (const x of [-0.034, 0.034]) add(fsCyl(0.0042, 0.003, 'z', x, 0.016, zf, 'label', 16)); }
+    for (const x of [-0.034, 0.034]) add(fsCyl(0.0042, 0.003, 'z', x, 0.016, zf, 'label', 40)); }
   // the bowl ON the platform: the round one's top is H + 4 mm at its centre, the flat one's H + 3 mm (it floated 1 mm over it)
   if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + (rnd ? 0.004 : 0.003), rnd ? 0 : -0.008), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
@@ -29661,7 +29661,7 @@ function calculatorMesh(P) {
   // the body: a wedge with rounded edges (its top runs on under the hood)
   add(ofPad(W / 2, D / 2, hm, pocket ? 0.0025 : 0.003, 0.008, COL.glass, null, ([x, y, z]) => [x, foot + y * topAt(z) / hm, z], 128, 3));
   // rubber feet under the corners, 0.5 mm into the body
-  if (!pocket) for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 24).translate(sx * (W / 2 - 0.013), 0.001, sz * (D / 2 - 0.016)), 'foot'));
+  if (!pocket) for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 48).translate(sx * (W / 2 - 0.013), 0.001, sz * (D / 2 - 0.016)), 'foot'));
   // the display band: desk / big = a hood 0.6 mm inside the body's sides (no shared faces), 2 mm into its top, its own
   // steeper face rising to the back; pocket = the flat top band of the body itself
   const zc = -D / 2 + hD / 2, hTop = z => hm + 0.0015 + (hb - hm - 0.0015) * (zH - z) / hD;
@@ -29728,11 +29728,11 @@ function tapeDispenserMesh(P) {
   if (!TAPED_GEO[key]) TAPED_GEO[key] = sdNets(body, [D.x0 - 0.004, -0.003, -D.hw - 0.004], [D.x1 + 0.004, yMax + 0.004, D.hw + 0.004], D.h);
   add(tagMesh(TAPED_GEO[key].clone(), 'glass'));
   // rubber feet, 0.5 mm into the body, on the FLAT of the bottom: the side blend lifts the last 14 mm, and the nose narrows
-  for (const fx of small ? [-0.041, 0.025] : [-0.063, 0.040]) for (const sz of [-1, 1]) add(fsCyl(small ? 0.005 : 0.006, 0.002, 'y', fx, 0.001, sz * (hwAt(fx) - (small ? 0.013 : 0.016)), 'foot', 24));
+  for (const fx of small ? [-0.041, 0.025] : [-0.063, 0.040]) for (const sz of [-1, 1]) add(fsCyl(small ? 0.005 : 0.006, 0.002, 'y', fx, 0.001, sz * (hwAt(fx) - (small ? 0.013 : 0.016)), 'foot', 56));
   // the hub (a wheel inside the core) on its axle, the axle 2 mm into each cheek
   const hy = foot + D.yr, hub = lbRev([[0.0001, -0.0105], [0.0121, -0.0105], [0.0127, -0.0099], [0.0127, 0.0099], [0.0121, 0.0105], [0.0001, 0.0105]], COL.glass, null, 48).geometry;
   hub.rotateX(Math.PI / 2).translate(D.xr, hy, 0); add(tagMesh(hub, 'glass'));
-  add(fsCyl(0.0045, 2 * zp + 0.004, 'z', D.xr, hy, 0, 'glass', 24));
+  add(fsCyl(0.0045, 2 * zp + 0.004, 'z', D.xr, hy, 0, 'glass', 56));
   // the surface height of the nose at x (z = 0), found on the field itself
   const ySurf = x => { let lo = 0, hi = yMax + 0.004; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (body(x, m, 0) < 0) lo = m; else hi = m; } return lo; };
   // the serrated steel blade inlaid on the nose: a thin plate, its teeth 1.5 mm past the nose
@@ -29796,7 +29796,7 @@ function holePunchMesh(P) {
   // the paper guide: a bar in the track and an upright fence at its outer end
   add(sfBox(0.034, D.yS - gy + 0.0001, gz1 - gz0 - 0.001, -D.hx + 0.022, gy - 0.0003, (gz0 + gz1) / 2, 'label', 0.0004));
   add(sfBox(0.003, 0.009, D.zs - D.zf - 0.009, -D.hx + 0.0065, D.yS - 0.0001, (D.zf + D.zs) / 2 + 0.0005, 'label', 0.0008));   // clear of the fillet at the block and the shelf's rounded front edge
-  add(fsCyl(0.0025, 2 * cX + 0.011, 'x', 0, D.yP, D.zP, 'foot', 20));                                                         // the hinge pin
+  add(fsCyl(0.0025, 2 * cX + 0.011, 'x', 0, D.yP, D.zP, 'foot', 40));                                                         // the hinge pin
   // the lever, built pressed (its underside at the plunger heads), along x then turned to run along z
   const L = D.zL1 - D.zL0, tH = (zH - D.zL0) / L, tp = (D.zP - D.zL0) / L, yPr = D.tTop + D.capH - 0.0001;   // pressed: the head sits ON the housing (0.1 mm), never in it
   const yb = stpCurve([[0, D.yP - 0.0055], [tp, D.yP - 0.005], [0.3, D.yP - 0.005 + (yPr - D.yP + 0.005) * 0.55], [tH - 0.08, yPr - 0.0007], [tH, yPr], [tH + 0.1, yPr - 0.0003], [0.85, yPr - 0.0025], [1, yPr - 0.0065]]);
@@ -29811,7 +29811,7 @@ function holePunchMesh(P) {
   for (let k = 0; k <= 8; k++) { const a = Math.PI / 2 * k / 8; prof.push([Math.max(0.0001, D.capR * Math.cos(a)), D.capH * 0.4 + D.capH * 0.6 * Math.sin(a)]); }
   for (const s of [-1, 1]) {
     const cap = lbRev(prof, COL.foot, null, 32).geometry; cap.translate(s * hX, capBot, zH); add(tagMesh(cap, 'foot'));       // the domed plunger head
-    const r0 = D.tTop - 0.0085, r1 = capBot + 0.0015; add(fsCyl(0.0035, r1 - r0, 'y', s * hX, (r0 + r1) / 2, zH, 'foot', 20)); }   // its rod, in the housing's hole
+    const r0 = D.tTop - 0.0085, r1 = capBot + 0.0015; add(fsCyl(0.0035, r1 - r0, 'y', s * hX, (r0 + r1) / 2, zH, 'foot', 48)); }   // its rod, in the housing's hole
   return centreGroup(new THREE.Group().add(g));
 }
 // RING BINDER (A4 lever arch: 318 tall, 287 deep, 50 or 75 mm spine): two board covers, a spine with a label pocket and
@@ -29827,7 +29827,7 @@ function binderMesh(P) {
   add(sfBox(sw, H, 0.004, 0, 0, -0.002, 'glass', 0.0015));
   add(sfBox(sw - 2 * t + 0.0004, H - 0.006, D - 0.03, 0, 0.0005, -D / 2 - 0.01, 'liquid', 0.001));
   add(arBox(sw * 0.7, 0.085, 0.0015, 0, 0, 0.19, 0.0007, 'label'));
-  add(tagMesh(new THREE.TorusGeometry(0.0115, 0.0022, 8, 45).translate(0, 0.06, 0.0005), 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(0.0115, 0.0022, 24, 54).translate(0, 0.06, 0.0005), 'cap'));
   if (P.pose === 'flat') g.rotation.z = Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
 }
@@ -30159,21 +30159,21 @@ function airFryerMesh(P) {
   for (const x of [-0.07, 0.07]) add(sfBox(0.006, 0.0166, 0.19, x, 0.018, zf - 0.115, 'glass', 0.001));   // they end 8 mm behind the closed drawer front
   const rimP = e => apRR(0.194 + 2 * e, 0.154 + 2 * e, 0.027 + e, 0, 0.095, 5).map(([u, v]) => new THREE.Vector2(u, v)), rim = new THREE.Shape(rimP(0.002)); rim.holes.push(new THREE.Path(rimP(0.0009)));
   add(tagMesh(new THREE.ExtrudeGeometry(rim, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 4, curveSegments: 4 }).translate(0, 0, zf - 0.0004), 'glass'));
-  for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 16));
+  for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 48));
   // (12-06 fault hunt) the hot-air exhaust high on the back, 7 slats 2.5 mm proud in a raised frame, and the cord's strain
   // relief low on the back (the back was bare: from behind it read as a plain rounded box)
   const ev = []; for (let k = 0; k < 7; k++) ev.push(new THREE.BoxGeometry(0.12, 0.004, 0.003).translate(0, 0.158 + k * 0.011, -hd - 0.001));
   for (const y of [0.151, 0.232]) ev.push(new THREE.BoxGeometry(0.136, 0.004, 0.003).translate(0, y, -hd - 0.001));
   for (const x of [-0.066, 0.066]) ev.push(new THREE.BoxGeometry(0.004, 0.085, 0.003).translate(x, 0.1915, -hd - 0.001));
-  add(tagMesh(tcMerge(ev), 'glass')); add(fsCyl(0.007, 0.018, 'z', 0.075, 0.03, -hd - 0.007, 'liquid', 24));
+  add(tagMesh(tcMerge(ev), 'glass')); add(fsCyl(0.007, 0.018, 'z', 0.075, 0.03, -hd - 0.007, 'liquid', 36));
   // (12-06 size-only scan: the compact one was the 5 qt scaled) the 5 qt has a touch panel on top; the compact 3 qt has
   // two round dials (timer, temperature) on the front band over the drawer, half sunk in the wall, a pointer ridge each
   if (P.size !== 'compact') { add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
     // (12-07 fault hunt) on the panel: a display in a raised bezel and eight touch keys, chamfered discs 2 mm proud (the
     // plain 3 mm panel took the lid's shade and read as a blank top)
     const yp = H + 0.01; add(tagMesh(pkRRSolid(0.064, 0.03, 0.005, 0.002, yp, 0.005).translate(0, 0, 0.058), 'label'));
-    for (const [x, z, r] of [[-0.05, 0.093, 0.0055], [-0.03, 0.093, 0.0055], [-0.01, 0.093, 0.0055], [0.01, 0.093, 0.0055], [0.03, 0.093, 0.0055], [0.05, 0.093, 0.0055], [0.066, 0.058, 0.0075], [-0.066, 0.058, 0.0075]]) add(tagMesh(new THREE.CylinderGeometry(r - 0.0008, r, 0.002, 24).translate(x, yp + 0.001, z), 'label')); }
-  else for (const x of [-0.055, 0.055]) { add(fsCyl(0.019, 0.02, 'z', x, 0.207, zf + 0.002, 'liquid', 48)); add(tagMesh(new THREE.TorusGeometry(0.019, 0.0015, 8, 48).translate(x, 0.207, zf + 0.012), 'liquid'));
+    for (const [x, z, r] of [[-0.05, 0.093, 0.0055], [-0.03, 0.093, 0.0055], [-0.01, 0.093, 0.0055], [0.01, 0.093, 0.0055], [0.03, 0.093, 0.0055], [0.05, 0.093, 0.0055], [0.066, 0.058, 0.0075], [-0.066, 0.058, 0.0075]]) add(tagMesh(new THREE.CylinderGeometry(r - 0.0008, r, 0.002, 40).translate(x, yp + 0.001, z), 'label')); }
+  else for (const x of [-0.055, 0.055]) { add(fsCyl(0.019, 0.02, 'z', x, 0.207, zf + 0.002, 'liquid', 60)); add(tagMesh(new THREE.TorusGeometry(0.019, 0.0015, 20, 64).translate(x, 0.207, zf + 0.012), 'liquid'));
     add(rwBox(0.004, 0.014, 0.003, x, 0.207, zf + 0.0125, 'label')); }
   const Dr = new THREE.Group(), da = m => { Dr.add(m); return m; };
   // the drawer front: flush with the body's front, 1.5 mm rounded edges; the handle grows 4 mm into it (it stood 5 mm off)
@@ -30218,15 +30218,15 @@ function riceCookerMesh(P) {
   // the small (3 cup) one carries a handle: an arch over the lid on two pivot bosses at the lid's sides
   if (P.size === 'small') { const xs = ov * 0.164 + 0.006, yp = 0.17, hh = 0.075, pts = [];
     for (let i = 0; i <= 40; i++) { const t = Math.PI * i / 40; pts.push(new THREE.Vector3(xs * Math.cos(t), yp + hh * Math.sin(t), 0)); }
-    const hd = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.0055, 20, false); hd.scale(1, 1, 1.6); add(tagMesh(hd, 'label'));
-    for (const sx of [-1, 1]) { const bo = new THREE.CylinderGeometry(0.0095, 0.0105, 0.012, 32); bo.rotateZ(Math.PI / 2).translate(sx * (ov * 0.164 + 0.001), yp, 0); add(tagMesh(bo, 'label')); } }
+    const hd = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.0055, 44, false); hd.scale(1, 1, 1.6); add(tagMesh(hd, 'label'));
+    for (const sx of [-1, 1]) { const bo = new THREE.CylinderGeometry(0.0095, 0.0105, 0.012, 48); bo.rotateZ(Math.PI / 2).translate(sx * (ov * 0.164 + 0.001), yp, 0); add(tagMesh(bo, 'label')); } }
   // (12-06 fix 42) the steam vent SITS ON the dome, tilted with it (6 deg there; it was a disc buried in the lid, only a
   // green sliver showed): a 38 mm cap 6 mm proud with a rounded top edge and a real 11 mm hole, its floor 1.2 mm above
   // the dome; the lid measured 216.5 mm high at the vent, 0.8 mm lower at the cap's sides, so the base sinks 2.5 mm
   const vr = 0.019, vt = 0.006, vh = 0.0055, vp = [[0, -0.0025], [vr, -0.0025], [vr, vt - 0.003]];
   for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI / 2; vp.push([vr - 0.003 + 0.003 * Math.cos(a), vt - 0.003 + 0.003 * Math.sin(a)]); }
   vp.push([vh + 0.0008, vt], [vh, vt - 0.0008], [vh, 0.0012], [0, 0.0012]);   // both ends ON the axis (0.5 mm off, the lid showed through the hole's floor)
-  add(tagMesh(new THREE.LatheGeometry(vp.map(([r, y]) => new THREE.Vector2(r, y)), 40).rotateX(-Math.atan(0.105)).translate(0, 0.2165, -0.055), 'foot'));
+  add(tagMesh(new THREE.LatheGeometry(vp.map(([r, y]) => new THREE.Vector2(r, y)), 64).rotateX(-Math.atan(0.105)).translate(0, 0.2165, -0.055), 'foot'));
   g.scale.setScalar(P.size === 'small' ? 0.85 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -30271,7 +30271,7 @@ function waffleMesh(P) {
       for (const along of ['x', 'z']) { const m = new THREE.Matrix4(); if (along === 'x') m.makeScale(2 * half, hr, 0.003).setPosition(0, y + up * hr / 2, c); else m.makeScale(0.003, hr, 2 * half).setPosition(c, y + up * hr / 2, 0); mats.push(m); } }
     return ptScatter(unit, mats, 'liquid'); };
   add(grid(hb, 1));
-  for (const x of [-0.018, 0.018]) add(fsCyl(0.003, 0.003, 'z', x, hb * 0.5, sq ? R : R - 0.0005, 'label', 12));
+  for (const x of [-0.018, 0.018]) add(fsCyl(0.003, 0.003, 'z', x, hb * 0.5, sq ? R : R - 0.0005, 'label', 32));
   const L = new THREE.Group(), la = m => { L.add(m); return m; };
   if (sq) { const sh = [[R - 0.002, R - 0.002, 0], [R, R, 0.004], [R, R, 0.022]];
     for (let i = 1; i <= 8; i++) { const f = i / 8 * Math.PI / 2, s = 0.62 * R + 0.38 * R * Math.cos(f); sh.push([s, s, 0.022 + (hl - 0.024) * Math.sin(f)]); }
@@ -30279,8 +30279,8 @@ function waffleMesh(P) {
     la(tagMesh(wfLoft(sh, 6, 96, (u, v, w) => [u, w, v + R]), 'glass'));
     // the handle grows out of the band: flared where it leaves the lid, a rounded tip
     la(tagMesh(wfLoft([[0.05, 0.016, 2 * R - 0.012], [0.047, 0.014, 2 * R + 0.002], [0.04, 0.011, 2 * R + 0.012], [0.037, 0.01, 2 * R + 0.04], [0.033, 0.009, 2 * R + 0.05], [0.022, 0.006, 2 * R + 0.056], [0.008, 0.002, 2 * R + 0.059]], 4, 48, (u, v, w) => [u, 0.014 + v, w]), 'cap'));
-    for (const x of [-0.07, 0.07]) la(fsCyl(0.008, 0.03, 'x', x, 0.004, 0.002, 'glass', 20));   // the lid's hinge knuckles on the pivot line
-    add(fsCyl(0.0075, 0.1, 'x', 0, hb - 0.004, -R + 0.002, 'glass', 20)); }   // the base's knuckle between them
+    for (const x of [-0.07, 0.07]) la(fsCyl(0.008, 0.03, 'x', x, 0.004, 0.002, 'glass', 44));   // the lid's hinge knuckles on the pivot line
+    add(fsCyl(0.0075, 0.1, 'x', 0, hb - 0.004, -R + 0.002, 'glass', 40)); }   // the base's knuckle between them
   else la(tagMesh(lbRev([[0, 0], [R, 0], ...chlSpline([[R, 0.01], [R - 0.003, 0.02], [R - 0.013, hl * 0.62], [R * 0.6, hl * 0.93], [R * 0.3, hl * 0.99], [0, hl]], 32)], COL.glass, null, 72)   /* (12-03) a smooth dome lid, it was a two-step cone; (12-06) its top ON the axis (a pin dot) */.geometry.translate(0, 0, R), 'glass'));
   const gp = grid(0, -1); gp.geometry.translate(0, 0, R); L.add(gp);
   if (!sq) la(sfBox(0.07, 0.016, 0.05, 0, hl * 0.25, 2 * R + 0.02, 'cap', 0.006));
@@ -30311,7 +30311,7 @@ function juicerMesh(P) {
   const jo = [[0.0002, yb], [0.064, yb], [0.068, yb + 0.004]]; for (let k = 1; k <= 19; k++) { const y = yb + 0.004 + (0.15 - yb - 0.004) * k / 19; jo.push([0.068 + 0.007 * (y - yb - 0.004) / (0.15 - yb - 0.004), y]); }
   const inner = lbInset(jo, 0.003), jug = lbRev(jo.concat(inner.slice().reverse()), COL.glass, sp, 160); add(tagMesh(jug.geometry, 'liquid'));
   if (P.juice === 'yes') add(tagMesh(lbLiquid(inner, 0.115).geometry, 'label'));
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.072, 0.128], [0.098, 0.127], [0.106, 0.104], [0.097, 0.085], [0.0675, 0.08]].map(([x, y]) => new THREE.Vector3(-x, y, 0)), false, 'centripetal'), 120, 0.006, 16, false), 'liquid'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.072, 0.128], [0.098, 0.127], [0.106, 0.104], [0.097, 0.085], [0.0675, 0.08]].map(([x, y]) => new THREE.Vector3(-x, y, 0)), false, 'centripetal'), 120, 0.006, 44, false), 'liquid'));
   const yr = 0.1501;   // the strainer's underside, on the jug's rim
   add(tagMesh(lbRev([[0.0712, yr], [0.0785, yr], [0.0792, yr + 0.0008], [0.0792, yr + 0.0135], [0.0788, yr + 0.0148], [0.0778, yr + 0.0153], [0.0768, yr + 0.0148], [0.0764, yr + 0.0135],
     [0.0764, yr + 0.0032], [0.0752, yr + 0.0016], [0.0712, yr + 0.0013], [0.0712, yr]], COL.foot, null, 128).geometry, 'foot'));
@@ -30804,7 +30804,7 @@ function beanBagMesh(P) {
   // tpSmooth wants one point per triangle corner: a lathe is INDEXED (smoothing it as is drew nothing but noise)
   add(tagMesh(tpSmooth(geo.toNonIndexed()), 'glass'));
   const [rb, yb] = prof[2];
-  add(tagMesh(new THREE.TorusGeometry(rb - 0.003, 0.006, 10, 128).rotateX(Math.PI / 2).translate(0, yb, 0), 'label'));   // half sunk in the seam
+  add(tagMesh(new THREE.TorusGeometry(rb - 0.003, 0.006, 21, 128).rotateX(Math.PI / 2).translate(0, yb, 0), 'label'));   // half sunk in the seam
   if (P.kind === 'lounger') g.scale.set(1.6, 1.35, 1.15);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -30833,10 +30833,10 @@ function poufMesh(P) {
     return 0.016 * Math.sqrt(sw(y)) * Math.cos(Math.PI * u) ** 0.5 * (1 - 0.55 * Math.exp(-((u / 0.07) ** 2))) * (0.3 + 0.7 * Math.sin(Math.PI * f) ** 0.7); };
   const warp = (r, y, th) => [r * (1 + bul * sw(y)) + (knit ? knitD(y, th) : 0), y];
   add(tagMesh(lbRev(prof, COL.glass, warp, knit ? 256 : 72).geometry, 'glass'));
-  if (knit) add(fsCyl(0.032, 0.008, 'y', 0, H - 0.002, 0, 'label', 24));
+  if (knit) add(fsCyl(0.032, 0.008, 'y', 0, H - 0.002, 0, 'label', 64));
   else for (const a of [Math.PI / 4, -Math.PI / 4]) {
     const r0 = R - rc + rc * Math.cos(a), y0 = (a > 0 ? H - rc : rc) + rc * Math.sin(a);
-    add(tagMesh(new THREE.TorusGeometry(r0 * (1 + bul * sw(y0)), 0.005, 8, 96).rotateX(Math.PI / 2).translate(0, y0, 0), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(r0 * (1 + bul * sw(y0)), 0.005, 32, 96).rotateX(Math.PI / 2).translate(0, y0, 0), 'label'));
   }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -31915,7 +31915,7 @@ function vgOnion(seed, s = 1) {
   const ph = rnd() * 6, warp = (r, y, th) => [r * (1 + 0.006 * Math.cos(16 * th + ph + 1.5 * Math.sin(3 * th)) * Math.sin(Math.PI * Math.min(1, y / (0.068 * s)))), y];
   g.add(tagMesh(lbRev([...body, [0.0002, 0.069 * s]], COL.glass, warp, 128).geometry, 'glass'));
   g.add(tagMesh(lbRev([[0.0002, 0.0678 * s], [0.0042 * s, 0.0678 * s], [0.0032 * s, 0.074 * s], [0.0022 * s, 0.0785 * s], [0.0026 * s, 0.0805 * s], [0.0002, 0.081 * s]], COL.glass, null, 24).geometry, 'foot'));
-  g.add(fsCyl(0.0085 * s, 0.003 * s, 'y', 0, 0.0014 * s, 0, 'foot', 32));
+  g.add(fsCyl(0.0085 * s, 0.003 * s, 'y', 0, 0.0014 * s, 0, 'foot', 64));
   g.position.y = 0.0001; return g;
 }
 function vegMesh(P) {
@@ -31952,7 +31952,7 @@ const wmWords = P => ({ whole: `A whole ${P.shape === 'round' ? 'round' : 'oval'
   slice: 'A wedge-shaped slice of watermelon lying flat: red flesh with black seeds, a pale inner rind and a thin green skin.',
   slices: 'Three wedge-shaped slices of watermelon fanned out on the table: red flesh with black seeds and green rinds.' }[P.kind] || 'A watermelon.');
 // a seed: a flat teardrop 8.6 x 5.6 mm, the narrow end toward the centre (ang = the outward direction), sunk half into the flesh
-function wmSeed(x, y, z, ang) { const geo = new THREE.SphereGeometry(1, 12, 8), p = geo.attributes.position;
+function wmSeed(x, y, z, ang) { const geo = new THREE.SphereGeometry(1, 24, 16), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (0.72 + 0.28 * (p.getX(i) + 1) / 2));
   geo.scale(0.0043, 0.0013, 0.0028); geo.rotateY(-ang); geo.translate(x, y, z); return tagMesh(geo, 'label'); }
 // the body as ONE wrap-around grid (no seam): rings round y, x radius a, z radius b, depth c. Whole = pole to pole; cut =
@@ -32006,8 +32006,8 @@ function wmMesh(P) {
         pts.push([x, z]); m.add(wmSeed(x, -0.0013, z, Math.atan2(z / (b * b), x / (a * a)))); }
     } else {   // the stem at the +x end, in its dimple: a dried stub 7 mm thick tapering to 4.4, curling up, entering 8 mm
       const d = a * 0.986, pts = [[d - 0.008, 0, 0], [d + 0.007, 0.001, 0.001], [d + 0.016, 0.006, 0.003], [d + 0.021, 0.014, 0.006]], rs = [0.0036, 0.0031, 0.0026, 0.0022];
-      for (let i = 0; i < 3; i++) m.add(tkRod(pts[i], pts[i + 1], rs[i + 1], 'cap', 12));
-      for (let i = 1; i < 4; i++) { const s = new THREE.SphereGeometry(rs[i], 12, 8); s.translate(...pts[i]); m.add(tagMesh(s, 'cap')); }
+      for (let i = 0; i < 3; i++) m.add(tkRod(pts[i], pts[i + 1], rs[i + 1], 'cap', 32));
+      for (let i = 1; i < 4; i++) { const s = new THREE.SphereGeometry(rs[i], 32, 16); s.translate(...pts[i]); m.add(tagMesh(s, 'cap')); }
     }
     m.rotation.y = (rnd() - 0.5) * 0.5; m.position.y = -new THREE.Box3().setFromObject(m, true).min.y; g.add(m);
   } else {
@@ -32394,15 +32394,15 @@ function curtainMesh(P) {
       for (const q of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
       const hull = lo.slice(0, -1).concat(up.slice(0, -1)), hc = hull.reduce((s, q) => [s[0] + q[0] / hull.length, s[1] + q[1] / hull.length], [0, 0]), path = [];
       for (const q of hull) { const dx = q[0] - hc[0], dz = q[1] - hc[1], d = Math.hypot(dx, dz) || 1; path.push(new THREE.Vector3(q[0] + dx / d * (T / 2 + br - 0.001), yb, q[1] + dz / d * (T / 2 + br - 0.001))); }
-      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, true, 'centripetal'), 1237, br, 12, true), 'cap'));
+      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, true, 'centripetal'), 1237, br, 20, true), 'cap'));
       const kn = lbRev([[0.0001, -0.1], [0.026, -0.1], [0.029, -0.098], [0.027, -0.094], [0.009, -0.092], [0.006, -0.086], [0.011, -0.08], [0.0155, -0.074], [0.014, -0.068], [0.008, -0.0645], [0.0001, -0.064]], COL.glass, null, 48).geometry;
       kn.rotateX(Math.PI / 2); kn.translate(cx, yb, 0); add(tagMesh(kn, 'label'));
     }
     // the bracket: an arm from the pole back to a wall plate, and the finial past it
     const xbk = sg * (W / 2 + 0.07);
-    add(tagMesh(muRod(muV(xbk, H, 0.004), muV(xbk, H, -0.092), 0.008, 12), 'label'));
-    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 24).rotateX(Math.PI / 2).translate(xbk, H, -0.096), 'label'));
-    const fin = new THREE.SphereGeometry(0.03, 24, 14); fin.translate(sg * (W / 2 + 0.165), H, 0); add(tagMesh(fin, 'label'));
+    add(tagMesh(muRod(muV(xbk, H, 0.004), muV(xbk, H, -0.092), 0.008, 16), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 32).rotateX(Math.PI / 2).translate(xbk, H, -0.096), 'label'));
+    const fin = new THREE.SphereGeometry(0.03, 32, 14); fin.translate(sg * (W / 2 + 0.165), H, 0); add(tagMesh(fin, 'label'));
     add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 20).rotateZ(Math.PI / 2).translate(sg * (W / 2 + 0.13), H, 0), 'label'));
   }
   add(tagMesh(muRod(muV(-(W / 2 + 0.14), H, 0), muV(W / 2 + 0.14, H, 0), rp, 20, Math.round(W / 0.02)), 'label'));
@@ -32535,7 +32535,7 @@ function stfOne(K, seed, half, leaf) {
   const body = new THREE.Group(); body.add(tagMesh(fdLathe(pts, 96, 0, Math.PI), 'glass'));
   const face = fdCutFace(pts); face.computeVertexNormals(); body.add(tagMesh(face, 'liquid'));
   // the stone: an almond 0.44 H long, half out of the flesh (toward -x, which turns up), wrinkled 1.2 mm deep
-  const st = new THREE.SphereGeometry(1, 48, 32), sk = R / 0.036; st.scale(0.009 * sk, 0.015 * sk, 0.011 * sk);
+  const st = new THREE.SphereGeometry(1, 64, 32), sk = R / 0.036; st.scale(0.009 * sk, 0.015 * sk, 0.011 * sk);
   fdDisp(st, p => { const n = trNoise3(p.x * 330, p.y * 330, p.z * 330, seed + 3), l = p.length(); p.multiplyScalar(1 + 0.0012 * sk * n / Math.max(l, 0.001)); });
   st.computeVertexNormals(); st.translate(-0.0015 * sk, H * 0.48, 0); body.add(tagMesh(st, 'cap'));
   body.rotation.z = -Math.PI / 2; g.add(body); return g;
@@ -32695,7 +32695,7 @@ function showerMesh(P) {
   // the valve at 1.1 m: a body out of the post's front, a quarter-turn lever lying toward the front (+z)
   const yv = y0 + 1.1, xe = col ? 0.058 : 0.053;
   if (col) add(tkRod([xf - 0.003, yv, 0], [xf + 0.006, yv, 0], 0.03, 'glass', 28));
-  add(tkRod([xf - 0.004, yv, 0], [xe, yv, 0], col ? 0.016 : 0.019, 'glass', 20));
+  add(tkRod([xf - 0.004, yv, 0], [xe, yv, 0], col ? 0.016 : 0.019, 'glass', 24));
   add(tkRod([xe - 0.002, yv, 0], [xe + 0.011, yv, 0], 0.011, 'label', 18));
   add(sfBox(0.008, 0.013, 0.105, xe + 0.006, yv - 0.0065, 0.048, 'label', 0.003));
   if (P.foottap === 'yes') {   // a short spout out of the post and down, a push button on its top
@@ -33110,7 +33110,7 @@ const GARLIC_PRESETS = [['Garlic bulb', {}], ['Garlic and cloves', { set: 'clove
 const GARLIC_TABS = [{ id: 'shape', name: 'Garlic', rows: [{ k: 'set', l: 'Shows', type: 'choice', opts: [['bulb', 'A bulb'], ['cloves', 'A bulb and three cloves']] }] }];
 const garlicWords = P => `A whole garlic bulb with papery skin over its rounded cloves, a dried stalk on top and a tuft of short roots${P.set === 'cloves' ? ', and three loose garlic cloves beside it' : ''}.`;
 function garlicClove() {   // one clove lying on its back, about 2.8 cm long
-  const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position;
+  const g = new THREE.SphereGeometry(1, 64, 32), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { let x = p.getX(i) * 0.0075, y = p.getY(i) * 0.014, z = p.getZ(i) * 0.0068; const u = y / 0.014;
     if (z < 0) z *= 0.55;                                   // the flatter inner side
     const tp = 1 - 0.75 * Math.pow(Math.max(0, u), 2); x *= tp; z *= tp; // the pointed top
@@ -33132,7 +33132,7 @@ function garlicMesh(P) {
   const rnd = rng(41), rt = [];
   for (let i = 0; i < 26; i++) { const a = rnd() * 2 * Math.PI, r0 = 0.002 + 0.0055 * Math.sqrt(rnd()), L = 0.004 + 0.003 * rnd(), out = 0.004 + 0.004 * rnd();
     const s = new THREE.Vector3(r0 * Math.cos(a), y0 + 0.0025, r0 * Math.sin(a)), e = new THREE.Vector3((r0 + out) * Math.cos(a), 0.0003, (r0 + out) * Math.sin(a));
-    rt.push(new THREE.TubeGeometry(new THREE.LineCurve3(s, e), 2, 0.00045 + 0.0002 * rnd(), 5, false)); }
+    rt.push(new THREE.TubeGeometry(new THREE.LineCurve3(s, e), 2, 0.00045 + 0.0002 * rnd(), 25, false)); }
   add(tagMesh(tcMerge(rt), 'label'));
   if (P.set === 'cloves') [[0.05, 0.01, 0.4], [0.045, -0.035, -1.1], [-0.01, 0.05, 2.2]].forEach(([x, z, ry]) => {
     const c = tagMesh(garlicClove(), 'cap'), w = new THREE.Group().add(c); c.position.y = -new THREE.Box3().setFromObject(w, true).min.y; w.position.set(x, 0, z); w.rotation.y = ry; add(w); });
@@ -33407,7 +33407,7 @@ function hotdogOne(P) {
   for (let i = 1; i < 12; i++) { const d = HD_R * (1 - i / 12); prof.push(new THREE.Vector2(HD_R * Math.pow(1 - Math.pow(d / HD_R, 2.4), 1 / 2.4), -Lh + HD_R - d)); }
   for (let i = 0; i <= 12; i++) { const d = HD_R * i / 12; prof.push(new THREE.Vector2(HD_R * Math.pow(1 - Math.pow(d / HD_R, 2.4), 1 / 2.4), Lh - HD_R + d)); }
   prof[prof.length - 1].x = 0;
-  const s = new THREE.LatheGeometry(prof, 40); s.rotateZ(-Math.PI / 2); s.translate(0, HD_YC, 0); g.add(tagMesh(s, 'liquid'));
+  const s = new THREE.LatheGeometry(prof, 64); s.rotateZ(-Math.PI / 2); s.translate(0, HD_YC, 0); g.add(tagMesh(s, 'liquid'));
   // a sauce line: a wave over the sausage's top, riding its round surface; thin at both ends
   const wave = (A, ph, lift, r, col, n = 7) => { const pts = [];
     for (let i = 0; i <= 90; i++) { const u = i / 90, z = A * Math.sin(2 * Math.PI * n * u + ph); pts.push(new THREE.Vector3(-0.066 + 0.132 * u, HD_YC + Math.sqrt(HD_R * HD_R - z * z) + lift, z)); }
@@ -34105,7 +34105,7 @@ function lolliOne() {
   const grp = new THREE.Group(), d = tagMesh(LOLLI_GEO.disc.clone(), 'body'); grp.add(d);
   // the stick's end ON the floor: the disc's ridged bottom dips to -1.2 mm, so the group is lifted by that much (end
   // at 0.0026 hung 1.27 mm up: review r42)
-  const a = new THREE.Vector3(0, 0.006, 0), b = new THREE.Vector3(0.14, 0.0014, 0), st = new THREE.CylinderGeometry(0.0026, 0.0026, a.distanceTo(b), 14);
+  const a = new THREE.Vector3(0, 0.006, 0), b = new THREE.Vector3(0.14, 0.0014, 0), st = new THREE.CylinderGeometry(0.0026, 0.0026, a.distanceTo(b), 33);
   grp.add(tagMesh(lbAlong(st.translate(0, a.distanceTo(b) / 2, 0), a, b.clone().sub(a)), 'glass'));
   return grp;
 }
