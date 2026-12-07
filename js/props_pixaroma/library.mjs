@@ -5409,11 +5409,11 @@ function chaliceMesh(P) {
   // the outside radius at a height on the cup (the cup part of the outline rises steadily)
   const rAt = y => { for (let i = outer.length - 1; i > 0; i--) { const a = outer[i - 1], b = outer[i]; if (a[1] <= y && b[1] >= y) return a[0] + (b[0] - a[0]) * (y - a[1]) / Math.max(1e-9, b[1] - a[1]); } return outer[outer.length - 1][0]; };
   if (P.kind === 'jewel') {
-    for (const y of [0.137 + dy, 0.172 + dy]) add(tagMesh(new THREE.TorusGeometry(rAt(y) - 0.0004, 0.0013, 8, 120).rotateX(Math.PI / 2).translate(0, y, 0), 'cap'));
+    for (const y of [0.137 + dy, 0.172 + dy]) add(tagMesh(new THREE.TorusGeometry(rAt(y) - 0.0004, 0.0013, 16, 160).rotateX(Math.PI / 2).translate(0, y, 0), 'cap'));
     const ym = 0.1545 + dy, rg = rAt(ym);
     for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3, th = Math.PI / 2 - a, c = Math.cos(a), s = Math.sin(a);
-      add(tagMesh(new THREE.SphereGeometry(0.0062, 20, 14).scale(1, 1.3, 0.42).rotateY(th).translate((rg + 0.0002) * c, ym, (rg + 0.0002) * s), 'glass'));
-      add(tagMesh(new THREE.TorusGeometry(0.0066, 0.0011, 8, 36).scale(1, 1.3, 1).rotateY(th).translate((rg + 0.0002) * c, ym, (rg + 0.0002) * s), 'cap')); }
+      add(tagMesh(new THREE.SphereGeometry(0.0062, 48, 32).scale(1, 1.3, 0.42).rotateY(th).translate((rg + 0.0002) * c, ym, (rg + 0.0002) * s), 'glass'));
+      add(tagMesh(new THREE.TorusGeometry(0.0066, 0.0011, 16, 96).scale(1, 1.3, 1).rotateY(th).translate((rg + 0.0002) * c, ym, (rg + 0.0002) * s), 'cap')); }
   }
   if (P.wine === 'yes') add(lbLiquid(inner, 0.18 + dy));
   return centreGroup(g);
@@ -5461,7 +5461,7 @@ function spellbookMesh(P) {
     add(grimEx(ring(R), H + 0.0018, 0.001, 0.0006, 'foot', [ring(R * 0.84)]));
     const st = []; for (let k = 0; k < 16; k++) { const t = Math.PI * k / 8 + Math.PI / 2, r = k % 2 ? R * 0.34 : R * 0.74; st.push([xe + r * Math.cos(t), r * Math.sin(t)]); }
     add(grimEx(st, H + 0.0024, 0.0016, 0.0006, 'foot'));
-    add(tagMesh(new THREE.SphereGeometry(R * 0.24, 24, 12).scale(1, 0.55, 1).translate(xe, H + 0.0024, 0), 'glass')); }
+    add(tagMesh(new THREE.SphereGeometry(R * 0.24, 48, 24).scale(1, 0.55, 1).translate(xe, H + 0.0024, 0), 'glass')); }
   if (P.emblem === 'eye') { const al = s => { const p = []; for (let k = 0; k < 48; k++) { const t = 2 * Math.PI * k / 48, sn = Math.sin(t); p.push([xe + R * 1.05 * s * Math.cos(t), R * 0.6 * s * Math.sign(sn) * Math.pow(Math.abs(sn), 1.35)]); } return p; };
     add(grimEx(al(1), H + 0.0018, 0.001, 0.0006, 'foot', [al(0.8)]));
     add(tagMesh(new THREE.CylinderGeometry(R * 0.38, R * 0.38, 0.0022, 40).translate(xe, H + 0.0007, 0), 'foot'));
@@ -38482,7 +38482,7 @@ function pigGeo(bank) {
   const dots = tcMerge([-1, 1].map(s => { const p = onSkin(V3(0.62, 0.42, 0.66 * s).normalize()); return new THREE.SphereGeometry(0.0032, 12, 9).translate(p.x, p.y, p.z); }));
   const hooves = bank ? null : tcMerge(legs.flatMap(([lx, , lz]) => [-1, 1].map(s => new THREE.CylinderGeometry(0.0115, 0.0115, 0.007, 20).translate(lx, 0.0035, s * (lz + 0.001)))));
   // the coin half in the slot: 12 mm stands out of the back (the body's top at 0.116)
-  const coin = bank ? new THREE.CylinderGeometry(0.0125, 0.0125, 0.0024, 32).rotateX(Math.PI / 2).translate(-0.004, 0.1155, 0) : null;
+  const coin = bank ? /* (12-07 coins) a real coin: the treasure pile's rimmed coin (a raised rim, a sunk field, 48 round; was a plain 32-sided disc) */ pirCoinGeo(0.0125, 0.0012).clone().rotateX(Math.PI / 2).translate(-0.004, 0.1155, 0) : null;
   // the curly tail: a corkscrew going back, its curl growing from nothing so it starts INSIDE the rump
   const tb = bank ? V3(-0.065, 0.078, 0) : V3(-0.056, 0.064, 0), tail = [];
   for (let k = 0; k <= 30; k++) { const t = k / 30, a = t * 2.6 * Math.PI, r = 0.0055 * sstep(0, 0.3, t); tail.push(V3(tb.x - 0.017 * t, tb.y + r * (1 - Math.cos(a)), r * Math.sin(a))); }
