@@ -16641,7 +16641,12 @@ function spoolMesh(P) {
   // flanges, the hole read as a dimple); the profile goes anticlockwise, the hole's wall faces the axis
   const pr = [[rh, 0], [rf, 0], [rf, hf], [rb, hf], [rb, H - hf], [rf, H - hf], [rf, H], [rh, H], [rh, 0]].map(([r, y]) => new THREE.Vector2(r, y));
   add(tagMesh(tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 40))), 'cap'));
-  if (P.thread !== 'no') { add(tagMesh(new THREE.CylinderGeometry(rt, rt, H - 2 * hf + 0.001, 40).translate(0, H / 2, 0), 'label'));   // the wound thread
+  if (P.thread !== 'no') {
+    // (12-07 fault hunt) the wound thread: a helix of ridges 1 mm apart, 0.06 mm deep (a smooth cylinder read as a
+    // fat wooden barrel, the same as the empty spool's); ends inside the flanges stay round
+    { const th = H - 2 * hf + 0.001, pit = 0.001 * k, wg = new THREE.CylinderGeometry(rt, rt, th, 120, Math.round(th / pit) * 6), wp = wg.attributes.position;
+      for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), y = wp.getY(i), z = wp.getZ(i), rr = Math.hypot(x, z); if (rr < rt * 0.99 || Math.abs(y) > th / 2 - 1e-6) continue; const f = 1 + (0.00006 * k / rt) * Math.cos(2 * Math.PI * (y / pit + Math.atan2(z, x) / (2 * Math.PI))); wp.setX(i, x * f); wp.setZ(i, z * f); }
+      wg.computeVertexNormals(); fmSmoothSeams(wg); add(tagMesh(wg.translate(0, H / 2, 0), 'label')); }
     const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
     // the curve dips up to 1 mm under the table where it flattens (it lifted the spool): its CENTRELINE is held at the
     // thread's radius, then the tube is refitted (clamping the tube's vertices squashed the thread to a flat strip, r101);
@@ -26862,7 +26867,12 @@ function fuelPumpMesh(P) {
     add(gaTube([fmV(0.2, 1.1, 0.1), fmV(0.36, 0.9, 0.22), fmV(0.4, 0.5, 0.16), fmV(0.36, 0.55, 0.26), fmV(0.31, 0.92, 0.22), fmV(0.31, 0.99, 0.15)], () => 0.014, 10, COL.cap, 60));
     return centreGroup(new THREE.Group().add(g)); }
   add(rwBox(1.3, 0.15, 0.7, 0, 0, 0, 'glass')); add(rwBox(0.75, 1.05, 0.42, 0, 0.15, 0, 'cap')); add(rwBox(0.75, 0.55, 0.36, 0, 1.2, 0, 'label')); add(rwBox(0.8, 0.05, 0.4, 0, 1.75, 0, 'cap'));
-  for (const sz of [-1, 1]) { add(rwBox(0.5, 0.22, 0.008, 0, 1.42, sz * 0.182, 'liquid')); for (const x of [-0.15, 0, 0.15]) add(rwBox(0.08, 0.04, 0.012, x, 1.28, sz * 0.183, 'glass')); }
+  // (12-07 fault hunt) each display in a chamfered bezel 2 cm proud, split by bars into the sale window over the litres
+  // and price windows, and the grade buttons chamfered 2 cm proud (a 6 mm plate and 9 mm buttons took the face's shade)
+  for (const sz of [-1, 1]) { add(rwBox(0.5, 0.22, 0.008, 0, 1.42, sz * 0.182, 'liquid')); const zc = sz * 0.188;
+    for (const y of [1.39, 1.64]) add(chBox(0.56, 0.03, 0.02, 0.006, 0, y, zc, 'glass')); for (const sx of [-1, 1]) add(chBox(0.03, 0.22, 0.02, 0.006, sx * 0.265, 1.42, zc, 'glass'));
+    add(chBox(0.5, 0.016, 0.02, 0.005, 0, 1.515, zc, 'glass')); add(chBox(0.016, 0.095, 0.02, 0.005, 0, 1.42, zc, 'glass'));
+    for (const x of [-0.15, 0, 0.15]) add(chBox(0.08, 0.04, 0.02, 0.006, x, 1.28, zc, 'glass')); }
   for (const sx of [-1, 1]) { add(rwBox(0.06, 0.12, 0.12, sx * 0.405, 0.8, 0, 'glass')); fuNozzle(add, sx * 0.45, sx);
     add(gaTube([fmV(sx * 0.37, 1.5, 0.1), fmV(sx * 0.5, 1.2, 0.2), fmV(sx * 0.53, 0.6, 0.15), fmV(sx * 0.5, 0.58, 0.26), fmV(sx * 0.45, 0.92, 0.22), fmV(sx * 0.45, 0.99, 0.15)], () => 0.014, 10, COL.cap, 60)); }
   return centreGroup(new THREE.Group().add(g));
@@ -27704,7 +27714,7 @@ function coalBinMesh(P) {
     const lumps = [], q = new THREE.Quaternion(), eu = new THREE.Euler();
     for (let k = 0; k < 470; k++) { const side = k >= 320, a = R() * 6.283, r = side ? 0.9 + 0.1 * R() : 0.97 * Math.sqrt(R()), x = 0.36 * r * Math.cos(a), z = 0.27 * r * Math.sin(a), top = 0.25 + 0.25 * Math.sqrt(Math.max(0, 1 - r * r)) - 0.012, y = side ? 0.25 + (top - 0.25) * R() : top, s = 0.018 + 0.02 * R();   // the last 150 down the mound's sides
       const lg = new THREE.DodecahedronGeometry(1, 0), lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const f = 0.8 + 0.4 * Math.abs(Math.sin(lp.getX(i) * 3.1 + k) * Math.cos(lp.getY(i) * 2.3 + k * 0.7)); lp.setXYZ(i, lp.getX(i) * f, lp.getY(i) * f, lp.getZ(i) * f); }
-      eu.set(R() * 6.3, R() * 6.3, R() * 6.3); lumps.push(lg.scale(s * (0.8 + 0.5 * R()), s * (0.6 + 0.4 * R()), s * (0.8 + 0.5 * R())).applyQuaternion(q.setFromEuler(eu)).translate(x, y, z - 0.01).toNonIndexed()); }
+      eu.set(R() * 6.3, R() * 6.3, R() * 6.3); lumps.push(lg.scale(s * (0.8 + 0.5 * R()), s * (0.6 + 0.4 * R()), s * (0.8 + 0.5 * R())).applyQuaternion(q.setFromEuler(eu)).translate(x, y, z - 0.01)); }   // (12-07) no toNonIndexed(): a dodecahedron already is, and each call warned in the console (470 per build)
     lumps.forEach(l => l.computeVertexNormals()); add(tagMesh(tcMerge(lumps), 'glass'));
     const sh = new THREE.Group(); sh.add(tagMesh(new THREE.BoxGeometry(0.22, 0.25, 0.012).translate(0, 0.125, 0), 'glass')); sh.add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.8, 16, 8).translate(0, 0.64, 0), 'label'));
     sh.add(tagMesh(new THREE.BoxGeometry(0.12, 0.03, 0.03).translate(0, 1.04, 0), 'label')); sh.rotation.x = 0.6; sh.position.set(0.1, 0.3, -0.05); g.add(sh); }
