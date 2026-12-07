@@ -43586,20 +43586,102 @@ function jadeMesh(P) {
     g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); }   // up into the hollow behind the face
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
 const myLen = (v) => (v < 2 ? `${Math.round(v * 100)} cm` : `${Math.round(v * 10) / 10} m`);
-// ---- BALL COURT RING: a wall of a Mesoamerican ball court (6.5 m): a sloped bench, a tall wall, a carved stone ring set
-// high up sticking out of it (its hole along the court), a rubber ball on the floor
-const BRING_ZONES = 'Zones colours: blue = the court wall and bench, red = the carved stone ring, yellow = the rubber ball.';
-const BRING_DEF = { ball: 'yes', size: 1 };
-const BRING_PRESETS = [['Ball court ring', {}], ['Ball court ring model', { size: 0.05 }]];
-const BRING_TABS = [{ id: 'shape', name: 'Court', rows: [{ k: 'ball', l: 'Ball', type: 'choice', opts: [['yes', 'A rubber ball on the floor'], ['no', 'None']] }, srow('size', 'Size', 0.03, 1.3, 0.01)] }];
-const bringWords = P => `A wall of a Mesoamerican ball court about ${myLen(6.5 * P.size)} tall: a sloped stone bench and a tall stone wall with a carved stone ring set high up, sticking out of the wall with its hole facing along the court${P.ball === 'yes' ? ', a heavy rubber ball on the court floor' : ''}.`;
+// ---- BALL COURT RING: a stretch of a Mesoamerican ball court wall like the Great Ball Court at Chichen Itza (8.2 m):
+// a sloped bench at its foot, a tall wall of fitted stone blocks with a moulding along its top, and high in its middle
+// (6.3 m) a thick carved stone ring set upright, sticking out of the wall with its hole running ALONG the court (as the
+// real rings: the ball travels down the court through it); a solid rubber ball on the floor. Or the ring alone as a
+// museum piece, standing on the rough square tenon that held it in the wall.
+// (12-07, the user: "can't tell what it is": a plain donut stuck on the top corner of a slab; both presets were the same
+// thing a size step apart) the ring is in the MIDDLE of a real-sized wall now, both faces carved (relief plates: two
+// feathered serpents braided round the ring, over and under in turn, feathers as chevrons, rattle tails, heads with open
+// jaws, a curled snout, a fang, an eye and a crest meeting at the top, as on the Chichen Itza rings)
+const BRING_ZONES = 'Zones colours: blue = the court wall, the bench and the plinth, red = the carved stone ring and its tenon, yellow = the rubber ball.';
+const BRING_DEF = { kind: 'wall', ball: 'yes', size: 1 };
+const BRING_PRESETS = [['Ball court ring', {}], ['Ball court ring museum piece', { kind: 'museum', ball: 'no' }]];
+const BRING_TABS = [{ id: 'shape', name: 'Court', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['wall', 'High in the court wall'], ['museum', 'On its tenon, a museum piece']] }, { k: 'ball', l: 'Ball', type: 'choice', opts: [['yes', 'A rubber ball on the floor'], ['no', 'None']] }, srow('size', 'Size', 0.03, 1.3, 0.01)] }];
+const bringWords = P => P.kind === 'museum'
+  ? `A carved stone ring from a Mesoamerican ball court, about ${myLen(1.24 * P.size)} across, on a museum plinth: a thick stone ring with a round hole, both faces carved with two braided feathered serpents whose heads meet at the top, standing on the rough square stone tenon that once held it in the court wall${P.ball === 'yes' ? ', a solid rubber ball beside it' : ''}.`
+  : `A wall of a Mesoamerican ball court like the Great Ball Court at Chichen Itza, about ${myLen(8.2 * P.size)} tall: a sloped stone bench at its foot, a tall wall of fitted stone blocks with a moulding along its top, and high in the middle of the wall a big carved stone ring set upright, sticking out of the wall with its hole running along the court, both faces carved with two braided feathered serpents whose heads meet at the top${P.ball === 'yes' ? ', a solid rubber ball on the court floor' : ''}.`;
+// the serpents, on the ring's face (u across, v up, metres; the ring's centre at 0): each centre line runs from its neck
+// at the top round the ring, braided with the other (sg +1 / -1), the second serpent the first's mirror
+const BRG = { rm: 0.43, A: 0.058, w: 0.048, del: 0.51, m: 8 }, BRG_L = (2 * Math.PI - 2 * BRG.del) * BRG.m / (BRG.m + 1);   // the tail stops one crossing short of the other's neck: only then do the two lines swing fully apart between crossings (with any other length they ran side by side, overlapped and tore)
+function brgLine(sg) { const N = 260, P = [], S = [0];
+  for (let i = 0; i <= N; i++) { const t = i / N, th = BRG.del + t * BRG_L, r = BRG.rm + sg * BRG.A * Math.sin(Math.PI * BRG.m * t); P.push([r * Math.sin(th), r * Math.cos(th)]); if (i) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); }
+  return { P, S, N }; }
+const brgW = t => BRG.w * (1 - 0.72 * sstep(0.78, 1, t));   // the body narrows to the tail
+function brgHead(x, y) {   // the head in a frame bent round the ring: a along it toward the top (the snout), b outward
+  const th = Math.atan2(x, y), a = (BRG.del - th) * BRG.rm, b = Math.hypot(x, y) - BRG.rm; if (a < -0.06 || a > 0.27 || Math.abs(b) > 0.14) return 9;
+  let d = (Math.hypot((a - 0.085) / 0.09, (b - 0.008) / 0.062) - 1) * 0.062;   // the skull
+  d = c2SMin(d, c2UCap(a, b, 0.11, 0.024, 0.19, 0.028, 0.03, 0.019), 0.02);   // the upper jaw, long
+  d = c2SMin(d, c2UCap(a, b, 0.1, -0.028, 0.168, -0.042, 0.024, 0.012), 0.015);   // the lower jaw
+  const pa = a - 0.108, pb = b + 0.004, hi = 0.17, lo = -0.38;   // the open mouth: a wedge from the jaws' hinge
+  d = Math.max(d, -Math.max(Math.cos(hi) * pb - Math.sin(hi) * pa, Math.sin(lo) * pa - Math.cos(lo) * pb, -pa));
+  d = Math.min(d, c2Lens(a, b, 0.168, -0.004, 0.0055, 0.019, -Math.PI / 2 + 0.25));   // a fang down from the upper jaw
+  d = Math.min(d, c2Arc(a, b, 0.188, 0.06, 0.024, 0.0095, -1.75, 2.4));   // the snout curled up and back
+  for (let k = 0; k < 3; k++) d = Math.min(d, c2Lens(a, b, 0.012 + 0.03 * k, 0.062 - 0.004 * k, 0.0105, 0.036 - 0.004 * k, Math.PI / 2 + 0.75));   // a crest of feathers swept back
+  const e = Math.hypot(a - 0.078, b - 0.024); return Math.min(Math.max(d, 0.016 - e), e - 0.0068); }   // an eye: a ring with a round pupil
+function brgSerp(Ln, x, y) {   // one serpent (body + head), its own frame
+  const { P, S, N } = Ln; let th = Math.atan2(x, y); if (th < BRG.del - 0.3) th += 2 * Math.PI;
+  const i0 = Math.round(clamp((th - BRG.del) / BRG_L, 0, 1) * N); let best = 9, bi = 0, bu = 0, bs = 1;
+  for (let i = Math.max(0, i0 - 30); i < Math.min(N, i0 + 30); i++) { const a = P[i], q = P[i + 1], dx = q[0] - a[0], dy = q[1] - a[1], u = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1), ex = x - a[0] - u * dx, ey = y - a[1] - u * dy, dd = ex * ex + ey * ey;
+    if (dd < best) { best = dd; bi = i; bu = u; bs = dx * ey - dy * ex; } }
+  const t = (bi + bu) / N, w = brgW(t), dist = Math.sqrt(best), s = S[bi] + bu * (S[bi + 1] - S[bi]);
+  let d = dist - w;
+  if (t > 0.05 && t < 0.9) { const q = s / 0.075 + 0.55 * dist / w; d = Math.max(d, 0.0045 - Math.abs(q - Math.round(q)) * 0.06); }   // feathers: chevrons cut across the body
+  else if (t >= 0.9) { const q = s / 0.026; d = Math.max(d, 0.003 - Math.abs(q - Math.round(q)) * 0.026); }   // the rattle
+  return c2SMin(d, brgHead(x, y), 0.03); }
+let BRING_GEO = null;
+function bringParts() {   // the ring and its two carved faces, built once
+  if (BRING_GEO) return BRING_GEO;
+  const half = [[0.21, 0], [0.21, 0.09], [0.225, 0.13], [0.25, 0.155], [0.272, 0.168], [0.3, 0.17], [0.307, 0.167], [0.312, 0.16], [0.315, 0.15], [0.545, 0.15], [0.548, 0.16], [0.553, 0.167], [0.56, 0.17], [0.59, 0.17], [0.606, 0.165], [0.616, 0.153], [0.62, 0.135], [0.62, 0]];
+  const ring = fdLathe([...half.map(([r, y]) => [r, -y]), ...half.slice(0, -1).reverse()], 256).rotateZ(-Math.PI / 2);   // axis along x: the bore, a rolled mouth, a raised border round each face's inner and outer edge
+  const LA = brgLine(1), LB = brgLine(-1), dA = (x, y) => brgSerp(LA, x, y), dB = (x, y) => brgSerp(LB, -x, y), c = (2 * Math.PI - 2 * BRG.del) / BRG_L, X = [];
+  for (let j = -BRG.m; j <= BRG.m; j++) { const t = c / 2 + (j + 0.5) / BRG.m; if (t < 0.02 || t > 0.98) continue; const th = BRG.del + t * BRG_L, r = BRG.rm + BRG.A * Math.sin(Math.PI * BRG.m * t); X.push([r * Math.sin(th), r * Math.cos(th), ((j % 2) + 2) % 2 === 0]); }   // where they cross, A over at every other one
+  const cut = (d, x, y, other, when) => { for (const [cx, cy, o] of X) if (o === when && Math.hypot(x - cx, y - cy) < 0.16) d = Math.max(d, 0.013 - other(x, y)); return d; };   // the one underneath stops short of the one over it
+  const pa = rlfPlate('brg-a', (x, y) => cut(dA(x, y), x, y, dB, false), -0.56, -0.56, 0.56, 0.56, 0.003, 0.022, 0.016, 0.003, 0, 5);
+  const pb = rlfPlate('brg-b', (x, y) => cut(dB(x, y), x, y, dA, true), -0.56, -0.56, 0.56, 0.56, 0.003, 0.022, 0.016, 0.003, 0, 5);   // a wide bevel: bodies and heads rounded like modelled stone (a 6 mm bevel read as outlines on flat plates)
+  const acc = rlfAcc();
+  for (const pl of [pa, pb]) { rlfPut(acc, pl, 0, 0, 0, (u, v, h) => [0.15 + h, v, -u]); rlfPut(acc, pl, 0, 0, 0, (u, v, h) => [-0.15 - h, v, u]); }   // both faces, each read the same way from its own side
+  const rel = rlfGeo(acc);
+  return (BRING_GEO = { ring: creaseGeo(ring) || ring, rel: creaseGeo(rel) || rel }); }
+function brBlocks(list) {   // closed stone blocks with chamfered front edges, flat shaded: [O, U, V, N, u0, u1, v0, v1, depth, chamfer] (U x V = N, out of the face)
+  const P = [], quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (const [O, U, V, N, u0, u1, v0, v1, dd, c] of list) {
+    const p = (u, v, n) => [0, 1, 2].map(k => O[k] + u * U[k] + v * V[k] + n * N[k]);
+    const f = [p(u0 + c, v0 + c, 0), p(u1 - c, v0 + c, 0), p(u1 - c, v1 - c, 0), p(u0 + c, v1 - c, 0)], o = [p(u0, v0, -c), p(u1, v0, -c), p(u1, v1, -c), p(u0, v1, -c)], k = [p(u0, v0, -dd), p(u1, v0, -dd), p(u1, v1, -dd), p(u0, v1, -dd)];
+    quad(f[0], f[1], f[2], f[3]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(f[i], o[i], o[j], f[j]); quad(o[i], k[i], k[j], o[j]); } quad(k[3], k[2], k[1], k[0]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; }
+const brJit = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
+function brCourses(O, U, V, N, x0, x1, ys, dd, c, lo = 0.75, hi = 1.3) {   // rows of blocks between x0 and x1, the joints staggered
+  const out = []; for (let r = 0; r + 1 < ys.length; r++) { let x = x0 - (r % 2) * 0.45 * lo, k = 0;
+    while (x < x1 - 1e-6) { const nx = Math.min(x1, x + lo + (hi - lo) * brJit(r, k++)), a = Math.max(x0, x); if (nx - a > 0.12) out.push([O, U, V, N, a, x1 - nx < 0.3 ? x1 : nx, ys[r], ys[r + 1], dd, c]); x = x1 - nx < 0.3 ? x1 : nx; } }
+  return out; }
 function bringMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 4;
-  const wall = mdvEx([[0, 0], [2.2, 0], [2.2, 0.25], [1.5, 1.2], [1.5, 6.5], [0, 6.5]], W, 'glass', 0.04); wall.geometry.rotateY(-Math.PI / 2).translate(0, 0.04, 0); add(wall);
-  add(rwBox(W, 0.14, 0.1, 0, 1.2, 1.53, 'glass')); add(rwBox(W, 0.2, 0.12, 0, 6.3, 1.54, 'glass'));
-  const rg = tagMesh(fdLathe([[0.24, -0.1], [0.6, -0.1], [0.63, -0.06], [0.63, 0.06], [0.6, 0.1], [0.24, 0.1], [0.22, 0], [0.24, -0.1]], 64).rotateZ(Math.PI / 2).translate(0, 5.6, 2.08), 'cap'); add(rg);
-  for (const s of [-1, 1]) add(tagMesh(new THREE.TorusGeometry(0.43, 0.035, 8, 64).rotateY(Math.PI / 2).translate(s * 0.1, 5.6, 2.08), 'cap'));
-  if (P.ball === 'yes') add(tagMesh(new THREE.SphereGeometry(0.11, 32, 20).translate(0.8, 0.11, 3.2), 'label'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, B = bringParts(), ball = P.ball === 'yes';
+  const ringAt = (x, y, z, ry = 0) => { for (const k of ['ring', 'rel']) add(tagMesh(B[k].clone().rotateY(ry).translate(x, y, z), 'cap')).userData.noSoft = true; };
+  if (P.kind === 'museum') {   // the ring standing on its tenon in a low plinth, its carved face to the front
+    add(tagMesh(roundBoxGeo(1.4, 0.32, 0.8, 0.02, 6), 'glass'));
+    const t = new THREE.BoxGeometry(0.36, 1.08, 0.24, 9, 27, 6), tp = t.attributes.position;   // the tenon: a rough square shaft, its faces picked
+    for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i), n = 0.0022 * (Math.sin(x * 71 + 3.1) * Math.sin(y * 67 + 1.7) + Math.sin(y * 83 + z * 29) * Math.sin(z * 79 + 0.4) + Math.sin(z * 61 + x * 37) * Math.sin(x * 89 + y * 13 + 2.2));   // pecked, no direction
+      tp.setXYZ(i, x * (1 + 0.05 * (y + 0.54)) + n, y + 0.6 * n, z * (1 + 0.05 * (y + 0.54)) - n); }
+    t.computeVertexNormals(); t.translate(0, 0.22 + 0.54, 0); add(tagMesh(t, 'cap')).userData.noSoft = true;
+    ringAt(0, 1.86, 0, Math.PI / 2);   // its bottom edge 6 cm down over the tenon's top
+    if (ball) add(tagMesh(new THREE.SphereGeometry(0.12, 64, 40).translate(0.98, 0.12, 0.25), 'label'));
+    g.scale.setScalar(clamp(+P.size || 1, 0.03, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+  const W = 4, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+  add(tagMesh(new THREE.BoxGeometry(2 * W, 8.2, 1.2).translate(0, 4.1, -0.66), 'glass'));   // the platform behind the wall
+  const sh = new THREE.Shape([[-0.06, 0], [1.7, 0], [1.7, 0.3], [0.35, 1.25], [-0.06, 1.25]].map(([a, b]) => new THREE.Vector2(a, b)));
+  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 2 * W, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(W, 0, 0), 'glass'));   // the bench's body
+  const sl = Math.hypot(1.35, 0.95), SV = [0, 0.95 / sl, -1.35 / sl], SN = [0, 1.35 / sl, 0.95 / sl];
+  const blocks = [
+    ...brCourses([0, 0, 0], X, Y, Z, -W, W, Array.from({ length: 14 }, (_, i) => 1.45 + 6.4 * i / 13), 0.1, 0.025),   // the wall's face, 13 courses
+    ...brCourses([0, 0.3, 1.7], X, SV, SN, -W, W, [0, 0.54, 1.08, 1.62], 0.1, 0.02, 1.1, 1.8).map(b => { b[0] = [0, 0.3 + 0.04 * SN[1], 1.7 + 0.04 * SN[2]]; return b; }),   // the sloped bench face, 3 courses of slabs
+    ...brCourses([0, 0, 0.45], X, Y, Z, -W, W, [1.25, 1.45], 0.51, 0.02, 1.2, 1.8),   // the frieze along the bench's top
+    ...brCourses([0, 0, 0.07], X, Y, Z, -W, W, [7.85, 8.02], 0.13, 0.02, 1.4, 2),   // the moulding along the wall's top, two steps
+    ...brCourses([0, 0, 0.15], X, Y, Z, -W, W, [8.02, 8.2], 0.21, 0.02, 1.4, 2)];
+  add(tagMesh(brBlocks(blocks), 'glass')).userData.noSoft = true;
+  ringAt(0, 6.3, 0.59);   // its edge 3 cm into the wall's face (the tenon holds it from inside)
+  if (ball) add(tagMesh(new THREE.SphereGeometry(0.12, 64, 40).translate(1.5, 0.12, 2.5), 'label'));
   g.scale.setScalar(clamp(+P.size || 1, 0.03, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MAYA VASE: a Maya cylinder vase (a glyph band under the rim, six carved cartouches round its middle), or a
 // Teotihuacan tripod vessel with slab legs and a lid with a bird knob
