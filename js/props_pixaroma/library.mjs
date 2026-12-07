@@ -29244,16 +29244,180 @@ function breadOvenMesh(P) {
     pl.add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 1.0, 24, 10).translate(0, 0.81, 0), 'label')); pl.rotation.x = -0.2; pl.position.set(0.35, 0.002, 0.889); g.add(pl); }
   return centreGroup(new THREE.Group().add(g));
 }
-function flourSacksMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sack = (w, d, x, y, z) => add(lbAt(fmRoundBox(w, 0.2, d, 0.07, 0.03, null, 'label'), x, y, z));
-  if (P.set === 'open') { add(tagMesh(pqVes([[0.0002, 0], [0.13, 0], [0.17, 0.04], [0.185, 0.2], [0.178, 0.38], [0.163, 0.46], [0.176, 0.487], [0.181, 0.472]], 0.006).scale(1.15, 1, 0.8), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.168, 32, 12).scale(1.15, 0.35, 0.8).translate(0, 0.42, 0), 'cap'));
-    const sc = new THREE.Group(); sc.add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.09, 32, 2).translate(0, 0.045, 0), 'glass')); sc.add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 16, 3).translate(0, 0.135, 0), 'label'));
-    sc.rotation.z = 0.5; sc.position.set(0.03, 0.43, 0.02); g.add(sc);
-    sack(0.4, 0.7, 0.45, 0, 0); add(rwBox(0.26, 0.004, 0.2, 0.45, 0.197, 0, 'cap')); return centreGroup(new THREE.Group().add(g)); }
+// (12-07, the user: "fix the flour sacks too": identical puffy boxes like pillows or soap bars, the print a faint box
+// outline) a FULL SACK is a tube sewn shut at both ends: in the middle the paper goes round a thick body, at a seam it
+// lies flat, so the flat end is WIDER than the body and its corners stick out as pointed EARS. The body slumps under its
+// weight (a flat bottom, the widest point low, a full domed top) and narrows at each end to a flat lip with a folded
+// tape sewn over it (a row of stitches); soft creases run in from the ears. An upper sack lies ON the ones below: its
+// bottom follows their tops (a height map of them, closed so it never dips under a top) and the flour flows into the
+// valley between two sacks. Each sack a little different (seeded). The print: raised words and two wheat ears.
+function fskHF(x0, z0, x1, z1, d) { const nx = Math.ceil((x1 - x0) / d) + 1, nz = Math.ceil((z1 - z0) / d) + 1; return { x0, z0, d, nx, nz, v: new Float32Array(nx * nz) }; }
+function fskAt(h, x, z) { const fx = clamp((x - h.x0) / h.d, 0, h.nx - 1.001), fz = clamp((z - h.z0) / h.d, 0, h.nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, v = h.v, n = h.nx;
+  return (v[j * n + i] * (1 - tx) + v[j * n + i + 1] * tx) * (1 - tz) + (v[(j + 1) * n + i] * (1 - tx) + v[(j + 1) * n + i + 1] * tx) * tz; }
+// a closing: a square max filter of radius r, then two box blurs of r / 2 (their reach is r, so the result never drops below the input)
+function fskClose(h, r) { const { nx, nz } = h, out = { ...h, v: Float32Array.from(h.v) }, R = Math.max(1, Math.round(r / h.d)), Rh = Math.max(1, Math.round(R / 2));
+  const pass = (mx, Q) => { for (const ax of [0, 1]) { const src = Float32Array.from(out.v);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = mx ? -1e9 : 0, c = 0;
+      for (let k = -Q; k <= Q; k++) { const ii = ax ? i : i + k, jj = ax ? j + k : j; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const q = src[jj * nx + ii]; if (mx) a = Math.max(a, q); else { a += q; c++; } }
+      out.v[j * nx + i] = mx ? a : a / c; } } };
+  pass(true, R); pass(false, Rh); pass(false, Rh); return out; }
+const fskPow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+// the print, flat (x along the sack, y = up the text, z = out of the paper, 0 = the paper), cached
+let FSK_PRINT = null, FSK_ST = null;
+// indexed parts as ONE indexed geometry (position + normal): far fewer points to move onto the sack than a non-indexed merge
+function fskMerge(geos) { let nv = 0, ni = 0; geos = geos.map(g => { g = capTube(g); if (!g.attributes.normal) g.computeVertexNormals(); nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; return g; });
+  const P = new Float32Array(nv * 3), Nm = new Float32Array(nv * 3), I = new Uint32Array(ni); let ov = 0, oi = 0;
+  for (const g of geos) { const c = g.attributes.position.count; P.set(g.attributes.position.array, ov * 3); Nm.set(g.attributes.normal.array, ov * 3);
+    if (g.index) { const a = g.index.array; for (let k = 0; k < a.length; k++) I[oi + k] = a[k] + ov; oi += a.length; } else { for (let k = 0; k < c; k++) I[oi + k] = ov + k; oi += c; } ov += c; }
+  const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(Nm, 3)); r.setIndex(new THREE.BufferAttribute(I, 1)); return r; }
+// a word from the letter strokes (LT_GLYPHS, as wwWord spaces them): each stroke a flattened round bar, T half thick, joints and ends round
+function fskWord(str, h, x, y, T, geos) { const s = h / 1.2, r = 0.13 * s, ex = [...str].map(ch => { const xs = LT_GLYPHS[ch].flat().map(q => q[0]); return [Math.min(...xs), Math.max(...xs)]; });
+  let cur = -ex.reduce((t, [a, b]) => t + b - a + 0.28, -0.08) / 2;
+  [...str].forEach((ch, i) => { const ox = cur - ex[i][0] + 0.1;
+    for (const st of LT_GLYPHS[ch]) { const P = st.map(([a, b]) => [x + (ox + a) * s, y + (b - 0.5) * s]);
+      P.forEach(([a, b], k) => { const tn = k && k < P.length - 1 ? Math.abs(Math.atan2(P[k + 1][1] - b, P[k + 1][0] - a) - Math.atan2(b - P[k - 1][1], a - P[k - 1][0])) % (2 * Math.PI) : 9;
+        if (Math.min(tn, 2 * Math.PI - tn) > 0.3) geos.push(new THREE.SphereGeometry(r, 10, 4).rotateX(Math.PI / 2).scale(1, 1, T / r).translate(a, b, 0));   // a ball at the ends and at the sharp turns only
+        if (k) { const [a0, b0] = P[k - 1], L = Math.hypot(a - a0, b - b0); if (L > 1e-5) geos.push(new THREE.CylinderGeometry(r, r, L, 10, 1, true).rotateZ(Math.atan2(b - b0, a - a0) - Math.PI / 2).scale(1, 1, T / r).translate((a + a0) / 2, (b + b0) / 2, 0)); } }); }
+    cur += ex[i][1] - ex[i][0] + 0.28; }); }
+function fskPrint() {
+  if (FSK_PRINT) return FSK_PRINT;
+  const geos = [], T = 0.0015; fskWord('FLOUR', 0.064, 0, 0.022, T, geos); fskWord('25', 0.03, -0.03, -0.042, T, geos); fskWord('KG', 0.03, 0.03, -0.042, T, geos);
+  // two wheat ears, one each side of the words, leaning out: a stem and seven pairs of grains up it, one at the tip
+  for (const sx of [-1, 1]) { const at = (t) => [sx * (0.135 + 0.02 * t), -0.055 + 0.115 * t], dir = [sx * 0.018, 0.105], dl = Math.hypot(...dir), ux = dir[0] / dl, uy = dir[1] / dl;
+    const c = new THREE.CatmullRomCurve3([0, 0.3, 0.6, 1].map(t => { const [x, y] = at(t); return new THREE.Vector3(x, y, 0); })); geos.push(new THREE.TubeGeometry(c, 24, 0.0013, 8, false));
+    for (let k = 0; k < 7; k++) for (const sd of [-1, 1]) { const t = 0.42 + 0.075 * k, [x, y] = at(t), a = Math.atan2(uy, ux) + sd * 0.55;
+      geos.push(new THREE.SphereGeometry(1, 14, 8).scale(0.0058, 0.0024, 0.0015).rotateZ(a).translate(x + 0.0052 * Math.cos(a), y + 0.0052 * Math.sin(a), 0)); }
+    const [x, y] = at(0.98); geos.push(new THREE.SphereGeometry(1, 14, 8).scale(0.0024, 0.0058, 0.0015).rotateZ(Math.atan2(uy, ux) - Math.PI / 2).translate(x + 0.005 * ux, y + 0.005 * uy, 0)); }
+  return (FSK_PRINT = fskMerge(geos)); }
+// one sack: o = { L, W, H, x, z, ry, y (its bottom when it lies on the floor), sup (a height map to lie on), seed, ears: [the ear
+// of each corner: -end -side, -end +side, +end -side, +end +side], pt (top fullness), print }; adds its parts with add
+function fskSack(add, o) {
+  const { L, W, H, ry, sup, seed } = o, rnd = k => fmHash(seed, k, 7.3), Lh = L / 2, t0 = 0.004, lipL = 0.028, sl = 1 - lipL / Lh, ears = o.ears;
+  const e0 = 6.5 + 2.5 * rnd(1), e1 = 6.5 + 2.5 * rnd(2), tz = 0.1 * (rnd(4) - 0.5), tx = 0.06 * (rnd(5) - 0.5), yLip = (0.28 + 0.1 * rnd(3)) * H, Hb = 0.42 * H, Ht = 0.58 * H, pt = o.pt || 0.75;
+  const cr = Math.cos(ry), sr = Math.sin(ry), wx = (x, z) => [o.x + x * cr + z * sr, o.z - x * sr + z * cr];
+  const cre = []; for (let c = 0; c < 4; c++) { const sx = c & 1 ? 1 : -1, sz = c & 2 ? 1 : -1;
+    for (let q = 0; q < 2; q++) { const ang = 0.3 + 0.55 * rnd(10 + c * 4 + q) + 0.45 * q, len = 0.09 + 0.11 * rnd(20 + c * 4 + q);
+      cre.push([sx * (Lh - lipL - 0.008), sz * (W / 2 - 0.025 - 0.05 * q), -sx * Math.cos(ang), -sz * Math.sin(ang), len, (0.5 + 0.6 * rnd(30 + c * 4 + q)) * 0.0038]); } }
+  // where it hangs over the edge of the ones below it droops at most 2.2 cm under their mean height
+  let S0 = 0, Sm = 0; if (sup) { const smp = []; for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) smp.push(fskAt(sup, ...wx(i / 4 * Lh * 0.8, j / 3 * W / 2 * 0.8)));
+    const on = smp.filter(v => v > 0.05); Sm = on.reduce((a, b) => a + b, 0) / Math.max(1, on.length) - 0.022; S0 = smp.reduce((a, v) => a + Math.max(v, Sm), 0) / smp.length; }
+  const kAt = s => { const a = Math.abs(s) / sl; return a >= 1 ? 0 : Math.pow(1 - Math.pow(a, s < 0 ? e0 : e1), 0.5); };
+  const aAt = (s, c, k) => { const e = ears[(s < 0 ? 0 : 2) + (c >= 0 ? 1 : 0)]; return W / 2 + e * (Math.pow(1 - k, 1.3) + 0.6 * sstep(sl, 1, Math.abs(s))); };   // the lip widens on to its seam: the corners end in points
+  const zOf = (s, ph) => { const k = kAt(s), c = Math.cos(ph); return aAt(s, c, k) * fskPow(c, 0.55 + 0.4 * (1 - k)) * (1 - 0.12 * Math.max(0, Math.sin(ph)) * k); };
+  // what depends only on s is worked out once per s (the last one is kept: the grids walk a row at a time)
+  let rs = NaN, R0 = null;
+  const rowAt = s => { if (s === rs) return R0; const k = kAt(s), ybl = yLip * (1 - k) ** 2, bb = Hb * k + t0 / 2 * (1 - k), bt = Ht * k + t0 / 2 * (1 - k);
+    rs = s; return (R0 = { k, x: s * Lh, aP: aAt(s, 1, k), aN: aAt(s, -1, k), pz: 0.55 + 0.4 * (1 - k), ybl, bb, bt, yc: ybl + bb, lf: o.lift && Math.abs(s) > sl - 0.12 ? sstep(sl - 0.12, 1, Math.abs(s)) : 0 }); };
+  const F = (s, ph) => { const { k, x, pz, bb, bt, yc, lf } = rowAt(s), c = Math.cos(ph), sn = Math.sin(ph), aa = c >= 0 ? R0.aP : R0.aN, z = aa * fskPow(c, pz) * (1 - 0.12 * Math.max(0, sn) * k);
+    let y = sn >= 0 ? yc + bt * fskPow(sn, pt) * (1 + (tz * z + tx * x) * k * 2) : yc - bb * fskPow(-sn, 0.3);   // the fill a little to one side and one end
+    if (sn > 0 && Math.abs(x) > Lh - 0.25) { let dy = 0; for (const [cx, cz, dx, dz, len, dep] of cre) { const px = x - cx, pz = z - cz, t = px * dx + pz * dz, d = -px * dz + pz * dx;
+        if (t > 0 && t < len && d * d < 0.0012) dy += dep * Math.sin(Math.PI * t / len) * Math.exp(-((d / 0.011) ** 2)); }
+      y -= dy * Math.pow(sn, 0.7) * Math.min(1, bt / 0.02); }
+    if (lf) { const la = (z / aa) ** 2; y += o.lift[(s < 0 ? 0 : 2) + (c >= 0 ? 1 : 0)] * la * la * la * lf; }   // an ear tip turned up a little
+    if (sup) { const [X, Z] = wx(x, z), S = Math.max(Sm, fskAt(sup, X, Z)); y += S0 + (S - S0) * (1 - 0.45 * clamp(y / H, 0, 1)) + 0.0015; } else y += o.y;
+    return [x, y, z]; };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const frame = (s, ph) => { const e = 0.002, dS = sub(F(s + e, ph), F(s - e, ph)), dP = sub(F(s, ph + e), F(s, ph - e)); return [F(s, ph), nrm(dS), nrm(dP), nrm(cross(dS, dP))]; };
+  const zPh = (s, z) => { let lo = 0, hi = Math.PI; for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (zOf(s, m) > z) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const N = o.res ? o.res[0] : 92, M = o.res ? o.res[1] : 96, warp = th => th + 0.5 * Math.cos(th) - 0.5, sOf = i => { const u = -1 + 2 * (i - 1) / N; return 0.5 * u + 0.5 * Math.sin(u * Math.PI / 2); };
+  // rows 1..N+1 the body, rows 0 and N+2 the folded edge of each seam (the ring closed onto the line between its two layers)
+  const body = swRows(N + 2, M, (i, th) => { const ph = warp(th);
+    if (i > 0 && i < N + 2) return F(sOf(i), ph);
+    const s = i ? 1 : -1, a = F(s, ph), b = F(s, -ph); return [a[0] + s * t0 / 2, (a[1] + b[1]) / 2, a[2]]; }, COL.label);
+  const bg = body.geometry; bg.deleteAttribute('color'); bg.rotateY(ry).translate(o.x, 0, o.z);
+  const bm = add(tagMesh(bg, 'label')); bm.userData.noSoft = true;
+  // the tape folded over each seam: a sleeve 1.3 mm off the lip, its inner edge laid down onto the paper, a stitch every 9 mm
+  const geos = [];
+  for (const s1 of [-1, 1]) { const sb = 1 - 0.024 / Lh, R = 7, off = 0.0013, sg = s1 < 0 ? -1 : 1;
+    const G = Array.from({ length: R + 1 }, (_, i) => Array.from({ length: M }, (_, j) => F(s1 * (sb + (1 - sb) * i / R), warp(sg * 2 * Math.PI * j / M))));
+    const sl2 = swRows(R + 1, M, (i, th) => { const j = ((Math.round(sg * th / (2 * Math.PI) * M) % M) + M) % M;   // flip walks th backwards: G was filled at sg * th
+      if (i <= R) { const P = G[i][j], dS = sub(G[Math.min(R, i + 1)][j], G[Math.max(0, i - 1)][j]), dP = sub(G[i][(j + 1) % M], G[i][(j + M - 1) % M]), n = nrm(cross(dS, dP)).map(v => v * s1 * sg), d = i ? off * Math.min(1, i / 2) : -0.0003;
+        return [P[0] + n[0] * d, P[1] + n[1] * d, P[2] + n[2] * d]; }
+      const ph = warp(th), a = F(s1, ph), b = F(s1, -ph); return [a[0] + s1 * (t0 / 2 + off), (a[1] + b[1]) / 2, a[2]]; }, COL.label, s1 < 0);
+    geos.push(sl2.geometry);
+    const sm = s1 * (1 - 0.012 / Lh), za = aAt(sm, 1, 0) - 0.012, zb = -aAt(sm, -1, 0) + 0.012, n = Math.floor((za - zb) / 0.009);
+    // the stitches: one small flat ellipsoid copied along the seam on both faces (written straight into one array)
+    if (!FSK_ST) { const b = new THREE.SphereGeometry(1, 6, 4).toNonIndexed(), bp = b.attributes.position.array, sc = [0.0012, 0.0006, 0.0028], P = new Float32Array(bp.length), Nm = new Float32Array(bp.length);
+      for (let q = 0; q < bp.length; q += 3) { for (let e = 0; e < 3; e++) P[q + e] = bp[q + e] * sc[e]; const v = nrm([bp[q] / sc[0], bp[q + 1] / sc[1], bp[q + 2] / sc[2]]); Nm.set(v, q); } FSK_ST = [P, Nm]; }
+    const [SP, SN] = FSK_ST, NV = SP.length, sp = new Float32Array(NV * 2 * (n + 1)), sn2 = new Float32Array(NV * 2 * (n + 1)); let w = 0;
+    for (let k = 0; k <= n; k++) { const z = zb + (za - zb) * k / n, ph0 = zPh(sm, z);
+      for (const ph of [ph0, -ph0]) { const [P, tU, , nn] = frame(sm, ph), bz = nrm(cross(tU, nn)), d = off + 0.0002;
+        for (let q = 0; q < NV; q += 3, w += 3) { const a = SP[q], b = SP[q + 1], c = SP[q + 2], na = SN[q], nb = SN[q + 1], nc = SN[q + 2];
+          for (let e = 0; e < 3; e++) { sp[w + e] = P[e] + nn[e] * d + tU[e] * a + nn[e] * b + bz[e] * c; sn2[w + e] = tU[e] * na + nn[e] * nb + bz[e] * nc; } } } }
+    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg2.setAttribute('normal', new THREE.BufferAttribute(sn2, 3)); geos.push(sg2); }
+  for (const tg of geos) { tg.rotateY(ry).translate(o.x, 0, o.z); add(tagMesh(tg, 'label')).userData.noSoft = true; }
+  // the print: its flat (x, y) laid on the top through a 3 mm grid of surface frames (point, along, up the text, normal), read bilinear
+  if (o.print) { const pg = fskPrint().clone(), p = pg.attributes.position, q = pg.attributes.normal, u0 = o.print[0], v0 = o.print[1];
+    pg.computeBoundingBox(); const B = pg.boundingBox, st = 0.004, gx0 = B.min.x - st, gy0 = B.min.y - st, nx = Math.ceil((B.max.x - gx0) / st) + 2, ny = Math.ceil((B.max.y - gy0) / st) + 2, FR = [], GP = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const s = (u0 + gx0 + i * st) / Lh; GP.push(F(s, zPh(s, v0 - (gy0 + j * st)))); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const at = (a, b) => GP[clamp(b, 0, ny - 1) * nx + clamp(a, 0, nx - 1)], tU = nrm(sub(at(i + 1, j), at(i - 1, j))), tP = nrm(sub(at(i, j + 1), at(i, j - 1)));
+      FR.push([...GP[j * nx + i], ...tU, ...tP, ...nrm(cross(tU, tP))]); }
+    for (let i = 0; i < p.count; i++) { const fx = clamp((p.getX(i) - gx0) / st, 0, nx - 1.001), fy = clamp((p.getY(i) - gy0) / st, 0, ny - 1.001), ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+      const f00 = FR[iy * nx + ix], f10 = FR[iy * nx + ix + 1], f01 = FR[(iy + 1) * nx + ix], f11 = FR[(iy + 1) * nx + ix + 1], f = f00.map((v, k) => (v * (1 - tx) + f10[k] * tx) * (1 - ty) + (f01[k] * (1 - tx) + f11[k] * tx) * ty);
+      const gz = p.getZ(i) - 0.0004, a = q.getX(i), b = q.getY(i), c = q.getZ(i);
+      p.setXYZ(i, f[0] + f[9] * gz, f[1] + f[10] * gz, f[2] + f[11] * gz); q.setXYZ(i, a * f[3] + b * f[6] + c * f[9], a * f[4] + b * f[7] + c * f[10], a * f[5] + b * f[8] + c * f[11]); }
+    q.needsUpdate = true; pg.rotateY(ry).translate(o.x, 0, o.z); const pm = add(tagMesh(pg, 'cap')); pm.userData.noSoft = true; }
+  return bm; }
+// the stack: three sacks across a pallet (their length along z), two on top of them along x, lying in the valleys. Built
+// once (nothing in it changes), then cloned
+const FSK_GEO = {};
+function fskCached(key, add, build) {
+  if (!FSK_GEO[key]) { const tg = new THREE.Group(); build(m => { tg.add(m); return m; }); FSK_GEO[key] = tg.children.map(m => [m.geometry, m.userData.zone, !!m.userData.noSoft]); }
+  for (const [geo, zone, ns] of FSK_GEO[key]) { const m = add(tagMesh(geo.clone(), zone)); if (ns) m.userData.noSoft = true; } }
+function fskStack(add) {
   for (const x of [-0.55, 0, 0.55]) add(rwBox(0.1, 0.102, 0.8, x, 0, 0, 'glass')); for (const z of [-0.34, -0.17, 0, 0.17, 0.34]) add(rwBox(1.18, 0.022, 0.12, 0, 0.1, z, 'glass'));
-  for (const x of [-0.405, 0, 0.405]) sack(0.4, 0.7, x, 0.117, 0);
-  for (const z of [-0.205, 0.205]) { sack(0.7, 0.4, 0, 0.302, z); add(rwBox(0.3, 0.004, 0.2, 0, 0.499, z, 'cap')); }
+  const hf = fskHF(-0.75, -0.6, 0.75, 0.6, 0.012), big = 0.03, sm = 0.006;
+  [[-0.404, [big, sm, big, sm]], [0, [sm, sm, sm, sm]], [0.404, [sm, big, sm, big]]].forEach(([x, ears], i) => {
+    const m = fskSack(add, { L: 0.7 + 0.012 * (i - 1), W: 0.39, H: 0.165, x, z: 0.006 * (i - 1), ry: Math.PI / 2 + 0.012 * (1 - i), y: 0.122, seed: 3.1 + i, ears, pt: 0.5, res: i === 1 ? [64, 72] : [80, 84], lift: [[0.006, 0, 0.01, 0.003], [0.004, 0.002, 0.003, 0.006], [0.002, 0.008, 0.005, 0.01]][i] });
+    const p = m.geometry.attributes.position;
+    for (let k = 0; k < p.count; k++) { const fx = Math.round((p.getX(k) - hf.x0) / hf.d), fz = Math.round((p.getZ(k) - hf.z0) / hf.d);
+      if (fx >= 0 && fz >= 0 && fx < hf.nx && fz < hf.nz) hf.v[fz * hf.nx + fx] = Math.max(hf.v[fz * hf.nx + fx], p.getY(k)); } });
+  const sup = fskClose(hf, 0.03);
+  [[-0.203, [big, sm, big, sm], 0.012], [0.203, [sm, big, sm, big], -0.01]].forEach(([z, ears, dx], i) =>
+    fskSack(add, { L: 0.7 - 0.01 * i, W: 0.39, H: 0.19, x: dx, z, ry: 0, sup, seed: 7.7 + i, ears, pt: 0.6, print: [0, 0.004], lift: i ? [0.004, 0.016, 0.006, 0.02] : [0.018, 0.005, 0.014, 0.004] }));
+}
+// the open sack: a sack standing on its flat bottom (a rounded-rectangle plan, wider low where the flour slumps it), soft
+// vertical folds under its top, the top rolled outward and down into a thick uneven cuff, the wall going on down inside it
+// to the flour; the flour a soft mound with a hollow where the scoop digs in; an aluminium scoop: an open trough closed at
+// the back, its mouth buried, a round handle out of the back
+function fskOpen(add) {
+  const A = 0.2, B = 0.145, yf = 0.39, M = 120, O = th => { const c = Math.cos(th), s = Math.sin(th); return [A * fskPow(c, 2 / 3), B * fskPow(s, 2 / 3)]; };
+  const Nn = th => { const e = 0.002, a = O(th - e), b = O(th + e), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l, -dx / l]; };
+  const rr = th => 0.022 * (1 + 0.18 * Math.sin(3 * th + 1) + 0.1 * Math.sin(7 * th + 2)), yr = th => 0.445 + 0.008 * Math.sin(2 * th + 0.5);
+  const fold = (th, y) => 0.009 * sstep(0.16, 0.36, y) * Math.pow(1 - Math.abs(Math.sin(3.5 * th + 0.4 + 0.3 * Math.sin(2 * th))), 3) * (0.6 + 0.4 * Math.sin(5 * th));
+  // the profile: [scale of the plan, push out along its normal, height] from the bottom centre up the outside, round the cuff, down inside
+  const prof = th => { const R = rr(th), Y = yr(th), P = [[0, 0, 0], [0.4, 0, 0], [0.75, 0, 0], [0.92, 0, 0.0015], [0.985, 0.01, 0.01], [1, 0.019, 0.03]];
+    for (let k = 1; k <= 14; k++) { const y = 0.03 + (Y - 0.85 * R - 0.03) * k / 14; P.push([1, 0.026 * (1 - ((y - 0.11) / (Y - 0.11)) ** 2) * (y < 0.11 ? 1 - ((0.11 - y) / 0.11) ** 2 * 0.3 : 1) - fold(th, y), y]); }
+    for (let k = 1; k <= 22; k++) { const a = (-125 + 340 * k / 22) * Math.PI / 180; P.push([1, 0.6 * R + R * Math.cos(a), Y + R * Math.sin(a)]); }
+    const last = P[P.length - 1]; for (let k = 1; k <= 6; k++) { const t = k / 6; P.push([1, last[1] + (-0.008 - last[1]) * sstep(0, 1, t), last[2] + (yf - 0.03 - last[2]) * t]); }
+    return P; };
+  const PR = Array.from({ length: M }, (_, j) => prof(2 * Math.PI * j / M)), NR = PR[0].length;
+  const sk = swRows(NR - 1, M, (i, th) => { const j = Math.round(th / (2 * Math.PI) * M) % M, [sc, dr, y] = PR[j][i], o = O(th), n = Nn(th); return [o[0] * sc + n[0] * dr, y, o[1] * sc + n[1] * dr]; }, COL.label);
+  sk.geometry.deleteAttribute('color'); const skm = add(tagMesh(sk.geometry, 'label')); skm.userData.noSoft = true;
+  // the scoop: its back 9 cm over the flour, tipped 37 deg so the mouth is under it, the handle up and out
+  const Ls = 0.14, r = 0.04, th0 = 0.0015, tilt = -0.65, yaw = 0.5, bx = -0.06, by = yf + 0.105, bz = -0.01;
+  const toW = (x, y, z) => { const c = Math.cos(tilt), s = Math.sin(tilt), x1 = x * c - y * s, y1 = x * s + y * c, cy = Math.cos(yaw), sy = Math.sin(yaw); return [bx + x1 * cy + z * sy, by + y1, bz - x1 * sy + z * cy]; };
+  const mouth = toW(Ls, -r, 0), dent = (x, z) => { const d = Math.hypot(x - mouth[0] + 0.02, z - mouth[2]); return -0.016 * Math.exp(-((d / 0.07) ** 2)) + 0.006 * Math.exp(-(((d - 0.09) / 0.03) ** 2)); };
+  const fl = swRows(24, M, (i, th) => { const p = i / 24, o = O(th), n = Nn(th), x = (o[0] + n[0] * -0.0085) * p, z = (o[1] + n[1] * -0.0085) * p;
+    return [x, yf + 0.036 * Math.pow(1 - p * p, 0.7) + 0.004 * sstep(0.9, 1, p) + dent(x, z) * (1 - sstep(0.85, 1, p)), z]; }, COL.cap, true);
+  fl.geometry.deleteAttribute('color'); add(tagMesh(fl.geometry, 'cap')).userData.noSoft = true;
+  const fmx = x => Math.PI - (Math.PI - 1.15) * Math.pow(clamp(x / Ls, 0, 1), 0.6), MC = 40, NS = 30;
+  const sc = swRows(NS + 2, 2 * MC, (i, th) => { const j = Math.round(th / (2 * Math.PI) * 2 * MC) % (2 * MC);
+    if (i === NS + 2) { const x = Ls + 0.0008, f = fmx(Ls) * (2 * (j < MC ? j : 2 * MC - 1 - j) / (MC - 1) - 1), rm = r - th0 / 2; return toW(x, -rm * Math.cos(f), rm * Math.sin(f)); }
+    if (i === 0) return toW(-0.0006, 0, 0);
+    const x = Ls * (i - 1) / NS, inner = j >= MC, jj = inner ? 2 * MC - 1 - j : j, f = fmx(x) * (2 * jj / (MC - 1) - 1), rr2 = inner ? r - th0 : r;
+    return toW(inner ? Math.max(x, th0) : x, -rr2 * Math.cos(f), rr2 * Math.sin(f)); }, COL.glass);
+  sc.geometry.deleteAttribute('color'); add(tagMesh(sc.geometry, 'glass')).userData.noSoft = true;
+  const hp = [[-0.004, 0], [-0.04, 0.004], [-0.08, 0.012], [-0.105, 0.02]].map(([x, y]) => new THREE.Vector3(...toW(x, y, 0)));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 24, 0.011, 20, false), 'glass'));
+  add(tagMesh(new THREE.SphereGeometry(0.011, 20, 12).translate(hp[3].x, hp[3].y, hp[3].z), 'glass'));
+}
+function flourSacksMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.set === 'open') { fskCached('open', add, a => { fskOpen(a); fskSack(a, { L: 0.7, W: 0.39, H: 0.18, x: 0.53, z: 0.02, ry: Math.PI / 2 + 0.08, y: 0, seed: 11.3, ears: [0.03, 0.03, 0.03, 0.03], pt: 0.6, print: [0, 0.004], lift: [0.012, 0.02, 0.016, 0.01] }); });
+    return centreGroup(new THREE.Group().add(g)); }
+  fskCached('stack', add, fskStack);
   return centreGroup(new THREE.Group().add(g));
 }
 const BRX_DEF = { load: 'full' };
@@ -29275,7 +29439,7 @@ const breadOvenWords = P => `A wood-fired brick dome bread oven on a stone base,
 const FSK_DEF = { set: 'stack' };
 const FSK_PRESETS = [['Flour sacks', {}], ['Open flour sack', { set: 'open' }]];
 const FSK_TABS = [{ id: 'shape', name: 'Sacks', rows: [{ k: 'set', l: 'Sacks', type: 'choice', opts: [['stack', 'Stacked on a pallet'], ['open', 'One open + scoop']] }] }];
-const flourSacksWords = P => P.set === 'open' ? 'An open sack of flour, its top rolled down, a metal scoop in the flour, a closed sack lying beside it.' : 'Printed paper flour sacks stacked two layers high on a wooden pallet.';
+const flourSacksWords = P => P.set === 'open' ? 'An open sack of flour standing on its flat bottom, its top rolled down into a thick cuff, soft folds below it, a mound of flour inside with an aluminium scoop dug in, a closed sack sewn shut at both ends lying beside it.' : 'Paper flour sacks stacked two layers high on a wooden pallet, each sewn shut at both ends in a stitched seam with pointed corner ears, slumped and flattened by their weight, the upper sacks settled into the ones below, FLOUR 25 KG and two wheat ears printed on top.';
 const BAKERY_ZONES = 'Zones colours: red = bread, the mixer, the brick dome, dough, flour, sack prints, yellow = wood: racks, tables, sacks, the peel, the rolling pin, blue = metal: the bowl, beater, scraper, hearth slab, flue, pallet, purple = darker loaves, bannetons, the oven mouth.';
 /* ===== END BAKERY ===== */
 /* ======================= FORGE (11-27) ======================= */
