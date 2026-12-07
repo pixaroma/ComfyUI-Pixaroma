@@ -125,7 +125,10 @@ export function zonesNote(sc, st = null, c = null) {
   // one line per different note; props that share a note share its line ("The pliers and the scissors: ...")
   const byNote = new Map();
   for (const o of objs) {
-    const z = LIB.PROPS[o.id]?.zones, noun = LIB.PROPS[o.id]?.noun || "prop";
+    // (12-07) a prop's zones note may follow its values (a "No stand" choice drops the stand's colour): zones(P)
+    const z0 = LIB.PROPS[o.id]?.zones, noun = LIB.PROPS[o.id]?.noun || "prop";
+    let z = z0;
+    if (typeof z0 === "function") { try { z = z0(o.P || {}); } catch (_e) { z = ""; } }
     if (!z) continue;
     if (!byNote.has(z)) byNote.set(z, []);
     if (!byNote.get(z).includes(noun)) byNote.get(z).push(noun);
