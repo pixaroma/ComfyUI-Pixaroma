@@ -15283,30 +15283,48 @@ function binMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // CAULDRON (REAL size, an iron pot 72 cm across): a lathed bowl shell (outer r 0.36, inner 0.34, cut 22 cm over its
-// middle, so you see into it), a rim ring, two lugs with a bail handle; a bubbling potion inside or empty; on three
+// middle, so you see into it), a rim ring, two cast ears with a bail hooked through them; a bubbling potion inside or empty; on three
 // stubby legs, or hanging on a chain from a wooden tripod over crossed logs with small flames
 const CAUL_ZONES = 'Zones colours: red = the pot, purple = the potion, yellow = the rim, lugs, handle and chain, green = the tripod and logs, blue = the flames.';
 const CAUL_DEF = { stand: 'legs', fill: 'potion' };
 const CAUL_PRESETS = [['Cauldron', {}], ['Cauldron on a tripod', { stand: 'tripod' }], ['Empty cauldron', { fill: 'empty' }]];
 const CAUL_TABS = [{ id: 'shape', name: 'Cauldron', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['legs', 'Three legs'], ['tripod', 'Tripod over a fire']] }, { k: 'fill', l: 'Inside', type: 'choice', opts: [['potion', 'Bubbling potion'], ['empty', 'Empty']] }] }];
-const caulWords = P => `A round black iron witch's cauldron with a rim and a handle${P.fill === 'potion' ? ', full of a bubbling potion' : ''}${P.stand === 'tripod' ? ', hanging on a chain from a wooden tripod over a small fire' : ', standing on three short legs'}.`;
+const caulWords = P => `A round black iron witch's cauldron with a rim and a bail handle hooked through two ears${P.fill === 'potion' ? ', full of a bubbling potion' : ''}${P.stand === 'tripod' ? ', hanging on a chain from a wooden tripod over a small fire' : ', standing on three short legs'}.`;
 function caulMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), tri = P.stand === 'tripod', yc = tri ? 0.75 : 0.45;
   const rod = (a, b, r0, r1, zone, seg) => { const d = b.clone().sub(a); add(tagMesh(new THREE.CylinderGeometry(r1, r0, d.length(), seg || 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), zone)); };
-  const at = Math.asin(0.22 / 0.36), ai = Math.asin(0.22 / 0.34), pts = [];
+  const at = Math.asin(0.21 / 0.36), ai = Math.asin(0.21 / 0.34), pts = [];   // cut at 21 cm, inside the rim (at 22 its inner edge showed 0.8 mm through the rim as a line)
   for (let i = 0; i <= 24; i++) { const a = -Math.PI / 2 + (at + Math.PI / 2) * i / 24; pts.push(new THREE.Vector2(Math.max(0.36 * Math.cos(a), 0.001), yc + 0.36 * Math.sin(a))); }   // the outer bowl, bottom to the cut
   for (let i = 0; i <= 24; i++) { const a = ai - (ai + Math.PI / 2) * i / 24; pts.push(new THREE.Vector2(Math.max(0.34 * Math.cos(a), 0.001), yc + 0.34 * Math.sin(a))); }   // the inner wall, back down
   add(tagMesh(new THREE.LatheGeometry(pts, 48), 'cap'));
   add(tagMesh(new THREE.TorusGeometry(0.29, 0.03, 24, 48).rotateX(Math.PI / 2).translate(0, yc + 0.22, 0), 'label'));   // the rim, over the wall's top
-  for (const s of [-1, 1]) add(sfBox(0.05, 0.07, 0.05, s * 0.315, yc + 0.165, 0, 'label', 0.01));   // the lugs, 1 cm into the wall
-  add(tagMesh(new THREE.TorusGeometry(0.33, 0.012, 8, 32, Math.PI).translate(0, yc + 0.2, 0), 'label'));   // the bail handle, up over the pot, its ends in the lugs
+  // the ears (12-07, the user: a crude block whose inner side poked into the hollow, the bail stopping flat on its top): a
+  // cast tab in the wall's tangent plane, 3 mm proud of the rim's outside (flush, the rim showed as a 1 mm sliver on its
+  // face), rising 7 cm over the rim with a round hole (along x) above the rim; its inner face 3.7 mm outside the inner
+  // wall where it starts (yc+0.172), further out above
+  const ear = new THREE.Shape(); ear.moveTo(0.03, 0.205); ear.lineTo(0.03, 0.29); ear.absarc(0, 0.29, 0.03, 0, Math.PI, false); ear.lineTo(-0.03, 0.205); ear.absarc(0, 0.205, 0.03, Math.PI, Math.PI * 2, false);   // round at both ends, as cast
+  const eh = new THREE.Path(); eh.absarc(0, 0.29, 0.018, 0, Math.PI * 2, true); ear.holes.push(eh);   // r 15 mm inside (the bevel), 18 at the faces
+  for (const s of [-1, 1]) add(tagMesh(new THREE.ExtrudeGeometry(ear, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 3, curveSegments: 40 }).rotateY(s * Math.PI / 2).translate(s * 0.3, yc, 0), 'label'));
+  // the bail (a 2 cm iron rod, 20 sides): up over the pot, down outside each ear, bent in through its hole (resting on the
+  // hole's bottom) and bent down into a short hook inside the ear, so no end shows or stops on a face
+  const rbl = 0.339, yb = yc + 0.2992, yh = yb - 0.014, hook = [];
+  for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 * i / 6; hook.push([rbl - 0.014 + 0.014 * Math.cos(a), yb + 0.014 * Math.sin(a)]); }   // the bend in
+  for (const x of [0.31, 0.3, 0.29]) hook.push([x, yh]);   // through the hole
+  for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6; hook.push([0.287 + 0.012 * Math.cos(a), yh - 0.012 + 0.012 * Math.sin(a)]); }   // the hook, bent down
+  hook.push([0.275, yc + 0.262]);
+  const bail = [...hook.slice(1).reverse().map(([x, y]) => gaV(-x, y, 0))];
+  for (let i = 0; i <= 64; i++) { const a = Math.PI - Math.PI * i / 64; bail.push(gaV(rbl * Math.cos(a), yb + rbl * Math.sin(a), 0)); }   // up over the pot
+  for (const [x, y] of hook.slice(1)) bail.push(gaV(x, y, 0));
+  const bl = new THREE.CatmullRomCurve3(bail).getLength();   // the two tips rounded over their last 1 cm (not cut flat)
+  add(tagMesh(gaTube(bail, t => { const e = Math.min(t, 1 - t) * bl; return e >= 0.01 ? 0.01 : 0.01 * Math.sqrt(Math.max(0, 1 - (1 - e / 0.01) ** 2)); }, 20, COL.label, 720).geometry, 'label'));
   if (P.fill === 'potion') { const yl = yc + 0.12, rl = Math.sqrt(0.34 * 0.34 - 0.12 * 0.12) + 0.004;
     add(tagMesh(new THREE.CylinderGeometry(rl, rl, 0.02, 48).translate(0, yl, 0), 'liquid'));   // the potion's surface (into the wall)
     for (const [x, z, r] of [[0.08, 0.05, 0.035], [-0.12, 0.1, 0.025], [0.02, -0.15, 0.03], [-0.06, -0.04, 0.02], [0.17, -0.06, 0.022], [-0.18, -0.1, 0.018]]) add(tagMesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, yl + 0.005, z), 'liquid')); }   // bubbles
   if (!tri) for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.2 * c, yc - 0.28, 0.2 * s), V3(0.27 * c, 0.012, 0.27 * s), 0.035, 0.025, 'cap'); }   // a stubby leg, from inside the bowl (its tilted end lifted 1.2 cm so it rests on its rim)
   else {
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.9 * c, 0.015, 0.9 * s), V3(-0.1 * c, 2.22, -0.1 * s), 0.035, 0.03, 'foot'); }   // tripod poles, crossing at (0, 2.0, 0)
-    rod(V3(0, yc + 0.52, 0), V3(0, 2.02, 0), 0.012, 0.012, 'label', 8);   // the chain (a rod), from the bail's top to the poles' crossing
+    add(tagMesh(new THREE.TorusGeometry(0.024, 0.008, 16, 40).rotateY(Math.PI / 2).translate(0, yb + rbl + 0.006, 0), 'label'));   // a ring round the bail's top, the bail resting in its bottom
+    rod(V3(0, yb + rbl + 0.03, 0), V3(0, 2.02, 0), 0.007, 0.007, 'label', 16);   // the chain (a rod), from the ring's top (its end inside the ring) to the poles' crossing
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 24).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.05, 0), 'foot')); }   // crossed logs
     for (const [x, z] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]]) add(tagMesh(new THREE.ConeGeometry(0.05, 0.22, 24).translate(x, 0.07 + 0.11, z), 'glass')); }   // flames, from inside the logs, under the pot's bottom (0.39)
   return centreGroup(new THREE.Group().add(g));
