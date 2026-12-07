@@ -35629,7 +35629,7 @@ const TCAR_ZONES = 'Zones colours: blue = the body, purple = the windows, green 
 const TCAR_DEF = { kind: 'diecast' };
 const TCAR_PRESETS = [['Toy car', {}], ['Wooden toy car', { kind: 'wooden' }]];
 const TCAR_TABS = [{ id: 'shape', name: 'Toy car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['diecast', 'Die-cast (1:64)'], ['wooden', 'Wooden (12 cm)']] }] }];
-const toyCarWords = P => P.kind === 'wooden' ? 'A chunky wooden toy car: a block body, a cabin on top and four big round wheels on pegs.' : 'A small die-cast toy car with a sloping windscreen, side windows, headlights and four little wheels.';
+const toyCarWords = P => P.kind === 'wooden' ? 'A chunky wooden toy car: a block body with round dowel headlights, a cabin on top with painted windows, and four big round wheels on pegs.' : 'A small die-cast toy car with a sloping windscreen, side windows, wheel arches, bumpers, a grille, head and tail lights and four little wheels with hubcaps on a metal base plate.';
 function toyCarMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'wooden') {
@@ -35639,18 +35639,33 @@ function toyCarMesh(P) {
       add(fsCyl(0.017, 0.012, 'z', x, 0.017, sz * 0.0325, 'foot', 32));
       add(fsCyl(0.005, 0.006, 'z', x, 0.017, sz * 0.0395, 'label', 16));
     }
+    // (12-07 detail pass) round dowel headlights on the front, window panels on the cabin's sides and front
+    for (const sz of [-1, 1]) { add(fsCyl(0.006, 0.004, 'x', 0.0605, 0.031, sz * 0.015, 'label', 24)); add(sfBox(0.034, 0.011, 0.0012, -0.012, 0.0515, sz * 0.0253, 'liquid', 0.0004)); }   // inside the cabin's flat faces (its corners are 8 mm round)
+    add(sfBox(0.0012, 0.011, 0.03, 0.0154, 0.0515, 0, 'liquid', 0.0004));
     return centreGroup(new THREE.Group().add(g));
   }
-  const L = 0.076, W = 0.03, yb = 0.006, bv = 0.003;
-  const prof = [[-L / 2, yb], [L / 2, yb], [L / 2, yb + 0.008], [L / 2 - 0.006, yb + 0.011], [L * 0.1, yb + 0.012], [-L * 0.05, yb + 0.019], [-L * 0.25, yb + 0.019], [-L * 0.4, yb + 0.012], [-L / 2, yb + 0.011]];
+  // (12-07, the props-basic survey: "toy car slab") the die-cast car: WHEEL ARCHES in the body's side profile (centred on
+  // the wheels after the profile's x scale, 9.3 mm round = the tyre + 1 mm + the bevel's 1.8 mm), tyres with a recessed
+  // hub and a domed cap (plain cylinders before), a base plate with axle tabs under the body holding the axles, chrome
+  // bumpers, a grille between the headlights, tail lights
+  const L = 0.076, W = 0.03, yb = 0.006, bv = 0.003, scX = (L - 2 * bv) / L, ra = 0.0093, yw = 0.0065, arch = xw => { const o = [], a0 = Math.asin((yb - yw) / ra);
+    for (let i = 0; i <= 14; i++) { const a = Math.PI - a0 - (Math.PI - 2 * a0) * i / 14; o.push([xw / scX + ra / scX * Math.cos(a), yw + ra * Math.sin(a)]); } return o; };
+  const prof = [[-L / 2, yb], ...arch(-L * 0.3), ...arch(L * 0.3), [L / 2, yb], [L / 2, yb + 0.008], [L / 2 - 0.006, yb + 0.011], [L * 0.1, yb + 0.012], [-L * 0.05, yb + 0.019], [-L * 0.25, yb + 0.019], [-L * 0.4, yb + 0.012], [-L / 2, yb + 0.011]];
   const s = new THREE.Shape(); prof.forEach(([x, y], i) => i ? s.lineTo(x * (L - 2 * bv) / L, y) : s.moveTo(x * (L - 2 * bv) / L, y));
   add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: W - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.6, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(W - 2 * bv) / 2), 'glass'));
   for (const sz of [-1, 1]) {
     const ws = new THREE.Shape(); [[L * 0.08, yb + 0.0125], [-L * 0.04, yb + 0.0178], [-L * 0.23, yb + 0.0178], [-L * 0.36, yb + 0.0125]].forEach(([x, y], i) => i ? ws.lineTo(x, y) : ws.moveTo(x, y));
     add(tagMesh(new THREE.ExtrudeGeometry(ws, { depth: 0.0006, bevelEnabled: false }).translate(0, 0, sz > 0 ? W / 2 - 0.0002 : -W / 2 - 0.0004), 'liquid'));
-    for (const x of [-L * 0.3, L * 0.3]) add(fsCyl(0.0065, 0.005, 'z', x, 0.0065, sz * (W / 2 - 0.002), 'foot', 20));
+    // a tyre (rounded shoulders) with a rim lip, a recessed hub and a domed cap, its outer face out (lathe along the axle)
+    const tyre = [[0, -0.0025], [0.0035, -0.0025], [0.0058, -0.0025], [0.0065, -0.0017], [0.0065, 0.0017], [0.0058, 0.0025], [0.0043, 0.0025], [0.0041, 0.0019], [0.0026, 0.0016], [0.0014, 0.0021], [0, 0.0023]];
+    for (const x of [-L * 0.3, L * 0.3]) add(tagMesh(fdLathe(tyre, 40).rotateX(sz * Math.PI / 2).translate(x, yw, sz * (W / 2 - 0.002)), 'foot'));
     add(sfBox(0.002, 0.003, 0.006, L / 2 + 0.0002, yb + 0.0045, sz * W * 0.3, 'label', 0.0006));
+    add(sfBox(0.002, 0.003, 0.005, -L / 2 - 0.0002, yb + 0.0068, sz * W * 0.3, 'label', 0.0006));   // a tail light
   }
+  for (const s of [-1, 1]) add(sfBox(0.003, 0.0032, W - 0.003, s * (L / 2 - 0.0006), yb - 0.0012, 0, 'label', 0.0012));   // the bumpers (the body's ends are at 36.8 mm after the bevel)
+  for (let k = 0; k < 3; k++) add(sfBox(0.0012, 0.0006, 0.009, 0.0372, yb + 0.003 + k * 0.0013, 0, 'label', 0.0002));   // the grille
+  add(sfBox(L - 0.012, 0.0022, W - 0.01, 0, 0.0036, 0, 'label', 0.0006));   // the base plate
+  for (const xw of [-L * 0.3, L * 0.3]) { for (const s of [-1, 1]) add(sfBox(0.0032, 0.0042, 0.0012, xw, 0.004, s * 0.0085, 'label', 0.0004)); add(fsCyl(0.0008, W - 0.004, 'z', xw, yw, 0, 'glass', 10)); }   // its axle tabs + the axles
   // windscreen and rear window: thin plates lying on the two slopes
   // (11-28 audit) on the body's own x-scaled profile, moved out along the profile's OUTWARD normal (dy, -dx) by the bevel
   // (0.6 bv) + 0.2 mm: the old offset pointed into the body on these right-to-left slopes and ignored the bevel, so both
