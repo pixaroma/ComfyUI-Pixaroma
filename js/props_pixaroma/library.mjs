@@ -38988,21 +38988,20 @@ function squirrelGeo(nut) {
     return { body, head, fur, nutD, pear }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.head, 0.006), q.fur, 0.006), q.nutD, 0.0015), -y, 0.001); };
   // grid 1.4 mm: the thinnest parts are the ears (2.4 mm thick) and the paws (r 3 mm), over h x 0.87 (1.2 mm took 170 ms)
-  const body = sdNets(f, [-0.064, -0.003, -0.03], [0.042, 0.116, 0.03], 0.0014), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit): a squirrel's eye is big, round and dark, only a soft brow (the bead was 2.4 mm)
+  const ES = eyeKit(f, V3(0.014, 0.079, 0), [0.55, 0.3, 0.78], 0.0028, { kind: 'mammal', reach: 0.03, tilt: 0, len: 0.86, hu: 0.72, hl: 0.62, brow: 0.5 });
+  const body = sdNets(ES.f, [-0.064, -0.003, -0.03], [0.042, 0.116, 0.03], 0.0014), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.fur, q.nutD);
     let k = COL.glass;
     if (q.nutD <= m + 1e-9) k = COL.label;   // the nut
     else if (q.pear < 0.0015 && x > 0.006 && ((y - 0.04) / 0.023) ** 2 + (z / 0.0115) ** 2 < 1) k = COL.cap;   // the pale belly: an oval on the pear (a box caught the arms)
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.014, 0.079, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.55, 0.3, 0.78 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0009); return new THREE.SphereGeometry(0.0024, 12, 9).translate(c.x, c.y, c.z); }));
-  return (SQUIRREL_GEO[key] = { body, eyes });
+  return (SQUIRREL_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function squirrelMesh(P) {
   const G = squirrelGeo(P.nut), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
 // KOALA (a figurine 11 cm tall sitting, facing +x; or a garden statue 3 x): one field: a pear body, the legs forward
@@ -39161,7 +39160,11 @@ function lizardGeo(kind) {
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.head, 0.005), q.legs, 0.0025), q.crest, 0.0012), -y, 0.0008); };
   // grid 1.0 mm: the toes are r 1.2-1.4 mm, over h x 0.87
   // (iguana) the crest reaches y 0.0245: the box goes to 0.027 and the grid to 1.05 mm to stay under 150 ms
-  const body = sdNets(f, [-0.106, -0.003, -0.044], [0.06, ig ? 0.027 : 0.024, 0.044], ig ? 0.00105 : 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit 'bird'): a lizard's BIG round eye bulging from a soft ring of lid on the eye
+  // bump (3.4 mm, the bead was 3); no brow and no dish: on the small bump a brow ridge tore into flaps over the head and
+  // the dish rippled round the eye
+  const ES = eyeKit(f, V3(0.038, 0.0145, 0.0068), [0.3, 0.55, 0.78], 0.0034, { kind: 'bird', reach: 0.02, tu: 0.16, tl: 0.16, brow: 0, dish: 0, proud: 0.55, mantle: 0.5 });
+  const body = sdNets(ES.f, [-0.106, -0.003, -0.044], [0.06, ig ? 0.027 : 0.024, 0.044], ig ? 0.00105 : 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.legs);
     let k = plain ? COL.foot : COL.glass;
     if (ig && (q.crest <= Math.min(m, q.crest) + 1e-9 && q.crest < 0.0015 || x < -0.034 && y > 0.0022 && Math.sin(x * 520) > 0.45)) k = COL.cap;   // the crest, the tail bands
@@ -39169,14 +39172,11 @@ function lizardGeo(kind) {
     else if (!plain && q.legs > m + 1e-9 && y > 0.007 && trNoise3(x * 220, y * 220, z0 * 220, 17) > 0.3) k = COL.cap;   // a spot on the back (at 160 / 0.42 only a few odd patches)
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.038, 0.0145, 0.0068), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.55, 0.78).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.003, 12, 9).translate(c.x, c.y, s * c.z); }));
-  return (LIZARD_GEO[key] = { body, eyes });
+  return (LIZARD_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function lizardMesh(P) {
   const G = lizardGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // EAGLE (a figurine 16 cm tall perched on a rock, facing +x: a BALD eagle or a GOLDEN one): one field: a lumpy rock
@@ -39443,19 +39443,19 @@ function llamaGeo(kind) {
     const toes = y < 0.012 ? Math.min(sdEllF(x, y, z, 0.041, 0.0035, 0.013, 0.0075, 0.0035, 0.0062), sdEllF(x, y, z, -0.041, 0.0035, 0.0135, 0.0075, 0.0035, 0.0062)) : 1;   // the two-toed pads
     return { coat, face, legs, toes }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.coat, q.legs, 0.007), q.face, 0.006), q.toes, 0.003), -y, 0.0015); };
-  const body = sdNets(f, [-0.08 - F, -0.004, -0.032 - F], [0.098, 0.216, 0.032 + F], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit): a llama's LARGE almond on the side of the head, only a faint brow and dish
+  // (a 2 mm grid: the lion's full brow + dish made rings round the eye there)
+  const ES = eyeKit(f, V3(0.066, 0.185, 0), [0.4, 0.3, 0.87], 0.0033, { kind: 'mammal', reach: 0.03, tilt: -4, len: 1, hu: 0.66, hl: 0.5, brow: 0.5, dish: 0.12 });
+  const body = sdNets(ES.f, [-0.08 - F, -0.004, -0.032 - F], [0.098, 0.216, 0.032 + F], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0)), m = Math.min(q.coat, q.face, q.legs, q.toes);
     const k = q.toes <= m + 1e-9 ? COL.label : !alp && (q.face <= m + 1e-9 || (q.legs <= m + 1e-9 && y < 0.07)) ? COL.cap : COL.glass;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.066, 0.185, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.3, 0.87 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0011); return new THREE.SphereGeometry(0.0028, 12, 9).translate(c.x, c.y, c.z); }));
-  return (LLAMA_GEO[key] = { body, eyes });
+  return (LLAMA_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function llamaMesh(P) {
   const G = llamaGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.5; if (P.kind === 'alpaca') g.scale.setScalar(0.85); return centreGroup(new THREE.Group().add(g));
 }
 // RACCOON (a figurine 13 cm tall sitting up, facing +x): one field: a pear body, haunches with long hind feet forward
@@ -39893,20 +39893,20 @@ function chamGeo(kind) {
     return { skin, branch: sdRConeF(x, y, z, [-0.067, 0.0085, 0], [0.058, 0.0065, 0], 0.0085, 0.0065) }; };   // its round ends inside the box (x -0.0755 / 0.0645)
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.skin, q.branch, 0.0015), -y, 0.0008); };
   // grid 1.05 mm (1.0 took ~145 ms): the thinnest part is the tail tip, r 1.6 mm
-  const body = sdNets(f, [-0.078, -0.003, -0.019], [0.068, 0.068, 0.019], 0.00105), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit): a chameleon's eye is the small pupil at the tip of its scaly turret (the
+  // turret is already in the field): a SMALL round opening in a thick lid that covers most of the ball, no dish
+  const ES = eyeKit(f, V3(0.037, 0.047, 0.0075), [0.3, 0.05, 1], 0.002, { kind: 'bird', reach: 0.02, len: 0.55, hu: 0.55, hl: 0.55, tu: 0.22, tl: 0.22, dish: 0, mantle: 0.9 });
+  const body = sdNets(ES.f, [-0.078, -0.003, -0.019], [0.068, 0.068, 0.019], 0.00105), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = parts(x, y, Math.abs(p.getZ(i)));
     let k = q.branch < q.skin ? COL.foot : COL.glass;
     if (k === COL.glass && x > -0.026 && x < 0.024 && (pan ? Math.abs(y - 0.031 - x * 0.12) < 0.0018 : y > 0.024 && Math.sin(x * 330) > 0.55)) k = COL.label;   // the stripe / the bands
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.037, 0.047, 0.0075), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.05, 1).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0006); return new THREE.SphereGeometry(0.0018, 10, 8).translate(c.x, c.y, s * c.z); }));
-  return (CHAM_GEO[K] = { body, eyes });
+  return (CHAM_GEO[K] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function chamMesh(P) {
   const G = chamGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.4; return centreGroup(new THREE.Group().add(g));
 }
 // DRAGONFLY (a figurine 7 cm long standing on its six thin legs, facing +x; a DRAGONFLY with its four wings spread
@@ -40054,20 +40054,20 @@ function gnomeGeo() {
     return { coat, boots, skin, beard, hat }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0));
     return sdMax(sdMin(sdMin(sdMin(sdMin(q.coat, q.boots, 0.004), q.skin, 0.006), q.beard, 0.004), q.hat, 0.003), -y, 0.001); };
-  const body = sdNets(f, [-0.054, -0.003, -0.058], [0.06, 0.264, 0.058], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit): a person's almond with lids, right under the hat's brim (the brim is the
+  // brow, so no brow ridge), a faint dish on the 2.2 mm grid
+  const ES = eyeKit(f, V3(0.03, 0.149, 0.011), [1, 0.15, 0.55], 0.0036, { kind: 'mammal', reach: 0.03, tilt: 0, hu: 0.55, hl: 0.42, brow: 0, dish: 0.12 });
+  const body = sdNets(ES.f, [-0.054, -0.003, -0.058], [0.06, 0.264, 0.058], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = parts(x, y, Math.abs(p.getZ(i))), m = Math.min(q.coat, q.boots, q.skin, q.beard, q.hat);
     let k = q.hat <= m + 1e-9 ? COL.cap : q.beard <= m + 1e-9 ? COL.label : q.skin <= m + 1e-9 ? COL.liquid : q.boots <= m + 1e-9 ? COL.foot : COL.glass;
     if (k === COL.glass && Math.abs(y - 0.072) < 0.0045) k = COL.foot;   // the belt
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.03, 0.149, 0.011), eyes = tcMerge([-1, 1].map(s => { const e = V3(1, 0.15, 0.55).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0035, 10, 8).translate(c.x, c.y, s * c.z); }));
-  return (GNOME_GEO = { body, eyes });
+  return (GNOME_GEO = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function gnomeMesh() {
   const G = gnomeGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'foot'));
+  g.add(b, tagMesh(G.eyes.clone(), 'foot'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // BROCCOLI (a head 12 cm tall standing on its cut stalk): one field: a stalk, seven stems fanning out, florets = spheres
