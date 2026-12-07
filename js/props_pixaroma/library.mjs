@@ -9008,8 +9008,10 @@ function earbudsMesh(P) {
   // (19 mm across) flowing into the stem, the stem 15 % thinner across (oval), the head 1.2 mm toward the ear side and
   // the silicone ear tip on a short nozzle there, pointing sideways and a little down. (chlSpline clamps y at 0: the
   // profile is built 4 cm up and moved back down.) The buds in the open case keep bud(): only their heads show
-  const looseBud = () => { const b = new THREE.Group(), prof = chlSpline([[0.0034, 0.002], [0.0034, 0.024], [0.0041, 0.0288], [0.0058, 0.0317], [0.0078, 0.0348], [0.0092, 0.0378], [0.0096, 0.0408], [0.0093, 0.0438], [0.0082, 0.0464], [0.006, 0.0484], [0.003, 0.0496]], 60);
-    const h = fdLathe([[0.0003, 0.0002], [0.0024, 0.0004], [0.0032, 0.001], ...prof, [0.0003, 0.0499]], 32).translate(0, -0.04, 0), p = h.attributes.position;
+  // (12-07, looker: 'each bud longer than the case is wide') 40 mm long like the real bud for this 54 mm case (it was 50:
+  // the stem 9.5 mm shorter at its free end), tilted a little more so the stem's end still rests on the table
+  const looseBud = () => { const b = new THREE.Group(), prof = chlSpline([[0.0034, 0.0115], [0.0034, 0.024], [0.0041, 0.0288], [0.0058, 0.0317], [0.0078, 0.0348], [0.0092, 0.0378], [0.0096, 0.0408], [0.0093, 0.0438], [0.0082, 0.0464], [0.006, 0.0484], [0.003, 0.0496]], 60);
+    const h = fdLathe([[0.0003, 0.0097], [0.0024, 0.0099], [0.0032, 0.0105], ...prof, [0.0003, 0.0499]], 32).translate(0, -0.04, 0), p = h.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.min(1, Math.max(0, (-0.006 - y) / 0.008)); p.setZ(i, p.getZ(i) * (1 - 0.15 * k) + 0.0012 * (1 - k)); }
     h.computeVertexNormals(); b.add(tagMesh(h, 'cap'));
     const d = new THREE.Vector3(0, -0.25, 1).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), at = geo => geo.applyQuaternion(q).translate(d.x * 0.0085, d.y * 0.0085, 0.0012 + d.z * 0.0085);
@@ -9025,7 +9027,7 @@ function earbudsMesh(P) {
       const tip = lbRev([[0.0002, 0], ...chlSpline([[0.0033, 0], [0.004, 0.0015], [0.0039, 0.0035], [0.0027, 0.0052]], 10), [0.0002, 0.0054]], COL.label, null, 28).geometry;
       tip.translate(0, 0.0074, 0).rotateX(-0.75).rotateZ(-s * 0.3); b.add(tagMesh(tip, 'label')); add(b); }
     add(tagMesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.014, 18).rotateZ(Math.PI / 2).translate(0, seam + 0.0004, -D / 2 - 0.0006), 'label')); }
-  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = looseBud(); b.rotation.set(0, ry, Math.PI / 2 - 0.17); b.position.set(x, 0.00978, D / 2 + z); add(b); }   // rests on the head (its widest 9.78 mm: at 9.6 it lifted the case 0.18 mm) AND the stem's end (tipped 0.17), the ear tip sideways
+  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = looseBud(); b.rotation.set(0, ry, Math.PI / 2 - 0.224); b.position.set(x, 0.00978, D / 2 + z); add(b); }   // rests on the head (its widest 9.78 mm: at 9.6 it lifted the case 0.18 mm) AND the stem's end (tipped 0.17), the ear tip sideways
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= MEALS (11-27, metres; FOOD_ZONES) ======================= */
