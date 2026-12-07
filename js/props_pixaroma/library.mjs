@@ -4782,7 +4782,7 @@ function monitorMesh(P) {
     pg.translate(0, -0.02, zb + 0.0045 - (0.035 - 2 * bt) / 2); pan.add(bsCrease(tagMesh(pg, 'glass'))); }
   // (12-06, slider sweep) on a curved panel the LED is 3 cm in from the edge ALONG the arc: placed at that straight x, on a
   // full curve it sat past the panel's end (the arc is pw long, its chord shorter) and hung 1.3 mm off it
-  if (!port && chin > 0.008) { const led = tagMesh(new THREE.SphereGeometry(0.002, 8, 6), 'liquid'); const lx = pw / 2 - 0.03, Rc = curved ? pw / (P.curve * 1.4) : 0, lz = Rc ? Rc - Rc * Math.cos(lx / Rc) : 0;
+  if (!port && chin > 0.008) { const led = tagMesh(new THREE.SphereGeometry(0.002, 20, 9), 'liquid'); const lx = pw / 2 - 0.03, Rc = curved ? pw / (P.curve * 1.4) : 0, lz = Rc ? Rc - Rc * Math.cos(lx / Rc) : 0;
     led.position.set(Rc ? Rc * Math.sin(lx / Rc) : lx, -ph / 2 + chin / 2, lz + 0.0005); pan.add(led); }
   pan.position.y = cy; pan.rotation.x = -deg(P.tilt); pan.updateMatrixWorld(true);
   // the stand: a neck from the base up INTO the back bulge (a rounded column, the cable hole through its lower part), then the base
@@ -12103,7 +12103,7 @@ function handheldMesh(P) {
       pill(xc - 0.0095, -0.041, 0.0046, 0.0013); pill(xc - 0.0095, -0.041, 0.0046, 0.0013, Math.PI / 2);
       btn(xc, 0.034, 0.0026); const ring = new THREE.TorusGeometry(0.0034, 0.0004, 10, 56); ring.rotateX(Math.PI / 2); ring.translate(xc, T, 0.034); add(tagMesh(ring, 'label')).userData.noSoft = true; }
     // the shoulder bumper round the top outer corner (a quarter torus with round ends)
-    const cx = xc + s * (JW / 2 - ro), cz = -L / 2 + ro, by = T - 0.0042, tr = 0.0026, bg = new THREE.TorusGeometry(ro, tr, 16, 40, Math.PI / 2);
+    const cx = xc + s * (JW / 2 - ro), cz = -L / 2 + ro, by = T - 0.0042, tr = 0.0026, bg = new THREE.TorusGeometry(ro, tr, 28, 40, Math.PI / 2);
     bg.rotateX(Math.PI / 2); bg.rotateY(s > 0 ? Math.PI / 2 : Math.PI); bg.translate(cx, by, cz); add(tagMesh(bg, 'label')).userData.noSoft = true;
     for (const ph of s > 0 ? [-Math.PI / 2, 0] : [-Math.PI, -Math.PI / 2]) { const e = new THREE.SphereGeometry(tr, 24, 16); e.translate(cx + ro * Math.cos(ph), by, cz + ro * Math.sin(ph)); add(tagMesh(e, 'label')).userData.noSoft = true; }
   }
@@ -47438,7 +47438,7 @@ const PROPS = {
   glass: mkShape('glass', GLS_DEF, GLS_PRESETS, GLS_TABS, glassMesh, meshExtent(glassMesh), glassWords, () => false, KIT_ZONES),
   cutlery: Object.assign(mkShape('cutlery', CUT_DEF, CUT_PRESETS, CUT_TABS, cutleryMesh, meshExtent(cutleryMesh), cutleryWords, () => false, KIT_ZONES), { view: [15, 55] }),
   phone: mkShape('phone', PH_DEF, PH_PRESETS, PH_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
-  tablet: mkShape('tablet', TB_DEF2, TB_PRESETS2, TB_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
+  tablet: mkShape('tablet', TB_DEF2, TB_PRESETS2, TB_TABS2, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
   headphones: mkShape('headphones', HP_DEF, HP_PRESETS, HP_TABS, headphonesMesh, meshExtent(headphonesMesh), headphonesWords, () => false, GAD_ZONES),
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
@@ -48268,7 +48268,7 @@ const PROPS = {
   sunstone: mkShape('Aztec Sun Stone', SUNS_DEF, SUNS_PRESETS, SUNS_TABS, sunsMesh, meshExtent(sunsMesh), sunsWords, () => false, SUNS_ZONES),
   olmechead: mkShape('Olmec head', OLMC_DEF, OLMC_PRESETS, OLMC_TABS, olmcMesh, meshExtent(olmcMesh), olmcWords, () => false, OLMC_ZONES),
   stela: mkShape('Maya stela', STELA_DEF, STELA_PRESETS, STELA_TABS, stelaMesh, meshExtent(stelaMesh), stelaWords, () => false, STELA_ZONES),
-  jademask: mkShape('jade mask', JADE_DEF, JADE_PRESETS, JADE_TABS, jadeMesh, meshExtent(jadeMesh), jadeWords, () => false, JADE_ZONES),
+  jademask: mkShape('jade mask', JADE_DEF, JADE_PRESETS, JADE_TABS, jadeMesh, meshExtent(jadeMesh), jadeWords, () => false, (P) => P.pose === 'stand' ? JADE_ZONES : JADE_ZONES.replace(', green = the stand', '')),
   ballring: mkShape('ball court ring', BRING_DEF, BRING_PRESETS, BRING_TABS, bringMesh, meshExtent(bringMesh), bringWords, () => false, BRING_ZONES),
   mayavase: mkShape('Maya vase', MVASE_DEF, MVASE_PRESETS, MVASE_TABS, mvaseMesh, meshExtent(mvaseMesh), mvaseWords, () => false, MVASE_ZONES),
   macuahuitl: Object.assign(mkShape('macuahuitl', MACU_DEF, MACU_PRESETS, MACU_TABS, macuMesh, meshExtent(macuMesh), macuWords, () => false, MACU_ZONES), { view: [30, 45] }),
