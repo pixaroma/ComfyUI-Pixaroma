@@ -28433,48 +28433,120 @@ function grandfatherClockMesh(P) {
 // Rombach & Haas: case about 28 x 26 x 16 cm): a 45 degree roof with a 4.5 cm overhang, a carved bird on the ridge
 // with leaves fanning from it, carved leaves framing a 11 cm dial, an arched bird door in the gable, a leaf pendulum,
 // two pine cone weights (9 x 5 cm) on link chains at staggered heights; on a 1.15 m wall board with a floor foot
-function ckcLeaf(add, L, W, x, y, z, a) { const lf = fdLeaf(L, W, 'label'); lf.geometry.rotateX(Math.PI / 2).rotateZ(a).translate(x, y, z); return add(lf); }
-function ckcCone(add, x, y, z) {   // a pine cone weight hanging from y (its top) with a ring
-  const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30, yy = 0.09 * t; pts.push([Math.max(0.0002, 0.026 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.75) * (t < 0.04 ? t / 0.04 : 1)), yy]); }
-  const warp = (r, yy, th) => [r > 0.001 ? r * (1 + 0.2 * Math.max(0, Math.sin(7 * th + yy * 140)) * Math.max(0, Math.sin(7 * th - yy * 140))) : r, yy];
-  add(tagMesh(lbRev(pts, COL.cap, warp, 72).geometry.translate(x, y - 0.09, z), 'cap'));
-  add(tagMesh(new THREE.TorusGeometry(0.006, 0.0015, 6, 16).translate(x, y + 0.004, z), 'glass')); }
+// (12-07, the user: "fix the clock": the leaves were half-bowl shells stuck on (spoons), the cuckoo two balls and a cone
+// on a box, the finial bird lumpy and faceted, notches on the roof) Black Forest carving is cut from one board: every
+// leaf is now a FLAT-BACKED relief (its back on the wood, a domed front with a raised midrib and veins cut in, a lightly
+// serrated edge with thickness), laid flat round the dial, along the roof's front edge as a garland and as the pendulum
+// bob. Both birds are one carved field (a body, a head with the eye set in, a closed bill, folded wings, a fanned tail,
+// legs gripping the perch); the cuckoo stands on its platform in an open arched doorway (the door swung out on its
+// hinge; bird in = the door shut). The pine cones are cast-iron weights with overlapping scales in spiral rows
+function ckcGeo(rows, M) {   // rows of M points (closed round each row) -> an indexed mesh, rows not wrapped
+  const N = rows.length, pos = new Float32Array(N * M * 3); rows.forEach((r, k) => pos.set(r, k * M * 3));
+  const idx = []; for (let k = 0; k < N - 1; k++) for (let j = 0; j < M; j++) { const a = k * M + j, b = k * M + (j + 1) % M, c = a + M, d = b + M; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+const CKC_GEO = {};
+// a carved leaf, root at the origin, along +x, its back flat on z = 0, the relief up to T: a lime-like leaf with a
+// slight bend, 7 shallow teeth a side, a raised midrib, five vein grooves a side running out toward the tip
+function ckcLeafGeo(L, W, T, bend = 0.12) {
+  const key = [L, W, T, bend].join(); if (CKC_GEO[key]) return CKC_GEO[key];
+  const NU = 46, NV = 13, rows = [];
+  for (let k = 0; k <= NU; k++) { const u = k / NU, tooth = 1 - 0.09 * Math.pow((u * 7 + 0.35) % 1, 2) * Math.min(1, u * 4), w = W / 2 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.8))), 0.85) * tooth;
+    const yc = bend * L * u * u, tp = Math.min(1, u / 0.06) ** 0.5 * Math.pow(1 - u, 0.4), r = [], back = [];
+    for (let j = 0; j < NV; j++) { const v = -1 + 2 * j / (NV - 1), av = Math.abs(v);
+      let z = T * tp * (0.38 + 0.62 * Math.sqrt(1 - v * v)) + 0.2 * T * tp * Math.exp(-((v / 0.1) ** 2));   // the dome + the midrib
+      if (av > 0.16) for (let q = 1; q <= 4; q++) z -= 0.12 * T * tp * Math.min(1, (av - 0.16) / 0.12) * Math.min(1, (0.95 - av) / 0.2) * Math.exp(-(((u - 0.02 - 0.17 * q - 0.4 * av) / 0.03) ** 2));   // vein grooves
+      r.push(u * L, yc + v * w, Math.max(0, z)); back.push(u * L, yc - v * w, 0); }
+    rows.push(r.concat(back)); }
+  const g = ckcGeo(rows, 2 * NV); return (CKC_GEO[key] = creaseGeo(g) || g); }   // creased once here (the edge's corners crisp), the meshes skip the after-build pass
+// lay a leaf: its back on the plane z = z0 (sunk 0.6 mm in), turned by a in that plane, root at (x, y)
+function ckcLeaf(add, L, W, x, y, z0, a, T = 0.0045, bend = 0.12) { const geo = ckcLeafGeo(L, W, T, bend).clone().rotateZ(a).translate(x, y, z0 - 0.0006), m = tagMesh(geo, 'label'); m.userData.noSoft = true; return add(m); }
+// one carved bird (the field in mm, facing +x, the perch top at y = -14.6): the body tilted tail-down, the head with
+// a closed bill, wings folded along the sides, a fanned tail, two legs with toes on the perch; the eyes are separate
+// beads sunk into sockets
+function ckcBirdGeo() {
+  if (CKC_GEO.bird) return CKC_GEO.bird;
+  const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  const f0 = (x, y, z0) => { const z = Math.abs(z0);
+    let [bx, by] = rot(x, y, 0.38), d = sdEllF(bx, by, z, 0, 0, 0, 17, 11.5, 10.5);   // the body, tail end down
+    d = sdMin(d, sdEllF(x, y, z, 15.5, 11.5, 0, 9.6, 9.2, 8.6), 5.5);   // the head
+    d = sdMin(d, sdMin(sdRConeF(x, y, z * 1.15, [23.5, 12.6, 0], [32.5, 10.8, 0], 2.7, 0.7), sdRConeF(x, y, z * 1.15, [23, 9.4, 0], [30.5, 10.2, 0], 2.0, 0.6), 0.6), 1.6);   // the bill
+    [bx, by] = rot(x + 19, y + 6.5, 0.36); d = sdMin(d, sdEllF(bx, by, z, 0, 0, 0, 14, 2.6, 5.2 + 0.22 * Math.max(0, -bx)), 4);   // the tail, its root in the body, fanned at its end
+    [bx, by] = rot(x + 1, y - 2, 0.3); const wing = sdMin(sdEllF(bx, by, z, 0, 0, 8.3, 15.5, 7.8, 3.2), sdEllF(bx, by, z, -16, -1, 5.6, 9.5, 3.2, 2.4), 3);
+    d = sdMin(d, wing, 1.6);   // a folded wing each side, lying on the body, its primaries running back over the tail
+    for (const [a, b, r0, r1] of [[[2, -8, 4.2], [3, -14.2, 4.2], 1.6, 1.1], [[3, -14.2, 4.2], [8.5, -14.2, 4.8], 1.1, 0.8], [[3, -14.2, 4.2], [-1.5, -14.2, 4.4], 1.0, 0.7]]) d = sdMin(d, sdRConeF(x, y, z, a, b, r0, r1), 0.8);   // legs, toes
+    return sdMax(d, -(y + 14.6), 0.4); };   // the toes flat on the perch
+  const hc = new THREE.Vector3(15.5, 12.5, 0), e = new THREE.Vector3(0.38, 0.28, 0.88).normalize(); let a = 0, b = 20;
+  for (let i = 0; i < 32; i++) { const m = (a + b) / 2; if (f0(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+  const ec = hc.clone().addScaledVector(e, a);
+  const f = (x, y, z0) => sdMax(f0(x, y, z0), 2.9 - Math.hypot(x - ec.x - e.x * 0.9, y - ec.y - e.y * 0.9, Math.abs(z0) - ec.z - e.z * 0.9), 0.9);   // the eye sockets
+  const body = sdNets(f, [-40, -16, -16], [36, 24, 16], 0.75).scale(0.001, 0.001, 0.001);
+  const eyes = tcMerge([-1, 1].map(s => { const q = ec.clone().addScaledVector(e, -1.3); return new THREE.SphereGeometry(2.4, 24, 18).translate(q.x, q.y, s * q.z).scale(0.001, 0.001, 0.001); }));
+  return (CKC_GEO.bird = { body, eyes }); }
+// the bird at scale s, the perch top at (x, y, z), facing turn ry (0 = +x)
+function ckcBird(add, s, x, y, z, ry, zone = 'liquid') { const B = ckcBirdGeo();
+  for (const [geo, zn] of [[B.body, zone], [B.eyes, 'glass']]) { const m = tagMesh(geo.clone().translate(0, 0.0146, 0).scale(s, s, s).rotateY(ry).translate(x, y, z), zn); if (geo === B.body) m.userData.noSoft = true; add(m); } }
+// a pine cone weight hanging from y (its top) with a ring: an egg body (9 cm, 4.4 cm across) with 64 scales in spiral
+// rows, each a tile rising toward its rounded lower edge and lying over the scale below it
+function ckcConeGeo() {
+  if (CKC_GEO.cone) return CKC_GEO.cone;
+  const NY = 116, NT = 128, Hc = 0.09, S = [], NS = 64;
+  for (let i = 0; i < NS; i++) S.push([0.07 + 0.84 * (i + 0.5) / NS, (i * 2.39996) % (2 * Math.PI)]);
+  const rows = [];
+  for (let k = 0; k <= NY; k++) { const t = k / NY, r0 = 0.0222 * Math.pow(Math.sin(Math.PI * Math.min(0.999, Math.pow(t, 0.78) * 0.985 + 0.008)), 0.62), row = [];
+    for (let j = 0; j < NT; j++) { const th = 2 * Math.PI * j / NT; let h = 0;
+      for (const [ti, ai] of S) { const dt = t - ti; if (dt < -0.075 || dt > 0.14) continue; let da = th - ai; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI));
+        const a = da / 0.4; if (Math.abs(a) >= 1) continue; const edge = -0.075 * Math.sqrt(1 - a * a);   // the rounded lower edge
+        if (dt < edge - 0.012) continue; const rise = clamp((0.14 - dt) / (0.14 - edge), 0, 1), lip = clamp((dt - edge + 0.012) / 0.014, 0, 1);   // the lower edge rounds over across ~1.5 rows (a hard step showed as stairs)
+        h = Math.max(h, 0.0034 * Math.pow(rise, 0.8) * Math.pow(1 - a * a, 0.35) * lip * lip * (3 - 2 * lip)); }
+      const fade = Math.min(1, t / 0.06, (1 - t) / 0.1), r = r0 + h * fade * Math.min(1, r0 / 0.008);
+      row.push(r * Math.cos(th), Hc * t, r * Math.sin(th)); }   // (+sin: the faces point out)
+    rows.push(row); }
+  const g = ckcGeo(rows, NT); return (CKC_GEO.cone = creaseGeo(g) || g); }
+function ckcCone(add, x, y, z) {
+  const m = add(tagMesh(ckcConeGeo().clone().translate(x, y - 0.09, z), 'cap')); m.userData.noSoft = true;
+  add(tagMesh(new THREE.TorusGeometry(0.006, 0.0015, 10, 32).translate(x, y + 0.004, z), 'glass')); }
 // (12-06 contact check: round links every 11 mm only touched tip to tip, none passed through the next) a real chain: each
 // link hooks through the one above and hangs on its bottom wire (pitch about 2R - 2r = 6.6 mm, 0.15 mm into it), the first
 // one up into the case, the last one through the weight's ring (that ring lies flat to the front, so the last link turns across it)
 function ckcChain(x, y0, y1, z) { const R = 0.0045, r = 0.0012, c0 = y0 - 0.0035, c1 = y1 + 0.012, n = Math.max(2, Math.round((c0 - c1) / 0.0067) + 1), p = (c0 - c1) / (n - 1), links = [];
-  for (let k = 0; k < n; k++) { const t = new THREE.TorusGeometry(R, r, 6, 16); if ((n - 1 - k) % 2 === 0) t.rotateY(Math.PI / 2); links.push(t.translate(x, c0 - k * p, z)); }
-  return tagMesh(tcMerge(links), 'glass'); }
+  for (let k = 0; k < n; k++) { const t = new THREE.TorusGeometry(R, r, 8, 20); if ((n - 1 - k) % 2 === 0) t.rotateY(Math.PI / 2); links.push(t.translate(x, c0 - k * p, z)); }
+  const m = tagMesh(tcMerge(links), 'glass'); m.userData.noSoft = true; return m; }
 function cuckooClockMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const W = 0.26, H = 0.28, D = 0.16, yb = 0.62, zf = D / 2, yd = yb + 0.5 * H, yr = yb + H + W / 2;
   add(rwBox(0.46, 1.15, 0.03, 0, 0, -zf - 0.015, 'label')); add(rwBox(0.46, 0.03, 0.3, 0, 0, -zf + 0.12, 'label'));   // the wall board on its foot
   add(sfBox(W, H, D, 0, yb, 0, 'label', 0.004));   // the case
-  add(wnExtrude([[-W / 2, 0], [W / 2, 0], [0, W / 2]], D, 'label')).geometry.translate(0, yb + H, 0);   // the gable
+  // the gable with the arched door opening cut through it, a back wall 3 cm in (the bird's chamber)
+  const dw = 0.05, dr = dw / 2, ydr = yb + H + 0.025, dh = 0.035, arch = []; arch.push([dr, ydr], [dr, ydr + dh]); for (let i = 1; i < 24; i++) { const a = Math.PI * i / 24; arch.push([dr * Math.cos(a), ydr + dh + dr * Math.sin(a)]); } arch.push([-dr, ydr + dh], [-dr, ydr]);
+  const gs = wnShape([[-W / 2, yb + H], [W / 2, yb + H], [0, yb + H + W / 2]]), hole = new THREE.Path(); arch.slice().reverse().forEach(([x, y], i) => i ? hole.lineTo(x, y) : hole.moveTo(x, y)); hole.closePath(); gs.holes.push(hole);
+  add(tagMesh(new THREE.ExtrudeGeometry(gs, { depth: 0.04, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, zf - 0.04), 'label'));   // the front 4 cm with the opening
+  add(tagMesh(new THREE.ExtrudeGeometry(wnShape([[-W / 2, yb + H], [W / 2, yb + H], [0, yb + H + W / 2]]), { depth: D - 0.039, bevelEnabled: false }).translate(0, 0, -zf), 'label'));   // the rest, solid
+  add(tagMesh(new THREE.ExtrudeGeometry(wnShape(arch), { depth: 0.006, bevelEnabled: false }).translate(0, 0, zf - 0.036), 'liquid'));   // the chamber's back wall
+  // the roof: two boards, 4.5 cm overhang, a ridge cap
   const ov = 0.045, run = W / 2 + ov, rt = 0.014, sl = run * Math.SQRT2 + rt, k = rt / 2 / Math.SQRT2;
-  for (const s of [-1, 1]) { const b = new THREE.BoxGeometry(sl, rt, D + 0.08); b.rotateZ(-s * Math.PI / 4).translate(s * (run / 2 + k) - s * rt * 0.35, yr - run / 2 + k + rt * 0.35, 0); add(tagMesh(b, 'cap'));
-    for (const f of [0.3, 0.55, 0.8]) { const sh = new THREE.BoxGeometry(0.006, 0.004, D + 0.08); sh.rotateZ(-s * Math.PI / 4).translate(s * run * f + s * 0.009, yr - run * f + 0.009 + 0.002, 0); add(tagMesh(sh, 'cap')); } }   // shingle steps
-  // the dial: a disc with 12 marks and hands, carved leaves round it
-  add(fsCyl(0.055, 0.01, 'z', 0, yd, zf + 0.005, 'cap', 48));
+  for (const s of [-1, 1]) { const b = new THREE.BoxGeometry(sl, rt, D + 0.06); b.rotateZ(-s * Math.PI / 4).translate(s * (run / 2 + k) - s * rt * 0.35, yr - run / 2 + k + rt * 0.35, 0.01); add(tagMesh(b, 'cap')); }   // the back ends stop inside the wall board (they ran 1 cm out behind it)
+  // the dial: a disc with 12 marks and hands, carved leaves round it, flat on the case front
+  add(fsCyl(0.055, 0.01, 'z', 0, yd, zf + 0.005, 'cap', 64));
   const mk = []; for (let i = 0; i < 12; i++) mk.push(new THREE.BoxGeometry(i % 3 ? 0.003 : 0.005, 0.011, 0.003).translate(0, 0.043, 0).rotateZ(i * Math.PI / 6).translate(0, yd, zf + 0.011)); add(tagMesh(tcMerge(mk), 'glass'));
   qkHands(add, 0, yd, zf + 0.013, 0.055);
-  for (const [a, L] of [[0.35, 0.075], [-0.35, 0.075], [Math.PI - 0.35, 0.075], [Math.PI + 0.35, 0.075], [-Math.PI / 2 - 0.5, 0.07], [-Math.PI / 2 + 0.5, 0.07], [-Math.PI / 2, 0.06]])
-    ckcLeaf(add, L, 0.03, 0.058 * Math.cos(a), yd + 0.058 * Math.sin(a), zf + 0.01, a);
-  // the bird door in the gable (arched), the cuckoo out on its little perch or shut in
-  const ydr = yb + H + 0.025; add(rwBox(0.05, 0.035, 0.008, 0, ydr, zf + 0.004, 'liquid')); add(fsCyl(0.025, 0.008, 'z', 0, ydr + 0.035, zf + 0.004, 'liquid', 24));
-  if (P.bird !== 'in') { add(rwBox(0.03, 0.005, 0.05, 0, ydr, zf + 0.025, 'glass'));
-    add(tagMesh(new THREE.SphereGeometry(0.016, 16, 12).scale(1, 0.9, 1.4).translate(0, ydr + 0.02, zf + 0.035), 'liquid')); add(tagMesh(new THREE.SphereGeometry(0.011, 14, 10).translate(0, ydr + 0.038, zf + 0.05), 'liquid'));
-    add(tagMesh(new THREE.ConeGeometry(0.004, 0.014, 8).rotateX(Math.PI / 2).translate(0, ydr + 0.037, zf + 0.066), 'cap')); }
-  // the carved bird on the ridge (8 cm) with three leaves fanning down each side of the roof front
-  const yt = yr + rt * 0.9, zb = zf + 0.02;
-  add(tagMesh(new THREE.SphereGeometry(0.022, 16, 12).scale(1.5, 1, 0.9).translate(0, yt + 0.024, zb), 'label'));   // body
-  add(tagMesh(new THREE.SphereGeometry(0.014, 14, 10).translate(0.03, yt + 0.045, zb), 'label')); add(tagMesh(new THREE.ConeGeometry(0.005, 0.016, 8).rotateZ(-Math.PI / 2).translate(0.049, yt + 0.044, zb), 'label'));   // head, beak
-  add(tagMesh(new THREE.BoxGeometry(0.04, 0.006, 0.022).rotateZ(-0.5).translate(-0.04, yt + 0.035, zb), 'label'));   // tail
-  for (const sz of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.02, 16, 8).scale(1.3, 0.7, 0.3).rotateZ(0.3).translate(-0.004, yt + 0.03, zb + sz * 0.018), 'label'));   // folded wings
-  add(sfBox(0.03, 0.006, 0.02, 0, yt - 0.002, zb, 'label', 0.002));   // its perch
-  for (const s of [-1, 1]) for (const [f, a] of [[0.12, 0.6], [0.42, 0.25], [0.72, -0.1]]) ckcLeaf(add, 0.065, 0.028, s * run * f, yr - run * f + 0.016, zf + 0.036, s > 0 ? a - 0.2 : Math.PI - a + 0.2);   // roots 4 mm into the roof's front edge (at +5 mm they floated)
+  for (const [a, L, bd] of [[0.3, 0.078, 0.12], [-0.3, 0.078, -0.12], [Math.PI - 0.3, 0.078, -0.12], [Math.PI + 0.3, 0.078, 0.12], [0.95, 0.064, 0.1], [Math.PI - 0.95, 0.064, -0.1], [-Math.PI / 2 - 0.55, 0.072, -0.1], [-Math.PI / 2 + 0.55, 0.072, 0.1], [-Math.PI / 2, 0.064, 0]])
+    ckcLeaf(add, L, 0.034, 0.047 * Math.cos(a), yd + 0.047 * Math.sin(a), zf, a, 0.0045, bd);   // the roots under the dial's rim
+  // the bird door: shut in the opening, or swung out on its left hinge with the cuckoo on its platform in the doorway
+  const door = new THREE.ExtrudeGeometry(wnShape(arch.map(([x, y]) => [x * 0.96 + dr * 0.96, y])), { depth: 0.005, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2 });
+  door.translate(-dr * 0.96, 0, -0.005);   // the hinge line along x = -dr, its back face on z = 0
+  if (P.bird === 'in') add(tagMesh(door.translate(0, 0, zf + 0.0045), 'liquid'));
+  else { door.translate(dr * 0.96, 0, 0).rotateY(-1.75).translate(-dr - 0.001, 0, zf + 0.0005); add(tagMesh(door, 'liquid'));
+    add(sfBox(0.032, 0.005, 0.07, 0, ydr - 0.001, zf - 0.008, 'glass', 0.0015));   // the platform out of the doorway
+    ckcBird(add, 0.62, 0, ydr + 0.004, zf + 0.016, -Math.PI / 2); }
+  // the carved bird on the ridge (11 cm) on a short branch, leaves fanning down both roof edges as a garland
+  const yt = yr + rt * 0.9, zb = zf + 0.016;
+  add(tagMesh(fdLathe([[0.0003, -0.045], [0.0055, -0.0445], [0.0068, -0.035], [0.0068, 0.035], [0.0055, 0.0445], [0.0003, 0.045]], 32).rotateZ(Math.PI / 2).translate(0, yt + 0.002, zb), 'label'));   // the branch along the ridge
+  ckcBird(add, 1.2, -0.004, yt + 0.0088, zb, 0, 'label');
+  for (const s of [-1, 1]) for (const [f, da, L] of [[0.1, 0.25, 0.072], [0.3, -0.12, 0.07], [0.5, 0.18, 0.068], [0.7, -0.1, 0.064], [0.9, 0.2, 0.058]]) {
+    const xr = s * run * f, yy = yr - run * f + 0.004, a = s > 0 ? -Math.PI / 4 + da : -Math.PI * 3 / 4 - da;   // the root on the board's front end, pointing down the slope
+    ckcLeaf(add, L, 0.03, xr - Math.cos(a) * 0.012, yy - Math.sin(a) * 0.012, zf + 0.04, a, 0.004, s * 0.1); }
   // the pendulum (a rod and a carved leaf bob) and the two weights on their chains
-  add(rwBox(0.004, 0.22, 0.003, 0, yb - 0.22, zf - 0.03, 'glass')); ckcLeaf(add, 0.07, 0.045, 0, yb - 0.21, zf - 0.0285, -Math.PI / 2);
+  add(rwBox(0.004, 0.22, 0.003, 0, yb - 0.22, zf - 0.03, 'glass')); ckcLeaf(add, 0.075, 0.05, 0, yb - 0.205, zf - 0.0285, -Math.PI / 2, 0.005, 0);
   for (const [x, L] of [[-0.055, 0.3], [0.055, 0.42]]) { add(ckcChain(x, yb, yb - L, zf - 0.05)); ckcCone(add, x, yb - L, zf - 0.05); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -28485,24 +28557,59 @@ function cuckooClockMesh(P) {
 // bracket clock, 23 x 34 x 17 cm: bracket feet, a moulded base, a door frame round a square dial plate with a chapter
 // ring and four corner ornaments, a stepped cornice and platform with a brass carrying handle, a round fret each side.
 // No glass: the props are clay, a glass front would hide the dial.
-function mtcHands(add, x, y, z, s) {   // a spade hour hand and a slim minute hand at ten past ten, a domed centre boss
-  const H = [[-0.003, -0.009], [0.003, -0.009], [0.0022, 0.02], [0.0075, 0.0265], [0.0062, 0.0315], [0, 0.038], [-0.0062, 0.0315], [-0.0075, 0.0265], [-0.0022, 0.02]],
-    Mn = [[-0.0026, -0.013], [0.0026, -0.013], [0.0018, 0], [0.0009, 0.05], [0, 0.0545], [-0.0009, 0.05], [-0.0018, 0]];
+// (12-07, the user: the hour hand read as "an angular hexagon loop") BREGUET hands: a tapered shaft running into a
+// round hollow "moon" ring near the tip, then a short slim point, every outline sampled smooth (the old spade was 9
+// straight points); the minute hand the same, slimmer, its ring further out; a domed centre boss
+function mtcHand(s, tail, w0, w1, yc, Ro, Ri, tip, wp) {   // w0 / w1 = the shaft's half-width at the tail / at the ring, wp = the point's half-width at the ring
+  const O = [], a1 = Math.asin(Math.min(0.99, w1 / Ro)), a2 = Math.asin(Math.min(0.99, wp / Ro)), N = 40;
+  O.push([-w0 * 1.6, tail + 0.0012], [-w0 * 1.25, tail], [w0 * 1.25, tail], [w0 * 1.6, tail + 0.0012]);   // a rounded counter-tail
+  for (let i = 1; i < 8; i++) { const t = i / 8, y = tail + 0.0012 + t * (yc - Ro * Math.cos(a1) - tail - 0.0012); O.push([w0 + (w1 - w0) * t, y]); }   // the shaft's right side
+  for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + a1 + (Math.PI - a1 - a2) * i / N; O.push([Ro * Math.cos(a), yc + Ro * Math.sin(a)]); }   // round the ring, right side, up to the point
+  for (let i = 1; i < 10; i++) { const t = i / 10, xw = wp * (1 - t) * (1 - 0.35 * t); O.push([xw, yc + Ro * Math.cos(a2) + t * (tip - yc - Ro * Math.cos(a2))]); }   // the point (slightly hollow sides)
+  O.push([0, tip]);
+  for (let i = 9; i >= 1; i--) { const t = i / 10, xw = wp * (1 - t) * (1 - 0.35 * t); O.push([-xw, yc + Ro * Math.cos(a2) + t * (tip - yc - Ro * Math.cos(a2))]); }
+  for (let i = 0; i <= N; i++) { const a = Math.PI / 2 + a2 + (Math.PI - a1 - a2) * i / N; O.push([Ro * Math.cos(a), yc + Ro * Math.sin(a)]); }   // down the ring's left side
+  for (let i = 7; i >= 1; i--) { const t = i / 8, y = tail + 0.0012 + t * (yc - Ro * Math.cos(a1) - tail - 0.0012); O.push([-(w0 + (w1 - w0) * t), y]); }
+  const sh = wnShape(O.map(([x, y]) => [x * s, y * s])), h = new THREE.Path();
+  for (let i = 0; i <= 48; i++) { const a = -2 * Math.PI * i / 48; i ? h.lineTo(Ri * s * Math.cos(a), yc * s + Ri * s * Math.sin(a)) : h.moveTo(Ri * s * Math.cos(a), yc * s + Ri * s * Math.sin(a)); }
+  sh.holes.push(h); return sh; }
+function mtcHands(add, x, y, z, s) {   // hour + minute Breguet hands at ten past ten, a domed centre boss
+  const H = mtcHand(s, -0.008, 0.0019, 0.0011, 0.0245, 0.0058, 0.0034, 0.037, 0.0014), Mn = mtcHand(s, -0.012, 0.0014, 0.0007, 0.0425, 0.0039, 0.0022, 0.0545, 0.001);
   // 2 mm plates standing 1.5 / 4.5 mm off the dial: thinner and flatter, they cast no shadow and the clay front view lost them
-  for (const [pts, a, dz] of [[H, -(10 + 1 / 6) / 12 * 2 * Math.PI, 0.0015], [Mn, -2 / 12 * 2 * Math.PI, 0.0045]])
-    add(tagMesh(new THREE.ExtrudeGeometry(wnShape(pts.map(([px, py]) => [px * s, py * s])), { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0007, bevelSegments: 1 }).rotateZ(a).translate(x, y, z + dz), 'glass'));   // (12-07 hunt) chamfered edges: a flat plate facing the same way as the dial took its exact shade, the tambour's front view showed no hands
-  add(fsCyl(0.0042 * s, 0.0075, 'z', x, y, z + 0.00375, 'glass', 24)); add(tagMesh(new THREE.SphereGeometry(0.0042 * s, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(x, y, z + 0.0075), 'glass')); }
+  for (const [sh, a, dz] of [[H, -(10 + 1 / 6) / 12 * 2 * Math.PI, 0.0015], [Mn, -2 / 12 * 2 * Math.PI, 0.0045]])
+    add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0005, bevelSegments: 2, curveSegments: 6 }).rotateZ(a).translate(x, y, z + dz), 'glass'));   // (12-07 hunt) bevelled edges: a flat plate facing the same way as the dial took its exact shade
+  add(fsCyl(0.0042 * s, 0.0075, 'z', x, y, z + 0.00375, 'glass', 32)); add(tagMesh(new THREE.SphereGeometry(0.0042 * s, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(x, y, z + 0.0075), 'glass')); }
+// a carved relief rosette (a patera) facing +z, its back on z = 0: a domed button in a ring of 8 petals, each petal
+// cupped with a raised midrib, the grooves between them cut in; one polar grid (the petals fade out inside the button)
+function mtcRosette(R) {
+  const NR = 36, NT = 256, rows = [], H = 0.17 * R;
+  for (let k = 0; k <= NR; k++) { const q = Math.max(0.004, k / NR), rr = R * q, row = [];
+    for (let j = 0; j < NT; j++) { const th = 2 * Math.PI * j / NT, ph = ((th * 8 / (2 * Math.PI)) % 1 + 1) % 1, sv = Math.abs(ph - 0.5) * 2;   // 0 on a petal's middle, 1 between petals
+      const btn = q < 0.3 ? H * 1.2 * Math.sqrt(1 - (q / 0.3) ** 2) : 0, pr = clamp((q - 0.24) / 0.76, 0, 1), wv = 0.95 * Math.sin(Math.PI * pr) ** 0.55;   // the button, the petal's half-width (in sv)
+      let z = 0.2 * H * (1 - q * q);   // the base dish
+      if (sv < wv) { const c = 1 - (sv / wv) ** 2; z += H * (0.6 + 0.4 * Math.sin(Math.PI * pr)) * Math.pow(c, 0.75) * (1 - 0.14 * Math.exp(-((sv / 0.07) ** 2))); }   // the domed petal with a fine vein down its middle
+      z = Math.max(z, btn) * Math.min(1, (1 - q) / 0.05 + 0.15) - 0.0004 * q * q;
+      row.push(rr * Math.cos(th), rr * Math.sin(th), Math.max(-0.0004, z)); }
+    rows.push(row); }
+  const g = ckcGeo(rows, NT), nn = g.attributes.normal; for (let j = 0; j < NT; j++) nn.setXYZ(j, 0, 0, 1);   // the centre points face straight out (no star at the pole)
+  return g; }
 function mtcBars(add, x, y, z, r0, r1, zone) { const b = []; for (let i = 0; i < 12; i++) b.push(new THREE.BoxGeometry(i % 3 ? 0.0024 : 0.0036, r1 - r0, 0.0012).translate(0, (r0 + r1) / 2, 0).rotateZ(i * Math.PI / 6).translate(x, y, z + 0.0006)); add(tagMesh(tcMerge(b), zone)); }
 function mantelClockMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.shape === 'square') {
     const W = 0.197, D = 0.128, Wp = 0.233, Dp = 0.167, tf = 0.02, zF = D / 2, yc = 0.172;
-    // four bracket feet, each a front and a side board with a rounded inner edge, meeting at the corner
-    const fp = [[0, 0], [0, 0.0235]]; for (let i = 0; i <= 10; i++) { const ph = Math.PI / 2 * (1 - i / 10); fp.push([-0.065 + 0.02 * Math.cos(ph), 0.0235 * Math.sin(ph)]); }
+    // four bracket feet, each a front and a side board meeting at the corner (12-07, the user: dark gaps and slivers where
+    // the feet met the plinth: their tops lay ON its bottom face, the two boards overlapped in a block at the corner, and
+    // the inner curve ended in a knife point): each board rises 2.5 mm INTO the plinth, ends in a 5 mm upright spur over
+    // an ogee scroll, has a 1 mm rounded edge; the side board stops behind the front board (no shared faces)
+    const fh = 0.026, fp = [[0, 0], [0, fh], [-0.062, fh], [-0.062, 0.0185]];
+    for (let i = 1; i <= 18; i++) { const ph = Math.PI / 2 * (1 - i / 18); fp.push([-0.062 + 0.017 * Math.cos(ph), 0.0185 * Math.sin(ph)]); }   // the scooped curve down to the toe
+    const fo = { depth: tf - 0.002, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2, curveSegments: 4 }, c = tf - 0.0005;
+    const ins = (P, x1) => P.map(([x, y]) => [clamp(x, -0.061, x1), clamp(y, 0.001, fh - 0.001)]), fF = ins(fp, -0.001), fS = ins([[-c, 0], [-c, fh]].concat(fp.slice(2)), -c - 0.001);   // the outline 1 mm in (the bevel adds it back)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      add(tagMesh(new THREE.ExtrudeGeometry(wnShape(fp.map(([x, y]) => [sx * (Wp / 2 + x), y])), { depth: tf, bevelEnabled: false }).translate(0, 0, sz > 0 ? Dp / 2 - tf : -Dp / 2), 'label'));
-      add(tagMesh(new THREE.ExtrudeGeometry(wnShape(fp.map(([x, y]) => [sz * (Dp / 2 + x), y])), { depth: tf, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(sx > 0 ? Wp / 2 : -Wp / 2 + tf, 0, 0), 'label')); }
-    add(sfBox(Wp, 0.0122, Dp, 0, 0.0235, 0, 'label', 0.002));   // the plinth on the feet, the moulded base, the case
+      add(tagMesh(new THREE.ExtrudeGeometry(wnShape(fF.map(([x, y]) => [sx * (Wp / 2 + x), y])), fo).translate(0, 0, sz > 0 ? Dp / 2 - tf + 0.001 : -Dp / 2 + 0.001), 'label'));
+      add(tagMesh(new THREE.ExtrudeGeometry(wnShape(fS.map(([x, y]) => [sz * (Dp / 2 + x), y])), fo).rotateY(-Math.PI / 2).translate(sx > 0 ? Wp / 2 - 0.001 : -Wp / 2 + tf - 0.001, 0, 0), 'label')); }
+    add(sfBox(Wp, 0.0122, Dp, 0, 0.0235, 0, 'label', 0.0012));   // the plinth on the feet, the moulded base, the case
     add(sfBox(0.228, 0.008, 0.162, 0, 0.0357, 0, 'label', 0.003)); add(sfBox(0.212, 0.016, 0.148, 0, 0.0437, 0, 'label', 0.006));
     add(sfBox(W, 0.2217, D, 0, 0.0595, 0, 'label', 0.003));
     // the cornice: a rounded overhang, two steps in, the platform, the carrying handle on two posts in pivot blocks
@@ -28520,8 +28627,8 @@ function mantelClockMesh(P) {
     add(sfBox(0.157, 0.18, 0.002, 0, 0.082, zF + 0.0005, 'cap', 0.0005)); const zd = zF + 0.0015;
     add(tagMesh(fdLathe([[0.051, 0], [0.064, 0], [0.064, 0.0012], [0.051, 0.0012], [0.051, 0]], 96).rotateX(Math.PI / 2).translate(0, yc, zd), 'cap'));
     mtcBars(add, 0, yc, zd + 0.0012, 0.053, 0.0625, 'glass'); mtcHands(add, 0, yc, zd + 0.0024, 1.05);
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const ox = sx * 0.062, oy = yc + sy * 0.072;
-      for (const [dx, dy, r] of [[0.005, 0, 0.0045], [-0.005, 0, 0.0045], [0, 0.005, 0.0045], [0, -0.005, 0.0045], [0, 0, 0.003]]) add(tagMesh(new THREE.SphereGeometry(r, 16, 10).scale(1, 1, 0.35).translate(ox + dx, oy + dy, zd), 'glass')); }
+    // (12-07, the user: four balls stuck together, an "emoji flower") a carved relief rosette in each corner
+    const ros = mtcRosette(0.0105); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const m = add(tagMesh(ros.clone().rotateZ(Math.PI / 8).translate(sx * 0.062, yc + sy * 0.072, zd), 'glass')); m.userData.noSoft = true; }
     // a round fret in each side: a ring and four lobes round a boss
     for (const sx of [-1, 1]) { const xs = sx * W / 2;
       add(tagMesh(new THREE.TorusGeometry(0.024, 0.0028, 10, 64).rotateY(Math.PI / 2).translate(xs, yc, 0), 'glass'));
@@ -28535,7 +28642,11 @@ function mantelClockMesh(P) {
   add(sfBox(0.46, 0.0135, 0.125, 0, 0.016, 0, 'label', 0.004)); add(sfBox(0.448, 0.012, 0.115, 0, 0.0285, 0, 'label', 0.005)); add(sfBox(0.425, 0.009, 0.104, 0, 0.04, 0, 'label', 0.003));
   const Y0 = 0.049, top = [[0.177, 0.028], [0.165, 0.027], [0.1515, 0.0324], [0.1337, 0.0413], [0.1158, 0.0556], [0.098, 0.0779], [0.0802, 0.1046], [0.0624, 0.1278], [0.0446, 0.1402], [0.0267, 0.1474], [0, 0.15]];
   const prof = [[-0.177, 0], [0.177, 0]].concat(fsSpline(top.concat(top.slice(0, -1).reverse().map(([x, y]) => [-x, y])), 160));
-  add(tagMesh(new THREE.ExtrudeGeometry(wnShape(prof), { depth: 0.074, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 3, curveSegments: 4 }).translate(0, Y0, -0.037), 'label'));
+  // (12-07, the user: a rough dotted band along the case's front edge over the dial) the after-build soft-edge pass
+  // rounded EVERY outline point of this 160-point curve as a 'corner' (~2 mm), so the 5 mm bevel ran wavy; the case
+  // keeps its own bevel (6 steps of 15 deg), is creased once here and skips that pass
+  { const cg = new THREE.ExtrudeGeometry(wnShape(prof), { depth: 0.074, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 6, curveSegments: 4 }).translate(0, Y0, -0.037);
+    add(tagMesh(creaseGeo(cg, true, CR_EXT) || cg, 'label')).userData.noSoft = true; }
   for (const s of [-1, 1]) { const cx = s * 0.19, cy = Y0 + 0.0285;
     add(tagMesh(fdLathe([[0.0003, -0.042], [0.0165, -0.042], [0.0193, -0.0408], [0.02, -0.038], [0.02, 0.038], [0.0193, 0.0408], [0.0165, 0.042], [0.0003, 0.042]], 48).rotateX(Math.PI / 2).translate(cx, cy, 0), 'label'));
     for (const fz of [-1, 1]) { const pts = []; for (let i = 0; i <= 40; i++) { const f = i / 40, a = 2.1 - f * 1.6 * 2 * Math.PI, r = 0.0172 * (1 - 0.82 * f); pts.push(fmV(cx + s * r * Math.cos(a), cy + r * Math.sin(a), fz * 0.0422)); }
@@ -28642,12 +28753,12 @@ const grandfatherClockWords = P => `A tall wooden longcase grandfather clock: a 
 const CKC_DEF = { bird: 'out' };
 const CKC_PRESETS = [['Cuckoo clock', {}], ['Cuckoo clock, bird in', { bird: 'in' }]];
 const CKC_TABS = [{ id: 'shape', name: 'Cuckoo', rows: [{ k: 'bird', l: 'Bird', type: 'choice', opts: [['out', 'Out'], ['in', 'In']] }] }];
-const cuckooClockWords = P => `A carved wooden cuckoo clock shaped like a little house on a wall, two pine cone weights on chains and a pendulum below${P.bird === 'in' ? '' : ', the cuckoo bird popping out of its door'}.`;
+const cuckooClockWords = P => `A carved wooden cuckoo clock shaped like a little house on a wall: carved leaves round the dial and along the roof's edges, a carved bird on the ridge, two pine cone weights on chains and a leaf pendulum below${P.bird === 'in' ? ', its little arched door shut' : ', the cuckoo standing in its open arched door'}.`;
 const MTC_DEF = { shape: 'arch' };
 const MTC_PRESETS = [['Mantel clock', {}], ['Square mantel clock', { shape: 'square' }]];
 const MTC_TABS = [{ id: 'shape', name: 'Clock', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['arch', 'Arched'], ['square', 'Square']] }] }];
-const mantelClockWords = P => P.shape === 'square' ? 'A wooden bracket mantel clock: an upright case on bracket feet, a framed door over a square dial plate with a round chapter ring and four corner ornaments, hands at ten past ten, a stepped moulded top with a brass carrying handle, a round fret in each side.'
-  : 'A wooden tambour mantel clock: a long low case curving up into a round hump over a brass-bezelled dial with hands at ten past ten, rolled scrolls at both ends, on a stepped plinth with bun feet.';
+const mantelClockWords = P => P.shape === 'square' ? 'A wooden bracket mantel clock: an upright case on bracket feet, a framed door over a square dial plate with a round chapter ring and a carved rosette in each corner, Breguet hands at ten past ten, a stepped moulded top with a brass carrying handle, a round fret in each side.'
+  : 'A wooden tambour mantel clock: a long low case curving up into a round hump over a brass-bezelled dial with Breguet hands at ten past ten, rolled scrolls at both ends, on a stepped plinth with bun feet.';
 const WMB_DEF = { tools: 'tools' };
 const WMB_PRESETS = [["Watchmaker bench", {}], ['Bare watchmaker bench', { tools: 'bare' }]];
 const WMB_TABS = [{ id: 'shape', name: 'Bench', rows: [{ k: 'tools', l: 'On top', type: 'choice', opts: [['tools', 'Movement, loupe, tweezers'], ['bare', 'Nothing']] }] }];
