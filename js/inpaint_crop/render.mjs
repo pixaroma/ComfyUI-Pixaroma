@@ -2,7 +2,7 @@
 // Inpaint Crop Pixaroma — canvas render + region preview + save
 // ============================================================
 import { InpaintCropEditor, BRAND, InpaintAPI, warnInpaintUploadRefused } from "./core.mjs";
-import { computeRegion, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha } from "./geometry.mjs";
+import { computeRegion, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha, rectFeatherAt } from "./geometry.mjs";
 
 const proto = InpaintCropEditor.prototype;
 
@@ -130,6 +130,8 @@ proto._seamAlphaCanvas = function () {
     const rw = Math.max(1, r.rw / this.imgW * bw), rh = Math.max(1, r.rh / this.imgH * bh);
     const kBuf = blendD * (bw / W);
     const kEff = Math.min(kBuf, Math.max(0.5, Math.min(rw, rh) / 2 - 0.5));  // keep interior opaque
+    // an edge on the picture's own border is not faded (Python _feather_alpha `border`)
+    const border = [r.ry <= 0, r.ry + r.rh >= this.imgH, r.rx <= 0, r.rx + r.rw >= this.imgW];
     const b = this._seamBuf || (this._seamBuf = document.createElement("canvas"));
     if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; }
     const bctx = b.getContext("2d");
@@ -138,11 +140,7 @@ proto._seamAlphaCanvas = function () {
     const d = id.data;
     for (let y = 0; y < bh; y++) {
       for (let x = 0; x < bw; x++) {
-        let a = 0;
-        if (x >= rx && x < rx + rw && y >= ry && y < ry + rh) {
-          const dist = Math.min(x - rx, rx + rw - 1 - x, y - ry, ry + rh - 1 - y);
-          a = kEff <= 0 ? 1 : Math.max(0, Math.min(1, dist / kEff));
-        }
+        const a = rectFeatherAt(x, y, rx, ry, rw, rh, kEff, border);
         const p = (y * bw + x) * 4;
         d[p] = 255; d[p + 1] = 255; d[p + 2] = 255; d[p + 3] = Math.round(a * 255);
       }

@@ -472,10 +472,16 @@ def apply_inpaint_crop(image, mask, p):
 # ─────────────────────────────────────────────────────────────────────────────
 # STITCH (called by node_inpaint_stitch.py)
 
-def _feather_alpha(alpha, feather):
+def _feather_alpha(alpha, feather, border=(False, False, False, False)):
     """Ramp the alpha to 0 at the rectangle edge over `feather` px (distance-to-
     edge), so a pasted crop dissolves into the original. Same idea as Image
-    Uncrop's _feather_alpha but operating on an arbitrary [ch,cw] alpha."""
+    Uncrop's _feather_alpha but operating on an arbitrary [ch,cw] alpha.
+
+    `border` = (top, bottom, left, right): True where that edge of the crop lies ON
+    the picture's own border. Such an edge is NOT faded: there is no old picture
+    beyond it to blend into, so a fade there only let the old content show through
+    (a Santa hat in a box at the top of a portrait faded into the old wall at the
+    top, 2026-12-10). The JS preview mirrors this (geometry.mjs rectFeatherAt)."""
     k = int(feather)
     if k <= 0:
         return alpha
@@ -487,8 +493,12 @@ def _feather_alpha(alpha, feather):
     k = min(k, max(1, (min(ch, cw) - 1) // 2))
     ys = torch.arange(ch, dtype=torch.float32).view(ch, 1)
     xs = torch.arange(cw, dtype=torch.float32).view(1, cw)
-    dist = torch.minimum(torch.minimum(ys, (ch - 1) - ys),
-                         torch.minimum(xs, (cw - 1) - xs))
+    far = float(ch + cw + k)   # farther than any ramp: an edge on the border never fades
+    top, bottom, left, right = (bool(b) for b in border)
+    dist = torch.minimum(torch.minimum(torch.full_like(ys, far) if top else ys,
+                                       torch.full_like(ys, far) if bottom else (ch - 1) - ys),
+                         torch.minimum(torch.full_like(xs, far) if left else xs,
+                                       torch.full_like(xs, far) if right else (cw - 1) - xs))
     ramp = (dist / float(k)).clamp(0.0, 1.0)
     return (alpha * ramp).clamp(0.0, 1.0)
 
@@ -646,8 +656,15 @@ def stitch_back(crop_info, image, mask, blend, blend_mode, color_match):
         else:
             a = torch.ones((ch, cw), dtype=torch.float32)
     # whole_crop: fade the rectangle boundary. mask: soften the mask's OWN edge.
+    # A crop edge that lies on the picture's own border is not faded (_feather_alpha).
+    on_border = (y <= 0, y + ch >= H, x <= 0, x + cw >= W)
+    # Colour match's "surroundings" (alpha < 0.5) stay on the rim of the border-LESS
+    # feather: with the border edges no longer fading, the rim shrinks under its 2 %
+    # floor and the WHOLE crop became the reference, so a deliberate red went pink.
+    a_ctx = None
     if blend_mode == "whole_crop":
-        a = _feather_alpha(a.clamp(0, 1), blend)
+        a = _feather_alpha(a.clamp(0, 1), blend, on_border)
+        a_ctx = _feather_alpha(torch.ones((ch, cw), dtype=torch.float32), blend)
     else:
         ac = a.clamp(0, 1)
         ab = ac > 0.5
@@ -658,7 +675,8 @@ def stitch_back(crop_info, image, mask, blend, blend_mode, color_match):
             # lost) or ones (a hard rectangle seam). Fall back to the rectangle feather
             # over the full crop, so the edited crop IS pasted with a soft seam and the
             # Softness slider still works for the Image Crop interop.
-            a = _feather_alpha(torch.ones((ch, cw), dtype=torch.float32), blend)
+            a = _feather_alpha(torch.ones((ch, cw), dtype=torch.float32), blend, on_border)
+            a_ctx = _feather_alpha(torch.ones((ch, cw), dtype=torch.float32), blend)
         else:
             a = _blur_alpha(ac, blend)
 
@@ -686,7 +704,7 @@ def stitch_back(crop_info, image, mask, blend, blend_mode, color_match):
         # original (a red->white dress goes pink). Matching to the context corrects
         # only the lighting/tone drift the model introduced in the unchanged
         # surroundings, which is what actually makes the seam vanish.
-        am = np.clip(a.detach().cpu().numpy(), 0.0, 1.0)
+        am = np.clip((a if a_ctx is None else a_ctx).detach().cpu().numpy(), 0.0, 1.0)
         ctx = (am < 0.5).astype(np.float32)
         if ctx.sum() < 0.02 * ctx.size:   # mask ~fills the crop -> no context to match
             ctx = np.ones_like(am, dtype=np.float32)
