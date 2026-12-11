@@ -257,10 +257,11 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 11, 2026 · v1.4.273-v1.4.274**
+### **December 11, 2026 · v1.4.273-v1.4.275**
 - **Inpaint Stitch:** an edit that touches the picture's own border no longer fades into the old picture there. Colour match works as before.
 - **Image Uncrop:** the same fix for feather, and a feather bigger than the crop no longer makes the whole pasted area see-through.
 - **Note and Info:** numbered and bullet lists show their numbers and bullets again, on the node, in the editor and in the reading window.
+- **Save Image and Save Video:** the + Seed button now works when the Seed node was renamed, and "Will save as" shows the real seed before the first Run, not 0.
 
 ### **December 7, 2026 · v1.4.271-v1.4.272**
 - **Remove Background:** works again on the newest ComfyUI, which changed its background removal code. Older ComfyUI works as before.
