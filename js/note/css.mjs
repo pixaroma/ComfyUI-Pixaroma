@@ -37,6 +37,14 @@ export function injectCSS() {
 .pix-note-body p  { margin: 6px 0; }
 .pix-note-body hr { border: none; border-top: 1px solid var(--pix-note-line, ${BRAND}); margin: 10px 0; }
 .pix-note-body ul, .pix-note-body ol { margin: 4px 0 4px 20px; padding: 0; }
+/* ComfyUI's base stylesheet (tailwind preflight, in @layer base) sets
+   ol, ul { list-style: none }, which hid every number and bullet in a note.
+   Put the browser's own markers back; an unlayered rule beats a layered one.
+   The Info reading window shows notes with this same class. */
+.pix-note-body ol { list-style-type: decimal; }
+.pix-note-body ul { list-style-type: disc; }
+.pix-note-body ul ul, .pix-note-body ol ul { list-style-type: circle; }
+.pix-note-body ul ul ul, .pix-note-body ol ul ul, .pix-note-body ul ol ul, .pix-note-body ol ol ul { list-style-type: square; }
 .pix-note-body li { margin: 2px 0; }
 .pix-note-body code {
   background: #2a2a2a; padding: 0 5px; border-radius: 3px;
@@ -601,6 +609,11 @@ export function injectCSS() {
    on line 38 so canvas-rendered notes look identical. Explicit
    li { margin: 2px 0 } pins per-item vertical spacing too. */
 .pix-note-editarea ul, .pix-note-editarea ol { margin: 4px 0 4px 20px; padding: 0; }
+/* Same markers as .pix-note-body above (the base stylesheet hides them). */
+.pix-note-editarea ol { list-style-type: decimal; }
+.pix-note-editarea ul { list-style-type: disc; }
+.pix-note-editarea ul ul, .pix-note-editarea ol ul { list-style-type: circle; }
+.pix-note-editarea ul ul ul, .pix-note-editarea ol ul ul, .pix-note-editarea ul ol ul, .pix-note-editarea ol ol ul { list-style-type: square; }
 .pix-note-editarea li { margin: 2px 0; }
 
 .pix-note-footer {
