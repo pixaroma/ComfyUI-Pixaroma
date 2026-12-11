@@ -8,6 +8,7 @@ import { openSeedHistory, closeSeedHistoryFor, refreshSeedHistory } from "./hist
 import { registerRunWorkflowPatcher, readNodeProp, writeNodeProp } from "../shared/run_seed_embed.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+import { notifyFilenameRefsChanged } from "../shared/filename_tokens.mjs";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Seed Pixaroma — a seed source with Random / Fixed modes + buttons.
@@ -460,6 +461,7 @@ function readState(node) {
 function writeState(node, state) {
   if (!node.properties) node.properties = {};
   node.properties[STATE_PROP] = JSON.stringify(state);
+  syncSeedMirror(node, state);
 }
 
 // The number the big field should SHOW. In Random mode that is the seed that
@@ -517,7 +519,24 @@ function refreshLastRun(node) {
 // serializes, so the filename matches the seed that actually runs (Random mode).
 function setSeedMirror(node, seed) {
   const w = (node.widgets || []).find((x) => x.name === "seed");
-  if (w) w.value = String(clampSeed(seed));
+  if (!w) return false;
+  const v = String(clampSeed(seed));
+  if (w.value === v) return false;
+  w.value = v;
+  return true;
+}
+
+// Before the first Run the mirror holds the number the node SHOWS, so a save
+// node's "Will save as" line prints the real seed instead of the mirror's
+// starting 0, and follows a seed typed in. Once a Run happened it keeps THAT
+// run's seed until the next one (the pre-pass sets it): Preview Image's Save
+// Disk / Save Output buttons name the frame on screen from the mirror at click
+// time, so a seed typed after the Run must not rename that frame (seed.md #10).
+// Runs on the load path too: the mirror is serialize:false, so it never dirties
+// a workflow. Save nodes redraw their line only when the value really changed.
+function syncSeedMirror(node, state = readState(node)) {
+  const seed = node._pixSeedLastRun != null ? node._pixSeedLastRun : displayedSeed(node, state);
+  if (setSeedMirror(node, seed)) notifyFilenameRefsChanged();
 }
 
 // Toggle the Random|Fixed pill's active segment in place (no DOM rebuild), so
@@ -1109,6 +1128,9 @@ function setupSeedNode(node) {
       // (the snap below then confirms width + height in both renderers).
       if (defCompact && node.size[0] < COMPACT_MIN_W) node.size[0] = COMPACT_MIN_W;
     }
+    // A restored node: the mirror was made before configure() put the saved seed
+    // back, so it still holds the default 0 (a fresh node was synced by writeState).
+    syncSeedMirror(node);
     // Build into the captured `root` directly — it may not be attached to the
     // page yet on a fresh drop, but the content shows once LiteGraph draws it.
     buildSeedBody(node, root);
@@ -1176,6 +1198,7 @@ app.registerExtension({
     const _origConfigure = nodeType.prototype.onConfigure;
     nodeType.prototype.onConfigure = function (info) {
       const r = _origConfigure?.apply(this, arguments);
+      syncSeedMirror(this);
       if (this._pixSeedRoot) renderUI(this);
       return r;
     };

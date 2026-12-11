@@ -11,7 +11,7 @@
 // workflow, so the on-canvas field keeps the raw token (no dirty-on-load),
 // exactly like the native Save Image node.
 import { app } from "../../../scripts/app.js";
-import { resolveFilenameTokens } from "./filename_tokens_core.mjs";
+import { resolveFilenameTokens, refNameFor } from "./filename_tokens_core.mjs";
 
 // Flatten every node in the graph (incl. subgraphs), starting from the ROOT so a
 // save node in the root can reference a node in the root even while the user is
@@ -44,6 +44,48 @@ export function applyFilenameTokenRefs(value) {
     console.warn("[Pixaroma] filename token resolve failed", e);
     return value;
   }
+}
+
+// The token the "+ Seed" chips insert: built for the Seed Pixaroma node that is
+// really in this workflow (the first one that is not muted or bypassed), so it
+// works when the node was renamed - our own shared workflows call it "Seed
+// Pixaroma (4. random or fixed)", and the dot alone breaks a title token.
+// Without a Seed node it is the documented default.
+export function seedFilenameToken() {
+  try {
+    const nodes = collectNodes();
+    const seeds = nodes.filter(
+      (n) => n && (n.comfyClass === "PixaromaSeed" || n.type === "PixaromaSeed")
+    );
+    const pick = seeds.find((n) => !n.mode) || seeds[0];
+    const name = pick && refNameFor(pick, nodes);
+    if (name) return "%" + name + ".seed%";
+  } catch (e) {
+    console.warn("[Pixaroma] seed token lookup failed", e);
+  }
+  return "%Seed Pixaroma.seed%";
+}
+
+// A node whose value a filename token can print (Seed Pixaroma's hidden "seed"
+// mirror) tells the save nodes here, so their "Will save as" line follows it
+// without waiting for a Run. One call per task, however many changes.
+const refListeners = new Set();
+let refTimer = 0;
+export function onFilenameRefsChanged(cb) {
+  refListeners.add(cb);
+}
+export function notifyFilenameRefsChanged() {
+  if (refTimer) return;
+  refTimer = setTimeout(() => {
+    refTimer = 0;
+    for (const cb of refListeners) {
+      try {
+        cb();
+      } catch (e) {
+        console.warn("[Pixaroma] filename preview refresh failed", e);
+      }
+    }
+  }, 0);
 }
 
 // Opt a node's filename_prefix widget into %NodeName.widget% resolution. The

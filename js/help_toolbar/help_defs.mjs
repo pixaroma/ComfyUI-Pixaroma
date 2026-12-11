@@ -224,7 +224,7 @@ const HELP = {
       },
       {
         heading: "Put the seed in your file names",
-        body: "You can print the seed into a saved file name. In a Save Image, Save Mp4 Pixaroma, or Preview Image Pixaroma node's filename field, type `%Seed Pixaroma.seed%` where you want the number, for example `portrait_%Seed Pixaroma.seed%`. On save it becomes `portrait_2137`.\n\nAlways point at THIS node, not the sampler: `%Seed Pixaroma.seed%`, not `%KSampler.seed%` (once wired, the sampler no longer holds the number, this node does). If you rename this node on the canvas, use the new name in the token. With more than one Seed node, rename them so each token points at the right one.",
+        body: "You can print the seed into a saved file name. In a Save Image, Save Mp4 Pixaroma, or Preview Image Pixaroma node's filename field, type `%Seed Pixaroma.seed%` where you want the number, for example `portrait_%Seed Pixaroma.seed%`. On save it becomes `portrait_2137`.\n\nAlways point at THIS node, not the sampler: `%Seed Pixaroma.seed%`, not `%KSampler.seed%` (once wired, the sampler no longer holds the number, this node does). If you rename this node on the canvas, use the new name in the token, or use `%PixaromaSeed.seed%`, which works whatever the node is called (a name with a dot in it, like `Seed (4. fixed)`, can never work as a token). The `+ Seed` button in Save Image and Save Video Pixaroma writes the right one for you. With more than one Seed node, rename them so each token points at the right one.",
       },
       {
         heading: "Tips",
@@ -1086,7 +1086,7 @@ const HELP = {
           ["%width% / %height%", "The image size in pixels."],
           ["%batch_num%", "The frame's position inside a batch (0, 1, 2 ...)."],
           ["%run_time%", "How long the run took until this node saved, like 42s, 1m05s or 1h02m05s. The clock starts when ComfyUI starts the run, so time spent waiting in the queue does not count, and it stops when this node saves, so it can be a little under ComfyUI's own \"Prompt executed in\" time. The counter keeps counting whatever the time: `image_%counter%_%run_time%` gives image_001_42s.png, then image_002_47s.png. Keep a _ or - between %counter% and %run_time%, or the two numbers run together and the counter jumps. `Save now` after a Preview writes the time of the run that made the picture. The `Will save as` line shows it as ‹run time› until a run fills it in. If ComfyUI is started with --cache-none it cannot tell when a run began, and the name gets the word unknown instead."],
-          ["%Seed Pixaroma.seed%", "A node reference: prints another node's value into the name, like the seed that made the image. The `+ Model` chip builds one automatically for your model loader, so the model's name lands in the filename."],
+          ["%Seed Pixaroma.seed%", "A node reference: prints another node's value into the name, like the seed that made the image. The `+ Seed` chip builds it for the Seed Pixaroma node in this workflow (when that node was renamed it writes `%PixaromaSeed.seed%`, which works whatever the title), and the `+ Model` chip builds one for your model loader, so the model's name lands in the filename."],
         ],
       },
       {

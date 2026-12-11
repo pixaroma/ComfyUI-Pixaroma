@@ -36,3 +36,23 @@ export function resolveFilenameTokens(value, nodes) {
     return v.replace(ILLEGAL, "_");
   });
 }
+
+// The name a %Name.widget% token must carry so resolveFilenameTokens lands on
+// THIS node: its title when that works (readable, and it tells two renamed
+// nodes apart), else its "Node name for S&R" (the class name, the same whatever
+// the title says). A name with a dot or a % can never work (the 2-part split
+// above), which is why a title like "Seed Pixaroma (4. random or fixed)" falls
+// back. null when neither name reaches this node.
+export function refNameFor(node, nodes) {
+  if (!node) return null;
+  const list = Array.isArray(nodes) ? nodes : [];
+  const sr = node.properties && node.properties["Node name for S&R"];
+  for (const name of [node.title, sr]) {
+    if (typeof name !== "string" || !name || /[.%]/.test(name)) continue;
+    const hit =
+      list.find((n) => n && n.properties && n.properties["Node name for S&R"] === name) ||
+      list.find((n) => n && n.title === name);
+    if (hit === node) return name;
+  }
+  return null;
+}

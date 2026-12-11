@@ -19,7 +19,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { openUrlInNewTab } from "../shared/open_tab.mjs";
 import { registerNodeSettings, installNodeAccent } from "../shared/node_settings.mjs";
-import { applyFilenameTokenRefs } from "../shared/filename_tokens.mjs";
+import { applyFilenameTokenRefs, seedFilenameToken, onFilenameRefsChanged } from "../shared/filename_tokens.mjs";
 import { resolveWiredName, setPreviewPath, previewTip, markRunTime } from "../shared/wired_name.mjs";
 import { outputFolderLabel, onOutputFolderLabel } from "../shared/output_folder.mjs";
 import {
@@ -166,6 +166,13 @@ function scheduleCounterFetch(node, folderRaw, nameWithExt, digits) {
 // A preview drawn before ComfyUI's real output folder was read says the
 // default; redraw every Save Video once it is known (DOM only, save-image.md #33)
 onOutputFolderLabel(() => {
+  const nodes = [];
+  collectNodes(app.graph, nodes);
+  for (const n of nodes) updatePreview(n);
+});
+// ...and once a value a %Node.widget% token prints has changed (a Seed node's
+// seed), so the line never shows a stale or default number (DOM only)
+onFilenameRefsChanged(() => {
   const nodes = [];
   collectNodes(app.graph, nodes);
   for (const n of nodes) updatePreview(n);
@@ -500,7 +507,7 @@ function wireEvents(node, ui) {
     chip.onclick = () => {
       const st = readState(node);
       if (label === "+ Date") insertToken(node, `%date:${st.dateStyle || "yyyy-MM-dd"}%`);
-      else if (label === "+ Seed") insertToken(node, "%Seed Pixaroma.seed%");
+      else if (label === "+ Seed") insertToken(node, seedFilenameToken());
       else insertToken(node, token);
     };
     ui.chipsWrap.appendChild(chip);

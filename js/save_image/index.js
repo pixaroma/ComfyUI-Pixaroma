@@ -20,7 +20,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { openUrlInNewTab } from "../shared/open_tab.mjs";
 import { registerNodeSettings, installNodeAccent } from "../shared/node_settings.mjs";
-import { applyFilenameTokenRefs } from "../shared/filename_tokens.mjs";
+import { applyFilenameTokenRefs, seedFilenameToken, onFilenameRefsChanged } from "../shared/filename_tokens.mjs";
 import { resolveWiredName, setPreviewPath, previewTip, markRunTime } from "../shared/wired_name.mjs";
 import { outputFolderLabel, onOutputFolderLabel } from "../shared/output_folder.mjs";
 import {
@@ -54,7 +54,7 @@ const CHIPS = [
   { label: "+ Date", dyn: "date", title: "Insert the date of the save (order comes from the right-click settings). Codes: yyyy year, MM month (capital M), dd day" },
   { label: "+ Time", tok: "%date:hh-mm-ss%", title: "Insert the time of the save. Codes: hh hours, mm minutes (lowercase m), ss seconds" },
   { label: "+ Counter", tok: "%counter%", title: "Insert the auto-increasing number (files never overwrite)" },
-  { label: "+ Seed", tok: "%Seed Pixaroma.seed%", title: "Insert the seed from a Seed Pixaroma node" },
+  { label: "+ Seed", dyn: "seed", title: "Insert the seed from the Seed Pixaroma node in this workflow (works when the node was renamed)" },
   { label: "+ Width", tok: "%width%", title: "Insert the image width in pixels" },
   { label: "+ Height", tok: "%height%", title: "Insert the image height in pixels" },
   { label: "+ Batch #", tok: "%batch_num%", title: "Insert the frame's position inside a batch (0, 1, 2 ...)" },
@@ -594,6 +594,13 @@ onOutputFolderLabel(() => {
   collectNodes(app.graph, nodes);
   for (const n of nodes) updatePreview(n);
 });
+// ...and once a value a %Node.widget% token prints has changed (a Seed node's
+// seed), so the line never shows a stale or default number (DOM only)
+onFilenameRefsChanged(() => {
+  const nodes = [];
+  collectNodes(app.graph, nodes);
+  for (const n of nodes) updatePreview(n);
+});
 
 function updatePreview(node) {
   const ui = node._pixSiUI;
@@ -826,6 +833,10 @@ function wireEvents(node, ui) {
           ui.patternInput.value = st.pattern;
           updatePreview(node);
         }
+        return;
+      }
+      if (c.dyn === "seed") {
+        insertToken(node, ui, seedFilenameToken());
         return;
       }
       if (c.dyn === "model") {
