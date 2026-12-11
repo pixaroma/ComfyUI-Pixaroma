@@ -257,6 +257,10 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 11, 2026 · v1.4.273**
+- **Inpaint Stitch:** an edit that touches the picture's own border no longer fades into the old picture there. Colour match works as before.
+- **Image Uncrop:** the same fix for feather, and a feather bigger than the crop no longer makes the whole pasted area see-through.
+
 ### **December 7, 2026 · v1.4.271-v1.4.272**
 - **Remove Background:** works again on the newest ComfyUI, which changed its background removal code. Older ComfyUI works as before.
 - **Props, tilt:** tip a prop forward, back or sideways. It rests on the floor, or on the prop under it.
