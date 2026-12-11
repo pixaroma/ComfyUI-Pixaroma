@@ -65,7 +65,9 @@ class PixaromaUncrop:
                     "default": 0, "min": 0, "max": 1024, "step": 1,
                     "tooltip": (
                         "Softens the edge of the pasted area by this many pixels "
-                        "so it blends into the original. 0 = hard edge."
+                        "so it blends into the original. 0 = hard edge. An edge "
+                        "on the picture's own border is not softened, and the "
+                        "softening never reaches past the middle of the crop."
                     ),
                 }),
             },
@@ -100,29 +102,42 @@ class PixaromaUncrop:
                           mode="bilinear", align_corners=False)
         return x[:, 0, ...].contiguous()
 
-    def _feather_alpha(self, alpha, feather):
+    def _feather_alpha(self, alpha, feather, border=(False, False, False, False)):
         """Feather the alpha INWARD: ramp from 0 at the rectangle edge up to the
         alpha's own value `feather` pixels inward, so a pasted crop fades all the
         way to nothing at its boundary and blends seamlessly into the original.
 
         NOTE: a box blur was tried first and was wrong - it bottomed out at ~0.5
         at the edge (a 50%/50% blend right at the boundary), leaving a visible
-        hard step. A distance-to-edge ramp reaches a true 0 at the edge."""
+        hard step. A distance-to-edge ramp reaches a true 0 at the edge.
+
+        `border` = (top, bottom, left, right): True where that edge of the crop
+        lies ON the picture's own border. Such an edge is not faded: there is no
+        old picture beyond it to blend into, so a fade there only let the old
+        picture show through (same fix as Inpaint Stitch, 2026-12-10). The ramp is
+        capped at half the crop's smaller side, so the middle is always pasted
+        fully (feather 200 on a 60 px crop pasted only 14.5 % of it before)."""
         k = int(feather)
         if k <= 0:
             return alpha
         ch, cw = int(alpha.shape[-2]), int(alpha.shape[-1])
+        k = min(k, max(1, (min(ch, cw) - 1) // 2))
         ys = torch.arange(ch, dtype=torch.float32).view(ch, 1)
         xs = torch.arange(cw, dtype=torch.float32).view(1, cw)
-        dist_y = torch.minimum(ys, (ch - 1) - ys)
-        dist_x = torch.minimum(xs, (cw - 1) - xs)
+        far = float(ch + cw + k)   # farther than any ramp: an edge on the border never fades
+        top, bottom, left, right = (bool(b) for b in border)
+        dist_y = torch.minimum(torch.full_like(ys, far) if top else ys,
+                               torch.full_like(ys, far) if bottom else (ch - 1) - ys)
+        dist_x = torch.minimum(torch.full_like(xs, far) if left else xs,
+                               torch.full_like(xs, far) if right else (cw - 1) - xs)
         dist = torch.minimum(dist_y, dist_x)            # px to the nearest edge
         ramp = (dist / float(k)).clamp(0.0, 1.0)        # 0 at edge -> 1 at k px in
         return (alpha * ramp).clamp(0.0, 1.0)
 
-    def _build_alpha(self, mask, cw, ch, feather):
+    def _build_alpha(self, mask, cw, ch, feather, border=(False, False, False, False)):
         """Alpha map [ch,cw] in 0..1 for the paste: from the optional mask (else
-        all-ones), with the edges feathered by `feather` px."""
+        all-ones), with the edges feathered by `feather` px (not the edges on the
+        picture's own border, see _feather_alpha)."""
         if isinstance(mask, torch.Tensor):
             m = mask
             # squeeze a singleton channel dim ([B,1,H,W] / [B,H,W,1]) like
@@ -141,7 +156,7 @@ class PixaromaUncrop:
         else:
             a = torch.ones((ch, cw), dtype=torch.float32)
         a = a.to(torch.float32)
-        return self._feather_alpha(a.clamp(0.0, 1.0), feather)
+        return self._feather_alpha(a.clamp(0.0, 1.0), feather, border)
 
     def _passthrough_mask(self, mask, image):
         """When there's nothing to paste (no crop_info), forward the WIRED mask
@@ -212,7 +227,10 @@ class PixaromaUncrop:
         # The mask input is NOT a paste-limiter: the entire crop rectangle is
         # pasted and only `feather` softens the seam, so an edited/upscaled crop
         # drops straight back in. (Mask travels separately, below.)
-        seam = self._build_alpha(None, cw, ch, feather)  # [ch,cw] ones, feathered edges (cpu)
+        # An edge of the crop on the picture's own border is not feathered (the
+        # region is clamped above, so these flags are exact).
+        on_border = (y <= 0, y + ch >= H, x <= 0, x + cw >= W)
+        seam = self._build_alpha(None, cw, ch, feather, on_border)  # [ch,cw] ones, feathered edges (cpu)
         a = seam[None, ..., None].to(base.device, base.dtype)  # [1,ch,cw,1]
 
         out = base.clone()
