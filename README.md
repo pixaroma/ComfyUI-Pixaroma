@@ -14,7 +14,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
     <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-126K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
-    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.8K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
+    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.7K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
   </p>
 </div>
 
@@ -257,9 +257,10 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 11, 2026 · v1.4.273**
+### **December 11, 2026 · v1.4.273-v1.4.274**
 - **Inpaint Stitch:** an edit that touches the picture's own border no longer fades into the old picture there. Colour match works as before.
 - **Image Uncrop:** the same fix for feather, and a feather bigger than the crop no longer makes the whole pasted area see-through.
+- **Note and Info:** numbered and bullet lists show their numbers and bullets again, on the node, in the editor and in the reading window.
 
 ### **December 7, 2026 · v1.4.271-v1.4.272**
 - **Remove Background:** works again on the newest ComfyUI, which changed its background removal code. Older ComfyUI works as before.
