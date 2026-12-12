@@ -13,7 +13,7 @@
   </p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
-    <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-126K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
+    <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-127K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
     <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.7K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
   </p>
 </div>
@@ -256,6 +256,9 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 ---
 
 ## 🛠 Changelog
+
+### **December 12, 2026 · v1.4.276**
+- **Group Switch:** in Nodes 2.0 the node fits its rows again on newer ComfyUI, with no empty space under them, and keeps a shorter height when you flip a switch or press All off.
 
 ### **December 11, 2026 · v1.4.273-v1.4.275**
 - **Inpaint Stitch:** an edit that touches the picture's own border no longer fades into the old picture there. Colour match works as before.
