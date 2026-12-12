@@ -3,6 +3,7 @@ import { installCanvasZoomPassthrough } from "../shared/canvas_zoom.mjs";
 import { isVueNodes, applyAdaptiveCanvasOnly } from "../shared/nodes2.mjs";
 import { installResizeFloor } from "../shared/resize_floor.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
+import { capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import {
@@ -1119,6 +1120,13 @@ app.registerExtension({
     if (nodeData.name !== NODE_NAME) return;
     if (nodeType.prototype._pixGsPatched) return; // hot-reload: don't double-wrap
     nodeType.prototype._pixGsPatched = true;
+    // Nodes 2.0: opening a workflow (and every Ctrl+Z) grows each node to core's
+    // computeSize, which counts a phantom slot row this dot-less node does not
+    // have (and, while loading, a group count from before the groups exist). A
+    // node saved tight came back 44 px taller, empty under its rows (Discord
+    // fredy27isback 2026-12-12, after #17 made the saved size tight). Never more
+    // than the node's own size there; the frame still fits its content.
+    capComputeSizeInNodes2(nodeType);
 
     const _origConfigure = nodeType.prototype.onConfigure;
     nodeType.prototype.onConfigure = function (info) {
