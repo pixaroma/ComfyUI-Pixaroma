@@ -44,9 +44,11 @@ const TOP_H = 32;          // .pix-gs-top strip (mute tag + gear) — measured
 const LIST_PAD = 6;        // .pix-gs-list bottom padding + a 2px hair
 const ROOT_PAD = 4;        // .pix-gs-root vertical padding (2 + 2)
 const HINT_H = 60;         // empty / "no groups" hint (2 lines + 10px pad + list pad)
-const VUE_CHROME = 52;     // Nodes 2.0 only: node.size[1] = bodyHeight + footer
-                           // chip + borders (~52, measured 248 - 196) — used to
-                           // shrink-fit the node (Vue never auto-shrinks).
+const VUE_CHROME = 52;     // Nodes 2.0 FALLBACK only, before a body is laid out:
+                           // node.size[1] - bodyHeight. The real value is MEASURED
+                           // (vueChrome): 52 was an older frontend's value, 42 on
+                           // 1.58.7 (chip a footer), 18 on 1.61 (chip above it).
+const VUE_FRAME_OVER_SIZE = 30; // the rendered .lg-node is node.size[1] + the 30px title
 
 const DEFAULT_STATE = {
   version: 1,
@@ -336,12 +338,44 @@ function userBody(node) {
   const h = Number(readState(node).height);
   return h > 0 ? h : 0;
 }
-function refreshNodeSize(node) {
+// Nodes 2.0: how much of node.size[1] is NOT the panel, MEASURED (UI#39 D:
+// node.size[1] - root.offsetHeight; the panel fills its row). A constant broke
+// when the frontend moved the category chip from a footer inside the node to
+// above it: 52 became 18, so every switch flip snapped the node back 34px too
+// tall, empty under the rows (Discord fredy27isback 2026-12-12, frontend 1.61.13).
+// Read from the DRAWN node only (frame minus title minus panel, one layout
+// pass), never from node.size: a fresh node with several rows is drawn taller
+// than its stored size until the store catches up, and a reading against
+// node.size there was 32px short. 0 = no reading (not mounted, collapsed,
+// zoomed out). The chrome belongs to the frontend, not the node, so the last
+// good reading serves every Group Switch on the page.
+let vueChromeSeen = 0;
+function measureVueChrome(node) {
+  const root = node && node._pixGsRoot;
+  if (!root || !root.isConnected || root.offsetWidth < 100) return 0;
+  const frame = root.closest(".lg-node");
+  if (!frame) return 0;
+  const c = Math.round(frame.offsetHeight - VUE_FRAME_OVER_SIZE - root.offsetHeight);
+  return c > 0 && c <= 120 ? c : 0;
+}
+function vueChrome(node) {
+  const c = measureVueChrome(node);
+  if (c) vueChromeSeen = c;
+  return vueChromeSeen || VUE_CHROME;
+}
+function refreshNodeSize(node, tries = 0) {
   if (isGraphLoading()) return;
   try {
     if (typeof node.setSize !== "function") return;
+    const vue = isVueNodes();
+    if (vue && !vueChromeSeen && !measureVueChrome(node) && tries < 20 && node.graph) {
+      // a fresh drop before its body is mounted: wait for a reading instead of
+      // sizing with the fallback (the node grows to its content meanwhile)
+      setTimeout(() => refreshNodeSize(node, tries + 1), 50);
+      return;
+    }
     const inner = Math.max(bodyHeight(node), userBody(node));
-    const target = isVueNodes() ? inner + VUE_CHROME : inner;
+    const target = vue ? inner + vueChrome(node) : inner;
     if (Math.abs((node.size[1] || 0) - target) > 1) {
       // our own resize: noteUserHeight (via onResize) must not take it for a drag
       node._pixGsSizing = true;
@@ -356,7 +390,7 @@ function refreshNodeSize(node) {
 function noteUserHeight(node) {
   if (node._pixGsSizing || isGraphLoading() || !node.graph) return;
   const body = bodyHeight(node);
-  const h = Math.round((node.size?.[1] || 0) - (isVueNodes() ? VUE_CHROME : 0));
+  const h = Math.round((node.size?.[1] || 0) - (isVueNodes() ? vueChrome(node) : 0));
   const want = h > body + 2 ? h : 0;
   if (userBody(node) !== want) {
     writeState(node, { height: want });
