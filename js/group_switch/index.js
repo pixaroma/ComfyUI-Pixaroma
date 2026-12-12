@@ -1132,6 +1132,12 @@ app.registerExtension({
     nodeType.prototype.onConfigure = function (info) {
       const r = _origConfigure ? _origConfigure.apply(this, arguments) : undefined;
       if (this._pixGsRoot) { this._pixGsRoot._pixGsSig = null; renderNode(this); }
+      // While a workflow loads, this runs BEFORE the graph's groups exist, so the
+      // count just cached is 0 = the taller "no groups" hint. Core then asks
+      // computeSize (Classic: bodyHeight) to size the node on open / Ctrl+Z, and a
+      // 1-row node saved at 72 reopened at 96. Drop it: bodyHeight counts the real
+      // groups when core asks (they exist by then) and caches that instead.
+      if (isGraphLoading()) this._pixGsRows = undefined;
       return r;
     };
 
