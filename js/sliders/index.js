@@ -6,6 +6,7 @@ import { registerNodeSettings } from "../shared/node_settings.mjs";
 import { registerRunWorkflowPatcher, readNodeProp, writeNodeProp } from "../shared/run_seed_embed.mjs";
 import { narrowSlotType } from "../shared/slot_types.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
+import { capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import {
   BRAND, MAX_SLIDERS, STATE_PROP,
   readState, normalizeSliders, syncOutputs, addSlider, resolveAutoType, resetRowOnDisconnect,
@@ -46,7 +47,7 @@ function showPanelToast(msg) {
 }
 import {
   injectCSS, syncRowWidgets, renderAll, alignOutputsLegacy, watchAlign, unwatchAlign, scheduleAlign,
-  closeComboPopup, ROW_H, ROW_GAP, ADD_H, MIN_W, DEFAULT_W,
+  closeComboPopup, ROW_H, ROW_GAP, ADD_H, MIN_W, DEFAULT_W, VUE_PITCH,
 } from "./ui.mjs";
 import { openSlidersPanel, closeSlidersPanelFor, rebuildSlidersPanelFor } from "./settings.mjs";
 
@@ -71,6 +72,15 @@ function bodyHeight(node) {
   return n * (ROW_H + ROW_GAP) + ADD_H + 12;
 }
 
+// Nodes 2.0 stored height: the rows beside core's dots (VUE_PITCH each, ui.mjs),
+// core's gap, the add strip and the body's bottom padding, less the 2 px that
+// core's 30 px title allowance is taller than the drawn header. MEASURED on
+// frontend 1.61 to the content's own height (no empty band, nothing clipped).
+function vueHeight(node) {
+  const n = readState(node).sliders.length;
+  return n * VUE_PITCH + ADD_H + 16;
+}
+
 function refresh(node) {
   syncRowWidgets(node, () => {
     if (addSlider(node)) {
@@ -90,8 +100,8 @@ function fitNode(node) {
   const w = Math.max(node.size?.[0] || DEFAULT_W, MIN_W);
   if (isVueNodes()) {
     // Nodes 2.0 grows to content on its own but never shrinks, so a removed
-    // slider would leave a gap. VUE_CHROME = title + the category chip.
-    node.setSize?.([w, bodyHeight(node) + 52]);
+    // slider would leave a gap: set the content height (vueHeight).
+    node.setSize?.([w, vueHeight(node)]);
   } else {
     node.setSize?.([w, bodyHeight(node)]);
   }
@@ -113,6 +123,10 @@ app.registerExtension({
     nodeType.prototype._pixSldPatched = true;
 
     injectCSS();
+    // Nodes 2.0: the tight rows put the stored height (vueHeight) 4 px under
+    // core's computeSize, and every Ctrl+Z grows a node to that (VC#28). Cap it
+    // at the node's own size there; Classic keeps its own computeSize below.
+    capComputeSizeInNodes2(nodeType);
 
     // ── Creation ─────────────────────────────────────────────────────────
     const _created = nodeType.prototype.onNodeCreated;
@@ -147,7 +161,7 @@ app.registerExtension({
       // size immediately after onNodeCreated, so saved / duplicated nodes keep theirs.
       if (!Array.isArray(this.size)) this.size = [DEFAULT_W, DEFAULT_W];
       this.size[0] = DEFAULT_W;
-      this.size[1] = bodyHeight(this) + (isVueNodes() ? 52 : 0);
+      this.size[1] = isVueNodes() ? vueHeight(this) : bodyHeight(this);
 
       queueMicrotask(() => {
         normalizeSliders(this);

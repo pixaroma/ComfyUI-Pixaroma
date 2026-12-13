@@ -13,11 +13,15 @@
 //             not double up in the top-right column.
 //
 //   NODES 2.0 There is NO official way to move an output (unlike inputs, which
-//             have the widget-socket model - see js/switch/vue_list.mjs). So we
-//             NUDGE: the slots block is pulled out of the flow and the output
-//             column is translated down onto the first row. This is cosmetic
-//             only - if a future ComfyUI update defeats it, the dots simply
-//             return to the top-right corner and the node keeps working.
+//             have the widget-socket model - see js/switch/vue_list.mjs), and
+//             from frontend 1.61 a wire ends where core's own body-layout model
+//             puts the dot: one every 20 px from the top of the body, whatever
+//             the CSS does (Vue Compat #36). So the DOTS stay put and the ROWS
+//             move beside them: each row is 20 px apart (VUE_ROW_BOX + core's
+//             4 px gap) and the slots block is pulled out of the flow just far
+//             enough that row one sits on dot one (alignOutputs). Cosmetic: if a
+//             future ComfyUI update defeats it, the rows sit under the dots and
+//             the node keeps working.
 
 import { isVueNodes, applyAdaptiveCanvasOnly } from "../shared/nodes2.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
@@ -28,6 +32,11 @@ import { readState, accentOf, clampValue, decimalsOf, rangeOf, comboVisible, ran
 export const ROW_H = 23;    // height of one slider row
 export const ROW_GAP = 6;   // gap between rows (matches the Vue widgets grid gap-y-1 + our own)
 export const ADD_H = 21;    // the "+ Add slider" strip
+// Nodes 2.0: the row box core lays out (it pins the row to computeSize). 16 + core's
+// 4 px row gap = 20 px = core's output dot pitch, so every row sits on its own dot.
+// The control inside is 18 px, 1 px over the box at the top and bottom (CSS below).
+export const VUE_ROW_BOX = 16;
+export const VUE_PITCH = 20;
 export const MIN_W = 190;
 export const DEFAULT_W = 274;
 
@@ -228,6 +237,13 @@ export function injectCSS() {
     .lg-node:has(.pix-sld-row) .lg-slot--output { padding-left:0 !important; pointer-events:none; }
     .lg-node:has(.pix-sld-row) .lg-slot--output > div:first-child { display:none !important; }
     .lg-node:has(.pix-sld-row) .lg-slot--output [data-testid="slot-connection-dot"] { pointer-events:auto; }
+    /* The rows sit BESIDE core's output dots, one every 20 px (frontend 1.61 ends each wire at core's own dot
+       and no CSS can move that end). Row box 16 px (+ core's 4 px gap = the dot pitch), control 18 px,
+       1 px over the box at the top and bottom, so 2 px between two controls. Both margins: the box is sized by
+       its content (core's flex-1 wrapper), so a top margin alone made it 17 px and the control sat 0.5 px high. */
+    .lg-node-widget .pix-sld-row { height:${VUE_ROW_BOX}px; min-height:${VUE_ROW_BOX}px; }
+    .lg-node-widget .pix-sld-row > div { height:${VUE_ROW_BOX + 2}px; margin:-1px 0; }
+    .lg-node-widget .pix-sld-sedit { height:${VUE_ROW_BOX}px; box-sizing:border-box; padding-top:0; padding-bottom:0; }
   `;
   document.head.appendChild(s);
 }
@@ -840,11 +856,13 @@ export function syncRowWidgets(node, onAdd) {
     const el = makeRowEl(node, index);
     const w = node.addDOMWidget(ROW_NAME(index + 1), ROW_TYPE, el, {
       serialize: false,                 // keep it out of the API prompt
-      getMinHeight: () => ROW_H,
+      getMinHeight: () => (isVueNodes() ? VUE_ROW_BOX : ROW_H),
     });
     w.serialize = false;                // and out of the saved workflow
-    w.computeSize = () => [node.size[0], ROW_H];   // fixed height in legacy
-    w.computeLayoutSize = undefined;              // min-content row in Nodes 2.0
+    // Fixed height in both renderers: Nodes 2.0 (frontend 1.61) pins the row to it,
+    // and there it is the 16 px box that keeps the rows on core's 20 px dot pitch.
+    w.computeSize = () => [node.size[0], isVueNodes() ? VUE_ROW_BOX : ROW_H];
+    w.computeLayoutSize = undefined;
     applyAdaptiveCanvasOnly(w);
     // Wheel over a control row must still zoom the canvas (Classic; no-ops in
     // Nodes 2.0). One widget per row, so install per row. Controls drag on
@@ -934,12 +952,18 @@ export function alignOutputsLegacy(node) {
   }
 }
 
-// NODES 2.0: the nudge. Pull the slots block out of the flow (so it stops
-// pushing the rows down) and translate the output column onto the first row.
+// NODES 2.0: the rows go BESIDE core's dots. From frontend 1.61 a wire ends where
+// core's body-layout model puts the dot (one every 20 px from the top of the
+// body), so moving a dot with CSS only split the dot from its wire (measured on
+// 4 rows: 5.5 / 12.5 / 19.5 / 26.5 px). The dots stay put; the slots block is
+// pulled out of the flow just far enough that row one's centre is on dot one's,
+// and the rows are 20 px apart by construction (VUE_ROW_BOX + core's gap), so
+// every row then sits on its own dot. Frontends up to 1.60 measured wire ends
+// from the dot itself, so the same layout is right there too.
 // Wrapped in try/catch on purpose: if a future frontend changes the markup, the
-// dots just stay in the corner and everything still works.
+// rows just sit under the dots and everything still works.
 // Cheap check so the self-heal below is a no-op the 99% of the time nothing has
-// moved: same number of dots as rows, and dot one already on row one.
+// moved: same number of dots as rows, and row one already on dot one.
 function isAligned(rowEls, outs) {
   if (outs.length !== rowEls.length) return false;
   const rr = rowEls[0].getBoundingClientRect();
@@ -961,11 +985,8 @@ export function alignOutputs(node) {
     const block = col?.parentElement;
     if (!col || !block) return;
 
-    // Reset first: every measurement below must be taken against the natural
-    // layout, not against a previous nudge.
-    block.style.marginBottom = "0px";
-    col.style.transform = "none";
-    col.style.gap = "0px";
+    // The dots are core's: never move them (the wire would not follow). Only the
+    // dot itself takes the pointer, so a click beside it reaches the row below.
     block.style.pointerEvents = "none";
     col.style.pointerEvents = "auto";
 
@@ -973,35 +994,21 @@ export function alignOutputs(node) {
     // SCREEN px (the node is CSS-scaled by the graph zoom). Rather than trust
     // ds.scale, measure the ratio off an element whose layout height we already
     // know - correct at any zoom, however the zoom happens to be applied.
-    const rowH = rowEls[0].offsetHeight || ROW_H;
+    const rowH = rowEls[0].offsetHeight || VUE_ROW_BOX;
     const toLayout = rowH / (rowEls[0].getBoundingClientRect().height || rowH);
+    const mid = (x) => { const b = x.getBoundingClientRect(); return b.top + b.height / 2; };
 
-    // MEASURE the row pitch rather than assume it - the widgets grid owns its
-    // own row gap and that number is not ours.
-    const pitch = rowEls.length > 1
-      ? (rowEls[1].getBoundingClientRect().top - rowEls[0].getBoundingClientRect().top) * toLayout
-      : rowH + ROW_GAP;
-
-    // STEP ONE: make each dot row match a slider row. This CHANGES the block's
-    // height, which is why it has to happen before the block is measured -
-    // measuring first pulls the block up by too little and every dot ends up
-    // exactly one slot-row too high.
-    for (const o of outs) {
-      o.style.height = rowH + "px";
-      o.style.minHeight = rowH + "px";
-      o.style.marginBottom = Math.max(0, pitch - rowH) + "px";
-    }
-
-    // STEP TWO: take the (now correctly sized) slots block out of the flow, so
-    // it stops pushing the rows down and the rows start at the top of the body.
-    block.style.marginBottom = (-block.offsetHeight) + "px";
-
-    // STEP THREE: drop the whole dot column onto row one.
-    const delta =
-      (rowEls[0].getBoundingClientRect().top - outs[0].getBoundingClientRect().top) * toLayout;
-    col.style.transform = `translateY(${delta}px)`;
+    // STEP ONE: take the slots block out of the flow, so it stops pushing the
+    // rows down and they start where the block starts.
+    const blockH = block.offsetHeight;
+    block.style.marginBottom = (-blockH) + "px";
+    // STEP TWO: lift (or drop) the rows by what still separates row one's
+    // centre from dot one's. Measured, not assumed: the gap above the first
+    // row is core's, not ours.
+    const delta = (mid(outs[0]) - mid(rowEls[0])) * toLayout;
+    block.style.marginBottom = (delta - blockH) + "px";
   } catch {
-    /* nudge failed - dots stay in the corner, node still works */
+    /* failed - the rows sit under the dots, node still works */
   }
 }
 

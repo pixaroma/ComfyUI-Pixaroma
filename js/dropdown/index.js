@@ -8,6 +8,7 @@ import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { isVueNodes } from "../shared/nodes2.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
+import { capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import { isQueueLoopActive } from "../shared/queue_drivers.mjs";
 import { registerNodeHelp } from "../shared/help.mjs";
 import { registerNodeSettings, repaintAccent } from "../shared/node_settings.mjs";
@@ -90,6 +91,11 @@ app.registerExtension({
     nodeType.prototype._pixDdPatched = true;
 
     injectCSS();
+    // Nodes 2.0: the rows beside core's dots make the stored height (bodyHeight)
+    // smaller than core's computeSize, and every Ctrl+Z grows a node to that
+    // (VC#28). Cap it at the node's own size there; Classic sets its own
+    // computeSize on each node.
+    capComputeSizeInNodes2(nodeType);
 
     // ── Creation ─────────────────────────────────────────────────────────
     const _created = nodeType.prototype.onNodeCreated;

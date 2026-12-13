@@ -40,12 +40,16 @@ const TOP_INSET = 12;
 // MEASURED, not assumed: Classic stacks widgets 30px apart, not ROW_H - it adds
 // a 4px gap between them (five rows landed at y = 2, 32, 62, 92, 122). Counting
 // ROW_H per row under-counted the body by 4px each and the last value row was
-// clipped by the node frame. Nodes 2.0 spaces its widget rows by the same 30.
+// clipped by the node frame. CLASSIC only: Nodes 2.0 puts the value rows on
+// core's 20 px dot pitch instead (VUE_PITCH below).
 const ROW_PITCH = 30;
-// The Nodes 2.0 body height with no value rows, measured on the rendered node.
-// Its chrome differs from Classic's, so it gets its own number rather than
-// being assembled from ROW_H + BODY_PAD.
-const VUE_BASE = 68;
+// NODES 2.0 (frontend 1.61+): core ends every OUTPUT wire in its own dot
+// column, one dot every 20 px from the top of the body, and no CSS moves that
+// end (Vue Compat #36). So the dots stay put and the ROWS sit beside them: a
+// value row is a 16 px box (its widget's computeSize, which core pins as the
+// row height) plus core's 4 px gap = one dot pitch, its readout 18 px.
+const VUE_ROW_BOX = 16;
+const VUE_PITCH = 20;
 // Shaved off the bottom once there ARE value rows. The 12px the base carries
 // reads right under a single row but a touch loose under a stack of them, so a
 // multi-output node sits on 8. User's call, by eye, on the rendered node.
@@ -204,6 +208,12 @@ export function injectCSS() {
   .lg-node:has(.${ROW_CLASS}) .lg-slot--output{ padding-left:0 !important; pointer-events:none; }
   .lg-node:has(.${ROW_CLASS}) .lg-slot--output > div:first-child{ display:none !important; }
   .lg-node:has(.${ROW_CLASS}) .lg-slot--output [data-testid="slot-connection-dot"]{ pointer-events:auto; }
+  /* The value rows sit BESIDE core's output dots, one dot pitch apart (see
+     VUE_ROW_BOX). Both margins on the readout: the row is sized by its content
+     inside core's flex-1 wrapper, so a top margin alone made it 17 px and the
+     readout sat 0.5 px high (measured on Control Panel, same frontend). */
+  .lg-node-widget .${VROW_CLASS}{ height:${VUE_ROW_BOX}px; min-height:${VUE_ROW_BOX}px; }
+  .lg-node-widget .${VROW_CLASS} > .pix-dd-vbox{ height:${VUE_ROW_BOX + 2}px; margin:-1px 0; }
   `;
   const tag = document.createElement("style");
   tag.id = "pix-dd-css";
@@ -223,17 +233,18 @@ export function injectCSS() {
  */
 export function bodyHeight(node) {
   const extra = node?._pixDdVRows?.length || 0;
-  // Nodes 2.0 wraps the rows in its own chrome, so the base is MEASURED rather
-  // than assembled from ROW_H and BODY_PAD: a node with no value rows settles
-  // at 68, and each value row adds exactly one pitch (68 / 128 / 158 / 188 for
-  // 0 / 2 / 3 / 4 rows, confirmed twice by independent measurement).
+  // Nodes 2.0 (frontend 1.61): the rows sit beside core's dots (alignOutput),
+  // so the body is the content's own height, MEASURED to land 12 px (core's
+  // bottom padding) under the picker with nothing clipped and no empty band:
+  // one output = the picker centred on dot 1; above one = a value row per dot,
+  // 20 px apart, then the picker under them.
   //
   // This is computed, NOT read back from the rendered node, and that is the
   // whole point. The frame FOLLOWS node.size whenever node.size is the larger
   // of the two, so measuring it only ever hands back what the node already is -
   // a ratchet that grows and never shrinks, which is what left a node stuck
   // tall after going from four outputs down to one.
-  if (isVueNodes()) return VUE_BASE + extra * ROW_PITCH;
+  if (isVueNodes()) return extra ? extra * VUE_PITCH + ROW_H + 16 : ROW_H + 11;
   // One row per output on top of the picker row. The base already carries the
   // SAME 12px below the last row as it does above the first: a one-output node
   // is 50 tall with its row's element spanning 12..38, so 12 top and 12 bottom.
@@ -426,7 +437,8 @@ function buildValueRow(node, idx) {
   });
   if (w) {
     w.serialize = false;                    // stays out of the saved workflow
-    w.computeSize = () => [node.size?.[0] || MIN_W, ROW_H];
+    // Nodes 2.0 pins the row to this height, so it sets the dot pitch there.
+    w.computeSize = () => [node.size?.[0] || MIN_W, isVueNodes() ? VUE_ROW_BOX : ROW_H];
     w.computeLayoutSize = undefined;        // hug the content, do not grow
     applyAdaptiveCanvasOnly(w);
   }
@@ -731,12 +743,16 @@ function isAligned(rowEl, dot) {
 }
 
 /**
- * NODES 2.0: the nudge. Pull the slots block out of the flow so it stops
- * pushing the row down, then translate the dot onto the row.
+ * NODES 2.0: move the ROWS onto core's dots, never the dots. From frontend 1.61
+ * core ends each output wire at its own anchor (one every 20 px from the top
+ * of the body) whatever CSS does to the dot, so the old translate put each dot
+ * on its row while its wire left 7 px (one output) to 57 px (three) higher.
  *
- * ORDER MATTERS: sizing the slot changes the block's height, so the block must
- * be measured AFTER. Measuring first pulls up by one slot-row too little and
- * the dot sits mysteriously high - a bug Control Panel chased for rounds.
+ * The value rows come FIRST in the body above one output (the picker's row
+ * group gets CSS order 1, written here because a descendant :has() selector
+ * would tax every pan and hover, UI#36), the slots block is pulled out of the
+ * flow, and its bottom margin is set so row 1's centre lands on dot 1. The
+ * other rows follow by their own 20 px pitch.
  */
 export function alignOutput(node) {
   if (!isVueNodes()) return;
@@ -755,17 +771,16 @@ export function alignOutput(node) {
     // against a half-built body bakes in a wrong offset the poll would then
     // early-return on. Wait for the counts to agree.
     if (n > 1 && (rowEls.length < n || outs.length < n)) return;
+    // Before the aligned check: the picker's place decides where row 1 is. Vue
+    // can rewrite this element's style on a re-render; the poll puts it back.
+    const pickGroup = el.querySelector(`.${ROW_CLASS}`)?.closest(".lg-node-widget");
+    const order = n > 1 ? "1" : "";
+    if (pickGroup && pickGroup.style.order !== order) pickGroup.style.order = order;
     if (isAligned(rowEl, outs[0])) return;
 
     const col = outs[0].parentElement;
     const block = col?.parentElement;
     if (!col || !block) return;
-
-    // Reset first: every measurement below must be taken against the natural
-    // layout, not against a previous nudge, or the correction compounds.
-    block.style.marginBottom = "0px";
-    col.style.transform = "none";
-    col.style.gap = "0px";
     block.style.pointerEvents = "none";
     col.style.pointerEvents = "auto";
 
@@ -775,30 +790,17 @@ export function alignOutput(node) {
     // correct at any zoom, however the zoom happens to be applied.
     const rowH = rowEl.offsetHeight || ROW_H;
     const toLayout = rowH / (rowEl.getBoundingClientRect().height || rowH);
+    const mid = (x) => { const b = x.getBoundingClientRect(); return b.top + b.height / 2; };
 
-    // The gap between consecutive value rows, measured rather than assumed:
-    // Nodes 2.0 puts its own spacing between widget rows, so a dot pitch of
-    // rowH alone would drift further out of line with every extra output.
-    const pitch = rowEls[1]
-      ? Math.max(rowH, (rowEls[1].getBoundingClientRect().top
-                        - rowEls[0].getBoundingClientRect().top) * toLayout)
-      : rowH;
-
-    // STEP ONE: size each dot's slot to one row and space it by the row pitch.
-    // Changes the block's height, which is why it must come before the measure.
-    for (const o of outs) {
-      o.style.height = rowH + "px";
-      o.style.minHeight = rowH + "px";
-      o.style.marginBottom = (pitch - rowH) + "px";
-    }
-    // STEP TWO: take the now-correctly-sized block out of the flow.
-    block.style.marginBottom = (-block.offsetHeight) + "px";
-    // STEP THREE: drop the dot onto the row.
-    const delta =
-      (rowEl.getBoundingClientRect().top - outs[0].getBoundingClientRect().top) * toLayout;
-    col.style.transform = `translateY(${delta}px)`;
+    // Out of the flow first (measured against that, never against a previous
+    // pull, or the correction compounds), then pulled by the row-to-dot gap.
+    const blockH = block.offsetHeight;
+    block.style.marginBottom = (-blockH) + "px";
+    const delta = (mid(outs[0]) - mid(rowEl)) * toLayout;
+    block.style.marginBottom = (delta - blockH) + "px";
   } catch {
-    /* nudge failed - the dot stays in the corner and the node still works */
+    /* pull failed - the rows sit a little below the dots, every wire still
+       leaves its own dot and the node still works */
   }
 }
 
