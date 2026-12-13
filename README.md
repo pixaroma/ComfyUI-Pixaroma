@@ -257,12 +257,14 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 13, 2026 · v1.4.277-v1.4.278**
+### **December 13, 2026 · v1.4.277-v1.4.279**
 - **Group Switch:** a resized node now opens at the size you saved, with no empty space under its rows, in Nodes 2.0 and in Classic.
 - **Image Resize, Longest Side, Load Image, Load Image Mini and Outpaint:** in Nodes 2.0 they show the real size of big pictures again.
 - **Image Crop, Text Overlay, Inpaint Crop, Layout Boxes, Sketch, Image Composer and AudioReact:** in Nodes 2.0 they open the real picture, not a small preview copy.
 - **Image Resize:** the size card no longer shows the last Run's size after you rewire or unplug the picture.
 - **Switch and Mute Switch:** in Nodes 2.0 on the newest ComfyUI, wires with many inputs end on their own dot again (they drifted up a little more on each row).
+- **Control Panel and Dropdown:** in Nodes 2.0, each output wire starts from its own row's dot again; the rows are tighter and the Dropdown's picker sits under them.
+- **Outpaint Stitch:** in Nodes 2.0, the Feather and Color Match wires end on their own dots again.
 
 ### **December 12, 2026 · v1.4.276**
 - **Group Switch:** in Nodes 2.0 the node fits its rows again on newer ComfyUI, with no empty space under them, and keeps a shorter height when you flip a switch or press All off.
