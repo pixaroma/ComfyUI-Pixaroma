@@ -257,6 +257,9 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 13, 2026 · v1.4.277**
+- **Group Switch:** a resized node now opens at the size you saved, with no empty space under its rows, in Nodes 2.0 and in Classic.
+
 ### **December 12, 2026 · v1.4.276**
 - **Group Switch:** in Nodes 2.0 the node fits its rows again on newer ComfyUI, with no empty space under them, and keeps a shorter height when you flip a switch or press All off.
 
