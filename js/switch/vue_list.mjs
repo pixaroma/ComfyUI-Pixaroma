@@ -43,8 +43,15 @@ function injectCSS() {
   const s = document.createElement("style");
   s.id = "pix-sw-css";
   s.textContent = `
+    /* margin-block: frontend 1.61 ends each wire at the middle of the row height it MEASURES on this box,
+       but draws the row as tall as its dot column (--node-widget-height, 24px). A bare 22px box made every
+       wire end 2px higher per row (row 19's wire landed on row 18). The margin makes the box measure exactly
+       the dot column's height; the visible box stays 22px. max(0px): with a small browser font the dot
+       column is shorter than the box, the row then grows to the box as before and a negative margin
+       would only make the boxes touch. */
     .pix-sw-row {
       display:flex; align-items:center; gap:8px; min-height:${ROW_MIN_H - 2}px;
+      margin-block:max(0px, calc((var(--node-widget-height, ${ROW_MIN_H}px) - ${ROW_MIN_H - 2}px) / 2));
       box-sizing:border-box; border-radius:6px; padding:0 8px;
       border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04);
       cursor:pointer; user-select:none;

@@ -51,9 +51,14 @@ function injectCSS() {
     .pix-ms-segbtn:hover { color:#ddd; }
     .pix-ms-segbtn.active { background:var(--pix-acc,#f66744); color:#fff; }
     .pix-ms-segbtn.active:hover { color:#fff; }
-    /* Scene rows - each is its own widget, so its input dot sits on the row. */
+    /* Scene rows - each is its own widget, so its input dot sits on the row.
+       margin-block: frontend 1.61 ends each wire at the middle of the row height it MEASURES on this box,
+       but draws the row as tall as its dot column (--node-widget-height, 24px). A bare 22px box made every
+       wire end 2px higher per row. The margin makes the box measure exactly the dot column's height; the
+       visible box stays 22px (same fix as Switch, max(0px) too). */
     .pix-ms-row {
       display:flex; align-items:center; gap:8px; min-height:${ROW_MIN_H - 2}px;
+      margin-block:max(0px, calc((var(--node-widget-height, ${ROW_MIN_H}px) - ${ROW_MIN_H - 2}px) / 2));
       box-sizing:border-box; border-radius:6px; padding:0 8px;
       border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04);
     }
