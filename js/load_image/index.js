@@ -7,6 +7,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { applyAdaptiveCanvasOnly, isVueNodes, canvasBackingScale, installZoomRepaint } from "../shared/nodes2.mjs";
 import { onRendererChange, refreshVueNodeSlots } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import {
   injectCSS, buildRoot, hideNativeImageCombo, openImageDropdown,
   renderChips, renderGlobalControls,
@@ -121,9 +122,13 @@ function roundRectPathLi(ctx, x, y, w, h, r) {
 
 // What the painter should show: dual cards (image loaded) or a message.
 function getCardInfo(node) {
-  const img = node.imgs?.[0];
-  const W = img?.naturalWidth || 0;
-  const H = img?.naturalHeight || 0;
+  // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+  // COPY of a big picture in node.imgs (js/shared/preview_size.mjs). Until the
+  // real size is known the card says "Upload or pick an image" for a moment,
+  // then the hook repaints it.
+  const real = previewImageSize(node.imgs?.[0], node._pixLiOnImageLoaded);
+  const W = real?.w || 0;
+  const H = real?.h || 0;
   if (!W || !H) return { mode: "msg", text: "Upload or pick an image" };
   const state = readState(node);
   const { w: outW, h: outH } = previewResize(W, H, state);
@@ -272,10 +277,14 @@ function renderLoadPreviewCanvas(node) {
       const scale = Math.min((cssW - 16) / im.naturalWidth, imgAreaH / im.naturalHeight, 1);
       const w = Math.round(im.naturalWidth * scale), h = Math.round(im.naturalHeight * scale);
       ctx.drawImage(im, Math.round((cssW - w) / 2), Math.round((imgAreaH - h) / 2), w, h);
-      ctx.fillStyle = "#9a9a9a";
-      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(`${im.naturalWidth} × ${im.naturalHeight}`, cssW / 2, cssH - DIMS_H / 2);
+      // Drawing the (possibly downscaled) copy is fine; the LABEL is the real size.
+      const real = previewImageSize(im, node._pixLiOnImageLoaded);
+      if (real) {
+        ctx.fillStyle = "#9a9a9a";
+        ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(`${real.w} × ${real.h}`, cssW / 2, cssH - DIMS_H / 2);
+      }
     }
   }
 }
@@ -368,9 +377,8 @@ function renderUI(node) {
   // Match Image Resize's panel options so the quick-pick rows render one-line
   // (oneLine), Match ratio is crop-only (Pad is its own mode), and the Fit/Crop
   // + Pad previews use the same sizes + live input dims.
-  const live = node.imgs?.[0]?.naturalWidth
-    ? { w: node.imgs[0].naturalWidth, h: node.imgs[0].naturalHeight }
-    : null;
+  const real = previewImageSize(node.imgs?.[0]);
+  const live = real ? { w: real.w, h: real.h } : null;
   const panel = buildModePanel(state.mode, node, state, writeState, () => updateInfoBar(node),
     "loadImagePixState",
     { previewMaxW: 134, previewMaxH: 96, cropOnly: true, inputDims: live, oneLine: true });

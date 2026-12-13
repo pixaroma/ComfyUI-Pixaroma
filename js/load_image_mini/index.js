@@ -22,6 +22,7 @@ import { attachCanvasSnapshot } from "../shared/canvas_snapshot.mjs";
 import { applyAdaptiveCanvasOnly, isVueNodes, canvasBackingScale, installZoomRepaint } from "../shared/nodes2.mjs";
 import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import { labelFromNodeTitle } from "../shared/widget_label.mjs";
 import {
   setSelectedImage, updateNativePreview, previewMatches, pickAndUploadFile,
@@ -226,7 +227,11 @@ function currentImage(node) {
 function cardsInfo(node) {
   const img = currentImage(node);
   if (!img) return { mode: "msg", text: "Upload or pick an image" };
-  const inW = img.naturalWidth, inH = img.naturalHeight;
+  // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+  // COPY of a big picture in node.imgs (js/shared/preview_size.mjs).
+  const real = previewImageSize(img, node._pixLiOnImageLoaded);
+  if (!real) return { mode: "msg", text: "Upload or pick an image" };
+  const inW = real.w, inH = real.h;
   const { w: outW, h: outH } = previewResize(inW, inH, readState(node));
   return { mode: "dual", inW, inH, outW, outH, changed: inW !== outW || inH !== outH };
 }
@@ -478,10 +483,14 @@ function renderPreviewCanvas(node) {
     const scale = Math.min((cssW - 12) / im.naturalWidth, areaH / im.naturalHeight, 1);
     const w = Math.round(im.naturalWidth * scale), h = Math.round(im.naturalHeight * scale);
     ctx.drawImage(im, Math.round((cssW - w) / 2), Math.round((areaH - h) / 2), w, h);
-    ctx.fillStyle = "#9a9a9a";
-    ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(`${im.naturalWidth} × ${im.naturalHeight}`, cssW / 2, cssH - DIMS_H / 2);
+    // Drawing the (possibly downscaled) copy is fine; the LABEL is the real size.
+    const real = previewImageSize(im, node._pixLiOnImageLoaded);
+    if (real) {
+      ctx.fillStyle = "#9a9a9a";
+      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${real.w} × ${real.h}`, cssW / 2, cssH - DIMS_H / 2);
+    }
   } else {
     ctx.fillStyle = "#151515";
     ctx.fillRect(0, 0, cssW, cssH);

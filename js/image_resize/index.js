@@ -8,6 +8,7 @@ import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { attachCanvasSnapshot } from "../shared/canvas_snapshot.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import { buildModePanel, previewResize, injectResizePanelCSS } from "../shared/resize_panel.mjs";
 import {
   injectCSS, buildModeChips, buildFooter, buildResampleAndUpscale,
@@ -159,9 +160,12 @@ function getInputDims(node) {
   if (!l && typeof node.graph?.links?.get === "function") l = node.graph.links.get(inp.link);
   if (!l) return null;
   const up = node.graph.getNodeById(l.origin_id);
-  const img = up?.imgs?.[0];
-  if (img?.naturalWidth) return { w: img.naturalWidth, h: img.naturalHeight };
-  return null;
+  // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+  // COPY of a big picture in node.imgs (js/shared/preview_size.mjs; it read
+  // 1024x448 for a 1920x840 picture). The 250 ms cards poll picks the real size
+  // up once it is known.
+  const d = previewImageSize(up?.imgs?.[0]);
+  return d ? { w: d.w, h: d.h } : null;
 }
 
 function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = b; b = a % b; a = t; } return a || 1; }

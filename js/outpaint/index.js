@@ -22,6 +22,7 @@ import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { attachCanvasSnapshot } from "../shared/canvas_snapshot.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import {
   ACCENT_SETTING, BRAND, DEFAULT_STATE, MAX_PAD, STATE_PROP,
   anchorAxis, finalSize, limitsOf, padsForState, ratiosOf, readState, remapAnchor,
@@ -153,10 +154,20 @@ function upstreamImage(node) {
     // the wrong preview. Returning null falls through to tier 2 (the frame the
     // last run stashed) and then to the already-handled "no picture" state.
     if (up && (up.mode === 2 || up.mode === 4)) return null;
+    // Only once its REAL size is known: in Nodes 2.0 core may hold a <=1024 px
+    // COPY of a big picture in node.imgs (js/shared/preview_size.mjs), and the
+    // pads, the canvas size and the preview are all in the picture's own pixels.
+    // The watcher redraws when the size arrives (the signature changes).
     const img = up?.imgs?.[0];
-    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) return img;
+    if (img && previewImageSize(img)) return img;
   } catch (_e) { /* an unresolved wire is not an error, just an unknown picture */ }
   return null;
+}
+
+// The picture's own size in pixels (drawing the downscaled copy is fine; the
+// numbers and the geometry must be the real ones).
+function imgSize(img) {
+  return previewImageSize(img) || { w: img.naturalWidth, h: img.naturalHeight };
 }
 
 // The picture to draw, in two tiers (the Text Overlay pattern):
@@ -176,14 +187,16 @@ function sourceImage(node) {
 // The dimensions of that picture, or null while they are not known yet.
 function sourceSize(node) {
   const img = sourceImage(node);
-  return img ? { w: img.naturalWidth, h: img.naturalHeight } : null;
+  return img ? imgSize(img) : null;
 }
 
 // What the face is currently drawn against. Cheap on purpose: property reads
 // only, no layout, so the watcher below can run forever without costing a reflow.
 function sourceSig(node) {
   const img = sourceImage(node);
-  return img ? (img.src || "?") + "|" + img.naturalWidth + "x" + img.naturalHeight : "none";
+  if (!img) return "none";
+  const d = imgSize(img);
+  return (img.src || "?") + "|" + d.w + "x" + d.h;
 }
 
 // The upstream picture arrives asynchronously AND can change at any time - the
@@ -853,7 +866,7 @@ function renderPreview(node) {
   if (!img) { drawEmptyPreview(ctx, cssW, cssH, hasWire(node)); node._pixOpPrevSnap?.changed(); return; }
 
   const st = readState(node);
-  const src = { w: img.naturalWidth, h: img.naturalHeight };
+  const src = imgSize(img);
   const pads = padsForState(st, src.w, src.h);
   const { scale, dw, dh, ox, oy } = previewGeom(cssW, cssH, src, pads);
 
@@ -898,7 +911,7 @@ function cardsInfo(node) {
   const img = sourceImage(node);
   if (!img) return { mode: "msg", text: hasWire(node) ? "Run once for sizes" : "Connect an image" };
   const st = readState(node);
-  const src = { w: img.naturalWidth, h: img.naturalHeight };
+  const src = imgSize(img);
   const pads = padsForState(st, src.w, src.h);
   const fin = finalSize(src.w, src.h, pads, st.limit, st.snap);
   return { mode: "dual", inW: src.w, inH: src.h, outW: fin.w, outH: fin.h,
@@ -1027,7 +1040,7 @@ function previewState(node) {
   const cssW = ui.prev.clientWidth, cssH = ui.prev.clientHeight;
   if (cssW <= 0 || cssH <= 0) return null;
   const st = readState(node);
-  const src = { w: img.naturalWidth, h: img.naturalHeight };
+  const src = imgSize(img);
   const pads = padsForState(st, src.w, src.h);
   return { st, src, pads, g: previewGeom(cssW, cssH, src, pads) };
 }

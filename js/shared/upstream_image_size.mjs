@@ -15,6 +15,7 @@
 // here was earned by a measured wrong number.
 
 import { app } from "../../../scripts/app.js";
+import { previewImageSize } from "./preview_size.mjs";
 
 /**
  * Nodes whose `imgs` preview is NOT what they output, so their preview must
@@ -97,12 +98,12 @@ export function upstreamImageDims(node, inputName = "image") {
     const imgs = up.imgs;
     if (!imgs?.length) return null;
     const img = imgs[up.imageIndex || 0] || imgs[0];
-    const w = Math.trunc(img?.naturalWidth || 0);
-    const h = Math.trunc(img?.naturalHeight || 0);
-    // naturalWidth is 0 until the picture has actually decoded, so a freshly set
-    // src reports nothing for a frame or two. Returning null lets the caller
-    // fall back rather than show 0x0.
-    if (w > 0 && h > 0) return { w, h };
+    // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+    // COPY of a big picture here (js/shared/preview_size.mjs). It also answers
+    // null until the picture has decoded (naturalWidth is 0 for a frame or two),
+    // so the caller falls back rather than show 0x0.
+    const d = previewImageSize(img);
+    if (d) return { w: d.w, h: d.h };
   } catch { /* any frontend change here degrades to "we do not know" */ }
   return null;
 }

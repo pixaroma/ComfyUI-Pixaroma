@@ -7,6 +7,7 @@
 
 import { app } from "../../../scripts/app.js";
 import { isVueNodes } from "../shared/nodes2.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import { openPixaromaColorPickerPopup, BUTTON_PALETTE } from "../shared/color_picker.mjs";
 import { injectCSS as injectLiCSS, renderGlobalControls } from "../load_image/ui.mjs";
 import { buildModePanel } from "../load_image/resize_modes.mjs";
@@ -252,7 +253,10 @@ export function openMiniSettings(node, ctx) {
     // currentImage() so the preview isn't blank on a restored node.
     const srcImg = node.imgs?.[0]?.naturalWidth ? node.imgs[0]
       : (node._pixLmPreviewImgEl?.naturalWidth ? node._pixLmPreviewImgEl : null);
-    const live = srcImg ? { w: srcImg.naturalWidth, h: srcImg.naturalHeight } : null;
+    // previewImageSize, not naturalWidth: node.imgs may hold core's downscaled
+    // Nodes 2.0 copy (js/shared/preview_size.mjs).
+    const real = srcImg && previewImageSize(srcImg);
+    const live = real ? { w: real.w, h: real.h } : null;
     // onChange is NON-destructive: refresh the face only, never rebuild the
     // panel (or a focused numeric input would be destroyed mid-edit - Load
     // Image Pattern #5).
