@@ -51,6 +51,13 @@ export function injectCSS() {
   s.id = "pix-ops-css";
   s.textContent = `
     .pix-ops-row-w { width:100%; box-sizing:border-box; }
+    /* NODES 2.0, frontend 1.61: the wire end sits at the middle of the height core MEASURES on this wrap,
+       but the row is drawn as tall as its dot column (--node-widget-height, 24px). A bare 23px wrap put
+       each wire 1px higher per row. The padding makes the wrap measure the dot column; the slider stays
+       23px, centred. Padding, not margin: paintRows writes an inline margin-top. Same fix as Switch. */
+    .lg-node-widget .pix-ops-row-w {
+      padding-block:max(0px, calc((var(--node-widget-height, 24px) - ${ROW_H}px) / 2));
+    }
     /* Heights must be DEFINITE (Sliders Pattern #2) or the min-content Vue row
        collapses (content is absolutely positioned). */
     .pix-ops-row { position:relative; width:100%; height:${ROW_H}px; min-height:${ROW_H}px; box-sizing:border-box; }
