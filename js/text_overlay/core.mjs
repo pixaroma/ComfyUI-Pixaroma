@@ -530,7 +530,24 @@ export class TextOverlayEditor {
     const upstream = graph.getNodeById(linkObj.origin_id);
     // Path 1: upstream is a node that populates imgs (Load Image, etc).
     const direct = upstream?.imgs?.[0];
-    if (direct && direct.complete && direct.naturalWidth > 0) return direct;
+    // In Nodes 2.0 that <img> can be core's <=1024 px copy of a big picture (it carries data-full-src): load the
+    // ORIGINAL, or the canvas takes the copy's size and every x / y set here lands wrong in the Run (VC#35).
+    // A failed load falls through to Path 2, never back to the copy.
+    const full = direct?.dataset?.fullSrc;
+    if (full) {
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.crossOrigin = "anonymous";
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = full;
+        });
+        if (img.naturalWidth > 0) return img;
+      } catch (e) {
+        console.warn("[Text Overlay] failed to load the upstream picture", e);
+      }
+    } else if (direct && direct.complete && direct.naturalWidth > 0) return direct;
     // Path 2: upstream is intermediate (VAE Decode etc) with no imgs.
     // The Python node stashes the input frame to temp/ on every run and
     // index.js caches the URL on this node as _textOverlayBaseImageURL.

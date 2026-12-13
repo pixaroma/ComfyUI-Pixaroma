@@ -10,6 +10,7 @@ import { api } from "../../../scripts/api.js";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { previewImageSizeAsync } from "../shared/preview_size.mjs";
 import { applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough,
 } from "../shared/index.mjs";
@@ -483,14 +484,16 @@ app.graphToPrompt = async function (...args) {
       // image isn't available yet (generative chain), Python resolves it.
       if ((state._alignPending || state._autoCenterPending) && state.text && node) {
         try {
-          const img = getUpstreamImage(node);
-          if (img && img.naturalWidth && img.naturalHeight) {
+          // The REAL size: in Nodes 2.0 imgs[0] can be core's <=1024 px copy of a big picture, which centred the
+          // text on the copy (x 503 instead of ~955 on a 1920 px picture). Unknown -> Python centres it (#16).
+          const dims = await previewImageSizeAsync(getUpstreamImage(node));
+          if (dims) {
             const bbox = await measureTextBbox(state);
             if (state._alignPending) {
-              applyAlignMode(state, state._alignPending, img.naturalWidth, img.naturalHeight, bbox);
+              applyAlignMode(state, state._alignPending, dims.w, dims.h, bbox);
             } else {
-              state.x = Math.max(0, Math.round((img.naturalWidth - bbox.w) / 2));
-              state.y = Math.max(0, Math.round((img.naturalHeight - bbox.h) / 2));
+              state.x = Math.max(0, Math.round((dims.w - bbox.w) / 2));
+              state.y = Math.max(0, Math.round((dims.h - bbox.h) / 2));
             }
             delete state._alignPending;
             delete state._autoCenterPending;
@@ -565,10 +568,9 @@ function applyAlignMode(s, mode, W, H, bbox) {
 // the stashed base-image PNG the Python node writes for generative chains
 // (loaded once and cached). Returns { w, h } or null when dims are unknown.
 async function resolveCanvasDims(node) {
-  const img = getUpstreamImage(node);
-  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-    return { w: img.naturalWidth, h: img.naturalHeight };
-  }
+  // previewImageSizeAsync, not naturalWidth: imgs[0] can be a Nodes 2.0 downscaled copy (VC#35).
+  const d = await previewImageSizeAsync(getUpstreamImage(node));
+  if (d) return { w: d.w, h: d.h };
   const url = node._textOverlayBaseImageURL;
   if (url) {
     try {

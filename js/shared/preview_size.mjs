@@ -76,3 +76,30 @@ export function previewImageSize(img, onReady) {
   if (typeof onReady === "function") callbacks.add(onReady);
   return null;
 }
+
+/**
+ * The same answer for code that can wait (an editor opening, a Run being queued): resolves with `{ w, h }`, or
+ * null when it cannot be known (an undecoded <img> with no `data-full-src`, a picture that failed to load).
+ */
+export function previewImageSizeAsync(img) {
+  return new Promise((resolve) => {
+    let done = false;
+    const once = (v) => { if (!done) { done = true; resolve(v); } };
+    const d = previewImageSize(img, () => once(previewImageSize(img)));
+    const full = img && typeof img === "object" ? img.dataset?.fullSrc : null;
+    // Only a read still in flight answers later; a known size, a FAILED one or a plain <img> answers now.
+    if (d || !full || !waiting.has(full)) once(d);
+  });
+}
+
+/**
+ * The URL of the ORIGINAL picture behind a `node.imgs` entry: a downscaled copy's `data-full-src`, else its own
+ * `src`. An editor that LOADS the upstream picture as its source (crop, mask, text, layout) must use this, or in
+ * Nodes 2.0 it works on the <=1024 px copy and its pixel coordinates no longer match the picture the Run gets.
+ * A string entry is returned as it is.
+ */
+export function previewSourceUrl(img) {
+  if (!img) return null;
+  if (typeof img === "string") return img;
+  return img.dataset?.fullSrc || img.src || null;
+}

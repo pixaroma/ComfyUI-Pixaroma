@@ -9,6 +9,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { previewSourceUrl } from "../shared/preview_size.mjs";
 import { CropEditor, warnCropUploadRefused } from "./core.mjs";
 import "./interaction.mjs"; // mixin: mouse/keyboard events
 import "./render.mjs"; // mixin: canvas rendering, ratio, save
@@ -58,11 +59,11 @@ function getUpstreamImageURL(node) {
     }
   }
 
-  // Any node with cached preview images post-execution.
+  // Any node with cached preview images post-execution. In Nodes 2.0 that <img> can be core's <=1024 px copy of
+  // a big picture: take the ORIGINAL's URL, or the crop box (stored in pixels) is drawn on the copy (VC#35).
   if (srcNode.imgs && srcNode.imgs.length > 0) {
     const img = srcNode.imgs[link.origin_slot] || srcNode.imgs[0];
-    if (typeof img === "string") return img;
-    if (img && img.src) return img.src;
+    return previewSourceUrl(img);
   }
 
   return null;
@@ -98,7 +99,7 @@ function getUpstreamSnapshot(node) {
   // Any node with cached preview images post-execution.
   if (srcNode.imgs && srcNode.imgs.length > 0) {
     const img = srcNode.imgs[link.origin_slot] || srcNode.imgs[0];
-    const s = typeof img === "string" ? img : img?.src || "";
+    const s = previewSourceUrl(img) || "";
     if (s) return `imgs:${s}`;
   }
   return `link:${link.origin_id}/${link.origin_slot}`;

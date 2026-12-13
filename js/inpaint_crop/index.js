@@ -7,6 +7,7 @@ import { pixApiUrl } from "../shared/api_url.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { previewSourceUrl } from "../shared/preview_size.mjs";
 import { InpaintCropEditor, INPAINT_PREVIEW_COLORS, warnInpaintUploadRefused } from "./core.mjs";
 import { registerNodeAccent } from "../shared/node_settings.mjs";
 import "./paint.mjs";   // mixin: brush / mask / keys
@@ -242,9 +243,10 @@ function nodeImageURL(src, slot) {
     if (w && w.value) return buildSourceURL(parseAnnotatedImageValue(w.value), true);
   }
   if (src.imgs && src.imgs.length > 0) {
+    // Nodes 2.0 can hold core's <=1024 px copy of a big picture: the mask is painted on the ORIGINAL (VC#35).
     const img = src.imgs[slot] || src.imgs[0];
-    if (typeof img === "string") return img;
-    if (img && img.src) return img.src;
+    const url = previewSourceUrl(img);
+    if (url) return url;
   }
   return null;
 }

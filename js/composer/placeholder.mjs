@@ -5,6 +5,7 @@ import { pixApiUrl } from "../shared/api_url.mjs";
 // A LoadImage value can carry a subfolder or a type annotation: a raw value 404s
 // (image-pickers.md #4). Both upstream URL builders below go through this.
 import { comboViewRoute } from "../shared/view_url.mjs";
+import { previewSourceUrl } from "../shared/preview_size.mjs";
 const PH_COLORS = ["#4A90D9", "#E07B54", "#7DC97A", "#C06BC9", "#E8C547"];
 
 PixaromaEditor.prototype._nextPlaceholderIndex = function () {
@@ -163,11 +164,11 @@ PixaromaEditor.prototype._getUpstreamImageUrl = function (layer) {
     }
   }
 
-  // Any node with preview images (post-execution)
+  // Any node with preview images (post-execution). Nodes 2.0 can hold core's <=1024 px copy of a big picture:
+  // take the ORIGINAL (VC#35).
   if (srcNode.imgs && srcNode.imgs.length > 0) {
     const img = srcNode.imgs[link.origin_slot] || srcNode.imgs[0];
-    if (typeof img === "string") return img;
-    if (img && img.src) return img.src;
+    return previewSourceUrl(img);
   }
 
   return null;
@@ -278,8 +279,7 @@ export function getUpstreamImageUrlForNode(node, inputName) {
 
   if (srcNode.imgs && srcNode.imgs.length > 0) {
     const img = srcNode.imgs[link.origin_slot] || srcNode.imgs[0];
-    if (typeof img === "string") return img;
-    if (img && img.src) return img.src;
+    return previewSourceUrl(img); // the ORIGINAL, never core's Nodes 2.0 downscaled copy (VC#35)
   }
 
   return null;

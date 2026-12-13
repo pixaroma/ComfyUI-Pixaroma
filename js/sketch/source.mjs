@@ -17,6 +17,7 @@
 // polls it and must reload only when the picture really changed.
 
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { previewSourceUrl } from "../shared/preview_size.mjs";
 
 const MAX_SOURCE_HOPS = 12;
 
@@ -81,7 +82,7 @@ function heldPicture(src, slot) {
   }
   if (src.imgs && src.imgs.length > 0) {
     const img = src.imgs[slot] || src.imgs[0];
-    const url = typeof img === "string" ? img : img?.src;
+    const url = previewSourceUrl(img); // the ORIGINAL, not core's Nodes 2.0 downscaled copy (VC#35)
     if (url) return { key: "imgs:" + url, url };
   }
   return null;

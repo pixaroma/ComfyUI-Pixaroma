@@ -24,6 +24,7 @@ import "./render.mjs";
 import "./interaction.mjs";
 import "./placeholder.mjs";
 import { getUpstreamImageUrlForNode } from "./placeholder.mjs";
+import { previewSourceUrl } from "../shared/preview_size.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
@@ -594,7 +595,7 @@ app.registerExtension({
         }
         if (src.imgs?.length) {
           const img = src.imgs[link.origin_slot] || src.imgs[0];
-          const s = typeof img === "string" ? img : img?.src || "";
+          const s = previewSourceUrl(img) || ""; // the picture, not the Nodes 2.0 display copy (VC#35)
           pieces.push(`${inp.name}_prev=${s}`);
         }
       }

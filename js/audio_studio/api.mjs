@@ -3,6 +3,7 @@
 
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { comboViewRoute } from "../shared/view_url.mjs";
+import { previewSourceUrl } from "../shared/preview_size.mjs";
 
 const UPLOAD_ENDPOINT  = "/pixaroma/api/audio_studio/upload";
 const SYSINFO_ENDPOINT = "/pixaroma/api/audio_studio/sysinfo";
@@ -89,7 +90,7 @@ export function getUpstreamImageUrl(graph, node) {
   }
   if (Array.isArray(src.imgs) && src.imgs.length) {
     const img = src.imgs[link.origin_slot] || src.imgs[0];
-    return typeof img === "string" ? img : (img?.src || null);
+    return previewSourceUrl(img); // the ORIGINAL, not core's Nodes 2.0 downscaled copy (VC#35)
   }
   return null;
 }
