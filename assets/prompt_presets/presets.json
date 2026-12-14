@@ -284,22 +284,22 @@
    "id": "gouache-painting",
    "cat": "painting",
    "name": "Gouache Painting",
-   "style": "a gouache illustration in a flat poster-like style, simplified flat shapes, every form painted in three flat tones, thick opaque matte paint, a plain flat-colored background, visible brush strokes",
-   "rev": 2
+   "style": "a gouache illustration in a flat poster-like style, simplified flat shapes, every form painted in three flat tones, thick opaque matte paint, visible brush strokes",
+   "rev": 3
   },
   {
    "id": "classical-oil-painting",
    "cat": "painting",
    "name": "Classical Oil Painting",
-   "style": "a classical oil painting, rich glazes, dramatic side light, dark background, old master style",
-   "rev": 1
+   "style": "a classical oil painting, rich glazes, dramatic side light, warm earthy palette, old master style",
+   "rev": 2
   },
   {
    "id": "oil-pastel",
    "cat": "painting",
    "name": "Oil Pastel",
-   "style": "an oil pastel drawing on textured paper, thick waxy crayon strokes, bold blended colors, paper grain showing through, a simple colorful background",
-   "rev": 2
+   "style": "an oil pastel drawing on textured paper, thick waxy crayon strokes, bold blended colors, paper grain showing through",
+   "rev": 3
   },
   {
    "id": "ink-wash-painting",
@@ -319,8 +319,8 @@
    "id": "acrylic-painting",
    "cat": "painting",
    "name": "Acrylic Painting",
-   "style": "an acrylic painting, bold flat saturated colors, visible brush strokes, slightly glossy plastic-like paint, canvas weave texture, a simply painted background",
-   "rev": 1
+   "style": "an acrylic painting, bold flat saturated colors, visible brush strokes, slightly glossy plastic-like paint, canvas weave texture",
+   "rev": 2
   },
   {
    "id": "thick-impasto",
@@ -333,8 +333,8 @@
    "id": "palette-knife",
    "cat": "painting",
    "name": "Palette Knife",
-   "style": "a palette knife painting, flat slabs of paint spread with a steel blade, sharp scraped edges, layered smears of color, canvas texture",
-   "rev": 1
+   "style": "a palette knife oil painting, flat slabs of thick paint, sharp scraped edges, layered smears of color, canvas texture",
+   "rev": 2
   },
   {
    "id": "alla-prima-sketch",
@@ -347,15 +347,15 @@
    "id": "encaustic-wax",
    "cat": "painting",
    "name": "Encaustic Wax",
-   "style": "an encaustic wax painting, translucent layers of melted beeswax, soft glowing colors, scraped and scratched surface, a smooth waxy board",
-   "rev": 1
+   "style": "an encaustic painting in thick layers of translucent colored beeswax, glossy waxy sheen, soft melted edges, scraped and textured wax surface, warm glowing colors",
+   "rev": 2
   },
   {
    "id": "egg-tempera",
    "cat": "painting",
    "name": "Egg Tempera",
-   "style": "an egg tempera painting, fine hatched brush strokes, matte chalky colors, smooth gesso panel, delicate small details, a flat painted background",
-   "rev": 1
+   "style": "an early Renaissance egg tempera painting, fine cross-hatched brush strokes, matte chalky pale colors, crisp clear outlines, smooth gesso surface, delicate small details",
+   "rev": 2
   },
   {
    "id": "gongbi-fine-brush",
@@ -368,15 +368,15 @@
    "id": "airbrush-painting",
    "cat": "painting",
    "name": "Airbrush Painting",
-   "style": "an airbrush painting, smooth soft spray gradients, velvety even color, glossy chrome highlights, sharp masked edges, a dark glossy background",
-   "rev": 1
+   "style": "an airbrush painting, smooth soft spray gradients, velvety even color, glossy chrome highlights, sharp masked edges",
+   "rev": 2
   },
   {
    "id": "digital-concept-painting",
    "cat": "painting",
    "name": "Digital Concept Painting",
-   "style": "a digital concept art painting, large soft brush strokes, dramatic atmospheric haze, strong rim light, a wide cinematic backdrop",
-   "rev": 1
+   "style": "a digital concept art painting, large soft brush strokes, dramatic atmospheric haze, strong rim light, rich moody color",
+   "rev": 2
   },
   {
    "id": "chiaroscuro-dark",
@@ -396,29 +396,29 @@
    "id": "alcohol-ink",
    "cat": "painting",
    "name": "Alcohol Ink",
-   "style": "an alcohol ink painting, bright translucent blooms of ink spreading on glossy white synthetic paper, feathered edges, metallic gold flecks",
-   "rev": 1
+   "style": "an alcohol ink painting, vivid translucent inks flowing and pooling into each other, feathered ink edges, glossy smooth surface, metallic gold flecks",
+   "rev": 2
   },
   {
    "id": "wet-on-wet-oil",
    "cat": "painting",
    "name": "Wet-on-Wet Oil",
-   "style": "a wet-on-wet oil painting, soft blended strokes, fan brush and knife marks, smooth glowing color gradients, bright highlights painted into wet paint",
-   "rev": 1
+   "style": "a wet-on-wet oil painting, soft blended strokes, smooth glowing color gradients, soft wet edges, bright highlights painted into wet paint",
+   "rev": 2
   },
   {
    "id": "plein-air-sketch",
    "cat": "painting",
    "name": "Plein Air Sketch",
-   "style": "a plein air oil study, quick bright dabs of daylight color, loose brush marks, small painted wood panel, sunny outdoor light",
-   "rev": 1
+   "style": "a plein air oil study, quick bright dabs of daylight color, loose brush marks, sunny outdoor light",
+   "rev": 2
   },
   {
    "id": "gold-leaf-painting",
    "cat": "painting",
    "name": "Gold Leaf Painting",
-   "style": "a painting with real gold leaf, shimmering flat gold areas, crackled foil edges, fine painted details, rich deep colors, an ornate golden background",
-   "rev": 1
+   "style": "a painting with real gold leaf, shimmering flat gold leaf areas, crackled foil edges, fine painted details, rich deep colors",
+   "rev": 2
   },
   {
    "id": "black-velvet",
@@ -445,8 +445,8 @@
    "id": "coffee-painting",
    "cat": "painting",
    "name": "Coffee Painting",
-   "style": "a coffee painting, layered amber and dark brown stains, dried coffee rings, uneven liquid edges and warm cream paper",
-   "rev": 1
+   "style": "a coffee painting, layered amber and dark brown coffee washes, soft coffee stains, soft bleeding wash edges, warm cream paper",
+   "rev": 2
   },
   {
    "id": "silk-painting",
@@ -459,8 +459,8 @@
    "id": "finger-painting",
    "cat": "painting",
    "name": "Finger Painting",
-   "style": "a finger painting, thick wet paint spread in broad curved smears, visible fingertip trails, blended color streaks and a playful painted background",
-   "rev": 1
+   "style": "a finger painting, thick wet paint spread in broad curved smears, visible fingertip trails, blended color streaks",
+   "rev": 2
   },
   {
    "id": "drip-painting",
@@ -473,8 +473,8 @@
    "id": "splatter-painting",
    "cat": "painting",
    "name": "Splatter Painting",
-   "style": "a splatter painting, explosive bursts of colored paint, scattered droplets of different sizes, loose painted silhouettes and a bright white background",
-   "rev": 1
+   "style": "a splatter painting, explosive bursts of colored paint, scattered droplets of different sizes, loose energetic paint marks",
+   "rev": 2
   },
   {
    "id": "dry-brush",
@@ -494,15 +494,15 @@
    "id": "spray-paint-art",
    "cat": "painting",
    "name": "Spray Paint Art",
-   "style": "a spray paint painting, vivid aerosol clouds, circular masked shapes, rough sprayed edges, bright streaks and dramatic dark silhouettes",
-   "rev": 1
+   "style": "a spray paint artwork, vivid aerosol color fades, soft overspray halos, rough sprayed edges, bright streaks and paint drips",
+   "rev": 2
   },
   {
    "id": "stencil-mural",
    "cat": "painting",
    "name": "Stencil Mural",
-   "style": "a stencil mural painting, bold flat paint shapes, crisp cut edges, small bridges between shapes and scattered overspray on rough concrete",
-   "rev": 1
+   "style": "a stencil mural painting, bold flat paint shapes, crisp cut edges, scattered overspray on rough concrete",
+   "rev": 2
   },
   {
    "id": "graffiti-mural",
@@ -515,36 +515,36 @@
    "id": "bleach-painting",
    "cat": "painting",
    "name": "Bleach Painting",
-   "style": "a bleach painting, pale orange and cream brush marks spreading into black cotton, irregular faded edges, tiny bleached droplets and visible fabric weave",
-   "rev": 1
+   "style": "a bleach painting on black cotton fabric, the image drawn in pale orange and cream bleached tones against the deep black fabric, the bleached image filling the whole cloth, tiny bleached droplets, visible fabric weave",
+   "rev": 5
   },
   {
    "id": "painted-porcelain",
    "cat": "painting",
    "name": "Painted Porcelain",
-   "style": "a porcelain painting, delicate cobalt blue brushwork, fine curling floral borders, white glazed ceramic and small reflected highlights",
-   "rev": 1
+   "style": "a porcelain painting, delicate cobalt blue brushwork on white glazed ceramic, soft glaze sheen, small reflected highlights",
+   "rev": 2
   },
   {
    "id": "painted-pebble",
    "cat": "painting",
    "name": "Painted Pebble",
-   "style": "a miniature pebble painting, rounded simplified shapes, tiny colorful brush strokes, painted on a smooth oval stone with natural stone edges",
-   "rev": 3
+   "style": "a pebble painting, rounded simplified shapes, tiny colorful brush strokes and dots, painted directly on smooth grey stone, natural stone texture showing through the paint",
+   "rev": 4
   },
   {
    "id": "miniature-painting",
    "cat": "painting",
    "name": "Miniature Painting",
-   "style": "a miniature court painting, tiny precise details, flat bright colors, ornate patterned borders, flat stacked perspective, gold accents on handmade paper",
-   "rev": 1
+   "style": "a Persian miniature painting, tiny precise details, flat bright jewel colors, flat stacked perspective without shadows, delicate gold accents, tiny ornamental patterns, handmade paper texture",
+   "rev": 3
   },
   {
    "id": "textured-plaster",
    "cat": "painting",
    "name": "Textured Plaster",
-   "style": "a sculptural plaster painting, thick raised shapes built from white modeling paste, curved knife grooves and soft shadows across a sandy painted surface",
-   "rev": 1
+   "style": "a plaster relief artwork, every form sculpted in raised white modeling paste with soft pastel paint on top, the whole picture one carved plaster surface, curved sculpted grooves, soft raking light",
+   "rev": 4
   },
   {
    "id": "paint-by-numbers",
@@ -4677,7 +4677,7 @@
    "fields": {
     "weather": {
      "label": "Weather",
-     "default": "heavy rain"
+     "default": "a snowy winter day, snow falling and a thick layer of fresh snow on the ground"
     }
    }
   },
