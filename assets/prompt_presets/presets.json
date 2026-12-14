@@ -613,8 +613,8 @@
    "id": "surrealism",
    "cat": "art-movements",
    "name": "Surrealism",
-   "style": "a surrealist painting, dreamlike impossible juxtapositions, melting distorted shapes, smooth academic paint handling, long hard shadows",
-   "rev": 2
+   "style": "a surrealist painting, smooth academic paint handling, dreamlike clear light, long hard shadows, uncanny stillness, subtly melting distorted forms",
+   "rev": 3
   },
   {
    "id": "post-impressionism",
@@ -627,8 +627,8 @@
    "id": "fauvism",
    "cat": "art-movements",
    "name": "Fauvism",
-   "style": "a Fauvist painting, wild unnatural colors, flat bright patches of red, green and blue, rough bold brush strokes, simple shapes, a flat colorful background",
-   "rev": 1
+   "style": "a Fauvist painting, wild unnatural colors, flat bright patches of red, green and blue, rough bold brush strokes, simple shapes",
+   "rev": 2
   },
   {
    "id": "expressionism",
@@ -648,15 +648,15 @@
    "id": "bauhaus",
    "cat": "art-movements",
    "name": "Bauhaus",
-   "style": "a Bauhaus poster, simple circles, squares and triangles, primary red, blue and yellow with black, bold sans-serif style blocks, a clean grid layout",
-   "rev": 1
+   "style": "a Bauhaus style painting, the subject built from simple geometric forms, primary red, blue and yellow with black, flat color, clean hard edges",
+   "rev": 3
   },
   {
    "id": "constructivism",
    "cat": "art-movements",
    "name": "Constructivism",
-   "style": "a Constructivist poster, diagonal red and black shapes, bold geometric blocks, photo cutouts, strong angles, rough paper print, a flat cream background",
-   "rev": 1
+   "style": "a Constructivist artwork, bold diagonal red and black shapes, strong geometric angles, flat limited colors, rough printed paper texture",
+   "rev": 2
   },
   {
    "id": "de-stijl",
@@ -676,8 +676,8 @@
    "id": "suprematism",
    "cat": "art-movements",
    "name": "Suprematism",
-   "style": "a Suprematist painting, floating flat black, red and white geometric shapes, squares and crossing bars, an empty off-white background",
-   "rev": 1
+   "style": "a Suprematist painting, the subject reduced to a few flat black, red and white geometric planes, crisp hard edges, flat matte paint",
+   "rev": 3
   },
   {
    "id": "symbolism",
@@ -697,15 +697,15 @@
    "id": "baroque",
    "cat": "art-movements",
    "name": "Baroque",
-   "style": "a Baroque painting, extreme light and dark contrast, dramatic spotlight, rich deep red and gold, swirling dynamic movement, a dark theatrical background",
-   "rev": 2
+   "style": "a Baroque oil painting, extreme light and dark contrast, dramatic spotlight, rich deep red and gold tones, energetic brushwork, glossy dark varnish",
+   "rev": 3
   },
   {
    "id": "rococo",
    "cat": "art-movements",
    "name": "Rococo",
-   "style": "a Rococo painting, pastel pink and powder blue, curly gold ornaments, soft feathery brushwork, playful light elegance, frothy decorative details",
-   "rev": 2
+   "style": "a Rococo painting, pastel pink and powder blue, soft feathery brushwork, playful light elegance, delicate gold highlights",
+   "rev": 3
   },
   {
    "id": "renaissance",
@@ -718,15 +718,15 @@
    "id": "gothic-medieval",
    "cat": "art-movements",
    "name": "Gothic Medieval",
-   "style": "a medieval Gothic manuscript painting, flat bright colors, gold leaf backgrounds, thin dark outlines, stiff elongated stylized forms, pointed Gothic ornaments",
-   "rev": 2
+   "style": "a medieval illuminated manuscript painting, flat bright tempera colors, gold leaf accents, thin dark ink outlines, flat stylized shapes without depth",
+   "rev": 4
   },
   {
    "id": "neoclassicism",
    "cat": "art-movements",
    "name": "Neoclassicism",
-   "style": "a Neoclassical painting, smooth polished surfaces, clear sharp outlines, marble columns, white togas, calm cold light, a stone hall",
-   "rev": 1
+   "style": "a Neoclassical painting, smooth polished surfaces, clear sharp outlines, calm cold light, cool restrained colors, marble-smooth modelling",
+   "rev": 2
   },
   {
    "id": "pre-raphaelite",
@@ -746,15 +746,15 @@
    "id": "op-art",
    "cat": "art-movements",
    "name": "Op Art",
-   "style": "an Op Art design, black and white repeating lines and checks, warped optical waves, dizzying vibrating patterns, sharp contrast, a flat patterned background",
-   "rev": 2
+   "style": "an Op Art design, the whole subject drawn with black and white repeating lines and checks, warped optical waves, dizzying vibrating patterns, sharp contrast",
+   "rev": 4
   },
   {
    "id": "minimalism",
    "cat": "art-movements",
    "name": "Minimalism",
-   "style": "a minimalist artwork, one simple shape, huge empty space, flat single color areas, perfectly clean edges, a plain pale background",
-   "rev": 2
+   "style": "a minimalist artwork, very few simple shapes, flat single color areas, perfectly clean edges, a calm limited palette",
+   "rev": 3
   },
   {
    "id": "color-field",
@@ -774,22 +774,22 @@
    "id": "arts-and-crafts",
    "cat": "art-movements",
    "name": "Arts and Crafts",
-   "style": "an Arts and Crafts design, hand-drawn repeating ornaments, flat earthy colors, thick outlines, woodblock wallpaper look, a dense patterned background",
-   "rev": 2
+   "style": "an Arts and Crafts illustration, hand-drawn flowing ornamental lines, flat earthy colors, thick outlines, woodblock print texture",
+   "rev": 3
   },
   {
    "id": "byzantine-mosaic",
    "cat": "art-movements",
    "name": "Byzantine Mosaic",
-   "style": "a mosaic of tiny square stone tiles, shimmering gold background, thin grout lines, flat bright pieces, a simple pattern border",
-   "rev": 1
+   "style": "a Byzantine mosaic of tiny square stone and glass tiles, shimmering gold tiles, thin grout lines, flat bright pieces",
+   "rev": 2
   },
   {
    "id": "memphis-design",
    "cat": "art-movements",
    "name": "Memphis Design",
-   "style": "a Memphis design pattern, squiggles, triangles and dots, bright pink, teal and yellow, black outlines, terrazzo texture, a playful 80s background",
-   "rev": 1
+   "style": "a Memphis design style, squiggles, triangles and dots, bright pink, teal and yellow, black outlines, terrazzo texture",
+   "rev": 2
   },
   {
    "id": "neo-expressionism",
@@ -837,8 +837,8 @@
    "id": "mannerism",
    "cat": "art-movements",
    "name": "Mannerism",
-   "style": "a Mannerist painting, elongated elegant proportions, twisting serpentine movement, cool porcelain tones, sharp acid pink and green colors, a dark background",
-   "rev": 3
+   "style": "a Mannerist painting, cool porcelain tones, sharp acid pink and green colors, smooth polished surfaces, artificial stage-like light",
+   "rev": 5
   },
   {
    "id": "dada",
@@ -851,22 +851,22 @@
    "id": "precisionism",
    "cat": "art-movements",
    "name": "Precisionism",
-   "style": "a Precisionist painting, sharply defined industrial geometry, smooth geometric surfaces, crisp diagonal shadows, clean flat light, cool clear colors",
-   "rev": 2
+   "style": "a Precisionist painting, sharply defined clean geometric forms, smooth flat surfaces, crisp diagonal shadows, clean flat light, cool clear colors",
+   "rev": 3
   },
   {
    "id": "vienna-secession",
    "cat": "art-movements",
    "name": "Vienna Secession",
-   "style": "a Vienna Secession artwork, flattened elegant forms, square decorative borders, repeated gold mosaic patterns and intricate black and white ornamental details",
-   "rev": 2
+   "style": "a Vienna Secession artwork, flattened elegant forms, shimmering gold leaf mosaic patterns, intricate black and white ornamental details",
+   "rev": 3
   },
   {
    "id": "psychedelic-art",
    "cat": "art-movements",
    "name": "Psychedelic Art",
-   "style": "a psychedelic poster, melting swirling lettering shapes, vibrating clashing neon colors, flowing curves, symmetrical patterns, a sixties concert poster",
-   "rev": 1
+   "style": "a psychedelic artwork, the whole picture painted in melting swirling neon colors, vibrating clashing colors, flowing curves",
+   "rev": 3
   },
   {
    "id": "pencil-sketch",
