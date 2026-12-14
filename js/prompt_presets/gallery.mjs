@@ -87,6 +87,7 @@ export function openGallery(node, { select } = {}) {
   const onKey = (e) => {
     if (e.key !== "Escape" || !back.isConnected) return;
     if (menu) { e.stopPropagation(); closeMenu(); return; }   // Esc closes an open card / Export menu first
+    if (e.target === q && q.value) return;   // the search box clears itself first (this capture listener runs before it)
     if (document.querySelector(".pix-cfm-back, .pix-presets-pop")) return;
     e.stopPropagation();
     if (!g.drawer.hidden) { g.drawer.hidden = true; g.drawer.textContent = ""; return; }
