@@ -1145,8 +1145,8 @@
    "id": "isometric-illustration",
    "cat": "illustration",
    "name": "Isometric Illustration",
-   "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, the picture filled edge to edge with no empty space",
-   "rev": 4
+   "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, a full-bleed editorial illustration with a soft colored backdrop",
+   "rev": 5
   },
   {
    "id": "vector-sticker",
@@ -1362,8 +1362,8 @@
    "id": "japanese-woodblock-print",
    "cat": "printmaking",
    "name": "Japanese Woodblock Print",
-   "style": "a Japanese woodblock print, flat colors, bold outlines, aged paper texture",
-   "rev": 1
+   "style": "a full-bleed woodblock print in the ukiyo-e manner, flat colors, bold black outlines, soft wood grain texture, soft faded colors",
+   "rev": 3
   },
   {
    "id": "scratchboard",
@@ -1383,8 +1383,8 @@
    "id": "cyanotype",
    "cat": "printmaking",
    "name": "Cyanotype",
-   "style": "a cyanotype print in Prussian blue and white, textured watercolor paper, brushed uneven edges",
-   "rev": 1
+   "style": "a cyanotype print in Prussian blue and white, textured watercolor paper, soft brushed chemical texture",
+   "rev": 2
   },
   {
    "id": "risograph-print",
@@ -1397,85 +1397,85 @@
    "id": "etching",
    "cat": "printmaking",
    "name": "Etching",
-   "style": "an etching print, thin scratchy dark lines, fine crosshatch shading, plate edge mark pressed into cream paper, a plain background",
-   "rev": 1
+   "style": "an etched ink line artwork, thin scratchy dark lines, fine crosshatch shading, warm cream tone",
+   "rev": 4
   },
   {
    "id": "aquatint",
    "cat": "printmaking",
    "name": "Aquatint",
-   "style": "an aquatint print, soft grainy tonal areas of gray, rich velvety shadows, thin etched lines, plate mark on thick paper",
-   "rev": 1
+   "style": "an aquatint print, soft grainy tonal areas of gray, rich velvety shadows, thin etched lines, thick paper texture",
+   "rev": 2
   },
   {
    "id": "drypoint",
    "cat": "printmaking",
    "name": "Drypoint",
-   "style": "a drypoint print, soft fuzzy velvety black lines, slightly blurred burr edges, loose scratched drawing, cream paper",
-   "rev": 1
+   "style": "a drypoint style ink artwork, soft fuzzy velvety black lines, fuzzy burred lines, loose scratched drawing, warm paper tone",
+   "rev": 4
   },
   {
    "id": "lithograph",
    "cat": "printmaking",
    "name": "Lithograph",
-   "style": "a stone lithograph, soft greasy crayon textures, grainy gray tones, rich black, speckled grain, matte aged paper",
-   "rev": 1
+   "style": "a stone lithograph, soft greasy crayon textures, grainy gray tones, rich black, speckled grain",
+   "rev": 2
   },
   {
    "id": "monotype",
    "cat": "printmaking",
    "name": "Monotype",
-   "style": "a monotype print, soft painterly smudges of ink, one of a kind uneven ink, ghost marks, fingerprints, pressed on white paper",
-   "rev": 1
+   "style": "a monotype style ink painting, soft painterly smudges of ink, uneven ink, ghost marks, faint fingerprints",
+   "rev": 4
   },
   {
    "id": "western-woodcut",
    "cat": "printmaking",
    "name": "Western Woodcut",
-   "style": "a woodcut print, bold black carved lines, visible wood grain pressed into the ink, chunky shapes, rough cuts, cream paper",
-   "rev": 1
+   "style": "a woodcut print, bold black carved lines, visible wood grain in the ink, chunky shapes, rough cuts",
+   "rev": 2
   },
   {
    "id": "letterpress",
    "cat": "printmaking",
    "name": "Letterpress",
-   "style": "a letterpress print, ink pressed deep into thick cotton paper, a debossed edge, slight ink halo, one or two flat colors, simple bold shapes",
-   "rev": 2
+   "style": "a letterpress style illustration, heavy pressed ink texture, slight ink halo, one or two flat colors, simple bold shapes, thick cotton paper texture",
+   "rev": 5
   },
   {
    "id": "collagraph",
    "cat": "printmaking",
    "name": "Collagraph",
-   "style": "a collagraph print, raised textured plate of glued scraps, embossed rough patterns, grainy deep inks, thick paper",
-   "rev": 1
+   "style": "a collagraph print, rough embossed textures, grainy deep inks, patchy layered textures",
+   "rev": 2
   },
   {
    "id": "block-print-fabric",
    "cat": "printmaking",
    "name": "Block Print Fabric",
-   "style": "a hand block printed fabric, repeating carved stamp motifs, slightly uneven earthy ink, soft cloth weave, a repeat pattern in indigo and terracotta",
-   "rev": 1
+   "style": "a hand block print on fabric, carved stamp texture, slightly uneven earthy ink, soft cloth weave, indigo and terracotta",
+   "rev": 2
   },
   {
    "id": "gelli-plate-print",
    "cat": "printmaking",
    "name": "Gelli Plate Print",
-   "style": "a gel plate print, soft textured layers of paint, leaf and lace impressions, translucent overlapping colors, patchy edges, white paper",
-   "rev": 1
+   "style": "a gel plate print, soft textured layers of paint, translucent overlapping colors, patchy monoprint textures, white paper",
+   "rev": 2
   },
   {
    "id": "screen-print",
    "cat": "printmaking",
    "name": "Screen Print",
-   "style": "a screen print poster, flat overlapping ink layers, only three or four bold colors, slightly misaligned edges, rough paper, a flat background",
-   "rev": 1
+   "style": "a screen print, flat overlapping ink layers, only three or four bold colors, slightly misaligned layers, rough paper texture",
+   "rev": 2
   },
   {
    "id": "mezzotint",
    "cat": "printmaking",
    "name": "Mezzotint",
-   "style": "a mezzotint print, luminous pale shapes emerging from dense velvety black ink, extremely fine grain and smooth smoky transitions on heavy paper",
-   "rev": 1
+   "style": "a full-bleed mezzotint print, soft forms emerging from dense velvety black ink, extremely fine grain, smooth smoky transitions, deep dark tones",
+   "rev": 3
   },
   {
    "id": "blind-emboss",
@@ -1488,15 +1488,15 @@
    "id": "rubber-stamp",
    "cat": "printmaking",
    "name": "Rubber Stamp",
-   "style": "a rubber stamp print, bold carved shapes, uneven ink pressure, speckled gaps, a single color on kraft paper",
-   "rev": 1
+   "style": "a rubber stamp style illustration, bold carved shapes, uneven ink pressure, speckled gaps, a single ink color, kraft paper texture",
+   "rev": 4
   },
   {
    "id": "fish-rubbing",
    "cat": "printmaking",
    "name": "Fish Rubbing",
-   "style": "a Japanese fish rubbing print, detailed individual scales, delicate fin impressions, uneven black ink and a natural fish silhouette on fibrous white paper",
-   "rev": 1
+   "style": "a gyotaku style ink rubbing print, delicate pressed texture impressions, uneven black ink, fibrous white rice paper",
+   "rev": 2
   },
   {
    "id": "cave-painting",
