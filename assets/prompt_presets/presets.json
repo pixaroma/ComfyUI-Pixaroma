@@ -1404,8 +1404,8 @@
    "id": "aquatint",
    "cat": "printmaking",
    "name": "Aquatint",
-   "style": "an aquatint print, soft grainy tonal areas of gray, rich velvety shadows, thin etched lines, thick paper texture",
-   "rev": 2
+   "style": "an aquatint style artwork, soft grainy tonal areas of gray, rich velvety shadows, thin etched lines, paper texture",
+   "rev": 3
   },
   {
    "id": "drypoint",
@@ -1474,8 +1474,8 @@
    "id": "mezzotint",
    "cat": "printmaking",
    "name": "Mezzotint",
-   "style": "a full-bleed mezzotint print, soft forms emerging from dense velvety black ink, extremely fine grain, smooth smoky transitions, deep dark tones",
-   "rev": 3
+   "style": "a mezzotint style artwork, soft forms emerging from dense velvety black, extremely fine grain, smooth smoky transitions, softly glowing highlights",
+   "rev": 4
   },
   {
    "id": "blind-emboss",
@@ -1502,29 +1502,29 @@
    "id": "cave-painting",
    "cat": "world-and-ancient-art",
    "name": "Cave Painting",
-   "style": "a prehistoric cave painting, red and brown ochre pigments on rough stone, simple flat silhouettes, smudged charcoal outlines",
-   "rev": 2
+   "style": "a prehistoric cave painting, red and brown ochre pigments, rough stone texture, simple flat shapes, smudged charcoal outlines",
+   "rev": 3
   },
   {
    "id": "egyptian-wall-painting",
    "cat": "world-and-ancient-art",
    "name": "Egyptian Wall Painting",
-   "style": "an ancient Egyptian wall painting, the strict flat Egyptian profile style, flat colors, black outlines, hieroglyph bands, painted on sandstone",
-   "rev": 2
+   "style": "an ancient Egyptian wall painting style, flat colors, crisp black outlines, ochre, turquoise and red earth pigments, sandstone texture",
+   "rev": 3
   },
   {
    "id": "byzantine-icon",
    "cat": "world-and-ancient-art",
    "name": "Byzantine Icon",
-   "style": "a Byzantine icon painting, flat gold leaf background, a gold halo, egg tempera on a wooden panel, dark outlines",
-   "rev": 1
+   "style": "a Byzantine icon painting, flat gold leaf ground, egg tempera colors, dark outlines, solemn stylized forms, aged varnish",
+   "rev": 2
   },
   {
    "id": "medieval-manuscript",
    "cat": "world-and-ancient-art",
    "name": "Medieval Manuscript",
-   "style": "a medieval illuminated manuscript page, gold leaf, ornate border, bright blue and red pigments, parchment",
-   "rev": 1
+   "style": "a medieval illuminated manuscript painting, gold leaf accents, bright lapis blue and red pigments, fine ink outlines, parchment texture",
+   "rev": 2
   },
   {
    "id": "mosaic",
@@ -1537,106 +1537,106 @@
    "id": "japanese-gold-screen",
    "cat": "world-and-ancient-art",
    "name": "Japanese Gold Screen",
-   "style": "a Japanese gold leaf folding screen painting in the Rinpa style, flat mineral colors on shimmering gold, bold stylized simplified forms, elegant flowing outlines",
-   "rev": 2
+   "style": "a Japanese Rinpa style painting, flat mineral colors on shimmering gold leaf, bold stylized simplified forms, elegant flowing outlines",
+   "rev": 3
   },
   {
    "id": "persian-miniature",
    "cat": "world-and-ancient-art",
    "name": "Persian Miniature",
-   "style": "a Persian miniature painting, fine detailed brushwork, flat bright colors with gold, ornate patterned borders, flat decorative space without shadows",
-   "rev": 2
+   "style": "a Persian miniature painting, fine detailed brushwork, flat bright colors with gold, tiny ornamental patterns, flat decorative space without shadows",
+   "rev": 3
   },
   {
    "id": "greek-black-figure-vase",
    "cat": "world-and-ancient-art",
    "name": "Greek Black-Figure Vase",
-   "style": "an ancient Greek black-figure vase painting, solid black silhouettes, fine scratched details, terracotta orange clay, repeating geometric borders",
-   "rev": 2
+   "style": "an ancient Greek black-figure painting style, solid black forms, fine scratched details, terracotta orange clay color",
+   "rev": 3
   },
   {
    "id": "greek-red-figure-vase",
    "cat": "world-and-ancient-art",
    "name": "Greek Red-Figure Vase",
-   "style": "a red-figure Greek vase painting, forms left in orange clay with thin black outlines on a glossy black glaze, a meander pattern border",
-   "rev": 2
+   "style": "an ancient Greek pottery painting style, forms left in orange clay color with thin black outlines, glossy black glaze around them, flat and unshaded",
+   "rev": 4
   },
   {
    "id": "pompeii-wall-fresco",
    "cat": "world-and-ancient-art",
    "name": "Pompeii Wall Fresco",
-   "style": "a Roman wall fresco from Pompeii, soft painted forms on deep red plaster, cracked and faded paint, a painted column frame",
-   "rev": 2
+   "style": "a Roman wall fresco from Pompeii, soft painted forms, deep Pompeian red, cracked and faded paint, plaster texture",
+   "rev": 3
   },
   {
    "id": "minoan-fresco",
    "cat": "world-and-ancient-art",
    "name": "Minoan Fresco",
-   "style": "a Minoan fresco, flowing curved outlines, vivid blue and terracotta shapes, white plaster and scattered missing paint",
-   "rev": 2
+   "style": "a Minoan fresco painting, vivid blue, terracotta and ochre colors, lively loose brushwork, soft white lime plaster texture, a few small flaked patches",
+   "rev": 4
   },
   {
    "id": "maya-codex",
    "cat": "world-and-ancient-art",
    "name": "Maya Codex",
-   "style": "an ancient Maya codex page, flat shapes in thick red-brown outlines, glyph blocks, limited red, blue and ochre paint on aged bark paper",
-   "rev": 2
+   "style": "an ancient Maya codex painting style, flat shapes in thick red-brown outlines, limited red, blue and ochre paint, aged bark paper texture",
+   "rev": 3
   },
   {
    "id": "aztec-codex",
    "cat": "world-and-ancient-art",
    "name": "Aztec Codex",
-   "style": "an Aztec picture manuscript, flat shapes with thick black outlines, simple symbols, bright flat red, yellow and blue on tan folded paper",
-   "rev": 2
+   "style": "an Aztec codex painting style, flat shapes with thick black outlines, bright flat red, yellow and blue, tan paper texture",
+   "rev": 3
   },
   {
    "id": "shan-shui-scroll",
    "cat": "world-and-ancient-art",
    "name": "Shan Shui Scroll",
-   "style": "a Chinese shan shui scroll painting, misty layered ink washes, dry textured brush strokes, pale green washes on aged silk, a red seal stamp",
-   "rev": 2
+   "style": "a Chinese shan shui ink painting style, misty layered ink washes, dry textured brush strokes, pale green washes, aged silk texture, a small red seal stamp",
+   "rev": 3
   },
   {
    "id": "korean-minhwa",
    "cat": "world-and-ancient-art",
    "name": "Korean Minhwa",
-   "style": "a Korean minhwa folk painting, bold flat colors of red, blue and green, naive cheerful shapes, a folded paper texture, a decorative border",
-   "rev": 2
+   "style": "a Korean minhwa folk painting, bold flat colors of red, blue and green, naive simple forms, thick outlines, aged paper texture",
+   "rev": 3
   },
   {
    "id": "rajput-miniature",
    "cat": "world-and-ancient-art",
    "name": "Rajput Miniature",
-   "style": "an Indian Rajput miniature painting, flat bright unshaded colors, tiny precise details, dense patterns, a decorative floral border",
-   "rev": 2
+   "style": "an Indian Rajput miniature painting, flat bright unshaded colors, tiny precise details, dense small patterns, fine gold accents",
+   "rev": 3
   },
   {
    "id": "folk-line-painting",
    "cat": "world-and-ancient-art",
    "name": "Folk Line Painting",
-   "style": "a hand-painted Indian folk art in the Madhubani manner, black ink outlines filled with repeating patterns, bright flat red, yellow and green, a patterned border",
-   "rev": 1
+   "style": "a hand-painted Indian folk art in the Madhubani manner, black ink outlines filled with repeating patterns, bright flat red, yellow and green",
+   "rev": 2
   },
   {
    "id": "iznik-tile",
    "cat": "world-and-ancient-art",
    "name": "Iznik Tile",
-   "style": "an Iznik ceramic tile painting, cobalt blue outlines, turquoise fills, raised tomato red accents, curling ornamental forms on glossy white glaze",
-   "rev": 2
+   "style": "an Iznik ceramic painting style, cobalt blue outlines, turquoise fills, raised tomato red accents, glossy white glaze texture",
+   "rev": 3
   },
   {
    "id": "roman-fresco",
    "cat": "world-and-ancient-art",
    "name": "Roman Fresco",
-   "style": "an ancient Roman fresco, softly modeled forms, deep red painted plaster, decorative painted frames, faded pigments and cracked plaster",
-   "rev": 2
+   "style": "an ancient Roman fresco, softly modeled forms, deep red and ochre pigments, faded paint, cracked plaster texture",
+   "rev": 3
   },
   {
    "id": "fayum-panel",
    "cat": "world-and-ancient-art",
    "name": "Fayum Panel",
-   "style": "an ancient Fayum encaustic panel painting, luminous wax colors, warm earthy tones, thick wax paint strokes, an aged wooden panel",
-   "rev": 1
+   "style": "an ancient Fayum encaustic painting, luminous wax colors, warm earthy tones, thick wax paint strokes, worn aged surface",
+   "rev": 2
   },
   {
    "id": "babylonian-brick",
@@ -1649,15 +1649,15 @@
    "id": "assyrian-relief",
    "cat": "world-and-ancient-art",
    "name": "Assyrian Relief",
-   "style": "an ancient Assyrian stone relief, strict profile forms, rows of finely carved curls and folds, pale limestone slabs",
-   "rev": 2
+   "style": "an ancient Assyrian stone relief carving, shallow carved forms, fine incised line detail, pale limestone texture",
+   "rev": 3
   },
   {
    "id": "medieval-heraldry",
    "cat": "world-and-ancient-art",
    "name": "Medieval Heraldry",
-   "style": "a medieval heraldic illustration, bold simplified silhouettes, flat red, blue and gold fields, a symmetrical heraldic shield design on aged parchment",
-   "rev": 3
+   "style": "a medieval heraldic style illustration, bold simplified forms, flat red, blue and gold color fields, crisp black outlines, aged parchment texture",
+   "rev": 4
   },
   {
    "id": "kalighat-painting",
@@ -1677,8 +1677,8 @@
    "id": "truck-art",
    "cat": "world-and-ancient-art",
    "name": "Truck Art",
-   "style": "a South Asian truck art painting, brilliant enamel colors, sweeping ornamental borders, hand painted floral patterns, mirrored accents on decorated metal panels",
-   "rev": 2
+   "style": "a South Asian truck art painting, brilliant enamel colors, the whole subject covered in hand painted floral patterns, mirrored accents, glossy painted metal texture",
+   "rev": 4
   },
   {
    "id": "chinese-ink-brush",
@@ -1691,8 +1691,8 @@
    "id": "gongbi-painting",
    "cat": "world-and-ancient-art",
    "name": "Gongbi Painting",
-   "style": "a Chinese gongbi painting, very fine ink outlines filled with delicate layered color, silk texture, meticulous detail, a soft plain background",
-   "rev": 2
+   "style": "a Chinese gongbi painting, very fine ink outlines filled with delicate layered color, silk texture, meticulous detail",
+   "rev": 3
   },
   {
    "id": "blue-green-mineral",
@@ -1705,15 +1705,15 @@
    "id": "blue-white-porcelain",
    "cat": "world-and-ancient-art",
    "name": "Blue White Porcelain",
-   "style": "a blue and white porcelain painting, flowing cobalt brushwork, delicate blue shading, glossy white ceramic surface and a decorative circular rim",
-   "rev": 1
+   "style": "a blue and white porcelain painting style, flowing cobalt brushwork, delicate blue shading, glossy white glaze texture",
+   "rev": 2
   },
   {
    "id": "ukiyo-e-print",
    "cat": "world-and-ancient-art",
    "name": "Ukiyo-e Print",
-   "style": "a Japanese ukiyo-e woodblock print, flat areas of muted color, fine black outlines, visible paper fibers, a stylized patterned background",
-   "rev": 2
+   "style": "a full-bleed ukiyo-e style artwork, flat areas of muted color, fine black outlines, visible paper fibers",
+   "rev": 4
   },
   {
    "id": "shin-hanga-print",
@@ -1740,176 +1740,176 @@
    "id": "petrykivka-painting",
    "cat": "world-and-ancient-art",
    "name": "Petrykivka Painting",
-   "style": "a Ukrainian Petrykivka decorative painting, tapered teardrop brush strokes, curling ornamental flourishes, bright folk colors on a clean white background",
-   "rev": 2
+   "style": "a Ukrainian Petrykivka decorative painting style, the whole subject painted with tapered teardrop brush strokes and small curling flourishes, bright folk colors",
+   "rev": 3
   },
   {
    "id": "greek-marble-statue",
    "cat": "sculpture-and-carving",
    "name": "Greek Marble Statue",
-   "style": "a classical white marble statue, smooth polished stone, carved folds of cloth, empty eyes, a stone plinth, soft museum light",
-   "rev": 1
+   "style": "an ancient marble relief carving, the whole subject carved in weathered creamy marble, soft worn edges, warm sunlight on stone",
+   "rev": 4
   },
   {
    "id": "classical-marble",
    "cat": "sculpture-and-carving",
    "name": "Classical Marble",
-   "style": "a classical carved marble sculpture, smooth polished white marble with cool gray veins, crisp chiseled detail, a square stone base",
-   "rev": 1
+   "style": "a classical marble sculpture, the subject carved in smooth polished white marble with cool gray veins, crisp chiseled detail",
+   "rev": 2
   },
   {
    "id": "bronze-statue",
    "cat": "sculpture-and-carving",
    "name": "Bronze Statue",
-   "style": "a cast bronze statue, dark green-brown metal with shiny worn highlights, heavy solid forms, a stone base",
-   "rev": 2
+   "style": "a cast bronze sculpture, the subject cast in dark green-brown metal, shiny worn highlights, heavy solid forms",
+   "rev": 3
   },
   {
    "id": "ice-sculpture",
    "cat": "sculpture-and-carving",
    "name": "Ice Sculpture",
-   "style": "a clear ice sculpture, glassy frozen surface, sharp cut edges, light glowing inside, cold blue tint, melting drips, a dark backdrop",
-   "rev": 1
+   "style": "an ice sculpture, the subject carved from clear ice, glassy frozen surface, sharp cut edges, light glowing inside, cold blue tint, small melting drips",
+   "rev": 2
   },
   {
    "id": "sand-sculpture",
    "cat": "sculpture-and-carving",
    "name": "Sand Sculpture",
-   "style": "a sand sculpture, packed wet sand, rough carved ridges, small grains, crumbling edges, bright sunlight",
-   "rev": 2
+   "style": "a sand sculpture, the whole subject sculpted in packed wet sand as a carved sand relief, rough carved ridges, small grains, crumbling edges, bright sunlight",
+   "rev": 4
   },
   {
    "id": "jade-carving",
    "cat": "sculpture-and-carving",
    "name": "Jade Carving",
-   "style": "a carved green jade sculpture, smooth glossy translucent stone, soft inner glow, fine cut details, a small display stand",
-   "rev": 1
+   "style": "a jade carving, the subject carved in smooth glossy translucent green jade, soft inner glow, fine cut details",
+   "rev": 2
   },
   {
    "id": "shell-cameo",
    "cat": "sculpture-and-carving",
    "name": "Shell Cameo",
-   "style": "a carved shell cameo, a pale cream relief on a pink-peach layer, fine smooth carving, an oval gold frame",
-   "rev": 3
+   "style": "a carved shell cameo style relief, the subject carved as a pale cream relief raised over a pink-peach layer, fine smooth carving",
+   "rev": 4
   },
   {
    "id": "egyptian-carved-relief",
    "cat": "sculpture-and-carving",
    "name": "Egyptian Carved Relief",
-   "style": "an ancient Egyptian sunk relief, flat profile forms cut into sandstone, worn edges, traces of faded color, hieroglyph columns",
-   "rev": 2
+   "style": "an ancient Egyptian sunk relief carving, the subject cut into sandstone in shallow flat forms, worn edges, traces of faded color",
+   "rev": 3
   },
   {
    "id": "gothic-gargoyle",
    "cat": "sculpture-and-carving",
    "name": "Gothic Gargoyle",
-   "style": "a weathered stone gargoyle carving, grim grotesque carved features, moss and water stains, rough gray limestone",
-   "rev": 2
+   "style": "a weathered gothic limestone carving, the whole subject carved in rough gray limestone, crumbling edges, moss and water stains",
+   "rev": 4
   },
   {
    "id": "gilded-baroque-statue",
    "cat": "sculpture-and-carving",
    "name": "Gilded Baroque Statue",
-   "style": "a gilded Baroque sculpture, curling dramatic movement, shiny gold leaf over carved wood, rich carved drapery folds, deep warm shadows",
-   "rev": 2
+   "style": "a gilded wood carving, the whole subject carved in deep relief and covered in shiny gold leaf, deep warm shadows",
+   "rev": 5
   },
   {
    "id": "wire-sculpture",
    "cat": "sculpture-and-carving",
    "name": "Wire Sculpture",
-   "style": "a wire sculpture, bent black metal wire forming a see-through outline of the shape, tiny twisted joints, soft thin shadows",
-   "rev": 3
+   "style": "a photo of a wire sculpture, the whole subject bent from thick dark metal wire, see-through, visible wire thickness and metal sheen, soft thin cast shadows",
+   "rev": 5
   },
   {
    "id": "white-marble",
    "cat": "sculpture-and-carving",
    "name": "White Marble",
-   "style": "a classical white marble sculpture, finely carved facial features, flowing stone folds, faint gray veins, a square pedestal and dramatic museum lighting",
-   "rev": 1
+   "style": "a white marble sculpture, the whole subject carved in white marble, smooth polished surfaces, faint gray veins, dramatic chiaroscuro lighting",
+   "rev": 3
   },
   {
    "id": "aged-bronze",
    "cat": "sculpture-and-carving",
    "name": "Aged Bronze",
-   "style": "a cast bronze sculpture, dark brown metal, polished golden highlights on raised edges, patches of green patina and a stone museum pedestal",
-   "rev": 1
+   "style": "an aged bronze sculpture, the subject cast in dark brown metal, polished golden highlights on raised edges, patches of green patina",
+   "rev": 2
   },
   {
    "id": "terracotta",
    "cat": "sculpture-and-carving",
    "name": "Terracotta",
-   "style": "a terracotta sculpture, warm orange fired clay, rough handmade surfaces, small cracks, visible sculpting marks and soft shadows on a clay pedestal",
-   "rev": 1
+   "style": "a terracotta sculpture, the subject modeled in warm orange fired clay, rough handmade surfaces, small cracks, visible sculpting marks",
+   "rev": 2
   },
   {
    "id": "wet-clay",
    "cat": "sculpture-and-carving",
    "name": "Wet Clay",
-   "style": "a wet gray clay sculpture, expressive finger impressions, rough modeling tool grooves, unfinished edges and loose clay scraps on a sculptor's workbench",
-   "rev": 1
+   "style": "a wet clay sculpture, the subject modeled in soft gray clay, rough modeling tool grooves, smoothed pressed marks, unfinished edges",
+   "rev": 2
   },
   {
    "id": "blown-glass",
    "cat": "sculpture-and-carving",
    "name": "Blown Glass",
-   "style": "a hand-blown glass sculpture, clear and colored swirling glass, smooth thick curves, bright reflections, light passing through",
-   "rev": 1
+   "style": "a glass sculpture, the whole subject made entirely of transparent hand-blown glass, glass in the subject's own colors, smooth thick glass curves, bright reflections",
+   "rev": 4
   },
   {
    "id": "faceted-crystal",
    "cat": "sculpture-and-carving",
    "name": "Faceted Crystal",
-   "style": "a cut crystal sculpture, sharp geometric facets, transparent polished planes, rainbow reflections and fractured beams of light",
-   "rev": 2
+   "style": "a cut crystal sculpture, the whole subject made entirely of transparent faceted crystal, sharp geometric facets, rainbow reflections",
+   "rev": 5
   },
   {
    "id": "cliff-carving",
    "cat": "sculpture-and-carving",
    "name": "Cliff Carving",
-   "style": "a monumental rock carving cut into a rugged cliff, weathered stone, deep fissures, enormous scale",
-   "rev": 2
+   "style": "a monumental rock carving, the subject carved as a huge relief in weathered rock, deep fissures, enormous scale",
+   "rev": 3
   },
   {
    "id": "wood-carving",
    "cat": "sculpture-and-carving",
    "name": "Wood Carving",
-   "style": "a hand-carved wooden sculpture, visible chisel marks, warm wood grain, rough flat cuts, a sawdust-covered workbench",
-   "rev": 1
+   "style": "a wood carving, the whole subject carved in wood, visible chisel marks, warm wood grain, rough flat cuts",
+   "rev": 3
   },
   {
    "id": "chainsaw-carving",
    "cat": "sculpture-and-carving",
    "name": "Chainsaw Carving",
-   "style": "a chainsaw carved log sculpture, rough chunky shapes, saw cut texture, pale fresh wood with dark bark left on, sawdust on the ground",
-   "rev": 1
+   "style": "a chainsaw carving, the whole subject roughly carved from a single log, chunky saw cut facets, pale fresh wood with dark bark edges",
+   "rev": 3
   },
   {
    "id": "bas-relief",
    "cat": "sculpture-and-carving",
    "name": "Bas Relief",
-   "style": "a shallow stone bas-relief carving, forms rising slightly from a flat gray stone surface, raking side light, chisel marks",
-   "rev": 2
+   "style": "a shallow stone bas-relief, the whole subject carved in gray stone rising slightly from a flat stone surface, raking side light, chisel marks",
+   "rev": 4
   },
   {
    "id": "mirror-chrome",
    "cat": "sculpture-and-carving",
    "name": "Mirror Chrome",
-   "style": "a mirror polished chrome sculpture, perfectly smooth silver curves, distorted mirror reflections, bright clean highlights",
-   "rev": 2
+   "style": "a mirror chrome sculpture, the whole subject made entirely of mirror polished chrome metal, smooth silver forms, distorted mirror reflections, bright clean highlights",
+   "rev": 5
   },
   {
    "id": "scrap-metal",
    "cat": "sculpture-and-carving",
    "name": "Scrap Metal",
-   "style": "a welded scrap metal sculpture, rusty bolts, gears and plates joined with visible weld beads, rough dark steel",
-   "rev": 2
+   "style": "a scrap metal sculpture, the subject welded from rusty metal plates and bolts, visible weld beads, rough dark steel",
+   "rev": 3
   },
   {
    "id": "topiary",
    "cat": "sculpture-and-carving",
    "name": "Topiary",
-   "style": "a living topiary sculpture, tightly clipped green foliage, rounded hedge shapes, tiny individual branches, bright sunlight",
-   "rev": 2
+   "style": "a topiary hedge sculpture, the whole subject shaped entirely out of clipped green hedge foliage, rounded leafy forms, tiny leaves, bright sunlight",
+   "rev": 5
   },
   {
    "id": "flower-sculpture",
@@ -1922,22 +1922,22 @@
    "id": "chocolate-sculpture",
    "cat": "sculpture-and-carving",
    "name": "Chocolate Sculpture",
-   "style": "a sculpted dark chocolate centerpiece, glossy brown surfaces, delicate molded details, thin curled chocolate shavings and a marble confectionery counter",
-   "rev": 1
+   "style": "a chocolate sculpture, the subject sculpted in dark chocolate, glossy brown surfaces, delicate molded details, thin curled chocolate shavings",
+   "rev": 2
   },
   {
    "id": "fruit-carving",
    "cat": "sculpture-and-carving",
    "name": "Fruit Carving",
-   "style": "a carved fruit and vegetable sculpture, thin sliced watermelon and carrot petals, glossy wet cut surfaces, bright colors, a serving platter",
-   "rev": 1
+   "style": "a fruit carving, the whole subject carved from fresh fruit and vegetables, thin sliced watermelon and carrot petals, glossy wet cut surfaces, bright colors",
+   "rev": 3
   },
   {
    "id": "book-sculpture",
    "cat": "sculpture-and-carving",
    "name": "Book Sculpture",
-   "style": "a sculpture carved into an open book, hundreds of cream paper layers forming stepped contours, visible printed page edges and deep hollow shadows",
-   "rev": 1
+   "style": "a paper book sculpture, the subject carved from hundreds of stacked cream paper layers, stepped contours, printed page edges, deep hollow shadows",
+   "rev": 2
   },
   {
    "id": "stained-glass",
@@ -1950,8 +1950,8 @@
    "id": "pyrography",
    "cat": "crafts-and-textiles",
    "name": "Pyrography",
-   "style": "a pyrography wood burning on a light wooden board, brown burned lines and dotted shading, wood grain showing through, the board's edges visible",
-   "rev": 2
+   "style": "a pyrography wood burning, brown burned lines and dotted shading, light wood grain showing through",
+   "rev": 3
   },
   {
    "id": "embroidery",
@@ -1964,8 +1964,8 @@
    "id": "crochet",
    "cat": "crafts-and-textiles",
    "name": "Crochet",
-   "style": "a crocheted amigurumi doll, yarn texture, visible stitches, handmade",
-   "rev": 1
+   "style": "a crochet artwork, the whole subject crocheted from yarn, visible stitches, handmade",
+   "rev": 2
   },
   {
    "id": "paper-cut-art",
@@ -1978,64 +1978,64 @@
    "id": "origami",
    "cat": "crafts-and-textiles",
    "name": "Origami",
-   "style": "an origami sculpture folded from paper, every part made of folded paper with crisp creases and geometric facets, soft paper texture",
-   "rev": 2
+   "style": "an origami paper model, the whole subject made entirely of folded colored paper, crisp creases and geometric facets, soft paper texture",
+   "rev": 4
   },
   {
    "id": "scrapbook",
    "cat": "crafts-and-textiles",
    "name": "Scrapbook",
-   "style": "a scrapbook page collage, torn paper, washi tape, stickers, handwritten notes, pressed petals",
-   "rev": 2
+   "style": "a scrapbook collage style, the whole subject built from torn paper pieces, bits of washi tape, small stickers and pressed petals",
+   "rev": 3
   },
   {
    "id": "cross-stitch",
    "cat": "crafts-and-textiles",
    "name": "Cross-Stitch",
-   "style": "a cross-stitch embroidery, tiny X-shaped thread stitches forming blocky pixels on a visible fabric grid, a simple stitched border",
-   "rev": 1
+   "style": "a cross-stitch embroidery, tiny X-shaped thread stitches forming blocky pixels on a visible fabric grid",
+   "rev": 2
   },
   {
    "id": "needlepoint",
    "cat": "crafts-and-textiles",
    "name": "Needlepoint",
-   "style": "a needlepoint canvas, thick wool yarn stitched in small even slanted stitches on mesh canvas, rich fuzzy colors, a stitched frame",
-   "rev": 1
+   "style": "a needlepoint canvas, thick wool yarn stitched in small even slanted stitches on mesh canvas, rich fuzzy colors",
+   "rev": 2
   },
   {
    "id": "chunky-knit",
    "cat": "crafts-and-textiles",
    "name": "Chunky Knit",
-   "style": "a chunky knitted wool piece, big visible knit stitch rows, soft fuzzy yarn fibers, cozy thick texture, a knitted background",
-   "rev": 1
+   "style": "a chunky knitted wool piece, the whole subject knitted with big visible knit stitch rows, soft fuzzy yarn fibers, cozy thick texture",
+   "rev": 2
   },
   {
    "id": "needle-felted-wool",
    "cat": "crafts-and-textiles",
    "name": "Needle Felted Wool",
-   "style": "a needle felted wool sculpture, soft fuzzy matte wool fibers, rounded cute shapes, tiny bead details, a felt background",
-   "rev": 2
+   "style": "a needle felted wool artwork, the whole subject made of soft fuzzy matte wool fibers, softly rounded forms",
+   "rev": 3
   },
   {
    "id": "macrame",
    "cat": "crafts-and-textiles",
    "name": "Macrame",
-   "style": "a macrame artwork, knotted cream cotton cords, braided fringes, a wooden dowel at the top",
-   "rev": 2
+   "style": "a macrame artwork, the whole subject made of knotted cream cotton cords, dense decorative knot patterns",
+   "rev": 3
   },
   {
    "id": "woven-tapestry",
    "cat": "crafts-and-textiles",
    "name": "Woven Tapestry",
-   "style": "a hand-woven wool tapestry, visible warp and weft threads, slightly stepped edges, rich dyed colors, a fringe at the bottom",
-   "rev": 1
+   "style": "a hand-woven wool tapestry, visible warp and weft threads, slightly stepped edges, rich dyed colors",
+   "rev": 2
   },
   {
    "id": "patchwork-quilt",
    "cat": "crafts-and-textiles",
    "name": "Patchwork Quilt",
-   "style": "a patchwork quilt, pieces of printed fabric sewn together in squares, visible seams, small running stitches, a soft padded surface",
-   "rev": 1
+   "style": "a quilted fabric artwork, the whole subject made entirely of sewn printed fabric pieces, visible seams, small running stitches, a soft padded surface",
+   "rev": 3
   },
   {
    "id": "batik",
@@ -2048,8 +2048,8 @@
    "id": "tie-dye",
    "cat": "crafts-and-textiles",
    "name": "Tie-Dye",
-   "style": "a tie dyed cotton fabric picture, radiating rainbow rings, soft bleeding colors, irregular white creases and visible folded cloth texture",
-   "rev": 1
+   "style": "a tie dyed cotton fabric, the whole subject in soft bleeding rainbow dye colors, irregular white creases, visible folded cloth texture",
+   "rev": 2
   },
   {
    "id": "tufted-rug",
@@ -2062,22 +2062,22 @@
    "id": "embroidered-patch",
    "cat": "crafts-and-textiles",
    "name": "Embroidered Patch",
-   "style": "an embroidered patch, tight satin stitches with a thick stitched border, shiny thread, a twill cloth backing, a small badge shape",
-   "rev": 1
+   "style": "an embroidered patch style, the whole subject in tight satin stitches, shiny thread, a thick stitched edge, twill cloth texture",
+   "rev": 2
   },
   {
    "id": "block-printed-fabric",
    "cat": "crafts-and-textiles",
    "name": "Block-Printed Fabric",
-   "style": "a hand block-printed fabric, repeating stamped motifs in soft ink, slightly uneven edges, natural cotton weave, earthy colors",
-   "rev": 1
+   "style": "a hand block-printed fabric, carved stamp texture, soft slightly uneven ink, natural cotton weave, earthy colors",
+   "rev": 2
   },
   {
    "id": "hand-thrown-pottery",
    "cat": "crafts-and-textiles",
    "name": "Hand-Thrown Pottery",
-   "style": "a hand-thrown pottery piece, visible wheel ridges, thick dripping glaze in earthy colors, a rough unglazed foot",
-   "rev": 2
+   "style": "a hand-thrown pottery glaze style, the whole subject formed in glazed stoneware clay, visible wheel ridges, thick dripping glaze in earthy colors",
+   "rev": 3
   },
   {
    "id": "wood-marquetry",
@@ -2097,8 +2097,8 @@
    "id": "paper-quilling",
    "cat": "crafts-and-textiles",
    "name": "Paper Quilling",
-   "style": "a paper quilling artwork, tightly rolled bands of colored paper forming curls and coils, visible spiral edges, a white card",
-   "rev": 3
+   "style": "a paper quilling artwork, the whole subject made of tightly rolled bands of colored paper forming curls and coils, visible spiral edges",
+   "rev": 4
   },
   {
    "id": "knitted-world",
@@ -2118,29 +2118,29 @@
    "id": "felt-appliqu",
    "cat": "crafts-and-textiles",
    "name": "Felt Appliqué",
-   "style": "a felt appliqué picture, overlapping flat pieces of colorful fuzzy fabric, visible blanket stitches around the edges and a plain felt backing",
-   "rev": 1
+   "style": "a felt applique picture, overlapping flat pieces of colorful fuzzy felt, visible blanket stitches",
+   "rev": 2
   },
   {
    "id": "punch-needle",
    "cat": "crafts-and-textiles",
    "name": "Punch Needle",
-   "style": "a punch needle rug, short dense yarn loops standing up in flat colored areas, a clean tufted edge, a canvas backing",
-   "rev": 1
+   "style": "a punch needle artwork, short dense yarn loops standing up in flat colored areas, soft fuzzy texture",
+   "rev": 2
   },
   {
    "id": "lacework",
    "cat": "crafts-and-textiles",
    "name": "Lacework",
-   "style": "a handmade white lace picture, delicate looping threads, intricate mesh openings, scalloped edges and floral details against dark blue fabric",
-   "rev": 1
+   "style": "a handmade white lace artwork, the whole subject made of delicate looping lace threads, intricate mesh openings, small floral details",
+   "rev": 2
   },
   {
    "id": "denim-patchwork",
    "cat": "crafts-and-textiles",
    "name": "Denim Patchwork",
-   "style": "a denim patchwork picture, contrasting shades of faded blue jeans, frayed fabric edges, thick golden seams and visible woven cotton texture",
-   "rev": 1
+   "style": "a denim patchwork picture, the whole subject pieced from faded blue jean patches, frayed fabric edges, thick golden seams, visible woven cotton texture",
+   "rev": 2
   },
   {
    "id": "yarn-wrapping",
@@ -2153,15 +2153,15 @@
    "id": "pom-pom-art",
    "cat": "crafts-and-textiles",
    "name": "Pom Pom Art",
-   "style": "a pom-pom craft, round fluffy yarn balls glued together to make the shape, tiny googly eyes, soft fuzzy texture, a colored paper background",
-   "rev": 1
+   "style": "a pom-pom craft, the whole subject made of round fluffy yarn balls glued together, soft fuzzy texture",
+   "rev": 2
   },
   {
    "id": "torn-paper",
    "cat": "crafts-and-textiles",
    "name": "Torn Paper",
-   "style": "a torn paper collage, overlapping irregular colored paper fragments, rough white fiber edges, visible glued layers and a textured cardboard background",
-   "rev": 1
+   "style": "a torn paper collage, the whole subject built from overlapping irregular colored paper fragments, rough white fiber edges, visible glued layers",
+   "rev": 2
   },
   {
    "id": "papier-m-ch",
@@ -2195,36 +2195,36 @@
    "id": "button-art",
    "cat": "crafts-and-textiles",
    "name": "Button Art",
-   "style": "a handmade button picture, colorful sewing buttons of different sizes, visible thread holes and overlapping round shapes on a plain fabric board",
-   "rev": 1
+   "style": "a button art picture, the whole subject made of colorful sewing buttons of different sizes, visible thread holes, overlapping round shapes",
+   "rev": 2
   },
   {
    "id": "basket-weaving",
    "cat": "crafts-and-textiles",
    "name": "Basket Weaving",
-   "style": "a woven wicker sculpture, curved bands of natural rattan, alternating woven bands, small open gaps and warm straw colored surfaces",
-   "rev": 2
+   "style": "a woven wicker artwork, the whole subject woven from curved bands of natural rattan, small open gaps, warm straw colored surfaces",
+   "rev": 3
   },
   {
    "id": "pressed-flowers",
    "cat": "crafts-and-textiles",
    "name": "Pressed Flowers",
-   "style": "a pressed flower artwork, flat dried petals and stems arranged on cream paper, delicate veins, faded soft colors, under glass",
-   "rev": 2
+   "style": "a pressed flower artwork, the whole subject made of flat dried petals and stems, delicate veins, faded soft colors",
+   "rev": 3
   },
   {
    "id": "kintsugi-repair",
    "cat": "crafts-and-textiles",
    "name": "Kintsugi Repair",
-   "style": "a repaired ceramic artwork, irregular white porcelain fragments joined by raised branching seams of shiny gold lacquer on a dark matte background",
-   "rev": 1
+   "style": "a kintsugi style artwork, the whole subject on cracked white porcelain joined by raised branching seams of shiny gold lacquer",
+   "rev": 2
   },
   {
    "id": "collectible-figurine",
    "cat": "3d-toys-and-miniatures",
    "name": "Collectible Figurine",
-   "style": "a collectible PVC figurine on a round clear base, glossy painted plastic, crisp sculpted details, beside its printed display box, studio product lighting",
-   "rev": 2
+   "style": "a collectible PVC figurine style, the whole subject sculpted as a glossy painted plastic figurine on a round clear base, crisp sculpted details, studio product lighting, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "3d-animated-movie",
@@ -2237,8 +2237,8 @@
    "id": "claymation",
    "cat": "3d-toys-and-miniatures",
    "name": "Claymation",
-   "style": "a claymation look, everything made of plasticine, lumpy hand-shaped clay, visible fingerprints, flat clay sheets, a tiny handmade clay set",
-   "rev": 2
+   "style": "a claymation stop-motion look, the whole subject sculpted from colorful plasticine, lumpy soft clay forms, small dents and smudges in the clay, flat clay sheets",
+   "rev": 3
   },
   {
    "id": "brick-toy",
@@ -2251,15 +2251,15 @@
    "id": "plush-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Plush Toy",
-   "style": "a soft plush toy, fuzzy fabric, visible stitching, button eyes, cozy light",
-   "rev": 1
+   "style": "a soft plush toy look, the whole subject sewn from fuzzy plush fabric, visible stitching, soft stuffed forms, cozy light",
+   "rev": 2
   },
   {
    "id": "3d-caricature",
    "cat": "3d-toys-and-miniatures",
    "name": "3D Caricature",
-   "style": "a 3D caricature figurine, exaggerated proportions, oversized distinctive features, glossy stylized render, plain studio background",
-   "rev": 2
+   "style": "a 3D caricature render, the whole subject with playfully exaggerated proportions, oversized distinctive shapes, glossy stylized render",
+   "rev": 3
   },
   {
    "id": "voxel-art",
@@ -2272,29 +2272,29 @@
    "id": "isometric-diorama",
    "cat": "3d-toys-and-miniatures",
    "name": "Isometric Diorama",
-   "style": "a tiny isometric diorama, cute miniature details, soft light, 3D render",
-   "rev": 2
+   "style": "a tiny isometric diorama, the whole subject built as a miniature, cute miniature details, soft light, 3D render, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "vinyl-designer-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Vinyl Designer Toy",
-   "style": "a vinyl designer toy, glossy smooth plastic, simple rounded shapes, flat painted details, a small plinth",
-   "rev": 2
+   "style": "a vinyl designer toy style, the whole subject made as a glossy smooth vinyl toy, simple rounded shapes, flat painted details, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "wooden-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Wooden Toy",
-   "style": "a painted wooden toy, simple chunky shapes, smooth turned wood, bright flat paint with worn edges, visible grain",
-   "rev": 2
+   "style": "a painted wooden toy look, the whole subject made of chunky turned wood pieces, bright flat paint with worn edges, visible grain",
+   "rev": 3
   },
   {
    "id": "action-figure-pack",
    "cat": "3d-toys-and-miniatures",
    "name": "Action Figure Pack",
-   "style": "an action figure in a blister pack, hard plastic joints, painted details, a printed cardboard backing card, a clear plastic bubble",
-   "rev": 2
+   "style": "a toy blister pack, the subject itself made as a small hard plastic toy with painted details, sealed in a clear plastic bubble on a printed cardboard backing card",
+   "rev": 3
   },
   {
    "id": "model-railway",
@@ -2314,29 +2314,29 @@
    "id": "felt-diorama",
    "cat": "3d-toys-and-miniatures",
    "name": "Felt Diorama",
-   "style": "a felt diorama, everything made of fuzzy colored felt pieces, hand-stitched edges, soft layered depth, a cardboard box frame",
-   "rev": 2
+   "style": "a felt diorama, everything made of fuzzy colored felt pieces, stitched edges, soft layered depth",
+   "rev": 3
   },
   {
    "id": "paper-shadow-box",
    "cat": "3d-toys-and-miniatures",
    "name": "Paper Shadow Box",
-   "style": "a layered paper shadow box diorama, stacked cut paper layers with depth, soft shadows between layers, a glowing backlight",
-   "rev": 2
+   "style": "a layered paper cut artwork, the whole subject built from stacked cut paper layers with depth, soft shadows between layers, a glowing backlight",
+   "rev": 3
   },
   {
    "id": "snow-globe",
    "cat": "3d-toys-and-miniatures",
    "name": "Snow Globe",
-   "style": "inside a snow globe, a round glass dome, white flakes floating in clear liquid, a bumpy base, glass reflections",
-   "rev": 2
+   "style": "inside a snow globe, a round glass dome, white flakes floating in clear liquid, a bumpy base, glass reflections, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "inflated-balloon-3d",
    "cat": "3d-toys-and-miniatures",
    "name": "Inflated Balloon 3D",
-   "style": "a 3D inflated balloon render, shiny puffy rounded shapes, soft shine, tiny wrinkles at the seams, bright candy colors, a clean backdrop",
-   "rev": 1
+   "style": "a 3D inflated balloon render, the whole subject made of shiny puffy inflated shapes, tiny wrinkles at the seams, bright candy colors",
+   "rev": 2
   },
   {
    "id": "low-poly-3d",
@@ -2349,36 +2349,36 @@
    "id": "plastic-model-kit",
    "cat": "3d-toys-and-miniatures",
    "name": "Plastic Model Kit",
-   "style": "a plastic model kit, unpainted gray plastic parts, thin seam lines, small number tags, still attached to a frame, on a cutting mat",
-   "rev": 1
+   "style": "a plastic model kit style, the whole subject as unpainted gray snap-together plastic parts on a plastic runner, thin seam lines, small number tags",
+   "rev": 2
   },
   {
    "id": "wooden-peg-doll",
    "cat": "3d-toys-and-miniatures",
    "name": "Wooden Peg Doll",
-   "style": "a wooden peg doll, smooth simple turned wood shapes, painted dot details, tiny painted patterns, a plain wooden base",
-   "rev": 2
+   "style": "a wooden peg doll style, the whole subject made of smooth simple turned wood shapes, painted dot details, tiny painted patterns, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "bobblehead",
    "cat": "3d-toys-and-miniatures",
    "name": "Bobblehead",
-   "style": "a bobblehead toy, an enormous head on a visible metal spring, a tiny rigid body, a painted resin surface and a round display base",
-   "rev": 2
+   "style": "a bobblehead toy style, the whole subject as a painted resin toy with an oversized top on a visible metal spring, a round display base, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "acrylic-keychain",
    "cat": "3d-toys-and-miniatures",
    "name": "Acrylic Keychain",
-   "style": "a transparent acrylic keychain, a flat colorful printed illustration, thick clear edges, a small drilled hole and a silver key ring",
-   "rev": 2
+   "style": "a transparent acrylic keychain, a flat colorful printed illustration, thick clear edges, a small drilled hole and a silver key ring, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "capsule-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Capsule Toy",
-   "style": "a tiny molded plastic toy inside a transparent round vending capsule, a colorful bottom shell, a small folded insert, bright plastic reflections",
-   "rev": 2
+   "style": "a tiny molded plastic toy inside a transparent round vending capsule, a colorful bottom shell, bright plastic reflections, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "wind-up-toy",
@@ -2398,29 +2398,29 @@
    "id": "marionette",
    "cat": "3d-toys-and-miniatures",
    "name": "Marionette",
-   "style": "a wooden marionette puppet, jointed painted wood, thin strings reaching up, carved details, warm theater light",
-   "rev": 2
+   "style": "a wooden marionette look, the whole subject carved as jointed painted wood, thin puppet strings reaching up, warm theater light",
+   "rev": 3
   },
   {
    "id": "inflatable-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Inflatable Toy",
-   "style": "an inflatable vinyl pool toy, plump air filled shapes, shiny colored plastic, welded seams, a small air valve and bright poolside reflections",
-   "rev": 1
+   "style": "an inflatable vinyl pool toy look, the whole subject made of plump air filled shiny colored plastic, welded seams, a small air valve",
+   "rev": 2
   },
   {
    "id": "balloon-animal",
    "cat": "3d-toys-and-miniatures",
    "name": "Balloon Animal",
-   "style": "a twisted balloon sculpture, long inflated tubes bent into rounded sections, pinched joints, shiny latex reflections and a simple party background",
-   "rev": 1
+   "style": "a twisted balloon sculpture, the whole subject made of long inflated latex balloon tubes bent into rounded sections, pinched joints, shiny reflections",
+   "rev": 2
   },
   {
    "id": "gummy-candy",
    "cat": "3d-toys-and-miniatures",
    "name": "Gummy Candy",
-   "style": "a 3D gummy candy, glossy translucent jelly in bright color, sugar sparkle, soft rounded shapes, light glowing through",
-   "rev": 2
+   "style": "a 3D gummy candy look, the whole subject made of glossy translucent jelly in bright colors, sugar sparkle, soft rounded shapes, light glowing through",
+   "rev": 3
   },
   {
    "id": "world-in-a-mug",
@@ -2440,29 +2440,29 @@
    "id": "bottle-world",
    "cat": "3d-toys-and-miniatures",
    "name": "Bottle World",
-   "style": "a miniature handcrafted world inside a clear glass bottle, tiny layered details, a cork stopper and curved glass reflections",
-   "rev": 2
+   "style": "a miniature handcrafted world inside a clear glass bottle, tiny layered details, a cork stopper and curved glass reflections, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "book-nook",
    "cat": "3d-toys-and-miniatures",
    "name": "Book Nook",
-   "style": "a miniature book nook between two real books, a deep narrow alley, tiny glowing windows, handcrafted details and warm hidden lights",
-   "rev": 1
+   "style": "a miniature book nook between two real books, a deep narrow alley, tiny glowing windows, handcrafted details and warm hidden lights, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "dollhouse-cutaway",
    "cat": "3d-toys-and-miniatures",
    "name": "Dollhouse Cutaway",
-   "style": "a handcrafted dollhouse cutaway, an open front, stacked miniature compartments, tiny handmade details, painted wooden surfaces and warm interior lights",
-   "rev": 2
+   "style": "a handcrafted dollhouse cutaway, an open front, stacked miniature compartments, tiny handmade details, painted wooden surfaces and warm interior lights, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "3d-printed",
    "cat": "3d-toys-and-miniatures",
    "name": "3D Printed",
-   "style": "a single color filament printed model, fine layer lines, slightly stepped curves, a flat printed base and a textured printer bed",
-   "rev": 2
+   "style": "a 3D printed model, the whole subject printed in a single color of matte filament, fine visible layer lines, slightly stepped curves, a flat printed base",
+   "rev": 3
   },
   {
    "id": "hand-painted-anime",
