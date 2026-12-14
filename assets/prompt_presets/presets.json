@@ -2132,8 +2132,8 @@
    "id": "lacework",
    "cat": "crafts-and-textiles",
    "name": "Lacework",
-   "style": "a handmade white lace artwork, the whole subject made of delicate looping lace threads, intricate mesh openings, small floral details",
-   "rev": 2
+   "style": "a handmade white lace artwork, the whole subject made entirely of delicate looping white lace threads, intricate mesh openings, small floral details",
+   "rev": 3
   },
   {
    "id": "denim-patchwork",
@@ -2167,8 +2167,8 @@
    "id": "papier-m-ch",
    "cat": "crafts-and-textiles",
    "name": "Papier Mâché",
-   "style": "a papier mâché sculpture, uneven layers of glued newspaper, visible torn edges, coarse hand painted colors",
-   "rev": 2
+   "style": "a papier mâché sculpture, the whole subject sculpted entirely from layers of glued newspaper, visible torn paper edges, coarse brushed paint",
+   "rev": 3
   },
   {
    "id": "fuse-beads",
@@ -2209,8 +2209,8 @@
    "id": "pressed-flowers",
    "cat": "crafts-and-textiles",
    "name": "Pressed Flowers",
-   "style": "a pressed flower artwork, the whole subject made of flat dried petals and stems, delicate veins, faded soft colors",
-   "rev": 3
+   "style": "a pressed flower collage, the whole subject made entirely of flat dried petals, leaves and stems laid side by side, delicate veins, faded soft colors",
+   "rev": 4
   },
   {
    "id": "kintsugi-repair",
@@ -2419,8 +2419,8 @@
    "id": "gummy-candy",
    "cat": "3d-toys-and-miniatures",
    "name": "Gummy Candy",
-   "style": "a 3D gummy candy look, the whole subject made of glossy translucent jelly in bright colors, sugar sparkle, soft rounded shapes, light glowing through",
-   "rev": 3
+   "style": "a 3D gummy candy, glossy translucent jelly in bright color, sugar sparkle, soft rounded shapes, light glowing through",
+   "rev": 5
   },
   {
    "id": "world-in-a-mug",
@@ -2454,15 +2454,15 @@
    "id": "dollhouse-cutaway",
    "cat": "3d-toys-and-miniatures",
    "name": "Dollhouse Cutaway",
-   "style": "a handcrafted dollhouse cutaway, an open front, stacked miniature compartments, tiny handmade details, painted wooden surfaces and warm interior lights, a soft blurred colored backdrop",
-   "rev": 3
+   "style": "a handcrafted dollhouse cutaway, the whole subject shown as miniature rooms inside an open-front dollhouse, stacked compartments, tiny handmade details, painted wooden surfaces, warm interior lights, a soft blurred colored backdrop",
+   "rev": 4
   },
   {
    "id": "3d-printed",
    "cat": "3d-toys-and-miniatures",
    "name": "3D Printed",
-   "style": "a 3D printed model, the whole subject printed in a single color of matte filament, fine visible layer lines, slightly stepped curves, a flat printed base",
-   "rev": 3
+   "style": "a 3D printed model, the whole subject printed in a single color of matte filament, fine visible layer lines, slightly stepped curves, a flat printed base, a soft blurred colored backdrop",
+   "rev": 4
   },
   {
    "id": "hand-painted-anime",
@@ -2489,8 +2489,8 @@
    "id": "1930s-cartoon",
    "cat": "animation-and-cartoons",
    "name": "1930s Cartoon",
-   "style": "a 1930s rubber hose cartoon, black and white, bendy rubbery shapes, pie-cut eyes, film grain",
-   "rev": 2
+   "style": "a 1930s rubber hose cartoon style, black and white, bendy rubbery shapes, thick round ink lines, film grain",
+   "rev": 3
   },
   {
    "id": "mid-century-cartoon",
@@ -2510,22 +2510,22 @@
    "id": "chibi-anime",
    "cat": "animation-and-cartoons",
    "name": "Chibi Anime",
-   "style": "a chibi anime look, super-deformed cute proportions, big sparkly eyes, thick soft outlines, pastel flat color, a simple pink background",
-   "rev": 2
+   "style": "a chibi anime look, the whole subject drawn super-deformed, short, round and cute, thick soft outlines, pastel flat color",
+   "rev": 3
   },
   {
    "id": "black-white-manga",
    "cat": "animation-and-cartoons",
    "name": "Black-White Manga",
-   "style": "a black and white manga page, ink lines, screen tone dots, speed lines, big expressive eyes, paper white background, panel borders",
-   "rev": 1
+   "style": "a black and white manga style, crisp ink lines, screen tone dots, speed lines, paper white",
+   "rev": 2
   },
   {
    "id": "kawaii-mascot",
    "cat": "animation-and-cartoons",
    "name": "Kawaii Mascot",
-   "style": "a kawaii mascot cartoon, round soft shapes, tiny dot eyes, blush marks, thick pastel outlines, little sparkles, a pastel sticker background",
-   "rev": 2
+   "style": "a kawaii cartoon style, the whole subject drawn round and soft, thick pastel outlines, little sparkles, pastel colors",
+   "rev": 3
   },
   {
    "id": "80s-ova-anime",
@@ -2538,15 +2538,15 @@
    "id": "ink-wash-animation",
    "cat": "animation-and-cartoons",
    "name": "Ink Wash Animation",
-   "style": "a Chinese ink wash animation, soft flowing black brush strokes, pale watercolor tints, misty gray backgrounds, simple animal shapes",
-   "rev": 1
+   "style": "a Chinese ink wash animation style, soft flowing black brush strokes, pale watercolor tints, misty gray tones",
+   "rev": 2
   },
   {
    "id": "sticker-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Sticker Cartoon",
-   "style": "a cartoon sticker, thick white die-cut border, bold outlines, flat bright colors, a glossy shine, a plain light background",
-   "rev": 1
+   "style": "a cartoon sticker, thick white die-cut border, bold outlines, flat bright colors, a glossy shine, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "modern-cel-anime",
@@ -2580,15 +2580,15 @@
    "id": "retro-robot-anime",
    "cat": "animation-and-cartoons",
    "name": "Retro Robot Anime",
-   "style": "a retro giant robot anime frame, angular mechanical panel lines, thick black seams, bold primary colors and hand drawn metallic highlights",
-   "rev": 2
+   "style": "a 1970s anime style with a mechanical look, angular panel lines, thick black seams, bold primary colors, hand drawn metallic highlights",
+   "rev": 3
   },
   {
    "id": "lo-fi-anime",
    "cat": "animation-and-cartoons",
    "name": "Lo-Fi Anime",
-   "style": "a cozy lo-fi anime frame, loose outlines, muted purple shadows, warm glowing lamp light, soft grainy colors",
-   "rev": 2
+   "style": "a cozy lo-fi anime style, loose outlines, muted purple shadows, warm glowing light, soft grainy colors",
+   "rev": 3
   },
   {
    "id": "60s-pencil-cartoon",
@@ -2601,8 +2601,8 @@
    "id": "80s-action-cartoon",
    "cat": "animation-and-cartoons",
    "name": "80s Action Cartoon",
-   "style": "an eighties television action cartoon, bold angular shapes, heavy black outlines, bright flat colors and dramatic painted backgrounds",
-   "rev": 2
+   "style": "an eighties television action cartoon, bold angular shapes, heavy black outlines, bright flat colors, dramatic lighting",
+   "rev": 3
   },
   {
    "id": "modern-flat-cartoon",
@@ -2615,22 +2615,22 @@
    "id": "outline-free-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Outline Free Cartoon",
-   "style": "a flat cartoon illustration, overlapping solid colored shapes, rounded geometric bodies, tiny facial features and contrasting backgrounds defining every silhouette",
-   "rev": 1
+   "style": "a flat cartoon illustration without outlines, overlapping solid colored shapes, rounded geometric forms, contrasting colors defining every silhouette",
+   "rev": 2
   },
   {
    "id": "storytime-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Storytime Cartoon",
-   "style": "a hand drawn storytime cartoon, oversized simple shapes, black dot eyes, thin stick-like lines, expressive marks on a mostly white background",
-   "rev": 2
+   "style": "a hand drawn storytime cartoon, oversized simple shapes, thin stick-like lines, expressive marks, mostly white",
+   "rev": 3
   },
   {
    "id": "stick-figure",
    "cat": "animation-and-cartoons",
    "name": "Stick Figure",
-   "style": "a stick figure cartoon, a thin black line drawing made of simple circles and lines, exaggerated gestures, a few hand drawn doodles on white paper",
-   "rev": 2
+   "style": "a stick figure cartoon style, the whole subject drawn with thin black lines and simple circles, a few doodles on white paper",
+   "rev": 3
   },
   {
    "id": "cartoon-double",
@@ -2643,8 +2643,8 @@
    "id": "doodle-overlay",
    "cat": "animation-and-cartoons",
    "name": "Doodle Overlay",
-   "style": "a cartoon doodle photograph, energetic hand drawn contour lines tracing the subject, floating stars, arrows, expressive motion marks and colorful drawn accessories",
-   "rev": 1
+   "style": "a cartoon doodle photograph, energetic hand drawn contour lines tracing the subject, floating stars, arrows and motion marks",
+   "rev": 2
   },
   {
    "id": "comic-animation",
@@ -2664,8 +2664,8 @@
    "id": "shadow-puppets",
    "cat": "animation-and-cartoons",
    "name": "Shadow Puppets",
-   "style": "a shadow puppet animation frame, crisp black articulated silhouettes, delicate cutout details, visible hinged joints and a glowing amber fabric screen",
-   "rev": 1
+   "style": "a shadow puppet animation frame, crisp black articulated silhouettes, delicate cutout details, visible hinged joints, a glowing amber backlight",
+   "rev": 2
   },
   {
    "id": "cutout-animation",
@@ -2678,15 +2678,15 @@
    "id": "sand-animation",
    "cat": "animation-and-cartoons",
    "name": "Sand Animation",
-   "style": "a sand animation frame, dark grains spread across a glowing light table, flowing finger drawn contours and luminous gaps forming the highlights",
-   "rev": 1
+   "style": "a sand animation frame, dark grains spread across a glowing light table, flowing swept contours and luminous gaps forming the highlights",
+   "rev": 2
   },
   {
    "id": "pencil-test",
    "cat": "animation-and-cartoons",
    "name": "Pencil Test",
-   "style": "a rough animation pencil test, loose graphite outlines, visible construction circles, faint overlapping motion drawings and white animation paper with registration holes",
-   "rev": 1
+   "style": "a rough animation pencil test, loose graphite outlines, faint overlapping motion drawings, white animation paper",
+   "rev": 2
   },
   {
    "id": "chalkboard-cartoon",
@@ -2699,8 +2699,8 @@
    "id": "crayon-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Crayon Cartoon",
-   "style": "a children's crayon cartoon, thick uneven wax outlines, cheerful oversized features, scribbled patches of bright color and visible white paper grain",
-   "rev": 1
+   "style": "a children's crayon cartoon, thick uneven wax outlines, playful oversized shapes, scribbled patches of bright color, white paper grain",
+   "rev": 2
   },
   {
    "id": "talking-objects",
