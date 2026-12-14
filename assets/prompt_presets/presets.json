@@ -2489,8 +2489,8 @@
    "id": "1930s-cartoon",
    "cat": "animation-and-cartoons",
    "name": "1930s Cartoon",
-   "style": "a 1930s rubber hose cartoon style, black and white, bendy rubbery shapes, thick round ink lines, film grain",
-   "rev": 3
+   "style": "a 1930s black and white cartoon style, rounded bouncy forms, thick round ink lines, soft gray shading, film grain",
+   "rev": 4
   },
   {
    "id": "mid-century-cartoon",
@@ -2524,8 +2524,8 @@
    "id": "kawaii-mascot",
    "cat": "animation-and-cartoons",
    "name": "Kawaii Mascot",
-   "style": "a kawaii cartoon style, the whole subject drawn round and soft, thick pastel outlines, little sparkles, pastel colors",
-   "rev": 3
+   "style": "a full-bleed kawaii cartoon illustration, everything drawn round and soft, thick pastel outlines, little sparkles, pastel colors",
+   "rev": 4
   },
   {
    "id": "80s-ova-anime",
@@ -2622,8 +2622,8 @@
    "id": "storytime-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Storytime Cartoon",
-   "style": "a hand drawn storytime cartoon, oversized simple shapes, thin stick-like lines, expressive marks, mostly white",
-   "rev": 3
+   "style": "a hand drawn storytime cartoon style, thin wobbly ink lines, simple flat shapes, expressive marks, mostly white",
+   "rev": 4
   },
   {
    "id": "stick-figure",
@@ -2685,8 +2685,8 @@
    "id": "pencil-test",
    "cat": "animation-and-cartoons",
    "name": "Pencil Test",
-   "style": "a rough animation pencil test, loose graphite outlines, faint overlapping motion drawings, white animation paper",
-   "rev": 2
+   "style": "a rough animation pencil drawing, loose graphite outlines, faint sketchy guide lines, white animation paper",
+   "rev": 3
   },
   {
    "id": "chalkboard-cartoon",
@@ -2741,22 +2741,22 @@
    "id": "pop-art-dots",
    "cat": "comics-and-manga",
    "name": "Pop Art Dots",
-   "style": "a pop art comic panel, big halftone dots, thick black outlines, flat red yellow and blue colors, a caption box",
-   "rev": 1
+   "style": "a pop art comic style, big halftone dots, thick black outlines, flat red, yellow and blue colors",
+   "rev": 2
   },
   {
    "id": "silver-age-cover",
    "cat": "comics-and-manga",
    "name": "Silver Age Cover",
-   "style": "a 1960s comic book cover, bold dynamic energy, yellowed paper, slightly off-register colors, a big title banner",
-   "rev": 2
+   "style": "a 1960s comic book art style, bold dynamic energy, yellowed paper, slightly off-register colors, halftone dots",
+   "rev": 3
   },
   {
    "id": "underground-comix",
    "cat": "comics-and-manga",
    "name": "Underground Comix",
-   "style": "an underground comix drawing, wobbly scratchy ink lines, cross-hatching, goofy exaggerated shapes, cream paper, a cluttered sketchy background",
-   "rev": 2
+   "style": "an underground comix drawing, wobbly scratchy ink lines, dense cross-hatching, cream paper",
+   "rev": 3
   },
   {
    "id": "clear-line-album",
@@ -2790,8 +2790,8 @@
    "id": "gothic-manga",
    "cat": "comics-and-manga",
    "name": "Gothic Manga",
-   "style": "a gothic manga illustration, dense black ink, intricate crosshatching, deep shadows, thorny ornamental lines and a misty dark background",
-   "rev": 2
+   "style": "a gothic manga illustration, dense black ink, intricate crosshatching, deep shadows, misty dark tones",
+   "rev": 3
   },
   {
    "id": "retro-anime-cel",
@@ -2804,8 +2804,8 @@
    "id": "rubber-hose",
    "cat": "comics-and-manga",
    "name": "Rubber Hose",
-   "style": "a vintage rubber hose cartoon, bendy rubbery shapes, pie-cut eyes, thick black outlines and a grainy monochrome background",
-   "rev": 2
+   "style": "a vintage rubber hose cartoon style, rounded bouncy forms, thick black outlines, grainy monochrome tones",
+   "rev": 3
   },
   {
    "id": "comic-noir",
@@ -2818,8 +2818,8 @@
    "id": "pop-art-comic",
    "cat": "comics-and-manga",
    "name": "Pop Art Comic",
-   "style": "a pop art comic portrait, thick black contours, bright primary colors, large printed halftone dots and a bold radial burst background",
-   "rev": 1
+   "style": "a pop art comic style, thick black contours, bright primary colors, large printed halftone dots, bold radial burst lines",
+   "rev": 2
   },
   {
    "id": "newspaper-comic",
@@ -2839,15 +2839,15 @@
    "id": "comic-caricature",
    "cat": "comics-and-manga",
    "name": "Comic Caricature",
-   "style": "a colorful cartoon caricature, exaggerated distinctive features, lively curved ink lines and a simple colored backdrop",
-   "rev": 2
+   "style": "a colorful cartoon caricature style, the whole subject with playfully exaggerated shapes, lively curved ink lines",
+   "rev": 3
   },
   {
    "id": "doodle-comic",
    "cat": "comics-and-manga",
    "name": "Doodle Comic",
-   "style": "a playful notebook comic, loose wobbly pen outlines, simple funny expressions, scribbled shadows, tiny surrounding doodles and ruled notebook paper",
-   "rev": 1
+   "style": "a playful notebook comic, loose wobbly pen outlines, scribbled shadows, small doodles, ruled notebook paper",
+   "rev": 2
   },
   {
    "id": "fantasy-splash-art",
