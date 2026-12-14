@@ -1124,8 +1124,8 @@
    "id": "children-s-book-illustration",
    "cat": "illustration",
    "name": "Children's Book Illustration",
-   "style": "a children's picture book illustration, soft watercolor and colored pencil, simple rounded friendly shapes, gentle warm colors, soft paper texture, a softly painted storybook background",
-   "rev": 2
+   "style": "a children's picture book illustration, soft watercolor and colored pencil, simplified cute drawing, gentle warm colors, soft paper texture",
+   "rev": 3
   },
   {
    "id": "modern-flat-illustration",
@@ -1145,8 +1145,8 @@
    "id": "isometric-illustration",
    "cat": "illustration",
    "name": "Isometric Illustration",
-   "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, a plain pastel background",
-   "rev": 2
+   "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, the picture filled edge to edge with no empty space",
+   "rev": 4
   },
   {
    "id": "vector-sticker",
@@ -1159,22 +1159,22 @@
    "id": "retro-travel-poster",
    "cat": "illustration",
    "name": "Retro Travel Poster",
-   "style": "a retro travel poster, flat bold shapes, limited warm colors, radiating ray patterns, simple stylized forms, a printed paper look",
-   "rev": 2
+   "style": "a retro travel poster illustration, flat bold shapes, limited warm colors, simple stylized forms, a printed paper look, subtle grain",
+   "rev": 3
   },
   {
    "id": "pulp-magazine-cover",
    "cat": "illustration",
    "name": "Pulp Magazine Cover",
-   "style": "a pulp magazine cover illustration, lurid dramatic lighting, bold saturated colors, yellowed paper, worn creases, a dramatic painted background",
-   "rev": 3
+   "style": "a pulp magazine illustration, lurid dramatic lighting, bold saturated colors, painterly gouache rendering, slightly yellowed worn print texture",
+   "rev": 4
   },
   {
    "id": "comic-book-halftone",
    "cat": "illustration",
    "name": "Comic Book Halftone",
-   "style": "a comic book illustration, thick black ink outlines, flat bright colors, halftone dot shading, bold action lines, a speech bubble panel",
-   "rev": 1
+   "style": "a comic book illustration, thick black ink outlines, flat bright colors, halftone dot shading, bold dynamic ink shading",
+   "rev": 2
   },
   {
    "id": "noir-graphic-novel",
@@ -1187,29 +1187,29 @@
    "id": "botanical-plate",
    "cat": "illustration",
    "name": "Botanical Plate",
-   "style": "a botanical illustration plate, delicate watercolor washes, fine ink outlines, small labels, aged cream paper, a plain background",
-   "rev": 2
+   "style": "a botanical illustration, delicate watercolor washes, fine ink outlines, tiny handwritten labels, aged cream paper texture",
+   "rev": 3
   },
   {
    "id": "natural-history-plate",
    "cat": "illustration",
    "name": "Natural History Plate",
-   "style": "a natural history plate, a single animal drawn with fine ink and soft color, tiny handwritten labels, aged paper with foxing spots",
-   "rev": 1
+   "style": "a natural history illustration, fine ink lines and soft watercolor color, tiny handwritten labels, aged paper with foxing spots",
+   "rev": 2
   },
   {
    "id": "illuminated-manuscript",
    "cat": "illustration",
    "name": "Illuminated Manuscript",
-   "style": "an illuminated manuscript page, gold leaf letters, flat bright colors, thin dark outlines, tiny flowers in the border, aged parchment",
-   "rev": 1
+   "style": "an illuminated manuscript miniature, rich lapis blue, vermilion and burnished gold leaf, fine ink detail, tiny decorative dots and flourishes, aged parchment texture",
+   "rev": 2
   },
   {
    "id": "fashion-illustration",
    "cat": "illustration",
    "name": "Fashion Illustration",
-   "style": "a fashion illustration, tall stretched proportions, loose bold marker shapes, flowing fabric-like lines, bright color blocks, a blank white background",
-   "rev": 2
+   "style": "a fashion illustration, bold loose marker strokes, bright saturated color blocks, confident brush lines, crisp white paper",
+   "rev": 3
   },
   {
    "id": "grainy-gradient-vector",
@@ -1222,8 +1222,8 @@
    "id": "character-sheet",
    "cat": "illustration",
    "name": "Character Sheet",
-   "style": "a character design sheet, the same subject shown from the front, side and back, clean ink outlines, flat colors, small color swatches, a plain white sheet",
-   "rev": 2
+   "style": "a design turnaround sheet, the same subject shown from the front, side and back, clean ink outlines, flat colors, small color swatches, plain white sheet",
+   "rev": 3
   },
   {
    "id": "newspaper-cartoon",
@@ -1236,8 +1236,8 @@
    "id": "wildlife-field-guide",
    "cat": "illustration",
    "name": "Wildlife Field Guide",
-   "style": "a wildlife field guide illustration, precise feather or fur markings, a clear side view, small detail studies and a cream paper background",
-   "rev": 1
+   "style": "a field guide illustration, crisp precise gouache painting, accurate fine detail, clean natural colors, soft even light, cream paper",
+   "rev": 2
   },
   {
    "id": "illustrated-map",
@@ -1264,15 +1264,15 @@
    "id": "anime-cel",
    "cat": "illustration",
    "name": "Anime Cel",
-   "style": "an anime cel illustration, clean tapered outlines, expressive eyes, two distinct shadow tones, crisp bright highlights and a softly painted background",
-   "rev": 2
+   "style": "an anime style illustration, a still from a hand-drawn anime film, clean tapered outlines, flat colors with two distinct shadow tones, crisp bright highlights",
+   "rev": 4
   },
   {
    "id": "chibi",
    "cat": "illustration",
    "name": "Chibi",
    "style": "a chibi illustration, super-deformed cute proportions, oversized sparkling eyes, soft pastel colors and a soft pink background with small stars",
-   "rev": 3
+   "rev": 7
   },
   {
    "id": "clear-line-comic",
@@ -1285,22 +1285,22 @@
    "id": "golden-age",
    "cat": "illustration",
    "name": "Golden Age",
-   "style": "a golden age illustration, elegant ink outlines, flowing painted textures, intricate decorative detail, muted jewel colors and an ornamental book page border",
-   "rev": 2
+   "style": "a golden age storybook illustration, fine pen outlines with soft watercolor washes, muted deep colors, delicate decorative detail, aged paper tone",
+   "rev": 4
   },
   {
    "id": "retro-futurism",
    "cat": "illustration",
    "name": "Retro Futurism",
-   "style": "a retrofuturist illustration, streamlined silver machines, rounded glass domes, sweeping fins, pastel skies and optimistic painted cities of the future",
-   "rev": 1
+   "style": "a retrofuturist illustration in 1950s space-age magazine art style, soft pastel colors, airbrushed gouache rendering, glossy smooth shading, optimistic bright light",
+   "rev": 3
   },
   {
    "id": "fantasy-concept",
    "cat": "illustration",
    "name": "Fantasy Concept",
-   "style": "a fantasy concept illustration, sweeping painted environments, ornate silhouettes, glowing atmospheric light and carefully detailed foreground shapes fading into distant mist",
-   "rev": 1
+   "style": "a fantasy concept art painting, painterly digital brushwork, glowing atmospheric light, rich dramatic color, soft misty depth",
+   "rev": 2
   },
   {
    "id": "die-cut-sticker",
@@ -1320,8 +1320,8 @@
    "id": "layered-papercut",
    "cat": "illustration",
    "name": "Layered Papercut",
-   "style": "a layered paper illustration, stacked colored cardstock shapes, crisp cut edges, visible gaps between layers and small shadows inside a recessed frame",
-   "rev": 1
+   "style": "a layered paper illustration, stacked colored cardstock shapes, crisp cut edges, visible gaps between layers, small soft shadows between the layers",
+   "rev": 2
   },
   {
    "id": "torn-paper-collage",
@@ -1348,15 +1348,15 @@
    "id": "matchbox-label",
    "cat": "illustration",
    "name": "Matchbox Label",
-   "style": "a vintage matchbox label illustration, bold simplified symbols, two contrasting inks, a heavy rectangular border and worn paper corners",
-   "rev": 1
+   "style": "a vintage matchbox label illustration, bold simplified shapes, two contrasting inks, flat printed colors, worn paper texture",
+   "rev": 2
   },
   {
    "id": "recipe-illustration",
    "cat": "illustration",
    "name": "Recipe Illustration",
-   "style": "a hand-painted recipe illustration, neatly arranged ingredients, small kitchen utensils, curved ink arrows and warm colorful food studies on cream paper",
-   "rev": 1
+   "style": "a hand-painted recipe book illustration, loose watercolor and ink, warm appetizing colors, small curved ink arrows, cream paper",
+   "rev": 2
   },
   {
    "id": "japanese-woodblock-print",
