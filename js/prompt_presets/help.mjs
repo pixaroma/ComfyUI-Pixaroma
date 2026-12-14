@@ -1,0 +1,71 @@
+// Prompt Presets Pixaroma - help for the toolbar ? and the Help browser. Plain words, no em dashes.
+export const PROMPT_PRESETS_HELP = {
+  title: "Prompt Presets Pixaroma",
+  tagline: "Ready-made prompts you pick instead of write, each with a picture.",
+  sections: [
+    {
+      heading: "What it does",
+      body:
+        "About 600 ready prompts in 18 categories: art styles (painting, drawing, illustration, 3D, comics, "
+        + "posters and more), photo looks, and edit prompts (restore an old photo, change the season, remove "
+        + "an object, product shots). Pick one, type your subject, and the node outputs the finished prompt.\n\n"
+        + "It only makes text, so it works with any model: wire the prompt output into CLIP Text Encode or "
+        + "any text input.",
+    },
+    {
+      heading: "Picking a preset",
+      body:
+        "Choose a Category, then a Preset. The arrows step through the category, the dice picks a random one. "
+        + "Click the Preset box and type to search every category at once.\n\n"
+        + "The small picture shows what that preset makes. Click it for a big view with the full text.\n\n"
+        + "Browse opens the gallery: every preset with its picture, a search, Favorites and Recent at the top.",
+    },
+    {
+      heading: "Text to image or Edit",
+      body:
+        "Text to image makes a new picture from your subject in that style.\n\n"
+        + "Edit is for edit models (Flux Klein, Qwen Image Edit, Kontext and others): it tells the model to "
+        + "change the picture you give it. Edit prompts have only this mode, so Text to image is greyed out.",
+    },
+    {
+      heading: "The boxes",
+      body:
+        "Each word in curly brackets in a preset becomes a box: Subject for the styles, and things like Season, "
+        + "Person or Product for the edit prompts. A box starts with an example; type your own. The round "
+        + "arrow brings the example back.\n\n"
+        + "Your Subject stays when you change category or preset.\n\n"
+        + "Leave a box empty and its word is dropped cleanly from the prompt.\n\n"
+        + "Wire text into the subject input to use another node's text as the subject (for example a second "
+        + "Prompt Presets node, to mix two styles).",
+    },
+    {
+      heading: "Run: One, Random, All",
+      body:
+        "One runs the chosen preset.\n\n"
+        + "Random picks a random preset of the category on every Run and keeps it on the node, so the saved "
+        + "picture's workflow says which preset made it.\n\n"
+        + "All runs every preset of the category in ONE Run, one picture each, one after another (it uses no "
+        + "more memory than one picture). Wire the name output into Image Grid's names input for a labelled "
+        + "sheet. All works on Favorites too, so you can make your own set.",
+    },
+    {
+      heading: "Your own presets",
+      body:
+        "In the gallery: + New preset, or a card's menu (the three dots): Edit, Duplicate, Hide, Back to "
+        + "original, Delete. Editing one of ours keeps your version in its place; Back to original brings ours "
+        + "back. Hide removes a preset (or a whole category) from the lists without deleting it; the Hidden "
+        + "chip shows them again.\n\n"
+        + "Templates (above a category's cards) changes the words around the style for every preset of that "
+        + "category at once.\n\n"
+        + "Everything you add or change is kept in one file in your ComfyUI user folder "
+        + "(user/pixaroma/prompt_presets.json), so updates of the node never touch it. Export saves it to a "
+        + "file; Import adds presets from a file and always shows what is inside first.",
+    },
+    {
+      heading: "When we improve a preset",
+      body:
+        "A workflow keeps the text it was made with, so it makes the same picture later. When our version of "
+        + "that preset has changed since, the node shows a small note with Use the new one.",
+    },
+  ],
+};

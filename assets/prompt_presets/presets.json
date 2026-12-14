@@ -1,0 +1,5069 @@
+{
+ "version": 1,
+ "rev": "2026-12-15",
+ "groups": [
+  "Art styles",
+  "Photo looks",
+  "Edit prompts"
+ ],
+ "categories": [
+  {
+   "id": "painting",
+   "name": "Painting",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red fox sitting in the snow, close up"
+    }
+   }
+  },
+  {
+   "id": "art-movements",
+   "name": "Art movements",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woman's face with flowers in her hair, a portrait"
+    }
+   }
+  },
+  {
+   "id": "drawing",
+   "name": "Drawing",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an owl on a branch, close up"
+    }
+   }
+  },
+  {
+   "id": "illustration",
+   "name": "Illustration",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a girl in a yellow raincoat with the hood up, head and shoulders"
+    }
+   }
+  },
+  {
+   "id": "printmaking",
+   "name": "Printmaking",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a koi fish seen from the side, filling the frame"
+    }
+   }
+  },
+  {
+   "id": "world-and-ancient-art",
+   "name": "World and ancient art",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a horse standing, seen from the side"
+    }
+   }
+  },
+  {
+   "id": "sculpture-and-carving",
+   "name": "Sculpture and carving",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting lion"
+    }
+   }
+  },
+  {
+   "id": "crafts-and-textiles",
+   "name": "Crafts and textiles",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting rabbit"
+    }
+   }
+  },
+  {
+   "id": "3d-toys-and-miniatures",
+   "name": "3D, toys and miniatures",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down"
+    }
+   }
+  },
+  {
+   "id": "animation-and-cartoons",
+   "name": "Animation and cartoons",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a boy with messy hair and a red scarf, head and shoulders"
+    }
+   }
+  },
+  {
+   "id": "comics-and-manga",
+   "name": "Comics and manga",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a detective in a hat and trench coat, head and shoulders"
+    }
+   }
+  },
+  {
+   "id": "games-and-pixel",
+   "name": "Games and pixel",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small dragon, full body, sitting"
+    }
+   }
+  },
+  {
+   "id": "graphic-design-and-posters",
+   "name": "Graphic design and posters",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wolf's head, from the front"
+    }
+   }
+  },
+  {
+   "id": "retro-eras",
+   "name": "Retro eras",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young man with wavy hair, smiling, head and shoulders"
+    }
+   }
+  },
+  {
+   "id": "sci-fi-fantasy-and-cinema",
+   "name": "Sci-fi, fantasy and cinema",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woman with a short braid, head and shoulders, looking slightly to the side"
+    }
+   }
+  },
+  {
+   "id": "special-effects-and-materials",
+   "name": "Special effects and materials",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting cat, seen from the side"
+    }
+   }
+  },
+  {
+   "id": "photo-looks",
+   "name": "Photo looks",
+   "group": "Photo looks",
+   "templates": {
+    "t2i": "{subject}, as {style}. The artwork fills the whole picture from edge to edge.",
+    "edit": "Make this picture look like {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woman in her thirties with dark hair, head and shoulders"
+    }
+   }
+  },
+  {
+   "id": "edit-prompts",
+   "name": "Edit prompts",
+   "group": "Edit prompts",
+   "templates": {
+    "t2i": null,
+    "edit": null
+   }
+  }
+ ],
+ "presets": [
+  {
+   "id": "watercolor",
+   "cat": "painting",
+   "name": "Watercolor",
+   "style": "a loose watercolor painting, soft bleeding edges, visible paper texture, paint splashes",
+   "rev": 1
+  },
+  {
+   "id": "gouache-painting",
+   "cat": "painting",
+   "name": "Gouache Painting",
+   "style": "a gouache illustration in a flat poster-like style, simplified flat shapes, the face painted in three flat tones, thick opaque matte paint, a plain flat-colored background, visible brush strokes",
+   "rev": 1
+  },
+  {
+   "id": "classical-oil-painting",
+   "cat": "painting",
+   "name": "Classical Oil Painting",
+   "style": "a classical oil painting, rich glazes, dramatic side light, dark background, old master style",
+   "rev": 1
+  },
+  {
+   "id": "oil-pastel",
+   "cat": "painting",
+   "name": "Oil Pastel",
+   "style": "an oil pastel drawing on textured paper, thick waxy crayon strokes over the face, hair and clothes, bold blended colors, paper grain showing through, a simple colorful background",
+   "rev": 1
+  },
+  {
+   "id": "ink-wash-painting",
+   "cat": "painting",
+   "name": "Ink Wash Painting",
+   "style": "a Chinese ink wash painting, flowing black ink brushstrokes, soft grey washes, empty space, rice paper",
+   "rev": 1
+  },
+  {
+   "id": "fresco",
+   "cat": "painting",
+   "name": "Fresco",
+   "style": "a Renaissance fresco painted on a plaster wall, the face and clothes painted in soft faded earthy colors with simple painted folds, a painted arch and sky in the background, cracked and chipped plaster",
+   "rev": 1
+  },
+  {
+   "id": "acrylic-painting",
+   "cat": "painting",
+   "name": "Acrylic Painting",
+   "style": "an acrylic painting, bold flat saturated colors, visible brush strokes, slightly glossy plastic-like paint, canvas weave texture, a simply painted background",
+   "rev": 1
+  },
+  {
+   "id": "thick-impasto",
+   "cat": "painting",
+   "name": "Thick Impasto",
+   "style": "an impasto oil painting, thick ridges of paint standing off the canvas, chunky brush marks, bold dabs of color, canvas weave",
+   "rev": 1
+  },
+  {
+   "id": "palette-knife",
+   "cat": "painting",
+   "name": "Palette Knife",
+   "style": "a palette knife painting, flat slabs of paint spread with a steel blade, sharp scraped edges, layered smears of color, canvas texture",
+   "rev": 1
+  },
+  {
+   "id": "alla-prima-sketch",
+   "cat": "painting",
+   "name": "Alla Prima Sketch",
+   "style": "a quick alla prima oil sketch, loose wet-on-wet brush strokes, unfinished edges, bare canvas showing through, warm muted colors",
+   "rev": 1
+  },
+  {
+   "id": "encaustic-wax",
+   "cat": "painting",
+   "name": "Encaustic Wax",
+   "style": "an encaustic wax painting, translucent layers of melted beeswax, soft glowing colors, scraped and scratched surface, a smooth waxy board",
+   "rev": 1
+  },
+  {
+   "id": "egg-tempera",
+   "cat": "painting",
+   "name": "Egg Tempera",
+   "style": "an egg tempera painting, fine hatched brush strokes, matte chalky colors, smooth gesso panel, delicate small details, a flat painted background",
+   "rev": 1
+  },
+  {
+   "id": "gongbi-fine-brush",
+   "cat": "painting",
+   "name": "Gongbi Fine Brush",
+   "style": "a gongbi fine brush painting, delicate thin outlines filled with flat mineral colors, silk surface, tiny precise details, a soft painted backdrop",
+   "rev": 1
+  },
+  {
+   "id": "airbrush-painting",
+   "cat": "painting",
+   "name": "Airbrush Painting",
+   "style": "an airbrush painting, smooth soft spray gradients, velvety even color, glossy chrome highlights, sharp masked edges, a dark glossy background",
+   "rev": 1
+  },
+  {
+   "id": "digital-concept-painting",
+   "cat": "painting",
+   "name": "Digital Concept Painting",
+   "style": "a digital concept art painting, large soft brush strokes, dramatic atmospheric haze, strong rim light, a wide cinematic backdrop",
+   "rev": 1
+  },
+  {
+   "id": "chiaroscuro-dark",
+   "cat": "painting",
+   "name": "Chiaroscuro Dark",
+   "style": "a dark chiaroscuro oil painting, a single warm spotlight, deep black shadows, glossy aged varnish, rich reds and browns, a black background",
+   "rev": 1
+  },
+  {
+   "id": "acrylic-pour",
+   "cat": "painting",
+   "name": "Acrylic Pour",
+   "style": "an acrylic pour painting, swirling marbled cells of liquid paint, smooth glossy flowing colors, metallic veins, a smooth poured surface, abstract fluid shapes",
+   "rev": 1
+  },
+  {
+   "id": "alcohol-ink",
+   "cat": "painting",
+   "name": "Alcohol Ink",
+   "style": "an alcohol ink painting, bright translucent blooms of ink spreading on glossy white synthetic paper, feathered edges, metallic gold flecks",
+   "rev": 1
+  },
+  {
+   "id": "wet-on-wet-landscape",
+   "cat": "painting",
+   "name": "Wet-on-Wet Landscape",
+   "style": "a wet-on-wet oil landscape painting, blended soft clouds, fan brush trees, smooth glowing sky, simple layered mountains and a quiet lake",
+   "rev": 1
+  },
+  {
+   "id": "plein-air-sketch",
+   "cat": "painting",
+   "name": "Plein Air Sketch",
+   "style": "a plein air oil study, quick bright dabs of daylight color, loose brush marks, small painted wood panel, sunny outdoor light",
+   "rev": 1
+  },
+  {
+   "id": "gold-leaf-painting",
+   "cat": "painting",
+   "name": "Gold Leaf Painting",
+   "style": "a painting with real gold leaf, shimmering flat gold areas, crackled foil edges, fine painted details, rich deep colors, an ornate golden background",
+   "rev": 1
+  },
+  {
+   "id": "black-velvet",
+   "cat": "painting",
+   "name": "Black Velvet",
+   "style": "a black velvet painting, bright glowing colors on soft dark velvet fabric, smooth airbrushed highlights, a deep black background",
+   "rev": 1
+  },
+  {
+   "id": "sand-painting",
+   "cat": "painting",
+   "name": "Sand Painting",
+   "style": "a sand painting, fine colored sand poured in layers, grainy dusty texture, soft pale colors, a flat tabletop surface",
+   "rev": 1
+  },
+  {
+   "id": "heavy-impasto",
+   "cat": "painting",
+   "name": "Heavy Impasto",
+   "style": "a heavy impasto painting, thick curling brush strokes, sculpted peaks of colorful paint, deep grooves and tiny cast shadows across the canvas",
+   "rev": 1
+  },
+  {
+   "id": "coffee-painting",
+   "cat": "painting",
+   "name": "Coffee Painting",
+   "style": "a coffee painting, layered amber and dark brown stains, dried coffee rings, uneven liquid edges and warm cream paper",
+   "rev": 1
+  },
+  {
+   "id": "silk-painting",
+   "cat": "painting",
+   "name": "Silk Painting",
+   "style": "a silk painting, flowing transparent dyes contained by fine raised outlines, bright jewel colors and visible ripples in translucent woven silk",
+   "rev": 1
+  },
+  {
+   "id": "finger-painting",
+   "cat": "painting",
+   "name": "Finger Painting",
+   "style": "a finger painting, thick wet paint spread in broad curved smears, visible fingertip trails, blended color streaks and a playful painted background",
+   "rev": 1
+  },
+  {
+   "id": "drip-painting",
+   "cat": "painting",
+   "name": "Drip Painting",
+   "style": "a drip painting, long trails of wet enamel paint running downward, thick droplets, overlapping splashes and colorful stains on canvas",
+   "rev": 1
+  },
+  {
+   "id": "splatter-painting",
+   "cat": "painting",
+   "name": "Splatter Painting",
+   "style": "a splatter painting, explosive bursts of colored paint, scattered droplets of different sizes, loose painted silhouettes and a bright white background",
+   "rev": 1
+  },
+  {
+   "id": "dry-brush",
+   "cat": "painting",
+   "name": "Dry Brush",
+   "style": "a dry brush painting, scratchy broken strokes of paint dragging over rough paper, bristle marks, uneven coverage, muted earthy tones",
+   "rev": 1
+  },
+  {
+   "id": "sgraffito",
+   "cat": "painting",
+   "name": "Sgraffito",
+   "style": "a sgraffito painting, bright underlying colors revealed through scratched lines, carved patterns and rough grooves in a dark painted surface",
+   "rev": 1
+  },
+  {
+   "id": "spray-paint-art",
+   "cat": "painting",
+   "name": "Spray Paint Art",
+   "style": "a spray paint painting, vivid aerosol clouds, circular masked shapes, rough sprayed edges, bright streaks and dramatic dark silhouettes",
+   "rev": 1
+  },
+  {
+   "id": "stencil-mural",
+   "cat": "painting",
+   "name": "Stencil Mural",
+   "style": "a stencil mural painting, bold flat paint shapes, crisp cut edges, small bridges between shapes and scattered overspray on rough concrete",
+   "rev": 1
+  },
+  {
+   "id": "graffiti-mural",
+   "cat": "painting",
+   "name": "Graffiti Mural",
+   "style": "a graffiti mural painting, thick colored outlines, exaggerated curved shapes, spray paint fades, sharp highlights and visible brickwork behind the colors",
+   "rev": 1
+  },
+  {
+   "id": "bleach-painting",
+   "cat": "painting",
+   "name": "Bleach Painting",
+   "style": "a bleach painting, pale orange and cream brush marks spreading into black cotton, irregular faded edges, tiny bleached droplets and visible fabric weave",
+   "rev": 1
+  },
+  {
+   "id": "painted-porcelain",
+   "cat": "painting",
+   "name": "Painted Porcelain",
+   "style": "a porcelain painting, delicate cobalt blue brushwork, fine curling floral borders, white glazed ceramic and small reflected highlights",
+   "rev": 1
+  },
+  {
+   "id": "painted-pebble",
+   "cat": "painting",
+   "name": "Painted Pebble",
+   "style": "a miniature pebble painting, rounded simplified shapes, tiny colorful brush strokes, a smooth oval stone surface and natural stone edges",
+   "rev": 1
+  },
+  {
+   "id": "miniature-painting",
+   "cat": "painting",
+   "name": "Miniature Painting",
+   "style": "a miniature court painting, tiny precise details, flat bright colors, ornate patterned borders, flat stacked perspective, gold accents on handmade paper",
+   "rev": 1
+  },
+  {
+   "id": "textured-plaster",
+   "cat": "painting",
+   "name": "Textured Plaster",
+   "style": "a sculptural plaster painting, thick raised shapes built from white modeling paste, curved knife grooves and soft shadows across a sandy painted surface",
+   "rev": 1
+  },
+  {
+   "id": "paint-by-numbers",
+   "cat": "painting",
+   "name": "Paint by Numbers",
+   "style": "a paint by numbers artwork, irregular outlined color compartments, numbered patches awaiting paint, solid opaque colors and a visible canvas surface",
+   "rev": 1
+  },
+  {
+   "id": "diamond-painting",
+   "cat": "painting",
+   "name": "Diamond Painting",
+   "style": "a diamond painting, thousands of tiny faceted resin gems arranged in a precise grid, sparkling highlights and distinct blocks of colored beads",
+   "rev": 1
+  },
+  {
+   "id": "grisaille",
+   "cat": "painting",
+   "name": "Grisaille",
+   "style": "a grisaille painting, sculpted forms built entirely from cool gray paint, smooth stone-like shading, bright white highlights and a dark gray background",
+   "rev": 1
+  },
+  {
+   "id": "underpainting",
+   "cat": "painting",
+   "name": "Underpainting",
+   "style": "an unfinished underpainting, loose burnt sienna brushwork, blocked shadows, exposed construction lines and large untouched areas of primed canvas",
+   "rev": 1
+  },
+  {
+   "id": "matte-painting",
+   "cat": "painting",
+   "name": "Matte Painting",
+   "style": "a cinematic matte painting, enormous painted scenery, layered atmospheric distance, dramatic shafts of light and finely brushed details fading into mist",
+   "rev": 1
+  },
+  {
+   "id": "digital-speedpaint",
+   "cat": "painting",
+   "name": "Digital Speedpaint",
+   "style": "a digital speedpainting, broad rectangular brush marks, roughly blocked shapes, sharp accents of light and unfinished scenery built from angular color patches",
+   "rev": 1
+  },
+  {
+   "id": "pop-art",
+   "cat": "art-movements",
+   "name": "Pop Art",
+   "style": "a pop art comic print, bold halftone dots, thick black outlines, bright primary colors",
+   "rev": 1
+  },
+  {
+   "id": "impressionism",
+   "cat": "art-movements",
+   "name": "Impressionism",
+   "style": "an impressionist painting, dabs of bright color, dappled sunlight, loose visible brushstrokes",
+   "rev": 1
+  },
+  {
+   "id": "cubism",
+   "cat": "art-movements",
+   "name": "Cubism",
+   "style": "a cubist painting, fragmented geometric planes, several viewpoints at once, earthy colors",
+   "rev": 1
+  },
+  {
+   "id": "surrealism",
+   "cat": "art-movements",
+   "name": "Surrealism",
+   "style": "a surrealist painting, dreamlike impossible scene, melting shapes, floating objects, long shadows",
+   "rev": 1
+  },
+  {
+   "id": "post-impressionism",
+   "cat": "art-movements",
+   "name": "Post-Impressionism",
+   "style": "a Post-Impressionist painting, thick swirling brush strokes, bold unmixed colors, strong dark outlines, vivid emotional color, a rhythmic painted sky",
+   "rev": 1
+  },
+  {
+   "id": "fauvism",
+   "cat": "art-movements",
+   "name": "Fauvism",
+   "style": "a Fauvist painting, wild unnatural colors, flat bright patches of red, green and blue, rough bold brush strokes, simple shapes, a flat colorful background",
+   "rev": 1
+  },
+  {
+   "id": "expressionism",
+   "cat": "art-movements",
+   "name": "Expressionism",
+   "style": "an Expressionist painting, distorted twisted shapes, harsh dark outlines, tense acid colors, rough thick paint, a swirling anxious background",
+   "rev": 1
+  },
+  {
+   "id": "abstract-expressionism",
+   "cat": "art-movements",
+   "name": "Abstract Expressionism",
+   "style": "an abstract expressionist painting, huge canvas, dripped and splashed paint, energetic gestural strokes, raw layered color fields, the subject broken into bold abstract marks",
+   "rev": 1
+  },
+  {
+   "id": "bauhaus",
+   "cat": "art-movements",
+   "name": "Bauhaus",
+   "style": "a Bauhaus poster, simple circles, squares and triangles, primary red, blue and yellow with black, bold sans-serif style blocks, a clean grid layout",
+   "rev": 1
+  },
+  {
+   "id": "constructivism",
+   "cat": "art-movements",
+   "name": "Constructivism",
+   "style": "a Constructivist poster, diagonal red and black shapes, bold geometric blocks, photo cutouts, strong angles, rough paper print, a flat cream background",
+   "rev": 1
+  },
+  {
+   "id": "de-stijl",
+   "cat": "art-movements",
+   "name": "De Stijl",
+   "style": "a De Stijl painting, thick black straight lines, flat red, blue and yellow rectangles on white, only horizontal and vertical shapes",
+   "rev": 1
+  },
+  {
+   "id": "futurism",
+   "cat": "art-movements",
+   "name": "Futurism",
+   "style": "a Futurist painting, repeated overlapping shapes showing fast motion, sharp angular beams, dynamic diagonals, blurred speed lines, bold metallic colors",
+   "rev": 1
+  },
+  {
+   "id": "suprematism",
+   "cat": "art-movements",
+   "name": "Suprematism",
+   "style": "a Suprematist painting, floating flat black, red and white geometric shapes, squares and crossing bars, an empty off-white background",
+   "rev": 1
+  },
+  {
+   "id": "symbolism",
+   "cat": "art-movements",
+   "name": "Symbolism",
+   "style": "a Symbolist painting, dreamy mysterious figures, pale glowing skin, soft muted violet and gold, dark mystical shadows, an eerie quiet background",
+   "rev": 1
+  },
+  {
+   "id": "romanticism",
+   "cat": "art-movements",
+   "name": "Romanticism",
+   "style": "a Romantic painting, dramatic stormy sky, tiny figure before huge mountains, glowing misty light, rich oil colors, wild nature",
+   "rev": 1
+  },
+  {
+   "id": "baroque",
+   "cat": "art-movements",
+   "name": "Baroque",
+   "style": "a Baroque painting, extreme light and dark contrast, dramatic spotlight, rich velvet fabrics, swirling poses, deep red and gold, a dark theatrical background",
+   "rev": 1
+  },
+  {
+   "id": "rococo",
+   "cat": "art-movements",
+   "name": "Rococo",
+   "style": "a Rococo painting, pastel pink and powder blue, frilly silk dresses, curly gold ornaments, playful soft clouds, a pretty garden setting",
+   "rev": 1
+  },
+  {
+   "id": "renaissance",
+   "cat": "art-movements",
+   "name": "Renaissance",
+   "style": "a Renaissance painting, balanced calm composition, realistic soft faces, earthy greens and reds, a view of hills and arches behind",
+   "rev": 1
+  },
+  {
+   "id": "gothic-medieval",
+   "cat": "art-movements",
+   "name": "Gothic Medieval",
+   "style": "a medieval Gothic manuscript painting, flat bright colors, gold leaf backgrounds, thin dark outlines, stiff elongated figures, pointed arches",
+   "rev": 1
+  },
+  {
+   "id": "neoclassicism",
+   "cat": "art-movements",
+   "name": "Neoclassicism",
+   "style": "a Neoclassical painting, smooth polished surfaces, clear sharp outlines, marble columns, white togas, calm cold light, a stone hall",
+   "rev": 1
+  },
+  {
+   "id": "pre-raphaelite",
+   "cat": "art-movements",
+   "name": "Pre-Raphaelite",
+   "style": "a Pre-Raphaelite painting, jewel bright colors, sharply detailed leaves and flowers, long wavy red hair, flowing medieval dresses, a lush garden",
+   "rev": 1
+  },
+  {
+   "id": "pointillism",
+   "cat": "art-movements",
+   "name": "Pointillism",
+   "style": "a pointillist painting, millions of tiny separate dots of pure color, every shape built only from dots, glowing light, dotted canvas",
+   "rev": 1
+  },
+  {
+   "id": "op-art",
+   "cat": "art-movements",
+   "name": "Op Art",
+   "style": "an Op Art design, black and white repeating lines and checks, warped optical waves, dizzying vibrating patterns, sharp contrast, a flat patterned background",
+   "rev": 2
+  },
+  {
+   "id": "minimalism",
+   "cat": "art-movements",
+   "name": "Minimalism",
+   "style": "a minimalist artwork, one simple shape, huge empty space, flat single color areas, perfectly clean edges, a plain pale wall",
+   "rev": 1
+  },
+  {
+   "id": "color-field",
+   "cat": "art-movements",
+   "name": "Color Field",
+   "style": "a color field painting, huge soft blocks of stained color, blurry glowing rectangles, a smooth stained surface, calm layered tones, a raw canvas",
+   "rev": 1
+  },
+  {
+   "id": "art-brut",
+   "cat": "art-movements",
+   "name": "Art Brut",
+   "style": "an outsider art drawing, raw rough scribbled figures, crowded patterns, uneven bold marks, wild colors, cardboard-like surface",
+   "rev": 1
+  },
+  {
+   "id": "arts-and-crafts",
+   "cat": "art-movements",
+   "name": "Arts and Crafts",
+   "style": "an Arts and Crafts pattern, repeating hand-drawn leaves and berries, flat earthy colors, thick outlines, woodblock wallpaper look, a dense floral background",
+   "rev": 1
+  },
+  {
+   "id": "byzantine-mosaic",
+   "cat": "art-movements",
+   "name": "Byzantine Mosaic",
+   "style": "a mosaic of tiny square stone tiles, shimmering gold background, thin grout lines, flat bright pieces, a simple pattern border",
+   "rev": 1
+  },
+  {
+   "id": "memphis-design",
+   "cat": "art-movements",
+   "name": "Memphis Design",
+   "style": "a Memphis design pattern, squiggles, triangles and dots, bright pink, teal and yellow, black outlines, terrazzo texture, a playful 80s background",
+   "rev": 1
+  },
+  {
+   "id": "neo-expressionism",
+   "cat": "art-movements",
+   "name": "Neo-Expressionism",
+   "style": "a neo-expressionist painting, crude scratchy figures, graffiti marks, rough bright colors, heavy paint, scrawled lines, a messy canvas",
+   "rev": 1
+  },
+  {
+   "id": "photorealism",
+   "cat": "art-movements",
+   "name": "Photorealism",
+   "style": "a photorealist painting, extremely sharp smooth detail, glossy reflections, perfect shiny surfaces, invisible brushwork, a clean city background",
+   "rev": 1
+  },
+  {
+   "id": "tonalism",
+   "cat": "art-movements",
+   "name": "Tonalism",
+   "style": "a Tonalist painting, soft foggy greens and grays, hazy blurred trees, quiet glowing dusk light, muted limited palette, a misty lake",
+   "rev": 1
+  },
+  {
+   "id": "orphism",
+   "cat": "art-movements",
+   "name": "Orphism",
+   "style": "an Orphist painting, overlapping bright circles and curved slices of color, glowing rainbow discs, soft geometry, a rhythmic abstract background",
+   "rev": 1
+  },
+  {
+   "id": "cloisonnism",
+   "cat": "art-movements",
+   "name": "Cloisonnism",
+   "style": "a Cloisonnist painting, flat areas of bright unshaded color, thick dark blue outlines like enamel, simple shapes, a decorative flat background",
+   "rev": 1
+  },
+  {
+   "id": "northern-renaissance",
+   "cat": "art-movements",
+   "name": "Northern Renaissance",
+   "style": "a Northern Renaissance painting, meticulously painted fabrics, tiny reflected highlights, intricate domestic objects and a detailed landscape through an open window",
+   "rev": 1
+  },
+  {
+   "id": "mannerism",
+   "cat": "art-movements",
+   "name": "Mannerism",
+   "style": "a Mannerist painting, unusually elongated limbs, graceful twisting poses, small heads, sharp pink and green contrasts and crowded painted scenery",
+   "rev": 1
+  },
+  {
+   "id": "dada",
+   "cat": "art-movements",
+   "name": "Dada",
+   "style": "a Dada collage, cut-out photographs glued together, mismatched torn pieces, absurd combinations, scraps of newspaper and type, rough paper",
+   "rev": 1
+  },
+  {
+   "id": "precisionism",
+   "cat": "art-movements",
+   "name": "Precisionism",
+   "style": "a Precisionist painting, sharply defined industrial shapes, smooth geometric surfaces, crisp diagonal shadows and simplified buildings against a clear pale sky",
+   "rev": 1
+  },
+  {
+   "id": "vienna-secession",
+   "cat": "art-movements",
+   "name": "Vienna Secession",
+   "style": "a Vienna Secession artwork, flattened elegant figures, square decorative borders, repeated gold mosaic patterns and intricate black and white ornamental details",
+   "rev": 1
+  },
+  {
+   "id": "psychedelic-art",
+   "cat": "art-movements",
+   "name": "Psychedelic Art",
+   "style": "a psychedelic poster, melting swirling lettering shapes, vibrating clashing neon colors, flowing curves, symmetrical patterns, a sixties concert poster",
+   "rev": 1
+  },
+  {
+   "id": "pencil-sketch",
+   "cat": "drawing",
+   "name": "Pencil Sketch",
+   "style": "a detailed graphite pencil sketch, soft shading, visible hatching, unfinished edges",
+   "rev": 1
+  },
+  {
+   "id": "colored-pencil",
+   "cat": "drawing",
+   "name": "Colored Pencil",
+   "style": "a colored pencil drawing on white paper, visible hatched pencil strokes on the face, hair and clothes, soft layered colors, sketchy unfinished edges, a white paper background",
+   "rev": 1
+  },
+  {
+   "id": "marker-illustration",
+   "cat": "drawing",
+   "name": "Marker Illustration",
+   "style": "a marker illustration on white paper, bold black ink outlines, flat streaky alcohol-marker colors, simplified shapes, a white paper background",
+   "rev": 1
+  },
+  {
+   "id": "chalkboard",
+   "cat": "drawing",
+   "name": "Chalkboard",
+   "style": "a chalk drawing on a green school chalkboard, the face, hair and clothes drawn in white and colored chalk lines, dusty smudges, simple hand-drawn doodles around the person",
+   "rev": 1
+  },
+  {
+   "id": "coloring-book",
+   "cat": "drawing",
+   "name": "Coloring Book",
+   "style": "a coloring book page, clean black outlines on white paper, open shapes ready to color",
+   "rev": 1
+  },
+  {
+   "id": "doodle-art",
+   "cat": "drawing",
+   "name": "Doodle Art",
+   "style": "doodle art drawn with black and colored markers on white paper, the face, hair and clothes drawn as simple marker lines, surrounded by playful doodles of stars, hearts, arrows and squiggles",
+   "rev": 1
+  },
+  {
+   "id": "kid-s-drawing",
+   "cat": "drawing",
+   "name": "Kid's Drawing",
+   "style": "a child's crayon drawing, wobbly lines, simple shapes, bright crayon colors on white paper",
+   "rev": 1
+  },
+  {
+   "id": "stippling",
+   "cat": "drawing",
+   "name": "Stippling",
+   "style": "a stippling ink drawing made of thousands of tiny black dots on white paper",
+   "rev": 1
+  },
+  {
+   "id": "one-line-drawing",
+   "cat": "drawing",
+   "name": "One Line Drawing",
+   "style": "a continuous one-line drawing, a single unbroken black line on white paper, minimal and elegant",
+   "rev": 1
+  },
+  {
+   "id": "fineliner-detail",
+   "cat": "drawing",
+   "name": "Fineliner Detail",
+   "style": "a fineliner pen drawing, very thin even black lines, tiny detailed patterns, clean contours, white sketchbook paper",
+   "rev": 1
+  },
+  {
+   "id": "sanguine-chalk",
+   "cat": "drawing",
+   "name": "Sanguine Chalk",
+   "style": "a sanguine chalk drawing, reddish-brown chalk lines, soft shading, light cream toned paper, white highlights, a study sheet look",
+   "rev": 1
+  },
+  {
+   "id": "blueprint",
+   "cat": "drawing",
+   "name": "Blueprint",
+   "style": "a blueprint drawing, white thin technical lines on deep blue paper, measurements and arrows, grid lines, a drafting sheet",
+   "rev": 1
+  },
+  {
+   "id": "manga-ink",
+   "cat": "drawing",
+   "name": "Manga Ink",
+   "style": "a black and white manga drawing, clean ink lines, screentone dots, big shiny eyes, speed lines, dramatic shadows, a comic panel background",
+   "rev": 1
+  },
+  {
+   "id": "silverpoint",
+   "cat": "drawing",
+   "name": "Silverpoint",
+   "style": "a silverpoint drawing, very fine pale gray metallic lines, delicate soft hatching, slightly tarnished tone, cream prepared paper",
+   "rev": 1
+  },
+  {
+   "id": "urban-sketch",
+   "cat": "drawing",
+   "name": "Urban Sketch",
+   "style": "an urban sketch, loose ink lines with splashes of watercolor, wobbly buildings, handwritten notes, a travel sketchbook page",
+   "rev": 1
+  },
+  {
+   "id": "wax-crayon",
+   "cat": "drawing",
+   "name": "Wax Crayon",
+   "style": "a wax crayon drawing, thick waxy strokes, uneven bright colors, scratchy texture, white paper grain showing through",
+   "rev": 1
+  },
+  {
+   "id": "caricature",
+   "cat": "drawing",
+   "name": "Caricature",
+   "style": "a caricature drawing, huge head and tiny body, exaggerated big nose and chin, bold marker outlines, bright flat color, a simple wash background",
+   "rev": 1
+  },
+  {
+   "id": "charcoal",
+   "cat": "drawing",
+   "name": "Charcoal",
+   "style": "a charcoal drawing, soft smudged black shading, rough paper grain, bold dark strokes, erased white highlights, a smoky plain background",
+   "rev": 1
+  },
+  {
+   "id": "white-chalk",
+   "cat": "drawing",
+   "name": "White Chalk",
+   "style": "a white chalk drawing, bright powdery strokes on black paper, soft dusty shading, broken white contours and deep untouched black shadows",
+   "rev": 1
+  },
+  {
+   "id": "red-chalk",
+   "cat": "drawing",
+   "name": "Red Chalk",
+   "style": "a red chalk drawing, warm terracotta lines, softly rubbed shadows, delicate curved hatching and visible fibers in ivory drawing paper",
+   "rev": 1
+  },
+  {
+   "id": "soft-pastel",
+   "cat": "drawing",
+   "name": "Soft Pastel",
+   "style": "a soft pastel drawing, powdery chalk colors rubbed with fingers, velvety texture, bright blended areas, dark toned paper showing through",
+   "rev": 1
+  },
+  {
+   "id": "blue-ballpoint",
+   "cat": "drawing",
+   "name": "Blue Ballpoint",
+   "style": "a blue ballpoint pen drawing, dense overlapping blue ink strokes, tiny looping marks, pressure-darkened shadows and visible notebook paper lines",
+   "rev": 1
+  },
+  {
+   "id": "cross-hatching",
+   "cat": "drawing",
+   "name": "Cross-Hatching",
+   "style": "a pen and ink drawing, dense crosshatching, thin black lines, pure black and white, shadows built from tiny lines, white paper background",
+   "rev": 1
+  },
+  {
+   "id": "scribble-portrait",
+   "cat": "drawing",
+   "name": "Scribble Portrait",
+   "style": "a scribble drawing, continuous tangled loops of dark ink, loose circular strokes gathering into dense shadows and stray lines around the silhouette",
+   "rev": 1
+  },
+  {
+   "id": "gesture-drawing",
+   "cat": "drawing",
+   "name": "Gesture Drawing",
+   "style": "a gesture drawing, fast flowing lines, overlapping pencil strokes, loose body shapes, rough simplified forms, a sketchbook page",
+   "rev": 1
+  },
+  {
+   "id": "cross-contour",
+   "cat": "drawing",
+   "name": "Cross Contour",
+   "style": "a cross contour drawing, curved ink lines wrapping around each form like a wire grid, showing volume against a clean white background",
+   "rev": 1
+  },
+  {
+   "id": "brush-pen",
+   "cat": "drawing",
+   "name": "Brush Pen",
+   "style": "a brush pen drawing, thick and thin flowing black lines, expressive swooshes, dry ink edges, white paper",
+   "rev": 1
+  },
+  {
+   "id": "architectural-draft",
+   "cat": "drawing",
+   "name": "Architectural Draft",
+   "style": "an architectural drawing, precise thin black lines, measured perspective guides, fine dimension arrows and clean building outlines on white drafting paper",
+   "rev": 1
+  },
+  {
+   "id": "fashion-croquis",
+   "cat": "drawing",
+   "name": "Fashion Croquis",
+   "style": "a fashion sketch, elongated body proportions, fine flowing ink contours, loose fabric strokes and small color swatches on white sketch paper",
+   "rev": 1
+  },
+  {
+   "id": "kraft-paper",
+   "cat": "drawing",
+   "name": "Kraft Paper",
+   "style": "a mixed chalk drawing, dark brown contours, bright white pencil highlights and warm midtones supplied by rough brown kraft paper",
+   "rev": 1
+  },
+  {
+   "id": "fingerprint-art",
+   "cat": "drawing",
+   "name": "Fingerprint Art",
+   "style": "a fingerprint drawing, small oval ink impressions with visible curved fingerprint ridges, tiny hand-drawn details and a clean white paper background",
+   "rev": 1
+  },
+  {
+   "id": "topographic-lines",
+   "cat": "drawing",
+   "name": "Topographic Lines",
+   "style": "a topographic line drawing, thin nested contour rings following the subject's surface, densely packed curves and alternating colored elevation bands",
+   "rev": 1
+  },
+  {
+   "id": "tangled-patterns",
+   "cat": "drawing",
+   "name": "Tangled Patterns",
+   "style": "a decorative ink drawing, divided shapes filled with intricate spirals, checkerboards, scallops, interlocking loops and repeating black patterns on white paper",
+   "rev": 1
+  },
+  {
+   "id": "storyboard-sketch",
+   "cat": "drawing",
+   "name": "Storyboard Sketch",
+   "style": "a storyboard drawing, rough black pencil frames, quick expressive poses, broad gray shadow blocks and small arrows showing movement across the page",
+   "rev": 1
+  },
+  {
+   "id": "neon-linework",
+   "cat": "drawing",
+   "name": "Neon Linework",
+   "style": "a neon ink drawing, thin luminous pink and cyan contours, bright intersecting strokes and soft colored light bleeding across deep black paper",
+   "rev": 1
+  },
+  {
+   "id": "vintage-engraving",
+   "cat": "illustration",
+   "name": "Vintage Engraving",
+   "style": "a vintage engraving illustration, fine cross-hatched ink lines, black and white, old book print",
+   "rev": 1
+  },
+  {
+   "id": "children-s-book-illustration",
+   "cat": "illustration",
+   "name": "Children's Book Illustration",
+   "style": "a children's picture book illustration, soft watercolor and colored pencil, a simple rounded friendly face with dot-like eyes, rosy cheeks, a storybook garden in the background",
+   "rev": 1
+  },
+  {
+   "id": "modern-flat-illustration",
+   "cat": "illustration",
+   "name": "Modern Flat Illustration",
+   "style": "a modern flat editorial illustration, simple bold shapes defined by color alone, grainy brush texture, limited bright palette",
+   "rev": 1
+  },
+  {
+   "id": "mid-century-modern",
+   "cat": "illustration",
+   "name": "Mid-Century Modern",
+   "style": "a 1950s mid-century modern illustration, flat stylized shapes, retro palette of teal, mustard and coral, dry brush and stipple textures",
+   "rev": 1
+  },
+  {
+   "id": "isometric-illustration",
+   "cat": "illustration",
+   "name": "Isometric Illustration",
+   "style": "an isometric illustration, tiny three dimensional rooms seen from above at an angle, clean flat colors, soft shadows, a pastel floor",
+   "rev": 1
+  },
+  {
+   "id": "vector-sticker",
+   "cat": "illustration",
+   "name": "Vector Sticker",
+   "style": "a die-cut vector sticker, thick white border, flat bright colors, bold outlines, small shine marks, a plain gray background",
+   "rev": 1
+  },
+  {
+   "id": "retro-travel-poster",
+   "cat": "illustration",
+   "name": "Retro Travel Poster",
+   "style": "a retro travel poster, flat bold shapes, limited warm colors, sun rays, big sky, simple stylized landscape, a printed paper look",
+   "rev": 1
+  },
+  {
+   "id": "pulp-magazine-cover",
+   "cat": "illustration",
+   "name": "Pulp Magazine Cover",
+   "style": "a pulp magazine cover illustration, painted dramatic action, bold saturated colors, yellowed paper, worn creases, a dramatic painted background",
+   "rev": 1
+  },
+  {
+   "id": "comic-book-halftone",
+   "cat": "illustration",
+   "name": "Comic Book Halftone",
+   "style": "a comic book illustration, thick black ink outlines, flat bright colors, halftone dot shading, bold action lines, a speech bubble panel",
+   "rev": 1
+  },
+  {
+   "id": "noir-graphic-novel",
+   "cat": "illustration",
+   "name": "Noir Graphic Novel",
+   "style": "a noir graphic novel illustration, high contrast black ink, deep solid shadows, white rim light, rain lines, only black, white and one red accent",
+   "rev": 1
+  },
+  {
+   "id": "botanical-plate",
+   "cat": "illustration",
+   "name": "Botanical Plate",
+   "style": "a botanical illustration plate, delicate watercolor leaves and flowers, fine ink outlines, small labels, aged cream paper, a plain background",
+   "rev": 1
+  },
+  {
+   "id": "natural-history-plate",
+   "cat": "illustration",
+   "name": "Natural History Plate",
+   "style": "a natural history plate, a single animal drawn with fine ink and soft color, tiny handwritten labels, aged paper with foxing spots",
+   "rev": 1
+  },
+  {
+   "id": "illuminated-manuscript",
+   "cat": "illustration",
+   "name": "Illuminated Manuscript",
+   "style": "an illuminated manuscript page, gold leaf letters, flat bright colors, thin dark outlines, tiny flowers in the border, aged parchment",
+   "rev": 1
+  },
+  {
+   "id": "fashion-illustration",
+   "cat": "illustration",
+   "name": "Fashion Illustration",
+   "style": "a fashion illustration, tall stretched figure, loose bold marker shapes, flowing fabric lines, bright color blocks, a blank white background",
+   "rev": 1
+  },
+  {
+   "id": "grainy-gradient-vector",
+   "cat": "illustration",
+   "name": "Grainy Gradient Vector",
+   "style": "a grainy gradient vector illustration, soft blended color gradients, fine noise grain, simple smooth shapes, a hazy glowing background",
+   "rev": 1
+  },
+  {
+   "id": "character-sheet",
+   "cat": "illustration",
+   "name": "Character Sheet",
+   "style": "a character design sheet, the same figure from the front, side and back, clean ink outlines, flat colors, small color swatches, a plain white sheet",
+   "rev": 1
+  },
+  {
+   "id": "newspaper-cartoon",
+   "cat": "illustration",
+   "name": "Newspaper Cartoon",
+   "style": "a newspaper editorial cartoon, bold wobbly ink lines, exaggerated faces, light gray wash, newsprint paper, a simple hatched background",
+   "rev": 1
+  },
+  {
+   "id": "wildlife-field-guide",
+   "cat": "illustration",
+   "name": "Wildlife Field Guide",
+   "style": "a wildlife field guide illustration, precise feather or fur markings, a clear side view, small detail studies and a cream paper background",
+   "rev": 1
+  },
+  {
+   "id": "illustrated-map",
+   "cat": "illustration",
+   "name": "Illustrated Map",
+   "style": "a hand-drawn map illustration, winding dotted routes, tiny colorful landmarks, miniature trees, decorative compass points and softly textured parchment",
+   "rev": 1
+  },
+  {
+   "id": "cutaway-view",
+   "cat": "illustration",
+   "name": "Cutaway View",
+   "style": "a cutaway illustration, one outer section opened to reveal carefully drawn interior rooms, layered materials, tiny objects and clear colored outlines",
+   "rev": 1
+  },
+  {
+   "id": "editorial-metaphor",
+   "cat": "illustration",
+   "name": "Editorial Metaphor",
+   "style": "an editorial illustration, one oversized symbolic object, a tiny simplified person, bold contrasting shapes and generous empty space on textured paper",
+   "rev": 1
+  },
+  {
+   "id": "anime-cel",
+   "cat": "illustration",
+   "name": "Anime Cel",
+   "style": "an anime cel illustration, clean tapered outlines, expressive eyes, two distinct shadow tones, bright hair highlights and a softly painted background",
+   "rev": 1
+  },
+  {
+   "id": "chibi",
+   "cat": "illustration",
+   "name": "Chibi",
+   "style": "a chibi illustration, enormous rounded head, tiny body, short limbs, oversized sparkling eyes, soft pastel colors and a simple playful background",
+   "rev": 1
+  },
+  {
+   "id": "clear-line-comic",
+   "cat": "illustration",
+   "name": "Clear Line Comic",
+   "style": "a clear line comic illustration, uniform thin black outlines, flat natural colors, precisely drawn buildings and equally detailed foreground and background",
+   "rev": 1
+  },
+  {
+   "id": "golden-age",
+   "cat": "illustration",
+   "name": "Golden Age",
+   "style": "a golden age illustration, elegant ink outlines, flowing painted fabrics, intricate scenery, muted jewel colors and an ornamental book page border",
+   "rev": 1
+  },
+  {
+   "id": "retro-futurism",
+   "cat": "illustration",
+   "name": "Retro Futurism",
+   "style": "a retrofuturist illustration, streamlined silver machines, rounded glass domes, sweeping fins, pastel skies and optimistic painted cities of the future",
+   "rev": 1
+  },
+  {
+   "id": "fantasy-concept",
+   "cat": "illustration",
+   "name": "Fantasy Concept",
+   "style": "a fantasy concept illustration, sweeping painted environments, ornate silhouettes, glowing atmospheric light and carefully detailed foreground shapes fading into distant mist",
+   "rev": 1
+  },
+  {
+   "id": "die-cut-sticker",
+   "cat": "illustration",
+   "name": "Die-Cut Sticker",
+   "style": "a die-cut sticker illustration, thick smooth outlines, bold simplified colors, a wide white cut border and a small shadow on plain paper",
+   "rev": 1
+  },
+  {
+   "id": "cut-paper-silhouette",
+   "cat": "illustration",
+   "name": "Cut Paper Silhouette",
+   "style": "a cut paper silhouette illustration, solid black paper shapes, delicately cut profile edges, tiny openings and a soft shadow on ivory card",
+   "rev": 1
+  },
+  {
+   "id": "layered-papercut",
+   "cat": "illustration",
+   "name": "Layered Papercut",
+   "style": "a layered paper illustration, stacked colored cardstock shapes, crisp cut edges, visible gaps between layers and small shadows inside a recessed frame",
+   "rev": 1
+  },
+  {
+   "id": "torn-paper-collage",
+   "cat": "illustration",
+   "name": "Torn Paper Collage",
+   "style": "a layered paper cut illustration, flat colored paper shapes, soft drop shadows between layers, torn edges, a stacked paper landscape",
+   "rev": 1
+  },
+  {
+   "id": "magazine-collage",
+   "cat": "illustration",
+   "name": "Magazine Collage",
+   "style": "a magazine collage illustration, cut photographic fragments, mismatched scales, torn bands of printed type, bright paper shapes and visible glue marks",
+   "rev": 2
+  },
+  {
+   "id": "vintage-postage",
+   "cat": "illustration",
+   "name": "Vintage Postage",
+   "style": "a vintage postage stamp illustration, miniature colored artwork, intricate decorative borders, perforated paper edges and a faded circular postal mark",
+   "rev": 1
+  },
+  {
+   "id": "matchbox-label",
+   "cat": "illustration",
+   "name": "Matchbox Label",
+   "style": "a vintage matchbox label illustration, bold simplified symbols, two contrasting inks, a heavy rectangular border and worn paper corners",
+   "rev": 1
+  },
+  {
+   "id": "recipe-illustration",
+   "cat": "illustration",
+   "name": "Recipe Illustration",
+   "style": "a hand-painted recipe illustration, neatly arranged ingredients, small kitchen utensils, curved ink arrows and warm colorful food studies on cream paper",
+   "rev": 1
+  },
+  {
+   "id": "japanese-woodblock-print",
+   "cat": "printmaking",
+   "name": "Japanese Woodblock Print",
+   "style": "a Japanese woodblock print, flat colors, bold outlines, aged paper texture",
+   "rev": 1
+  },
+  {
+   "id": "scratchboard",
+   "cat": "printmaking",
+   "name": "Scratchboard",
+   "style": "a scratchboard illustration, the face, hair and clothes made only of fine white lines scratched out of a solid black surface, high contrast black and white",
+   "rev": 1
+  },
+  {
+   "id": "linocut",
+   "cat": "printmaking",
+   "name": "Linocut",
+   "style": "a linocut print, bold carved lines, black ink with one flat accent color, hand-printed paper texture",
+   "rev": 1
+  },
+  {
+   "id": "cyanotype",
+   "cat": "printmaking",
+   "name": "Cyanotype",
+   "style": "a cyanotype print in Prussian blue and white, textured watercolor paper, brushed uneven edges",
+   "rev": 1
+  },
+  {
+   "id": "risograph-print",
+   "cat": "printmaking",
+   "name": "Risograph Print",
+   "style": "a risograph print, two or three bright overprinted inks, grainy texture, slight misregistration, flat shapes",
+   "rev": 1
+  },
+  {
+   "id": "etching",
+   "cat": "printmaking",
+   "name": "Etching",
+   "style": "an etching print, thin scratchy dark lines, fine crosshatch shading, plate edge mark pressed into cream paper, a plain background",
+   "rev": 1
+  },
+  {
+   "id": "aquatint",
+   "cat": "printmaking",
+   "name": "Aquatint",
+   "style": "an aquatint print, soft grainy tonal areas of gray, rich velvety shadows, thin etched lines, plate mark on thick paper",
+   "rev": 1
+  },
+  {
+   "id": "drypoint",
+   "cat": "printmaking",
+   "name": "Drypoint",
+   "style": "a drypoint print, soft fuzzy velvety black lines, slightly blurred burr edges, loose scratched drawing, cream paper",
+   "rev": 1
+  },
+  {
+   "id": "lithograph",
+   "cat": "printmaking",
+   "name": "Lithograph",
+   "style": "a stone lithograph, soft greasy crayon textures, grainy gray tones, rich black, speckled grain, matte aged paper",
+   "rev": 1
+  },
+  {
+   "id": "monotype",
+   "cat": "printmaking",
+   "name": "Monotype",
+   "style": "a monotype print, soft painterly smudges of ink, one of a kind uneven ink, ghost marks, fingerprints, pressed on white paper",
+   "rev": 1
+  },
+  {
+   "id": "western-woodcut",
+   "cat": "printmaking",
+   "name": "Western Woodcut",
+   "style": "a woodcut print, bold black carved lines, visible wood grain pressed into the ink, chunky shapes, rough cuts, cream paper",
+   "rev": 1
+  },
+  {
+   "id": "letterpress",
+   "cat": "printmaking",
+   "name": "Letterpress",
+   "style": "a letterpress print, ink pressed deep into thick cotton paper, a debossed edge, slight ink halo, one or two flat colors, simple type shapes",
+   "rev": 1
+  },
+  {
+   "id": "collagraph",
+   "cat": "printmaking",
+   "name": "Collagraph",
+   "style": "a collagraph print, raised textured plate of glued scraps, embossed rough patterns, grainy deep inks, thick paper",
+   "rev": 1
+  },
+  {
+   "id": "block-print-fabric",
+   "cat": "printmaking",
+   "name": "Block Print Fabric",
+   "style": "a hand block printed fabric, repeating carved stamp motifs, slightly uneven earthy ink, soft cloth weave, a repeat pattern in indigo and terracotta",
+   "rev": 1
+  },
+  {
+   "id": "gelli-plate-print",
+   "cat": "printmaking",
+   "name": "Gelli Plate Print",
+   "style": "a gel plate print, soft textured layers of paint, leaf and lace impressions, translucent overlapping colors, patchy edges, white paper",
+   "rev": 1
+  },
+  {
+   "id": "screen-print",
+   "cat": "printmaking",
+   "name": "Screen Print",
+   "style": "a screen print poster, flat overlapping ink layers, only three or four bold colors, slightly misaligned edges, rough paper, a flat background",
+   "rev": 1
+  },
+  {
+   "id": "mezzotint",
+   "cat": "printmaking",
+   "name": "Mezzotint",
+   "style": "a mezzotint print, luminous pale shapes emerging from dense velvety black ink, extremely fine grain and smooth smoky transitions on heavy paper",
+   "rev": 1
+  },
+  {
+   "id": "blind-emboss",
+   "cat": "printmaking",
+   "name": "Blind Emboss",
+   "style": "a blind embossed print, raised white paper shapes, crisp pressed contours, tiny cast shadows and a completely white textured cotton paper surface",
+   "rev": 1
+  },
+  {
+   "id": "rubber-stamp",
+   "cat": "printmaking",
+   "name": "Rubber Stamp",
+   "style": "a rubber stamp print, bold carved shapes, uneven ink pressure, speckled gaps, a single color on kraft paper",
+   "rev": 1
+  },
+  {
+   "id": "fish-rubbing",
+   "cat": "printmaking",
+   "name": "Fish Rubbing",
+   "style": "a Japanese fish rubbing print, detailed individual scales, delicate fin impressions, uneven black ink and a natural fish silhouette on fibrous white paper",
+   "rev": 1
+  },
+  {
+   "id": "cave-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Cave Painting",
+   "style": "a prehistoric cave painting, red and brown ochre pigments on a rough stone wall, simple figures",
+   "rev": 1
+  },
+  {
+   "id": "egyptian-wall-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Egyptian Wall Painting",
+   "style": "an ancient Egyptian wall painting, figure in side view, flat colors, hieroglyphs, sandstone wall",
+   "rev": 1
+  },
+  {
+   "id": "byzantine-icon",
+   "cat": "world-and-ancient-art",
+   "name": "Byzantine Icon",
+   "style": "a Byzantine icon painting, flat gold leaf background, a gold halo, egg tempera on a wooden panel, dark outlines",
+   "rev": 1
+  },
+  {
+   "id": "medieval-manuscript",
+   "cat": "world-and-ancient-art",
+   "name": "Medieval Manuscript",
+   "style": "a medieval illuminated manuscript page, gold leaf, ornate border, bright blue and red pigments, parchment",
+   "rev": 1
+  },
+  {
+   "id": "mosaic",
+   "cat": "world-and-ancient-art",
+   "name": "Mosaic",
+   "style": "an ancient mosaic of small stone and glass tiles, visible grout, rich colors",
+   "rev": 1
+  },
+  {
+   "id": "japanese-gold-screen",
+   "cat": "world-and-ancient-art",
+   "name": "Japanese Gold Screen",
+   "style": "a Japanese gold leaf folding screen painting in the Rinpa style, flat mineral colors on shimmering gold, stylized flowers and waves, elegant outlines",
+   "rev": 1
+  },
+  {
+   "id": "persian-miniature",
+   "cat": "world-and-ancient-art",
+   "name": "Persian Miniature",
+   "style": "a Persian miniature painting, fine detailed brushwork, flat bright colors with gold, ornate patterned borders, a palace garden setting",
+   "rev": 1
+  },
+  {
+   "id": "greek-black-figure-vase",
+   "cat": "world-and-ancient-art",
+   "name": "Greek Black-Figure Vase",
+   "style": "an ancient Greek black figure vase painting, solid black silhouettes, fine scratched details, terracotta orange clay, repeating geometric borders",
+   "rev": 1
+  },
+  {
+   "id": "greek-red-figure-vase",
+   "cat": "world-and-ancient-art",
+   "name": "Greek Red-Figure Vase",
+   "style": "a red-figure Greek vase painting, orange figures with thin black outlines on a glossy black clay background, a meander pattern border",
+   "rev": 1
+  },
+  {
+   "id": "pompeii-wall-fresco",
+   "cat": "world-and-ancient-art",
+   "name": "Pompeii Wall Fresco",
+   "style": "a Roman wall fresco, soft painted figures on a deep red plaster wall, cracked and faded paint, a painted column frame",
+   "rev": 1
+  },
+  {
+   "id": "minoan-fresco",
+   "cat": "world-and-ancient-art",
+   "name": "Minoan Fresco",
+   "style": "a Minoan fresco, flowing curved outlines, slender figures in profile, vivid blue and terracotta shapes, white plaster and scattered missing paint",
+   "rev": 1
+  },
+  {
+   "id": "maya-codex",
+   "cat": "world-and-ancient-art",
+   "name": "Maya Codex",
+   "style": "an ancient Maya codex page, flat figures in thick red-brown outlines, glyph blocks, limited red, blue and ochre paint on aged bark paper",
+   "rev": 1
+  },
+  {
+   "id": "aztec-codex",
+   "cat": "world-and-ancient-art",
+   "name": "Aztec Codex",
+   "style": "an Aztec picture manuscript, flat figures with thick black outlines, simple symbols, bright flat red, yellow and blue on tan folded paper",
+   "rev": 1
+  },
+  {
+   "id": "shan-shui-scroll",
+   "cat": "world-and-ancient-art",
+   "name": "Shan Shui Scroll",
+   "style": "a Chinese landscape scroll painting, misty ink mountains, tiny people and pavilions, pale washes of green on aged silk, a red seal stamp",
+   "rev": 1
+  },
+  {
+   "id": "korean-minhwa",
+   "cat": "world-and-ancient-art",
+   "name": "Korean Minhwa",
+   "style": "a Korean minhwa folk painting, bold flat colors of red, blue and green, simple tigers or flowers, a folded paper texture, a decorative border",
+   "rev": 1
+  },
+  {
+   "id": "rajput-miniature",
+   "cat": "world-and-ancient-art",
+   "name": "Rajput Miniature",
+   "style": "an Indian Rajput miniature painting, flat bright colors, tiny detailed figures in profile, patterned clothes, a decorative flower border, a flat sky",
+   "rev": 1
+  },
+  {
+   "id": "folk-line-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Folk Line Painting",
+   "style": "a hand-painted Indian folk art in the Madhubani manner, black ink outlines filled with repeating patterns, bright flat red, yellow and green, a patterned border",
+   "rev": 1
+  },
+  {
+   "id": "iznik-tile",
+   "cat": "world-and-ancient-art",
+   "name": "Iznik Tile",
+   "style": "an Iznik ceramic tile painting, cobalt blue outlines, turquoise leaves, raised tomato red accents, curling floral forms on glossy white glaze",
+   "rev": 1
+  },
+  {
+   "id": "roman-fresco",
+   "cat": "world-and-ancient-art",
+   "name": "Roman Fresco",
+   "style": "an ancient Roman fresco, softly modeled figures, deep red painted walls, decorative architectural frames, faded pigments and cracked plaster",
+   "rev": 1
+  },
+  {
+   "id": "fayum-portrait",
+   "cat": "world-and-ancient-art",
+   "name": "Fayum Portrait",
+   "style": "an ancient encaustic panel portrait, large luminous eyes, warm brown skin tones, thick wax paint strokes, dark hair and an aged wooden panel",
+   "rev": 1
+  },
+  {
+   "id": "babylonian-brick",
+   "cat": "world-and-ancient-art",
+   "name": "Babylonian Brick",
+   "style": "an ancient Babylonian glazed brick mural, raised figures in golden yellow and white, brilliant cobalt blue bricks, visible horizontal mortar joints",
+   "rev": 1
+  },
+  {
+   "id": "assyrian-relief",
+   "cat": "world-and-ancient-art",
+   "name": "Assyrian Relief",
+   "style": "an ancient Assyrian stone relief, figures in strict profile, tightly curled hair, rows of carved feathers and fabric folds, pale limestone slabs",
+   "rev": 1
+  },
+  {
+   "id": "medieval-heraldry",
+   "cat": "world-and-ancient-art",
+   "name": "Medieval Heraldry",
+   "style": "a medieval heraldic illustration, bold simplified silhouettes, flat red blue and gold fields, symmetrical shield composition and a painted parchment background",
+   "rev": 1
+  },
+  {
+   "id": "kalighat-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Kalighat Painting",
+   "style": "a Kalighat painting, sweeping black brush contours, rounded simplified figures, soft bands of shaded color and generous empty cream paper",
+   "rev": 1
+  },
+  {
+   "id": "madhubani-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Madhubani Painting",
+   "style": "a Madhubani folk painting, double black outlines, densely lined and dotted interiors, bright flat colors, decorative leaves filling every gap",
+   "rev": 2
+  },
+  {
+   "id": "truck-art",
+   "cat": "world-and-ancient-art",
+   "name": "Truck Art",
+   "style": "a South Asian truck art painting, brilliant enamel colors, sweeping ornamental borders, hand painted flowers, mirrored accents and brightly decorated metal panels",
+   "rev": 1
+  },
+  {
+   "id": "chinese-ink-landscape",
+   "cat": "world-and-ancient-art",
+   "name": "Chinese Ink Landscape",
+   "style": "a traditional Chinese ink landscape painting, misty mountain layers, dry textured brush strokes, tiny distant figures and open areas of pale rice paper",
+   "rev": 1
+  },
+  {
+   "id": "gongbi-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Gongbi Painting",
+   "style": "a Chinese gongbi painting, very fine ink outlines filled with delicate layered color, silk texture, detailed flowers and birds, a soft plain background",
+   "rev": 1
+  },
+  {
+   "id": "blue-green-mountains",
+   "cat": "world-and-ancient-art",
+   "name": "Blue Green Mountains",
+   "style": "a Chinese blue and green landscape painting, steep angular peaks, vivid mineral blue and emerald green pigments, fine golden contours and pale winding clouds",
+   "rev": 1
+  },
+  {
+   "id": "blue-white-porcelain",
+   "cat": "world-and-ancient-art",
+   "name": "Blue White Porcelain",
+   "style": "a blue and white porcelain painting, flowing cobalt brushwork, delicate blue shading, glossy white ceramic surface and a decorative circular rim",
+   "rev": 1
+  },
+  {
+   "id": "ukiyo-e-print",
+   "cat": "world-and-ancient-art",
+   "name": "Ukiyo-e Print",
+   "style": "a Japanese ukiyo-e woodblock print, flat areas of muted color, fine black outlines, visible paper fibers, a stylized wave or cloud background",
+   "rev": 1
+  },
+  {
+   "id": "shin-hanga-print",
+   "cat": "world-and-ancient-art",
+   "name": "Shin-hanga Print",
+   "style": "a Japanese shin-hanga woodblock print, softly graded twilight colors, delicate carved outlines, luminous reflections and fine printed rain on textured paper",
+   "rev": 1
+  },
+  {
+   "id": "sumi-e",
+   "cat": "world-and-ancient-art",
+   "name": "Sumi-e",
+   "style": "a Japanese ink wash painting, a few expressive black brush strokes, watery gray washes, dry bristle marks and large untouched areas of white paper",
+   "rev": 1
+  },
+  {
+   "id": "vietnamese-lacquer",
+   "cat": "world-and-ancient-art",
+   "name": "Vietnamese Lacquer",
+   "style": "a Vietnamese lacquer painting, polished black and deep red layers, shimmering gold leaf, tiny cracked eggshell inlays and a reflective wooden surface",
+   "rev": 1
+  },
+  {
+   "id": "petrykivka-painting",
+   "cat": "world-and-ancient-art",
+   "name": "Petrykivka Painting",
+   "style": "a Ukrainian Petrykivka decorative painting, tapered teardrop brush strokes, bright berries, curling leaves and elaborate flower clusters on a clean white background",
+   "rev": 1
+  },
+  {
+   "id": "greek-marble-statue",
+   "cat": "sculpture-and-carving",
+   "name": "Greek Marble Statue",
+   "style": "a classical white marble statue, smooth polished stone, carved folds of cloth, empty eyes, a stone plinth, soft museum light",
+   "rev": 1
+  },
+  {
+   "id": "roman-bust",
+   "cat": "sculpture-and-carving",
+   "name": "Roman Bust",
+   "style": "a carved marble portrait bust on a square stone base, detailed hair and cut shoulders, cool gray stone veins, a plain museum wall",
+   "rev": 1
+  },
+  {
+   "id": "bronze-statue",
+   "cat": "sculpture-and-carving",
+   "name": "Bronze Statue",
+   "style": "a cast bronze statue, dark green-brown metal with shiny worn highlights, heavy solid forms, a stone base in a city square",
+   "rev": 1
+  },
+  {
+   "id": "ice-sculpture",
+   "cat": "sculpture-and-carving",
+   "name": "Ice Sculpture",
+   "style": "a clear ice sculpture, glassy frozen surface, sharp cut edges, light glowing inside, cold blue tint, melting drips, a dark backdrop",
+   "rev": 1
+  },
+  {
+   "id": "sand-sculpture",
+   "cat": "sculpture-and-carving",
+   "name": "Sand Sculpture",
+   "style": "a sand castle sculpture, packed wet sand, rough carved ridges, small grains, a sunny beach background with footprints",
+   "rev": 1
+  },
+  {
+   "id": "jade-carving",
+   "cat": "sculpture-and-carving",
+   "name": "Jade Carving",
+   "style": "a carved green jade sculpture, smooth glossy translucent stone, soft inner glow, fine cut details, a small display stand",
+   "rev": 1
+  },
+  {
+   "id": "shell-cameo",
+   "cat": "sculpture-and-carving",
+   "name": "Shell Cameo",
+   "style": "a carved shell cameo, a pale cream relief profile on a pink-peach background layer, fine smooth carving, an oval gold frame",
+   "rev": 1
+  },
+  {
+   "id": "egyptian-carved-relief",
+   "cat": "sculpture-and-carving",
+   "name": "Egyptian Carved Relief",
+   "style": "an ancient Egyptian sunk relief, flat profile figures cut into sandstone, worn edges, traces of faded color, a hieroglyph column",
+   "rev": 1
+  },
+  {
+   "id": "gothic-gargoyle",
+   "cat": "sculpture-and-carving",
+   "name": "Gothic Gargoyle",
+   "style": "a weathered stone gargoyle, grim carved face, moss and rain stains, rough gray limestone, perched on a Gothic cathedral ledge",
+   "rev": 1
+  },
+  {
+   "id": "gilded-baroque-statue",
+   "cat": "sculpture-and-carving",
+   "name": "Gilded Baroque Statue",
+   "style": "a gilded Baroque sculpture, curling dramatic poses, shiny gold leaf over carved wood, rich folds of cloth, a dark church altar",
+   "rev": 1
+  },
+  {
+   "id": "wire-sculpture",
+   "cat": "sculpture-and-carving",
+   "name": "Wire Sculpture",
+   "style": "a thin wire sculpture, bent metal lines forming a see-through outline of the shape, tiny twisted joints, a plain white wall with shadows",
+   "rev": 1
+  },
+  {
+   "id": "white-marble",
+   "cat": "sculpture-and-carving",
+   "name": "White Marble",
+   "style": "a classical white marble sculpture, finely carved facial features, flowing stone folds, faint gray veins, a square pedestal and dramatic museum lighting",
+   "rev": 1
+  },
+  {
+   "id": "aged-bronze",
+   "cat": "sculpture-and-carving",
+   "name": "Aged Bronze",
+   "style": "a cast bronze sculpture, dark brown metal, polished golden highlights on raised edges, patches of green patina and a stone museum pedestal",
+   "rev": 1
+  },
+  {
+   "id": "terracotta",
+   "cat": "sculpture-and-carving",
+   "name": "Terracotta",
+   "style": "a terracotta sculpture, warm orange fired clay, rough handmade surfaces, small cracks, visible sculpting marks and soft shadows on a clay pedestal",
+   "rev": 1
+  },
+  {
+   "id": "wet-clay",
+   "cat": "sculpture-and-carving",
+   "name": "Wet Clay",
+   "style": "a wet gray clay sculpture, expressive finger impressions, rough modeling tool grooves, unfinished edges and loose clay scraps on a sculptor's workbench",
+   "rev": 1
+  },
+  {
+   "id": "blown-glass",
+   "cat": "sculpture-and-carving",
+   "name": "Blown Glass",
+   "style": "a hand-blown glass sculpture, clear and colored swirling glass, smooth thick curves, bright reflections, light passing through",
+   "rev": 1
+  },
+  {
+   "id": "faceted-crystal",
+   "cat": "sculpture-and-carving",
+   "name": "Faceted Crystal",
+   "style": "a cut crystal sculpture, sharp geometric facets, transparent polished planes, rainbow reflections and fractured beams of light on black velvet",
+   "rev": 1
+  },
+  {
+   "id": "cliff-carving",
+   "cat": "sculpture-and-carving",
+   "name": "Cliff Carving",
+   "style": "a monumental rock carving, enormous features emerging from a rugged cliff face, deep mountain fissures, weathered stone and tiny trees below",
+   "rev": 1
+  },
+  {
+   "id": "wood-carving",
+   "cat": "sculpture-and-carving",
+   "name": "Wood Carving",
+   "style": "a hand-carved wooden sculpture, visible chisel marks, warm wood grain, rough flat cuts, a sawdust-covered workbench",
+   "rev": 1
+  },
+  {
+   "id": "chainsaw-carving",
+   "cat": "sculpture-and-carving",
+   "name": "Chainsaw Carving",
+   "style": "a chainsaw carved log sculpture, rough chunky shapes, saw cut texture, pale fresh wood with dark bark left on, sawdust on the ground",
+   "rev": 1
+  },
+  {
+   "id": "bas-relief",
+   "cat": "sculpture-and-carving",
+   "name": "Bas Relief",
+   "style": "a shallow stone bas-relief carving, figures rising slightly from a flat gray stone wall, side light, chisel marks",
+   "rev": 1
+  },
+  {
+   "id": "mirror-chrome",
+   "cat": "sculpture-and-carving",
+   "name": "Mirror Chrome",
+   "style": "a mirror polished chrome sculpture, perfectly smooth silver curves, distorted reflections of the surrounding room and a bright white gallery floor",
+   "rev": 1
+  },
+  {
+   "id": "scrap-metal",
+   "cat": "sculpture-and-carving",
+   "name": "Scrap Metal",
+   "style": "a welded scrap metal sculpture, rusty bolts, gears and plates joined with visible weld beads, rough dark steel, a workshop floor",
+   "rev": 1
+  },
+  {
+   "id": "topiary",
+   "cat": "sculpture-and-carving",
+   "name": "Topiary",
+   "style": "a living topiary sculpture, tightly clipped green leaves, rounded hedge shapes, individual tiny branches and bright sunlight in a formal garden",
+   "rev": 1
+  },
+  {
+   "id": "flower-sculpture",
+   "cat": "sculpture-and-carving",
+   "name": "Flower Sculpture",
+   "style": "a floral sculpture, densely packed fresh blossoms forming a solid three dimensional shape, contrasting flower colors and individual petals against a garden backdrop",
+   "rev": 1
+  },
+  {
+   "id": "chocolate-sculpture",
+   "cat": "sculpture-and-carving",
+   "name": "Chocolate Sculpture",
+   "style": "a sculpted dark chocolate centerpiece, glossy brown surfaces, delicate molded details, thin curled chocolate shavings and a marble confectionery counter",
+   "rev": 1
+  },
+  {
+   "id": "fruit-carving",
+   "cat": "sculpture-and-carving",
+   "name": "Fruit Carving",
+   "style": "a carved fruit and vegetable sculpture, thin sliced watermelon and carrot petals, glossy wet cut surfaces, bright colors, a serving platter",
+   "rev": 1
+  },
+  {
+   "id": "book-sculpture",
+   "cat": "sculpture-and-carving",
+   "name": "Book Sculpture",
+   "style": "a sculpture carved into an open book, hundreds of cream paper layers forming stepped contours, visible printed page edges and deep hollow shadows",
+   "rev": 1
+  },
+  {
+   "id": "stained-glass",
+   "cat": "crafts-and-textiles",
+   "name": "Stained Glass",
+   "style": "a stained glass window, bright colored glass pieces, thick black lead lines, light shining through",
+   "rev": 1
+  },
+  {
+   "id": "pyrography",
+   "cat": "crafts-and-textiles",
+   "name": "Pyrography",
+   "style": "a pyrography wood burning on a light wooden board, the face, hair and clothes drawn in brown burned lines and dotted shading, wood grain showing through, the board's edges visible",
+   "rev": 1
+  },
+  {
+   "id": "embroidery",
+   "cat": "crafts-and-textiles",
+   "name": "Embroidery",
+   "style": "a colorful embroidery on linen in a wooden hoop, raised satin stitches, thread texture",
+   "rev": 1
+  },
+  {
+   "id": "crochet",
+   "cat": "crafts-and-textiles",
+   "name": "Crochet",
+   "style": "a crocheted amigurumi doll, yarn texture, visible stitches, handmade",
+   "rev": 1
+  },
+  {
+   "id": "paper-cut-art",
+   "cat": "crafts-and-textiles",
+   "name": "Paper Cut Art",
+   "style": "layered paper cut art, the face, hair and clothes cut from flat sheets of colored paper in several layers, soft shadows between the layers, a paper landscape in the background",
+   "rev": 1
+  },
+  {
+   "id": "origami",
+   "cat": "crafts-and-textiles",
+   "name": "Origami",
+   "style": "an origami figure folded from paper, the head, hair and clothes all made of folded paper with crisp creases and geometric facets, standing on a table",
+   "rev": 1
+  },
+  {
+   "id": "scrapbook",
+   "cat": "crafts-and-textiles",
+   "name": "Scrapbook",
+   "style": "a scrapbook page collage, torn paper, washi tape, stickers, handwritten notes, pressed flowers",
+   "rev": 1
+  },
+  {
+   "id": "cross-stitch",
+   "cat": "crafts-and-textiles",
+   "name": "Cross-Stitch",
+   "style": "a cross-stitch embroidery, tiny X-shaped thread stitches forming blocky pixels on a visible fabric grid, a simple stitched border",
+   "rev": 1
+  },
+  {
+   "id": "needlepoint",
+   "cat": "crafts-and-textiles",
+   "name": "Needlepoint",
+   "style": "a needlepoint canvas, thick wool yarn stitched in small even slanted stitches on mesh canvas, rich fuzzy colors, a stitched frame",
+   "rev": 1
+  },
+  {
+   "id": "chunky-knit",
+   "cat": "crafts-and-textiles",
+   "name": "Chunky Knit",
+   "style": "a chunky knitted wool piece, big visible knit stitch rows, soft fuzzy yarn fibers, cozy thick texture, a knitted background",
+   "rev": 1
+  },
+  {
+   "id": "needle-felted-wool",
+   "cat": "crafts-and-textiles",
+   "name": "Needle Felted Wool",
+   "style": "a needle felted wool figure, soft fuzzy matte wool fibers, rounded cute shapes, tiny bead eyes, a felt background",
+   "rev": 1
+  },
+  {
+   "id": "macrame",
+   "cat": "crafts-and-textiles",
+   "name": "Macrame",
+   "style": "a macrame wall hanging, knotted cream cotton cords, braided fringes, a wooden dowel at the top, a boho wall",
+   "rev": 1
+  },
+  {
+   "id": "woven-tapestry",
+   "cat": "crafts-and-textiles",
+   "name": "Woven Tapestry",
+   "style": "a hand-woven wool tapestry, visible warp and weft threads, slightly stepped edges, rich dyed colors, a fringe at the bottom",
+   "rev": 1
+  },
+  {
+   "id": "patchwork-quilt",
+   "cat": "crafts-and-textiles",
+   "name": "Patchwork Quilt",
+   "style": "a patchwork quilt, pieces of printed fabric sewn together in squares, visible seams, small running stitches, a soft padded surface",
+   "rev": 1
+  },
+  {
+   "id": "batik",
+   "cat": "crafts-and-textiles",
+   "name": "Batik",
+   "style": "a batik fabric painting, bold wax-resist lines, flat dyed color in deep blue and brown, cracked wax veins, a cotton cloth texture",
+   "rev": 1
+  },
+  {
+   "id": "tie-dye",
+   "cat": "crafts-and-textiles",
+   "name": "Tie-Dye",
+   "style": "a tie dyed cotton fabric picture, radiating rainbow rings, soft bleeding colors, irregular white creases and visible folded cloth texture",
+   "rev": 1
+  },
+  {
+   "id": "tufted-rug",
+   "cat": "crafts-and-textiles",
+   "name": "Tufted Rug",
+   "style": "a hand-tufted wool rug, thick plush yarn pile with crisp cut edges between colors, a fuzzy surface lying on a wooden floor",
+   "rev": 1
+  },
+  {
+   "id": "embroidered-patch",
+   "cat": "crafts-and-textiles",
+   "name": "Embroidered Patch",
+   "style": "an embroidered patch, tight satin stitches with a thick stitched border, shiny thread, a twill cloth backing, a small badge shape",
+   "rev": 1
+  },
+  {
+   "id": "block-printed-fabric",
+   "cat": "crafts-and-textiles",
+   "name": "Block-Printed Fabric",
+   "style": "a hand block-printed fabric, repeating stamped motifs in soft ink, slightly uneven edges, natural cotton weave, earthy colors",
+   "rev": 1
+  },
+  {
+   "id": "hand-thrown-pottery",
+   "cat": "crafts-and-textiles",
+   "name": "Hand-Thrown Pottery",
+   "style": "a hand-thrown pottery piece, visible wheel ridges, thick dripping glaze in earthy colors, a rough unglazed foot, a wooden shelf",
+   "rev": 1
+  },
+  {
+   "id": "wood-marquetry",
+   "cat": "crafts-and-textiles",
+   "name": "Wood Marquetry",
+   "style": "a wood marquetry picture, thin pieces of different colored wood glued together, tight seams, smooth glossy varnish, natural grain",
+   "rev": 1
+  },
+  {
+   "id": "string-art",
+   "cat": "crafts-and-textiles",
+   "name": "String Art",
+   "style": "a string art, thin colored threads stretched between nails on a dark wooden board, straight lines forming curved shapes",
+   "rev": 1
+  },
+  {
+   "id": "paper-quilling",
+   "cat": "crafts-and-textiles",
+   "name": "Paper Quilling",
+   "style": "a paper quilling artwork, tightly rolled bands of colored paper arranged into flowers and curls, visible spiral edges, a white card",
+   "rev": 2
+  },
+  {
+   "id": "knitted-world",
+   "cat": "crafts-and-textiles",
+   "name": "Knitted World",
+   "style": "a hand knitted wool scene, chunky interlocking V shaped stitches covering every surface, soft yarn fibers and a knitted background",
+   "rev": 1
+  },
+  {
+   "id": "needle-felt",
+   "cat": "crafts-and-textiles",
+   "name": "Needle Felt",
+   "style": "a needle felted wool sculpture, dense fuzzy fibers, softly rounded shapes, tiny handmade details and a miniature wool landscape",
+   "rev": 1
+  },
+  {
+   "id": "felt-appliqu",
+   "cat": "crafts-and-textiles",
+   "name": "Felt Appliqué",
+   "style": "a felt appliqué picture, overlapping flat pieces of colorful fuzzy fabric, visible blanket stitches around the edges and a plain felt backing",
+   "rev": 1
+  },
+  {
+   "id": "punch-needle",
+   "cat": "crafts-and-textiles",
+   "name": "Punch Needle",
+   "style": "a punch needle rug, short dense yarn loops standing up in flat colored areas, a clean tufted edge, a canvas backing",
+   "rev": 1
+  },
+  {
+   "id": "lacework",
+   "cat": "crafts-and-textiles",
+   "name": "Lacework",
+   "style": "a handmade white lace picture, delicate looping threads, intricate mesh openings, scalloped edges and floral details against dark blue fabric",
+   "rev": 1
+  },
+  {
+   "id": "denim-patchwork",
+   "cat": "crafts-and-textiles",
+   "name": "Denim Patchwork",
+   "style": "a denim patchwork picture, contrasting shades of faded blue jeans, frayed fabric edges, thick golden seams and visible woven cotton texture",
+   "rev": 1
+  },
+  {
+   "id": "yarn-wrapping",
+   "cat": "crafts-and-textiles",
+   "name": "Yarn Wrapping",
+   "style": "a yarn wrapped sculpture, tightly wound bands of colorful wool following every contour, visible overlapping strands and small knots",
+   "rev": 1
+  },
+  {
+   "id": "pom-pom-art",
+   "cat": "crafts-and-textiles",
+   "name": "Pom Pom Art",
+   "style": "a pom-pom craft, round fluffy yarn balls glued together to make the shape, tiny googly eyes, soft fuzzy texture, a colored paper background",
+   "rev": 1
+  },
+  {
+   "id": "torn-paper",
+   "cat": "crafts-and-textiles",
+   "name": "Torn Paper",
+   "style": "a torn paper collage, overlapping irregular colored paper fragments, rough white fiber edges, visible glued layers and a textured cardboard background",
+   "rev": 1
+  },
+  {
+   "id": "papier-m-ch",
+   "cat": "crafts-and-textiles",
+   "name": "Papier Mâché",
+   "style": "a papier mâché sculpture, uneven layers of glued newspaper, visible torn edges, coarse hand painted colors and a handmade craft table setting",
+   "rev": 1
+  },
+  {
+   "id": "fuse-beads",
+   "cat": "crafts-and-textiles",
+   "name": "Fuse Beads",
+   "style": "a fuse bead artwork, small round plastic beads melted into a flat grid, blocky pixel shapes with tiny holes, a pegboard look",
+   "rev": 1
+  },
+  {
+   "id": "seed-beads",
+   "cat": "crafts-and-textiles",
+   "name": "Seed Beads",
+   "style": "a seed bead picture, thousands of tiny glossy round glass beads arranged in flowing colored rows, sparkling highlights and dark fabric backing",
+   "rev": 1
+  },
+  {
+   "id": "sequins",
+   "cat": "crafts-and-textiles",
+   "name": "Sequins",
+   "style": "a sequin artwork, overlapping shiny circular discs stitched onto fabric, shifting metallic colors and scattered glittering reflections",
+   "rev": 1
+  },
+  {
+   "id": "button-art",
+   "cat": "crafts-and-textiles",
+   "name": "Button Art",
+   "style": "a handmade button picture, colorful sewing buttons of different sizes, visible thread holes and overlapping round shapes on a plain fabric board",
+   "rev": 1
+  },
+  {
+   "id": "basket-weaving",
+   "cat": "crafts-and-textiles",
+   "name": "Basket Weaving",
+   "style": "a woven wicker sculpture, curved bands of natural rattan, alternating woven bands, small open gaps and warm straw colored surfaces",
+   "rev": 2
+  },
+  {
+   "id": "pressed-flowers",
+   "cat": "crafts-and-textiles",
+   "name": "Pressed Flowers",
+   "style": "a pressed flower artwork, flat dried petals and leaves arranged on cream paper, delicate veins, faded soft colors, a glass frame",
+   "rev": 1
+  },
+  {
+   "id": "kintsugi-repair",
+   "cat": "crafts-and-textiles",
+   "name": "Kintsugi Repair",
+   "style": "a repaired ceramic artwork, irregular white porcelain fragments joined by raised branching seams of shiny gold lacquer on a dark matte background",
+   "rev": 1
+  },
+  {
+   "id": "collectible-figurine",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Collectible Figurine",
+   "style": "a collectible PVC figurine on a round clear base, beside its printed box with a simple made-up title, studio product photo",
+   "rev": 1
+  },
+  {
+   "id": "3d-animated-movie",
+   "cat": "3d-toys-and-miniatures",
+   "name": "3D Animated Movie",
+   "style": "a 3D animated movie character, a big round head, very large glossy cartoon eyes, a tiny button nose, smooth rubbery skin, simplified chunky hair, a colorful cartoon town in the background",
+   "rev": 1
+  },
+  {
+   "id": "claymation",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Claymation",
+   "style": "a claymation puppet made of plasticine, a rounded lumpy clay head, big simple clay eyes, hair made of rolled clay, clothes made of flat clay sheets, a tiny clay room set",
+   "rev": 1
+  },
+  {
+   "id": "brick-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Brick Toy",
+   "style": "a model built from colorful plastic toy bricks, visible studs, blocky shapes, toy photography",
+   "rev": 1
+  },
+  {
+   "id": "plush-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Plush Toy",
+   "style": "a soft plush toy, fuzzy fabric, visible stitching, button eyes, cozy light",
+   "rev": 1
+  },
+  {
+   "id": "3d-caricature",
+   "cat": "3d-toys-and-miniatures",
+   "name": "3D Caricature",
+   "style": "a 3D caricature figurine, huge head on a tiny body, exaggerated big eyes and wide smile, glossy stylized render, plain studio background",
+   "rev": 1
+  },
+  {
+   "id": "voxel-art",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Voxel Art",
+   "style": "a voxel character like a blocky video game figure, a cube-shaped head, eyes and smile made of a few square blocks, hair made of stacked cubes, standing in a blocky voxel world",
+   "rev": 1
+  },
+  {
+   "id": "isometric-diorama",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Isometric Diorama",
+   "style": "a tiny isometric diorama room, cute miniature details, soft light, 3D render",
+   "rev": 1
+  },
+  {
+   "id": "vinyl-designer-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Vinyl Designer Toy",
+   "style": "a vinyl designer toy, glossy smooth plastic, simple rounded body, big head, flat painted details, standing on a small plinth",
+   "rev": 1
+  },
+  {
+   "id": "wooden-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Wooden Toy",
+   "style": "a painted wooden toy, simple chunky shapes, smooth turned wood, bright flat paint with worn edges, visible grain, a play table",
+   "rev": 1
+  },
+  {
+   "id": "action-figure-pack",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Action Figure Pack",
+   "style": "an action figure in a blister pack, hard plastic joints, painted face, a printed cardboard card behind, clear plastic bubble, hanging in a store",
+   "rev": 1
+  },
+  {
+   "id": "model-railway",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Model Railway",
+   "style": "a model railway layout, tiny painted trains, fake grass and trees, plaster hills, small figures, a table-top toy town seen from above",
+   "rev": 1
+  },
+  {
+   "id": "tilt-shift-miniature",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Tilt-Shift Miniature",
+   "style": "a tilt-shift miniature photo, a real scene looking like a tiny toy model, blurred top and bottom, saturated colors, high viewing angle",
+   "rev": 1
+  },
+  {
+   "id": "felt-diorama",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Felt Diorama",
+   "style": "a felt diorama, tiny scene made of fuzzy colored felt pieces, hand-stitched edges, soft layered depth, a cardboard box frame",
+   "rev": 1
+  },
+  {
+   "id": "paper-shadow-box",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Paper Shadow Box",
+   "style": "a layered paper shadow box diorama, stacked cut paper layers with depth, soft shadows between layers, a glowing light from behind",
+   "rev": 1
+  },
+  {
+   "id": "snow-globe",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Snow Globe",
+   "style": "a snow globe, a tiny scene inside a round glass dome, white flakes floating in clear liquid, a bumpy base, glass reflections",
+   "rev": 1
+  },
+  {
+   "id": "inflated-balloon-3d",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Inflated Balloon 3D",
+   "style": "a 3D inflated balloon render, shiny puffy rounded shapes, soft shine, tiny wrinkles at the seams, bright candy colors, a clean backdrop",
+   "rev": 1
+  },
+  {
+   "id": "low-poly-3d",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Low-Poly 3D",
+   "style": "a low-poly 3D model, flat triangle faces in solid colors, sharp edges, simple shapes, flat untextured surfaces, soft gradient sky",
+   "rev": 1
+  },
+  {
+   "id": "plastic-model-kit",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Plastic Model Kit",
+   "style": "a plastic model kit, unpainted gray plastic parts, thin seam lines, small number tags, still attached to a frame, on a cutting mat",
+   "rev": 1
+  },
+  {
+   "id": "wooden-peg-doll",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Wooden Peg Doll",
+   "style": "a wooden peg doll, a simple smooth round-headed wood figure, painted dot eyes, tiny painted clothes, a plain wooden base",
+   "rev": 1
+  },
+  {
+   "id": "bobblehead",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Bobblehead",
+   "style": "a bobblehead toy, enormous smiling head attached to a visible metal spring, tiny rigid body, painted resin surface and a round display base",
+   "rev": 1
+  },
+  {
+   "id": "acrylic-keychain",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Acrylic Keychain",
+   "style": "a transparent acrylic keychain, flat colorful printed illustration, thick clear edges, a small drilled hole and a silver key ring on a tabletop",
+   "rev": 1
+  },
+  {
+   "id": "capsule-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Capsule Toy",
+   "style": "a tiny molded plastic toy squeezed inside a transparent round vending capsule, colorful bottom shell, small folded insert and bright tabletop reflections",
+   "rev": 1
+  },
+  {
+   "id": "wind-up-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Wind Up Toy",
+   "style": "a vintage tin wind-up toy, painted thin metal with printed details, small rivets and a turn key, scratched edges, a shiny retro finish",
+   "rev": 1
+  },
+  {
+   "id": "nesting-dolls",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Nesting Dolls",
+   "style": "a set of painted wooden nesting dolls, rounded pear shaped bodies, matching decorative clothing and progressively smaller versions arranged in a row",
+   "rev": 1
+  },
+  {
+   "id": "marionette",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Marionette",
+   "style": "a wooden marionette puppet, jointed painted body, thin strings reaching up, carved face, a small theater stage with curtains",
+   "rev": 1
+  },
+  {
+   "id": "inflatable-toy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Inflatable Toy",
+   "style": "an inflatable vinyl pool toy, plump air filled shapes, shiny colored plastic, welded seams, a small air valve and bright poolside reflections",
+   "rev": 1
+  },
+  {
+   "id": "balloon-animal",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Balloon Animal",
+   "style": "a twisted balloon sculpture, long inflated tubes bent into rounded sections, pinched joints, shiny latex reflections and a simple party background",
+   "rev": 1
+  },
+  {
+   "id": "gummy-candy",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Gummy Candy",
+   "style": "a 3D gummy candy figure, glossy translucent jelly in bright color, sugar sparkle, soft rounded shapes, light glowing through",
+   "rev": 1
+  },
+  {
+   "id": "world-in-a-mug",
+   "cat": "3d-toys-and-miniatures",
+   "name": "World in a Mug",
+   "style": "a tiny three dimensional world growing from the inside of a ceramic mug, miniature buildings, tiny figures and plants on a kitchen table",
+   "rev": 1
+  },
+  {
+   "id": "book-world",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Book World",
+   "style": "a miniature three dimensional scene rising from the pages of an open book, tiny architecture, winding paths and warm desk lighting",
+   "rev": 1
+  },
+  {
+   "id": "bottle-world",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Bottle World",
+   "style": "a miniature handcrafted world inside a clear glass bottle, tiny layered scenery, a cork stopper and curved reflections on a wooden shelf",
+   "rev": 1
+  },
+  {
+   "id": "book-nook",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Book Nook",
+   "style": "a miniature book nook between two real books, a deep narrow alley, tiny glowing windows, handcrafted details and warm hidden lights",
+   "rev": 1
+  },
+  {
+   "id": "dollhouse-cutaway",
+   "cat": "3d-toys-and-miniatures",
+   "name": "Dollhouse Cutaway",
+   "style": "a handcrafted dollhouse cutaway, open front walls, stacked miniature rooms, tiny furniture, painted wooden surfaces and warm interior lights",
+   "rev": 1
+  },
+  {
+   "id": "3d-printed",
+   "cat": "3d-toys-and-miniatures",
+   "name": "3D Printed",
+   "style": "a single color filament printed model, fine horizontal layer lines, slightly stepped curves, a flat printed base and a textured printer bed",
+   "rev": 1
+  },
+  {
+   "id": "hand-painted-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Hand-Painted Anime",
+   "style": "a hand-painted anime film scene, a simple cel-shaded face with large eyes, soft painted clouds and green hills behind her, warm gentle light",
+   "rev": 1
+  },
+  {
+   "id": "90s-anime",
+   "cat": "animation-and-cartoons",
+   "name": "90s Anime",
+   "style": "a 1990s anime cel frame, flat two-tone cel shading, thin dark ink lines, large anime eyes, simple pointed hair clumps, a hand-painted city background at dusk, film grain",
+   "rev": 1
+  },
+  {
+   "id": "90s-tv-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "90s TV Cartoon",
+   "style": "a 1990s Saturday morning TV cartoon, thick black outlines, flat bright colors, a simple big-eyed cartoon face, exaggerated playful shapes, a colorful cartoon background",
+   "rev": 1
+  },
+  {
+   "id": "1930s-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "1930s Cartoon",
+   "style": "a 1930s rubber hose cartoon, black and white, pie-cut eyes, bendy limbs, film grain",
+   "rev": 1
+  },
+  {
+   "id": "mid-century-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Mid-Century Cartoon",
+   "style": "a 1950s modern cartoon, flat geometric shapes, simple angular characters, limited retro colors, textured paper grain, a minimal stylized background",
+   "rev": 1
+  },
+  {
+   "id": "80s-saturday-morning",
+   "cat": "animation-and-cartoons",
+   "name": "80s Saturday Morning",
+   "style": "an 1980s Saturday morning cartoon, bold ink outlines, flat bright cel colors, simple soft shading, a painted adventure background",
+   "rev": 1
+  },
+  {
+   "id": "chibi-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Chibi Anime",
+   "style": "a chibi anime, huge head and tiny body, big sparkly eyes, tiny nose, thick soft outlines, pastel flat color, a simple pink background",
+   "rev": 1
+  },
+  {
+   "id": "black-white-manga",
+   "cat": "animation-and-cartoons",
+   "name": "Black-White Manga",
+   "style": "a black and white manga page, ink lines, screen tone dots, speed lines, big expressive eyes, paper white background, panel borders",
+   "rev": 1
+  },
+  {
+   "id": "kawaii-mascot",
+   "cat": "animation-and-cartoons",
+   "name": "Kawaii Mascot",
+   "style": "a kawaii mascot cartoon, round soft body, tiny dot eyes, blush cheeks, thick pastel outlines, little sparkles, a pastel sticker background",
+   "rev": 1
+  },
+  {
+   "id": "80s-ova-anime",
+   "cat": "animation-and-cartoons",
+   "name": "80s OVA Anime",
+   "style": "an 1980s anime film, soft airbrushed shading, grainy film texture, long thin faces, glowing highlights in hair, a hand-painted city background",
+   "rev": 1
+  },
+  {
+   "id": "ink-wash-animation",
+   "cat": "animation-and-cartoons",
+   "name": "Ink Wash Animation",
+   "style": "a Chinese ink wash animation, soft flowing black brush strokes, pale watercolor tints, misty gray backgrounds, simple animal shapes",
+   "rev": 1
+  },
+  {
+   "id": "sticker-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Sticker Cartoon",
+   "style": "a cartoon sticker, thick white die-cut border, bold outlines, flat bright colors, a glossy shine, a plain light background",
+   "rev": 1
+  },
+  {
+   "id": "modern-cel-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Modern Cel Anime",
+   "style": "a modern cel shaded anime frame, clean tapered outlines, expressive large eyes, sharp two tone shadows and a detailed brightly colored background",
+   "rev": 1
+  },
+  {
+   "id": "shoujo-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Shoujo Anime",
+   "style": "a romantic shoujo anime illustration, huge luminous eyes with star shaped highlights, flowing hair, delicate eyelashes, floating petals and soft pastel light",
+   "rev": 1
+  },
+  {
+   "id": "action-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Action Anime",
+   "style": "a dynamic action anime frame, bold tapered ink lines, angular expressions, exaggerated perspective, radiating speed lines and dramatic blocks of shadow",
+   "rev": 1
+  },
+  {
+   "id": "magical-transformation",
+   "cat": "animation-and-cartoons",
+   "name": "Magical Transformation",
+   "style": "a colorful transformation anime frame, flowing ribbons, sparkling geometric stars, glowing outlines, swirling pastel light and an elaborate animated costume",
+   "rev": 1
+  },
+  {
+   "id": "retro-robot-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Retro Robot Anime",
+   "style": "a retro giant robot anime frame, angular mechanical panels, thick black seams, bold primary colors and hand drawn metallic highlights against a dramatic sky",
+   "rev": 1
+  },
+  {
+   "id": "lo-fi-anime",
+   "cat": "animation-and-cartoons",
+   "name": "Lo-Fi Anime",
+   "style": "a cozy lo-fi anime frame, loose outlines, muted purple shadows, warm window light, softly glowing lamps and a detailed lived in room",
+   "rev": 1
+  },
+  {
+   "id": "60s-pencil-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "60s Pencil Cartoon",
+   "style": "a vintage pencil line animation frame, rough black sketch outlines, overlapping construction strokes, flat painted colors and a softly painted background",
+   "rev": 1
+  },
+  {
+   "id": "80s-action-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "80s Action Cartoon",
+   "style": "an eighties television action cartoon, muscular angular characters, heavy black outlines, bright flat costume colors and dramatic painted fantasy scenery",
+   "rev": 1
+  },
+  {
+   "id": "modern-flat-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Modern Flat Cartoon",
+   "style": "a flat adult sitcom cartoon, thick black outlines, simple round faces, big eyes, flat bright colors, a plain suburban living room",
+   "rev": 1
+  },
+  {
+   "id": "outline-free-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Outline Free Cartoon",
+   "style": "a flat cartoon illustration, overlapping solid colored shapes, rounded geometric bodies, tiny facial features and contrasting backgrounds defining every silhouette",
+   "rev": 1
+  },
+  {
+   "id": "storytime-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Storytime Cartoon",
+   "style": "a hand drawn storytime cartoon, oversized oval head, simple black dot eyes, tiny stick limbs and expressive eyebrows on a mostly white background",
+   "rev": 1
+  },
+  {
+   "id": "stick-figure",
+   "cat": "animation-and-cartoons",
+   "name": "Stick Figure",
+   "style": "a stick figure cartoon, thin black line limbs, simple circular heads, exaggerated gestures and a few hand drawn props on white paper",
+   "rev": 1
+  },
+  {
+   "id": "cartoon-double",
+   "cat": "animation-and-cartoons",
+   "name": "Cartoon Double",
+   "style": "a mixed media cartoon photograph, a small hand drawn cartoon version of the main subject standing beside the original, matching clothes and playful exaggerated features",
+   "rev": 1
+  },
+  {
+   "id": "doodle-overlay",
+   "cat": "animation-and-cartoons",
+   "name": "Doodle Overlay",
+   "style": "a cartoon doodle photograph, energetic hand drawn contour lines tracing the subject, floating stars, arrows, expressive motion marks and colorful drawn accessories",
+   "rev": 1
+  },
+  {
+   "id": "comic-animation",
+   "cat": "animation-and-cartoons",
+   "name": "Comic Animation",
+   "style": "a comic book animation frame, thick angular ink outlines, bright halftone shadows, offset printed colors, graphic motion streaks and exaggerated perspective",
+   "rev": 1
+  },
+  {
+   "id": "cartoon-noir",
+   "cat": "animation-and-cartoons",
+   "name": "Cartoon Noir",
+   "style": "a noir cartoon, high-contrast black ink, long hard shadows, thin white light shapes, a rainy city street, limited gray and red",
+   "rev": 1
+  },
+  {
+   "id": "shadow-puppets",
+   "cat": "animation-and-cartoons",
+   "name": "Shadow Puppets",
+   "style": "a shadow puppet animation frame, crisp black articulated silhouettes, delicate cutout details, visible hinged joints and a glowing amber fabric screen",
+   "rev": 1
+  },
+  {
+   "id": "cutout-animation",
+   "cat": "animation-and-cartoons",
+   "name": "Cutout Animation",
+   "style": "a paper cutout animation, flat cut paper characters with jointed limbs, rough scissor edges, visible layers, shadows, a textured paper background",
+   "rev": 1
+  },
+  {
+   "id": "sand-animation",
+   "cat": "animation-and-cartoons",
+   "name": "Sand Animation",
+   "style": "a sand animation frame, dark grains spread across a glowing light table, flowing finger drawn contours and luminous gaps forming the highlights",
+   "rev": 1
+  },
+  {
+   "id": "pencil-test",
+   "cat": "animation-and-cartoons",
+   "name": "Pencil Test",
+   "style": "a rough animation pencil test, loose graphite outlines, visible construction circles, faint overlapping motion drawings and white animation paper with registration holes",
+   "rev": 1
+  },
+  {
+   "id": "chalkboard-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Chalkboard Cartoon",
+   "style": "a chalkboard animation drawing, bold white chalk outlines, simple expressive faces, dusty colored chalk fills and erased marks on a dark green board",
+   "rev": 1
+  },
+  {
+   "id": "crayon-cartoon",
+   "cat": "animation-and-cartoons",
+   "name": "Crayon Cartoon",
+   "style": "a children's crayon cartoon, thick uneven wax outlines, cheerful oversized features, scribbled patches of bright color and visible white paper grain",
+   "rev": 1
+  },
+  {
+   "id": "talking-objects",
+   "cat": "animation-and-cartoons",
+   "name": "Talking Objects",
+   "style": "a playful character animation frame, the original object with large expressive cartoon eyes, a smiling mouth, tiny arms and a colorful miniature environment",
+   "rev": 1
+  },
+  {
+   "id": "chibi-sticker",
+   "cat": "comics-and-manga",
+   "name": "Chibi Sticker",
+   "style": "a cute chibi sticker on a plain white background, big head and tiny body, thick white die-cut border, flat bright colors",
+   "rev": 1
+  },
+  {
+   "id": "manga",
+   "cat": "comics-and-manga",
+   "name": "Manga",
+   "style": "a black-and-white manga panel, screentone shading, bold ink lines, speed lines",
+   "rev": 1
+  },
+  {
+   "id": "comic-book",
+   "cat": "comics-and-manga",
+   "name": "Comic Book",
+   "style": "a bold American comic book panel, thick black inks, flat bright colors, halftone dots, dramatic shadows, a city skyline in the background",
+   "rev": 1
+  },
+  {
+   "id": "webtoon-color-panels",
+   "cat": "comics-and-manga",
+   "name": "Webtoon Color Panels",
+   "style": "a Korean webtoon illustration, clean smooth lines, soft airbrushed color, tall slim characters, glossy hair highlights, a blurry pastel city background",
+   "rev": 1
+  },
+  {
+   "id": "pop-art-dots",
+   "cat": "comics-and-manga",
+   "name": "Pop Art Dots",
+   "style": "a pop art comic panel, big halftone dots, thick black outlines, flat red yellow and blue colors, a caption box",
+   "rev": 1
+  },
+  {
+   "id": "silver-age-cover",
+   "cat": "comics-and-manga",
+   "name": "Silver Age Cover",
+   "style": "a 1960s comic book cover, bold dynamic pose, yellowed paper, slightly off-register colors, big title banner",
+   "rev": 1
+  },
+  {
+   "id": "underground-comix",
+   "cat": "comics-and-manga",
+   "name": "Underground Comix",
+   "style": "an underground comix drawing, wobbly scratchy ink lines, cross-hatching, exaggerated goofy faces, cream paper, a cluttered sketchy background",
+   "rev": 1
+  },
+  {
+   "id": "clear-line-album",
+   "cat": "comics-and-manga",
+   "name": "Clear Line Album",
+   "style": "a clear line comic drawing, even thin black outlines, flat bright unshaded colors, a tidy detailed adventure background",
+   "rev": 1
+  },
+  {
+   "id": "shoujo-sparkle",
+   "cat": "comics-and-manga",
+   "name": "Shoujo Sparkle",
+   "style": "a shoujo manga illustration, huge sparkling eyes, drifting flower petals, soft screentone, delicate thin lines, a pastel bubble background",
+   "rev": 1
+  },
+  {
+   "id": "painted-graphic-novel",
+   "cat": "comics-and-manga",
+   "name": "Painted Graphic Novel",
+   "style": "a painted graphic novel page, rich gouache colors, visible brush strokes, bold inked outlines, dramatic cinematic framing",
+   "rev": 1
+  },
+  {
+   "id": "shoujo-romance",
+   "cat": "comics-and-manga",
+   "name": "Shoujo Romance",
+   "style": "a romantic shoujo manga illustration, large sparkling eyes, delicate eyelashes, flowing hair, fine ink lines, floating flowers and a soft sparkling background",
+   "rev": 1
+  },
+  {
+   "id": "gothic-manga",
+   "cat": "comics-and-manga",
+   "name": "Gothic Manga",
+   "style": "a gothic manga illustration, dense black ink, intricate crosshatching, intense expressive eyes, deep shadows, tangled branches and a misty moonlit background",
+   "rev": 1
+  },
+  {
+   "id": "retro-anime-cel",
+   "cat": "comics-and-manga",
+   "name": "Retro Anime Cel",
+   "style": "a hand-painted 1990s anime cel, thin dark outlines, angular faces, hard-edged shadow shapes, bright hair highlights and a painted watercolor background",
+   "rev": 1
+  },
+  {
+   "id": "rubber-hose",
+   "cat": "comics-and-manga",
+   "name": "Rubber Hose",
+   "style": "a vintage rubber hose cartoon, bendy limbs, oversized white gloves, pie-cut eyes, rounded shoes, thick black outlines and a grainy monochrome background",
+   "rev": 1
+  },
+  {
+   "id": "comic-noir",
+   "cat": "comics-and-manga",
+   "name": "Comic Noir",
+   "style": "a monochrome detective comic, solid black shadow shapes, sharp white highlights, rough brush ink, rain streaks and a shadowy city street",
+   "rev": 1
+  },
+  {
+   "id": "pop-art-comic",
+   "cat": "comics-and-manga",
+   "name": "Pop Art Comic",
+   "style": "a pop art comic portrait, thick black contours, bright primary colors, large printed halftone dots and a bold radial burst background",
+   "rev": 1
+  },
+  {
+   "id": "newspaper-comic",
+   "cat": "comics-and-manga",
+   "name": "Newspaper Comic",
+   "style": "a three-panel newspaper comic, simple rounded characters, expressive black pen lines, sparse scenery, white gutters and slightly yellowed newsprint",
+   "rev": 1
+  },
+  {
+   "id": "four-panel-manga",
+   "cat": "comics-and-manga",
+   "name": "Four-Panel Manga",
+   "style": "a four-panel vertical comedy manga, simple expressive characters, exaggerated reactions, small motion marks, pale screentone shadows and evenly spaced rectangular frames",
+   "rev": 1
+  },
+  {
+   "id": "comic-caricature",
+   "cat": "comics-and-manga",
+   "name": "Comic Caricature",
+   "style": "a colorful cartoon caricature, oversized head, exaggerated distinctive facial features, tiny body, lively curved ink lines and a simple colored backdrop",
+   "rev": 1
+  },
+  {
+   "id": "doodle-comic",
+   "cat": "comics-and-manga",
+   "name": "Doodle Comic",
+   "style": "a playful notebook comic, loose wobbly pen outlines, simple funny expressions, scribbled shadows, tiny surrounding doodles and ruled notebook paper",
+   "rev": 1
+  },
+  {
+   "id": "fantasy-splash-art",
+   "cat": "games-and-pixel",
+   "name": "Fantasy Splash Art",
+   "style": "an epic fantasy splash art illustration for a battle game, dynamic heroic pose, glowing magic, dramatic rim light, painterly brushwork, ornate armor",
+   "rev": 1
+  },
+  {
+   "id": "pixel-art",
+   "cat": "games-and-pixel",
+   "name": "Pixel Art",
+   "style": "low-resolution 16-bit pixel art from a retro video game, big chunky square pixels, a small limited color palette, a simple pixel-art game background",
+   "rev": 1
+  },
+  {
+   "id": "video-game-cover-art",
+   "cat": "games-and-pixel",
+   "name": "Video Game Cover Art",
+   "style": "a painted video game cover, the person as the hero in a rugged adventure outfit, a dramatic action pose, an open-world landscape in the background, a big made-up game title at the top, a small made-up studio logo in the corner",
+   "rev": 1
+  },
+  {
+   "id": "8-bit-sprite",
+   "cat": "games-and-pixel",
+   "name": "8-Bit Sprite",
+   "style": "8-bit pixel art, tiny low resolution sprite, only four colors per character, blocky shapes, black outline, a flat tile-based game screen",
+   "rev": 1
+  },
+  {
+   "id": "isometric-pixel-room",
+   "cat": "games-and-pixel",
+   "name": "Isometric Pixel Room",
+   "style": "isometric pixel art, a tiny cozy room cutaway, crisp square pixels, soft limited palette, small furniture, a floating floor diorama",
+   "rev": 1
+  },
+  {
+   "id": "voxel-blocks",
+   "cat": "games-and-pixel",
+   "name": "Voxel Blocks",
+   "style": "a voxel art scene, built from small colored cubes, blocky shapes, soft cube shadows, a blocky landscape background",
+   "rev": 1
+  },
+  {
+   "id": "early-3d-console",
+   "cat": "games-and-pixel",
+   "name": "Early 3D Console",
+   "style": "an early 3D console game look, jagged low polygons, blurry stretched textures, wobbly edges, foggy distance, a low resolution game scene",
+   "rev": 1
+  },
+  {
+   "id": "green-handheld",
+   "cat": "games-and-pixel",
+   "name": "Green Handheld",
+   "style": "a handheld game screen, four shades of olive green pixels, chunky square pixels, a tiny pixel game background, a faint LCD grid",
+   "rev": 1
+  },
+  {
+   "id": "game-item-icon",
+   "cat": "games-and-pixel",
+   "name": "Game Item Icon",
+   "style": "a game item icon, a shiny cartoon painted object, thick dark outline, glossy highlights, a framed square slot background",
+   "rev": 1
+  },
+  {
+   "id": "voxel-world",
+   "cat": "games-and-pixel",
+   "name": "Voxel World",
+   "style": "a 3D voxel game scene, everything built from small solid colored cubes, stepped edges, blocky shadows and a landscape made of stacked cubes",
+   "rev": 1
+  },
+  {
+   "id": "low-poly-game",
+   "cat": "games-and-pixel",
+   "name": "Low Poly Game",
+   "style": "a low polygon 3D game scene, large flat triangular faces, sharp geometric silhouettes, simple solid colors and angular mountains under soft sunlight",
+   "rev": 1
+  },
+  {
+   "id": "retro-3d-console",
+   "cat": "games-and-pixel",
+   "name": "Retro 3D Console",
+   "style": "a late 1990s console game screenshot, angular polygon models, blurry pixelated textures, uneven lighting, short viewing distance and thick distance fog",
+   "rev": 1
+  },
+  {
+   "id": "one-bit",
+   "cat": "games-and-pixel",
+   "name": "One Bit",
+   "style": "a one-bit game graphic, pure black and white pixels, bold silhouettes, dense checkerboard dithering and sharply defined monochrome game scenery",
+   "rev": 1
+  },
+  {
+   "id": "top-down-rpg",
+   "cat": "games-and-pixel",
+   "name": "Top Down RPG",
+   "style": "a top-down role-playing game screenshot, tiny overhead characters, square grass tiles, tiled paths, little rooftops and evenly spaced trees",
+   "rev": 1
+  },
+  {
+   "id": "side-scroller",
+   "cat": "games-and-pixel",
+   "name": "Side Scroller",
+   "style": "a side-scrolling platform game scene, character in side view, floating platforms, collectible coins and several layers of distant scrolling scenery",
+   "rev": 1
+  },
+  {
+   "id": "sprite-sheet",
+   "cat": "games-and-pixel",
+   "name": "Sprite Sheet",
+   "style": "a game character sprite sheet, matching small character drawings in walking and jumping poses, evenly spaced rows on a plain light background",
+   "rev": 1
+  },
+  {
+   "id": "cozy-farming-game",
+   "cat": "games-and-pixel",
+   "name": "Cozy Farming Game",
+   "style": "a cozy farming game illustration, rounded miniature characters, soft pastel colors, plump vegetables, wooden fences and a sunny flower-filled garden",
+   "rev": 1
+  },
+  {
+   "id": "visual-novel",
+   "cat": "games-and-pixel",
+   "name": "Visual Novel",
+   "style": "a visual novel scene, an anime character sprite, a soft painted background, a dialogue box with text at the bottom, gentle colors",
+   "rev": 1
+  },
+  {
+   "id": "racing-arcade",
+   "cat": "games-and-pixel",
+   "name": "Racing Arcade",
+   "style": "an arcade racing game screenshot, low chase camera, sweeping road curves, colorful scenery streaking past, bright tire trails and a corner speed gauge",
+   "rev": 1
+  },
+  {
+   "id": "trading-card",
+   "cat": "games-and-pixel",
+   "name": "Trading Card",
+   "style": "a collectible game card, detailed central illustration, ornate metallic border, colored corner symbols, embossed foil highlights and a small information panel",
+   "rev": 1
+  },
+  {
+   "id": "fake-movie-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Fake Movie Poster",
+   "style": "a dramatic blockbuster movie poster, cinematic lighting, epic composition, a big made-up title at the bottom, a short made-up credits block",
+   "rev": 1
+  },
+  {
+   "id": "tarot-card",
+   "cat": "graphic-design-and-posters",
+   "name": "Tarot Card",
+   "style": "an ornate tarot card illustration, gold decorative border, mystical symbols, stars and crescent moon, rich jewel colors",
+   "rev": 1
+  },
+  {
+   "id": "vintage-travel-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Vintage Travel Poster",
+   "style": "a vintage travel poster, flat colors, bold simple shapes, screen-printed look",
+   "rev": 1
+  },
+  {
+   "id": "art-nouveau",
+   "cat": "graphic-design-and-posters",
+   "name": "Art Nouveau",
+   "style": "an Art Nouveau poster, flowing organic lines, floral frame, decorative halo, muted gold and pastel colors",
+   "rev": 1
+  },
+  {
+   "id": "art-deco",
+   "cat": "graphic-design-and-posters",
+   "name": "Art Deco",
+   "style": "an Art Deco poster, geometric gold lines, symmetry, black and gold, 1920s glamour",
+   "rev": 1
+  },
+  {
+   "id": "tattoo-flash",
+   "cat": "graphic-design-and-posters",
+   "name": "Tattoo Flash",
+   "style": "a traditional tattoo flash design, bold black outlines, red, yellow and green colors, roses and a banner",
+   "rev": 1
+  },
+  {
+   "id": "swiss-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Swiss Poster",
+   "style": "a Swiss style poster, bold sans-serif type, strict grid layout, flat red and black shapes, lots of white space",
+   "rev": 1
+  },
+  {
+   "id": "bauhaus-shapes",
+   "cat": "graphic-design-and-posters",
+   "name": "Bauhaus Shapes",
+   "style": "a Bauhaus style poster, flat circles squares and triangles in primary colors, bold diagonal layout, plain cream paper",
+   "rev": 1
+  },
+  {
+   "id": "screen-print-gig",
+   "cat": "graphic-design-and-posters",
+   "name": "Screen Print Gig",
+   "style": "a screen printed gig poster, three flat ink colors, bold shapes, rough ink texture, hand-lettered text, textured paper",
+   "rev": 1
+  },
+  {
+   "id": "woodblock-print",
+   "cat": "graphic-design-and-posters",
+   "name": "Woodblock Print",
+   "style": "a Japanese woodblock print, flat color areas, fine black outlines, soft wood grain texture, washi paper, a wave pattern background",
+   "rev": 1
+  },
+  {
+   "id": "constructivist",
+   "cat": "graphic-design-and-posters",
+   "name": "Constructivist",
+   "style": "a constructivist poster, bold red and black diagonal shapes, heavy sans-serif type, flat cut-out figures, aged cream paper",
+   "rev": 1
+  },
+  {
+   "id": "memphis-pattern",
+   "cat": "graphic-design-and-posters",
+   "name": "Memphis Pattern",
+   "style": "a 1980s Memphis design graphic, bright squiggles triangles and dots, pastel and primary colors, bold black outlines, a patterned background",
+   "rev": 1
+  },
+  {
+   "id": "brutalist-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Brutalist Poster",
+   "style": "a brutalist graphic poster, huge raw black type, harsh plain layout, clashing flat colors, a stark white background, rough boxes",
+   "rev": 1
+  },
+  {
+   "id": "cut-and-paste-zine",
+   "cat": "graphic-design-and-posters",
+   "name": "Cut-and-Paste Zine",
+   "style": "a cut and paste zine collage, torn paper pieces, photocopy grain, mismatched cut letters, pieces of tape, a black and white photo with colored shapes",
+   "rev": 2
+  },
+  {
+   "id": "flat-vector",
+   "cat": "graphic-design-and-posters",
+   "name": "Flat Vector",
+   "style": "a flat vector illustration, clean geometric shapes made by color alone, bright limited colors, simple shadows, a plain color background",
+   "rev": 1
+  },
+  {
+   "id": "isometric-infographic",
+   "cat": "graphic-design-and-posters",
+   "name": "Isometric Infographic",
+   "style": "an isometric infographic illustration, tiny 3D blocks, clean pastel colors, thin labels with arrows, a light grid background",
+   "rev": 1
+  },
+  {
+   "id": "punk-flyer",
+   "cat": "graphic-design-and-posters",
+   "name": "Punk Flyer",
+   "style": "a punk flyer, photocopied black and white, torn edges, scratchy hand-cut letters, rough tape, harsh high contrast",
+   "rev": 1
+  },
+  {
+   "id": "vaporwave",
+   "cat": "graphic-design-and-posters",
+   "name": "Vaporwave",
+   "style": "a vaporwave poster, pink and cyan gradients, a marble statue, a grid sunset, glitchy text blocks, retro computer windows",
+   "rev": 1
+  },
+  {
+   "id": "grainy-gradient",
+   "cat": "graphic-design-and-posters",
+   "name": "Grainy Gradient",
+   "style": "a modern gradient poster, smooth blurred color blobs, grainy noise texture, big thin sans-serif type, a soft glow background",
+   "rev": 1
+  },
+  {
+   "id": "paper-cut-layers",
+   "cat": "graphic-design-and-posters",
+   "name": "Paper Cut Layers",
+   "style": "a layered paper cut illustration, stacked colored paper shapes, soft drop shadows between layers, clean cut edges, a shadow box background",
+   "rev": 1
+  },
+  {
+   "id": "sticker-bomb",
+   "cat": "graphic-design-and-posters",
+   "name": "Sticker Bomb",
+   "style": "a sticker bomb collage, many glossy die-cut stickers, thick white borders, bright cartoon colors, overlapping on a metal surface",
+   "rev": 1
+  },
+  {
+   "id": "magazine-cover",
+   "cat": "graphic-design-and-posters",
+   "name": "Magazine Cover",
+   "style": "a glossy fashion magazine cover, a big masthead title at the top, small headline text, a bold crop of the person, a clean studio color background",
+   "rev": 1
+  },
+  {
+   "id": "duotone",
+   "cat": "graphic-design-and-posters",
+   "name": "Duotone",
+   "style": "a duotone poster, the photo in two flat ink colors, bold high contrast, big block type, a solid color background",
+   "rev": 1
+  },
+  {
+   "id": "photocopy-zine",
+   "cat": "graphic-design-and-posters",
+   "name": "Photocopy Zine",
+   "style": "a handmade photocopied zine cover, crushed black shadows, gray toner streaks, torn paper fragments, crooked cutout letters and visible tape",
+   "rev": 1
+  },
+  {
+   "id": "sports-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Sports Poster",
+   "style": "a dynamic sports poster, large athlete cutout, smaller action silhouettes, diagonal color bands, grainy stadium lights and enormous condensed lettering",
+   "rev": 2
+  },
+  {
+   "id": "concert-flyer",
+   "cat": "graphic-design-and-posters",
+   "name": "Concert Flyer",
+   "style": "a printed concert flyer, bold central illustration, expressive hand-drawn lettering, limited ink colors, decorative border and worn paper pasted onto a wall",
+   "rev": 1
+  },
+  {
+   "id": "negative-space-logo",
+   "cat": "graphic-design-and-posters",
+   "name": "Negative Space Logo",
+   "style": "a minimalist negative space logo, bold solid shapes, cleverly cut white spaces forming recognizable details and a clean single-color background",
+   "rev": 1
+  },
+  {
+   "id": "vintage-stamp",
+   "cat": "graphic-design-and-posters",
+   "name": "Vintage Stamp",
+   "style": "a vintage postage stamp, finely engraved central image, ornamental frame, small denomination numbers, perforated paper edges and a faded circular postmark",
+   "rev": 1
+  },
+  {
+   "id": "product-packaging",
+   "cat": "graphic-design-and-posters",
+   "name": "Product Packaging",
+   "style": "a colorful retail packaging design, large simplified product illustration, bold label lettering, decorative side panels and a neatly folded printed cardboard box",
+   "rev": 1
+  },
+  {
+   "id": "enamel-badge",
+   "cat": "graphic-design-and-posters",
+   "name": "Enamel Badge",
+   "style": "a collectible enamel badge design, thick raised gold metal outlines, glossy flat colored enamel sections and a small polished metal rim",
+   "rev": 1
+  },
+  {
+   "id": "layered-paper-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Layered Paper Poster",
+   "style": "a layered paper poster, broad colored paper shapes, clean cut edges, raised layers casting short shadows and a deep recessed paper background",
+   "rev": 1
+  },
+  {
+   "id": "circus-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Circus Poster",
+   "style": "a vintage circus advertisement, dramatic central illustration, red and cream sunburst rays, ornamental lettering, decorative stars and weathered printed paper",
+   "rev": 2
+  },
+  {
+   "id": "maximalist-poster",
+   "cat": "graphic-design-and-posters",
+   "name": "Maximalist Poster",
+   "style": "a maximalist graphic poster, oversized shapes, clashing bright patterns, overlapping photographs, playful giant lettering and densely decorated borders",
+   "rev": 1
+  },
+  {
+   "id": "minimal-silhouette",
+   "cat": "graphic-design-and-posters",
+   "name": "Minimal Silhouette",
+   "style": "a minimalist silhouette poster, one large solid black subject shape, a single oversized colored sun, clean horizon lines and wide empty margins",
+   "rev": 1
+  },
+  {
+   "id": "album-cover",
+   "cat": "graphic-design-and-posters",
+   "name": "Album Cover",
+   "style": "a minimalist album cover, one centered object, a soft grainy gradient, thin small type, lots of empty space, a square frame",
+   "rev": 1
+  },
+  {
+   "id": "70s-psychedelic",
+   "cat": "retro-eras",
+   "name": "70s Psychedelic",
+   "style": "a 1970s psychedelic poster, swirling rainbow patterns, wavy lines, warm saturated colors",
+   "rev": 1
+  },
+  {
+   "id": "street-graffiti",
+   "cat": "retro-eras",
+   "name": "Street Graffiti",
+   "style": "a colorful street graffiti mural on a brick wall, spray paint drips, bold outlines",
+   "rev": 1
+  },
+  {
+   "id": "50s-ad-illustration",
+   "cat": "retro-eras",
+   "name": "50s Ad Illustration",
+   "style": "a 1950s advertisement illustration, soft painted people, pastel mint and pink, a retro diner look, a slogan banner, a smooth airbrushed finish",
+   "rev": 1
+  },
+  {
+   "id": "60s-mod-pop",
+   "cat": "retro-eras",
+   "name": "60s Mod Pop",
+   "style": "a 1960s mod pop style, bold black and white op art patterns, bright orange and pink, flat graphic shapes, a patterned background",
+   "rev": 1
+  },
+  {
+   "id": "70s-film-photo",
+   "cat": "retro-eras",
+   "name": "70s Film Photo",
+   "style": "a 1970s film photograph, warm orange and brown tones, soft faded colors, heavy film grain, a wood paneling background",
+   "rev": 1
+  },
+  {
+   "id": "80s-synth-neon",
+   "cat": "retro-eras",
+   "name": "80s Synth Neon",
+   "style": "1980s synthwave, glowing pink and blue neon lines, a chrome grid horizon, a big setting sun, a dark purple sky",
+   "rev": 1
+  },
+  {
+   "id": "90s-camcorder",
+   "cat": "retro-eras",
+   "name": "90s Camcorder",
+   "style": "a 1990s camcorder frame, low resolution video, an orange date stamp, washed colors, soft blur, a home living room background",
+   "rev": 1
+  },
+  {
+   "id": "disposable-flash",
+   "cat": "retro-eras",
+   "name": "Disposable Flash",
+   "style": "a disposable camera photo, harsh direct flash, glowing red eyes, a dark background, grainy color, a slightly crooked frame",
+   "rev": 1
+  },
+  {
+   "id": "y2k-chrome",
+   "cat": "retro-eras",
+   "name": "Y2K Chrome",
+   "style": "a Y2K style, shiny chrome and silver shapes, glossy bubble forms, baby blue and pink, sparkles, a futuristic metallic background",
+   "rev": 1
+  },
+  {
+   "id": "2000s-digicam",
+   "cat": "retro-eras",
+   "name": "2000s Digicam",
+   "style": "an early 2000s digital camera photo, low resolution, harsh flash, over-bright skin, an orange date stamp, a messy party room",
+   "rev": 1
+  },
+  {
+   "id": "victorian-portrait",
+   "cat": "retro-eras",
+   "name": "Victorian Portrait",
+   "style": "a Victorian studio portrait, sepia photo, a stiff pose, a painted backdrop, an ornate card mount, a soft vignette",
+   "rev": 1
+  },
+  {
+   "id": "1930s-rubber-hose",
+   "cat": "retro-eras",
+   "name": "1930s Rubber Hose",
+   "style": "a 1930s rubber hose cartoon, black and white, noodle arms and legs, round pie-cut eyes, bouncy shapes, film grain, a simple background",
+   "rev": 1
+  },
+  {
+   "id": "atomic-age",
+   "cat": "retro-eras",
+   "name": "Atomic Age",
+   "style": "an atomic age illustration, boomerang shapes, starburst stars, pastel turquoise and orange, space-age buildings, a flat mid-century print",
+   "rev": 1
+  },
+  {
+   "id": "victorian-wet-plate",
+   "cat": "retro-eras",
+   "name": "Victorian Wet Plate",
+   "style": "a Victorian wet plate photograph, silvery monochrome tones, darkened corners, long-exposure softness, chemical stains and uneven glass plate edges",
+   "rev": 1
+  },
+  {
+   "id": "antique-sepia",
+   "cat": "retro-eras",
+   "name": "Antique Sepia",
+   "style": "an antique sepia photograph, warm brown tones, faded highlights, fine scratches, yellowed paper, worn corners and an embossed studio card border",
+   "rev": 1
+  },
+  {
+   "id": "silent-cinema",
+   "cat": "retro-eras",
+   "name": "Silent Cinema",
+   "style": "a 1920s silent film frame, black and white, flickering grain, scratches, a soft glow, a title card border, a painted stage set",
+   "rev": 1
+  },
+  {
+   "id": "1940s-film-noir",
+   "cat": "retro-eras",
+   "name": "1940s Film Noir",
+   "style": "a 1940s film noir photograph, hard side lighting, venetian blind shadows, deep black backgrounds, silver highlights and cigarette-free atmospheric haze",
+   "rev": 2
+  },
+  {
+   "id": "1950s-diner",
+   "cat": "retro-eras",
+   "name": "1950s Diner",
+   "style": "a 1950s American diner photograph, shiny chrome counters, red vinyl seats, checkerboard flooring, pastel clothing and glowing neon window signs",
+   "rev": 1
+  },
+  {
+   "id": "1950s-advertisement",
+   "cat": "retro-eras",
+   "name": "1950s Advertisement",
+   "style": "a 1950s painted magazine advertisement, cheerful expressive faces, smooth brush shading, spotless products, creamy pastel colors and a cheerful illustrated kitchen",
+   "rev": 1
+  },
+  {
+   "id": "disco-fever",
+   "cat": "retro-eras",
+   "name": "Disco Fever",
+   "style": "a 1970s disco photograph, sparkling sequined clothing, mirrored dance ball reflections, colored spotlights, glowing floor tiles and star-shaped lens flares",
+   "rev": 1
+  },
+  {
+   "id": "1980s-luxury",
+   "cat": "retro-eras",
+   "name": "1980s Luxury",
+   "style": "a glamorous 1980s fashion photograph, oversized shoulder pads, polished gold accessories, sculpted hair, glossy marble interiors and dramatic soft studio lighting",
+   "rev": 1
+  },
+  {
+   "id": "mall-portrait",
+   "cat": "retro-eras",
+   "name": "Mall Portrait",
+   "style": "an awkward 1980s mall studio portrait, stiff formal pose, soft-focus glow, matching pastel sweaters and a blue mottled fabric backdrop with diagonal laser lights",
+   "rev": 1
+  },
+  {
+   "id": "synthwave",
+   "cat": "retro-eras",
+   "name": "Synthwave",
+   "style": "a retro synthwave illustration, enormous banded pink sunset, glowing purple perspective grid, dark palm silhouettes and distant angular mountains",
+   "rev": 2
+  },
+  {
+   "id": "vhs-tape",
+   "cat": "retro-eras",
+   "name": "VHS Tape",
+   "style": "a 1980s VHS tape look, soft blurry video, color bleeding, tracking lines, bright leotard colors, a pastel studio set",
+   "rev": 1
+  },
+  {
+   "id": "90s-fisheye",
+   "cat": "retro-eras",
+   "name": "90s Fisheye",
+   "style": "a 1990s skate photograph, extreme fisheye lens distortion, curved horizon, oversized foreground, black circular corners and bright outdoor flash",
+   "rev": 1
+  },
+  {
+   "id": "instant-film",
+   "cat": "retro-eras",
+   "name": "Instant Film",
+   "style": "an instant film photo, a white square frame, faded warm colors, soft focus, light leaks, a hand-written caption",
+   "rev": 1
+  },
+  {
+   "id": "aqua-desktop",
+   "cat": "retro-eras",
+   "name": "Aqua Desktop",
+   "style": "a glossy early 2000s computer wallpaper, transparent aqua bubbles, shiny glass buttons, vivid green grass, blue sky and sparkling water reflections",
+   "rev": 1
+  },
+  {
+   "id": "digicam-flash",
+   "cat": "retro-eras",
+   "name": "Digicam Flash",
+   "style": "a compact digital camera snapshot, harsh frontal flash, bright reflective skin, dark background, slight sensor noise, cool colors and clipped highlights",
+   "rev": 1
+  },
+  {
+   "id": "mech-armor",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Mech Armor",
+   "style": "a cinematic sci-fi film still, dressed in sleek robotic mech armor with hard-surface plates, glowing seams and exposed mechanical joints, face uncovered, volumetric light",
+   "rev": 1
+  },
+  {
+   "id": "cyberpunk-neon",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Cyberpunk Neon",
+   "style": "a cyberpunk neon illustration, the face and hair lit by strong pink and cyan neon light, thin glowing circuit lines on the skin, a futuristic jacket with glowing light bands, a rainy neon city at night in the background",
+   "rev": 2
+  },
+  {
+   "id": "steampunk",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Steampunk",
+   "style": "a steampunk illustration, brass goggles, gears, leather and copper machinery, warm sepia light",
+   "rev": 1
+  },
+  {
+   "id": "dark-fantasy-knight",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Dark Fantasy Knight",
+   "style": "dark fantasy game key art, massive ornate gothic armor, stormy sky, embers, moody dramatic light, rich painterly detail",
+   "rev": 1
+  },
+  {
+   "id": "post-apocalyptic",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Post-Apocalyptic",
+   "style": "a cinematic post-apocalyptic film still, scavenged survival gear, ruined overgrown city, rusted cars, dust in golden sunlight, muted colors",
+   "rev": 1
+  },
+  {
+   "id": "ancient-alien",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Ancient Alien",
+   "style": "an epic cinematic film still, seen from the waist up and facing the camera before a towering ancient stone monolith with glowing alien glyphs, pyramids and a huge ancient spacecraft in the hazy desert sky, golden dust",
+   "rev": 1
+  },
+  {
+   "id": "solarpunk",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Solarpunk",
+   "style": "a solarpunk scene, green plants growing on white buildings, solar panels, wind turbines, warm sunlight, bright optimistic colors",
+   "rev": 1
+  },
+  {
+   "id": "dieselpunk",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Dieselpunk",
+   "style": "a dieselpunk scene, riveted steel, heavy machines, soot and oil stains, a 1940s industrial look, an orange furnace glow, smoky air",
+   "rev": 1
+  },
+  {
+   "id": "space-opera",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Space Opera",
+   "style": "a space opera scene, a huge starship, a glowing nebula sky, dramatic painted lighting, small figures for scale, rich blue and orange colors",
+   "rev": 1
+  },
+  {
+   "id": "realistic-space-station",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Realistic Space Station",
+   "style": "a realistic space station interior, clean white panels, handrails, soft practical lights, small windows with a view of Earth, a cinematic documentary look",
+   "rev": 1
+  },
+  {
+   "id": "enchanted-forest",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Enchanted Forest",
+   "style": "an enchanted forest, glowing mushrooms and floating lights, mossy trees, soft mist, deep teal and gold colors, a magical atmosphere",
+   "rev": 1
+  },
+  {
+   "id": "elven-portrait",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Elven Portrait",
+   "style": "an elven fantasy portrait, pointed ears, a silver leaf crown, flowing pale clothes, soft glowing forest light, delicate jewelry",
+   "rev": 1
+  },
+  {
+   "id": "western-film",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Western Film",
+   "style": "a classic western film still, a dusty desert town, golden hour light, wide-brim hats, warm sepia tones, a wide cinematic frame",
+   "rev": 1
+  },
+  {
+   "id": "film-noir",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Film Noir",
+   "style": "a film noir still, black and white, hard window-blind shadows, a smoky haze, a trench coat, a wet street, high contrast",
+   "rev": 1
+  },
+  {
+   "id": "cinematic-teal-orange",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Cinematic Teal-Orange",
+   "style": "a cinematic movie still, a wide anamorphic frame, teal and orange color grade, horizontal lens flares, shallow depth of field, film grain",
+   "rev": 1
+  },
+  {
+   "id": "desert-sci-fi",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Desert Sci-Fi",
+   "style": "a desert science fiction film still, layered protective fabrics, enormous sand dunes, distant monumental structures, airborne dust and intense golden sunlight",
+   "rev": 1
+  },
+  {
+   "id": "lunar-explorer",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Lunar Explorer",
+   "style": "a cinematic lunar exploration photograph, bulky white space suit, curved reflective visor, powdery gray ground, black sky and a distant blue planet",
+   "rev": 1
+  },
+  {
+   "id": "alien-fashion",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Alien Fashion",
+   "style": "a futuristic alien fashion portrait, opalescent skin, elongated elegant features, reflective sculpted clothing and a smooth pearly extraterrestrial landscape",
+   "rev": 1
+  },
+  {
+   "id": "fairy-wings",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Fairy Wings",
+   "style": "a fantasy fairy portrait, enormous translucent butterfly wings, delicate flower clothing, tiny sparkling dew drops and a garden of oversized flowers",
+   "rev": 1
+  },
+  {
+   "id": "dragon-companion",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Dragon Companion",
+   "style": "a high fantasy painting, a gentle enormous dragon curled beside the subject, detailed overlapping scales, folded wings and misty mountain peaks",
+   "rev": 1
+  },
+  {
+   "id": "floating-islands",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Floating Islands",
+   "style": "a fantasy landscape painting, enormous floating islands with exposed rocky undersides, hanging roots, waterfalls disappearing into clouds and golden distant skies",
+   "rev": 1
+  },
+  {
+   "id": "underwater-kingdom",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Underwater Kingdom",
+   "style": "an underwater fantasy illustration, pearl-covered towers, coral gardens, flowing fabrics, floating bubbles and bright sunbeams filtering through turquoise water",
+   "rev": 1
+  },
+  {
+   "id": "mushroom-village",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Mushroom Village",
+   "style": "a whimsical fantasy painting, giant spotted mushroom houses, tiny round windows, winding cobblestone paths, oversized ferns and warm lantern light",
+   "rev": 1
+  },
+  {
+   "id": "ice-kingdom",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Ice Kingdom",
+   "style": "a frozen fantasy illustration, towering translucent ice palaces, frost-covered clothing, delicate snow crystals and pale blue light reflected across frozen ground",
+   "rev": 1
+  },
+  {
+   "id": "wizard-academy",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Wizard Academy",
+   "style": "a magical academy illustration, flowing scholarly robes, floating books, glowing handwritten symbols, towering wooden bookshelves and warm candlelit staircases",
+   "rev": 1
+  },
+  {
+   "id": "magic-portal",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Magic Portal",
+   "style": "a cinematic fantasy scene, enormous circular portal of swirling golden light, bright sparks, windblown fabric and a different landscape visible through the opening",
+   "rev": 1
+  },
+  {
+   "id": "castlecore",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Castlecore",
+   "style": "a romantic medieval fantasy scene, weathered castle towers, ivy-covered stone arches, embroidered clothing, rolling green hills and low morning mist",
+   "rev": 1
+  },
+  {
+   "id": "gothic-vampire",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Gothic Vampire",
+   "style": "a gothic vampire film portrait, pale porcelain complexion, dark velvet clothing, dramatic red accents, towering arched windows and cold moonlight",
+   "rev": 1
+  },
+  {
+   "id": "royal-masquerade",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Royal Masquerade",
+   "style": "a cinematic royal masquerade scene, intricate gold masks, embroidered evening clothes, enormous chandeliers, crimson curtains and a glowing palace ballroom",
+   "rev": 1
+  },
+  {
+   "id": "rococo-palace",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Rococo Palace",
+   "style": "a lavish historical fantasy portrait, pastel embroidered clothing, elaborate curled hair, gilded furniture, painted ceilings and soft pink palace interiors",
+   "rev": 1
+  },
+  {
+   "id": "wild-west",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Wild West",
+   "style": "a cinematic western film still, worn leather boots, broad-brimmed hats, dusty wooden storefronts, long shadows and warm sunlight cutting through drifting dust",
+   "rev": 1
+  },
+  {
+   "id": "liminal-space",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Liminal Space",
+   "style": "a surreal cinematic photograph, endless empty corridors, repeating doorways, faded yellow walls, buzzing fluorescent ceiling lights and strangely still indoor air",
+   "rev": 1
+  },
+  {
+   "id": "dream-pool",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Dream Pool",
+   "style": "a surreal dreamlike film scene, endless shallow turquoise pools, white tiled arches, impossible staircases, soft skylight and rippling reflections across the walls",
+   "rev": 1
+  },
+  {
+   "id": "tiny-world",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Tiny World",
+   "style": "a whimsical fantasy photograph, miniature subject surrounded by enormous everyday objects, towering grass blades, giant dew drops and shallow macro lens focus",
+   "rev": 1
+  },
+  {
+   "id": "symmetrical-cinema",
+   "cat": "sci-fi-fantasy-and-cinema",
+   "name": "Symmetrical Cinema",
+   "style": "a carefully staged comedy film still, perfectly centered subject, symmetrical architecture, pastel walls, coordinated costumes, flat frontal lighting and precise geometric framing",
+   "rev": 1
+  },
+  {
+   "id": "particle-sculpture",
+   "cat": "special-effects-and-materials",
+   "name": "Particle Sculpture",
+   "style": "a sculpture formed from millions of floating glowing golden particles, half dissolving into the air, dark void, cinematic title sequence look",
+   "rev": 1
+  },
+  {
+   "id": "exploded-view",
+   "cat": "special-effects-and-materials",
+   "name": "Exploded View",
+   "style": "a technical exploded view diagram, built as a robot with every part separated and floating in order, thin leader lines, clean engineering illustration",
+   "rev": 1
+  },
+  {
+   "id": "thermal-camera",
+   "cat": "special-effects-and-materials",
+   "name": "Thermal Camera",
+   "style": "a thermal imaging camera picture, false colors from purple to orange, yellow and white, heat glow",
+   "rev": 1
+  },
+  {
+   "id": "x-ray",
+   "cat": "special-effects-and-materials",
+   "name": "X-Ray",
+   "style": "an X-ray scan, glowing blue-white bones visible through a translucent body, black background",
+   "rev": 1
+  },
+  {
+   "id": "bioluminescent",
+   "cat": "special-effects-and-materials",
+   "name": "Bioluminescent",
+   "style": "a bioluminescent night scene, glowing cyan and green patterns across the body, deep blue darkness, magical forest",
+   "rev": 1
+  },
+  {
+   "id": "living-fire",
+   "cat": "special-effects-and-materials",
+   "name": "Living Fire",
+   "style": "a figure made of living fire, flames forming the whole shape, glowing embers and sparks, dark background",
+   "rev": 1
+  },
+  {
+   "id": "double-exposure",
+   "cat": "special-effects-and-materials",
+   "name": "Double Exposure",
+   "style": "a double exposure portrait, the silhouette filled with a misty pine forest and mountains, clean white background",
+   "rev": 1
+  },
+  {
+   "id": "knitted-yarn",
+   "cat": "special-effects-and-materials",
+   "name": "Knitted Yarn",
+   "style": "a knitted yarn world, chunky stitches, visible yarn loops, soft wool colors, a knitted fabric background",
+   "rev": 1
+  },
+  {
+   "id": "embroidery-patch",
+   "cat": "special-effects-and-materials",
+   "name": "Embroidery Patch",
+   "style": "an embroidered patch, dense colored thread stitches, a raised satin texture, a stitched border, a fabric backing",
+   "rev": 1
+  },
+  {
+   "id": "toy-brick-build",
+   "cat": "special-effects-and-materials",
+   "name": "Toy Brick Build",
+   "style": "a toy brick build, small interlocking plastic bricks, round studs, glossy plastic, a toy baseplate background",
+   "rev": 1
+  },
+  {
+   "id": "vinyl-toy",
+   "cat": "special-effects-and-materials",
+   "name": "Vinyl Toy",
+   "style": "a collectible vinyl toy figure, smooth glossy plastic, a big head and a small body, a simple painted face, a display shelf",
+   "rev": 1
+  },
+  {
+   "id": "inflatable-balloon",
+   "cat": "special-effects-and-materials",
+   "name": "Inflatable Balloon",
+   "style": "a glossy inflatable balloon sculpture, puffy rounded shapes, shiny wrinkles, soft reflections, a bright studio backdrop",
+   "rev": 1
+  },
+  {
+   "id": "liquid-chrome",
+   "cat": "special-effects-and-materials",
+   "name": "Liquid Chrome",
+   "style": "liquid chrome metal, a mirror-smooth silver surface, flowing melted shapes, sharp reflections, a soft studio gradient",
+   "rev": 1
+  },
+  {
+   "id": "marble-statue",
+   "cat": "special-effects-and-materials",
+   "name": "Marble Statue",
+   "style": "a white marble statue, smooth carved stone, fine veins, chisel marks, soft museum light, a plain plinth",
+   "rev": 1
+  },
+  {
+   "id": "holographic-foil",
+   "cat": "special-effects-and-materials",
+   "name": "Holographic Foil",
+   "style": "a holographic foil look, rainbow shifting colors, a shiny iridescent surface, sparkling metallic glints, a pastel gradient background",
+   "rev": 1
+  },
+  {
+   "id": "light-painting",
+   "cat": "special-effects-and-materials",
+   "name": "Light Painting",
+   "style": "a long exposure light painting, glowing streaks of colored light, trails drawn in the air, a dark night scene",
+   "rev": 1
+  },
+  {
+   "id": "glitch-art",
+   "cat": "special-effects-and-materials",
+   "name": "Glitch Art",
+   "style": "a glitch art effect, sliced shifted color bands, an RGB split, pixel blocks, scan line noise, a distorted digital background",
+   "rev": 1
+  },
+  {
+   "id": "solid-gold",
+   "cat": "special-effects-and-materials",
+   "name": "Solid Gold",
+   "style": "a solid gold statue, polished golden surfaces, finely sculpted details, warm reflected light and a dark museum pedestal background",
+   "rev": 1
+  },
+  {
+   "id": "clear-glass",
+   "cat": "special-effects-and-materials",
+   "name": "Clear Glass",
+   "style": "a transparent blown glass sculpture, thick curved edges, visible refraction, bright white reflections and concentrated light patterns on a clean studio floor",
+   "rev": 1
+  },
+  {
+   "id": "crystal-facets",
+   "cat": "special-effects-and-materials",
+   "name": "Crystal Facets",
+   "style": "a faceted crystal sculpture, sharp transparent gemstone planes, rainbow light refraction, sparkling edges and colored reflections scattered across a dark surface",
+   "rev": 1
+  },
+  {
+   "id": "water-sculpture",
+   "cat": "special-effects-and-materials",
+   "name": "Water Sculpture",
+   "style": "a sculpture formed entirely from clear flowing water, curved liquid sheets, suspended droplets, splashing edges and rippling reflections on a blue surface",
+   "rev": 1
+  },
+  {
+   "id": "smoke-sculpture",
+   "cat": "special-effects-and-materials",
+   "name": "Smoke Sculpture",
+   "style": "a sculpture formed from curling white smoke, layered translucent wisps, delicate swirling contours and soft backlighting against a deep black background",
+   "rev": 1
+  },
+  {
+   "id": "cloud-sculpture",
+   "cat": "special-effects-and-materials",
+   "name": "Cloud Sculpture",
+   "style": "a sculpture made entirely of fluffy white clouds, soft billowing edges, rounded vapor forms, glowing sunlight and a clear blue sky",
+   "rev": 1
+  },
+  {
+   "id": "jelly-candy",
+   "cat": "special-effects-and-materials",
+   "name": "Jelly Candy",
+   "style": "a translucent gummy candy sculpture, bright fruit colors, rounded soft edges, glossy sticky surfaces, tiny trapped bubbles and a pastel studio background",
+   "rev": 1
+  },
+  {
+   "id": "mother-of-pearl",
+   "cat": "special-effects-and-materials",
+   "name": "Mother of Pearl",
+   "style": "a mother-of-pearl sculpture, smooth milky surfaces, shifting pink and green iridescence, delicate shell layers and a softly lit ivory background",
+   "rev": 1
+  },
+  {
+   "id": "wireframe",
+   "cat": "special-effects-and-materials",
+   "name": "Wireframe",
+   "style": "a glowing 3D wireframe model, fine connected geometric mesh lines following every surface, visible polygon structure and a dark computer display background",
+   "rev": 1
+  },
+  {
+   "id": "pixel-sorting",
+   "cat": "special-effects-and-materials",
+   "name": "Pixel Sorting",
+   "style": "a pixel sorting artwork, long vertical streaks of color pulled from the subject, sharp rectangular trails and recognizable fragments of the original image",
+   "rev": 1
+  },
+  {
+   "id": "kaleidoscope",
+   "cat": "special-effects-and-materials",
+   "name": "Kaleidoscope",
+   "style": "a kaleidoscopic image, repeated mirrored slices of the subject, precise radial symmetry, colorful geometric patterns and a central star-shaped arrangement",
+   "rev": 1
+  },
+  {
+   "id": "faded-90s-snapshot",
+   "cat": "photo-looks",
+   "name": "Faded 90s Snapshot",
+   "style": "a 1990s point and shoot snapshot, slightly faded colors, green tint in the shadows, on-camera flash, soft focus, drugstore print grain",
+   "rev": 1
+  },
+  {
+   "id": "instant-print",
+   "cat": "photo-looks",
+   "name": "Instant Print",
+   "style": "an instant film print, thick white border around the picture, soft washed colors, faint chemical blotches, slightly blurry corners",
+   "rev": 1
+  },
+  {
+   "id": "noir-street-b-w",
+   "cat": "photo-looks",
+   "name": "Noir Street B&W",
+   "style": "a high contrast black and white film photograph, deep black shadows, bright whites, heavy grain, dramatic street light",
+   "rev": 1
+  },
+  {
+   "id": "soft-b-w-portrait",
+   "cat": "photo-looks",
+   "name": "Soft B&W Portrait",
+   "style": "a classic black and white studio portrait, soft window light, smooth gray tones, fine grain, plain dark gray backdrop",
+   "rev": 1
+  },
+  {
+   "id": "infrared-dream",
+   "cat": "photo-looks",
+   "name": "Infrared Dream",
+   "style": "an infrared film photograph, glowing white leaves, near black sky, pink and red foliage, dreamy soft glow",
+   "rev": 1
+  },
+  {
+   "id": "tintype",
+   "cat": "photo-looks",
+   "name": "Tintype",
+   "style": "a tintype wet plate photograph, dark metal plate, uneven swirled edges, chemical stains, scratches, grainy gray tones",
+   "rev": 1
+  },
+  {
+   "id": "sepia-cabinet-card",
+   "cat": "photo-looks",
+   "name": "Sepia Cabinet Card",
+   "style": "an old sepia cabinet card portrait, brown toned print, faded cracked paper, stiff studio pose, painted backdrop, worn cardboard mount",
+   "rev": 1
+  },
+  {
+   "id": "1970s-snapshot",
+   "cat": "photo-looks",
+   "name": "1970s Snapshot",
+   "style": "a 1970s snapshot print, warm orange and brown color cast, faded dyes, soft focus, rounded white border, dust and small scratches",
+   "rev": 1
+  },
+  {
+   "id": "1980s-studio-portrait",
+   "cat": "photo-looks",
+   "name": "1980s Studio Portrait",
+   "style": "a 1980s studio portrait, soft glow lens, bright colorful gradient backdrop, big hair lighting, glossy saturated colors",
+   "rev": 1
+  },
+  {
+   "id": "y2k-digicam",
+   "cat": "photo-looks",
+   "name": "Y2K Digicam",
+   "style": "an early 2000s digital compact camera photo, harsh flash, blown out highlights, low resolution, blocky compression, orange date stamp",
+   "rev": 1
+  },
+  {
+   "id": "vhs-camcorder",
+   "cat": "photo-looks",
+   "name": "VHS Camcorder",
+   "style": "a VHS camcorder still, horizontal scan lines, color bleeding, soft blurry image, white date text, tracking noise at the bottom",
+   "rev": 1
+  },
+  {
+   "id": "cinematic-anamorphic",
+   "cat": "photo-looks",
+   "name": "Cinematic Anamorphic",
+   "style": "a cinematic widescreen film still, horizontal blue lens flare streaks, teal and orange color grade, oval blurry highlights, black bars",
+   "rev": 1
+  },
+  {
+   "id": "golden-hour",
+   "cat": "photo-looks",
+   "name": "Golden Hour",
+   "style": "a golden hour photograph, low warm sun from the side, long soft shadows, glowing rim light on hair, warm hazy air",
+   "rev": 1
+  },
+  {
+   "id": "dramatic-side-light",
+   "cat": "photo-looks",
+   "name": "Dramatic Side Light",
+   "style": "a studio portrait with strong side light, one small triangle of light on the shadow cheek, dark moody background, deep shadows",
+   "rev": 1
+  },
+  {
+   "id": "candid-street",
+   "cat": "photo-looks",
+   "name": "Candid Street",
+   "style": "a candid street photograph, wide angle lens, busy city background, motion blur on passers-by, muted colors, slight grain",
+   "rev": 1
+  },
+  {
+   "id": "overhead-food",
+   "cat": "photo-looks",
+   "name": "Overhead Food",
+   "style": "an overhead food photograph, dishes on a rustic wooden table, soft window light from one side, small props, linen napkin",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bowl of ramen"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "product-studio",
+   "cat": "photo-looks",
+   "name": "Product Studio",
+   "style": "a product photograph on a seamless colored backdrop, soft box light, clean reflection on the surface, crisp edges, soft shadow",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a perfume bottle"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "warm-35mm-film",
+   "cat": "photo-looks",
+   "name": "Warm 35mm Film",
+   "style": "a 35mm color film photograph, warm peach skin tones, muted greens, fine visible grain, creamy highlights and gently faded shadows",
+   "rev": 1
+  },
+  {
+   "id": "vintage-slide-film",
+   "cat": "photo-looks",
+   "name": "Vintage Slide Film",
+   "style": "a color slide film photograph, deeply saturated colors, strong contrast, rich blue sky, crisp fine grain, slightly dark corners",
+   "rev": 1
+  },
+  {
+   "id": "black-and-white-film",
+   "cat": "photo-looks",
+   "name": "Black and White Film",
+   "style": "a black and white film photograph, coarse silver grain, deep blacks, bright whites, rich gray midtones and strong directional light",
+   "rev": 1
+  },
+  {
+   "id": "cinema-film-night",
+   "cat": "photo-looks",
+   "name": "Cinema Film Night",
+   "style": "a nighttime cinema film photograph, glowing red halos around bright lights, teal shadows, amber streetlights, visible film grain and wet reflections",
+   "rev": 1
+  },
+  {
+   "id": "cross-processed-film",
+   "cat": "photo-looks",
+   "name": "Cross Processed Film",
+   "style": "a cross processed film photograph, green and yellow color cast, magenta shadows, punchy contrast, coarse grain, dark vignette",
+   "rev": 1
+  },
+  {
+   "id": "film-light-leaks",
+   "cat": "photo-looks",
+   "name": "Film Light Leaks",
+   "style": "an old film photograph, broad translucent orange and red light leaks across one edge, faded colors, dusty grain and uneven exposure",
+   "rev": 1
+  },
+  {
+   "id": "1990s-disposable",
+   "cat": "photo-looks",
+   "name": "1990s Disposable",
+   "style": "a 1990s disposable camera photograph, harsh frontal flash, dark corners, greenish shadows, coarse color grain, slightly uneven framing and a small orange date stamp",
+   "rev": 1
+  },
+  {
+   "id": "photo-booth-print",
+   "cat": "photo-looks",
+   "name": "Photo Booth Print",
+   "style": "a vintage photo booth print, four small black and white photographs stacked vertically, different expressions, direct flash, dark curtains and narrow white borders",
+   "rev": 1
+  },
+  {
+   "id": "fisheye-lens",
+   "cat": "photo-looks",
+   "name": "Fisheye Lens",
+   "style": "a circular fisheye photograph, dramatically curved straight lines, an enlarged central subject, stretched surroundings and a thick black circular edge",
+   "rev": 1
+  },
+  {
+   "id": "macro-photography",
+   "cat": "photo-looks",
+   "name": "Macro Photography",
+   "style": "an extreme macro photograph, tiny surface textures filling the frame, individual fibers and droplets in sharp focus, soft circular highlights in the distant background",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ladybug on a leaf"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "creamy-bokeh",
+   "cat": "photo-looks",
+   "name": "Creamy Bokeh",
+   "style": "a shallow focus portrait photograph, sharp eyes and fine subject details, a smoothly blurred background with large overlapping circles of warm light",
+   "rev": 1
+  },
+  {
+   "id": "motion-panning",
+   "cat": "photo-looks",
+   "name": "Motion Panning",
+   "style": "a panning action photograph, a sharply focused moving subject, long horizontal streaks of color behind it, blurred ground and a strong sense of speed",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a running dog"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "long-exposure",
+   "cat": "photo-looks",
+   "name": "Long Exposure",
+   "style": "a long exposure night photograph, silky smooth water, streaking red and white car light trails, star points, sharp buildings",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a waterfall"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "soft-focus-dream",
+   "cat": "photo-looks",
+   "name": "Soft Focus Dream",
+   "style": "a soft focus photograph, glowing white highlights spreading into nearby colors, delicate pastel haze, soft edges and gentle light filtering through the background",
+   "rev": 1
+  },
+  {
+   "id": "moonlit-night",
+   "cat": "photo-looks",
+   "name": "Moonlit Night",
+   "style": "a moonlit night photograph, cool blue silver light from above, deep navy shadows, pale luminous edges and a dim misty background",
+   "rev": 1
+  },
+  {
+   "id": "neon-split-light",
+   "cat": "photo-looks",
+   "name": "Neon Split Light",
+   "style": "a neon studio photograph, vivid magenta light on one side, electric cyan light on the other, bright colored edges and a dark smoky background",
+   "rev": 1
+  },
+  {
+   "id": "high-key-studio",
+   "cat": "photo-looks",
+   "name": "High Key Studio",
+   "style": "a high key beauty photograph, bright white backdrop, soft even shadowless light, glowing smooth skin, pastel tones",
+   "rev": 1
+  },
+  {
+   "id": "luxury-product",
+   "cat": "photo-looks",
+   "name": "Luxury Product",
+   "style": "a dark luxury product photograph, black glossy reflective surface, thin rim light on the edges, water drops, deep shadows",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a perfume bottle"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "editorial-fashion",
+   "cat": "photo-looks",
+   "name": "Editorial Fashion",
+   "style": "a fashion editorial photograph, full length composition, bold geometric scenery, hard directional sunlight, crisp fabric textures and a carefully limited color palette",
+   "rev": 1
+  },
+  {
+   "id": "wedding-film",
+   "cat": "photo-looks",
+   "name": "Wedding Film",
+   "style": "a romantic wedding photograph, soft ivory highlights, pale green foliage, delicate fabric detail, gentle backlighting, fine film grain and airy outdoor scenery",
+   "rev": 1
+  },
+  {
+   "id": "drone-top-down",
+   "cat": "photo-looks",
+   "name": "Drone Top Down",
+   "style": "a straight down aerial drone photograph, flattened perspective, geometric patterns, tiny visible details, long directional shadows and the ground filling the entire frame",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small red boat on blue water"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "underwater-photo",
+   "cat": "photo-looks",
+   "name": "Underwater Photo",
+   "style": "an underwater photograph, turquoise surroundings, rippling sunlight patterns across the subject, drifting bubbles, suspended particles and blue fading into the distance",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sea turtle"
+    }
+   },
+   "rev": 1
+  },
+  {
+   "id": "water-drop-portrait",
+   "cat": "photo-looks",
+   "name": "Water Drop Portrait",
+   "style": "a close black and white portrait photograph, wet skin covered with individual sparkling water droplets, sharp side lighting and a deep black background",
+   "rev": 1
+  },
+  {
+   "id": "restore-old-photo",
+   "cat": "edit-prompts",
+   "name": "Restore Old Photo",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Restore this old photograph. Repair scratches, stains, creases and faded areas. Recover natural detail while preserving the original faces, clothing, composition and period appearance."
+   },
+   "rev": 1
+  },
+  {
+   "id": "remove-scratches-only",
+   "cat": "edit-prompts",
+   "name": "Remove Scratches Only",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Remove only the scratches, stains and dust spots from this photo. Do not change any face, color or detail."
+   },
+   "rev": 1
+  },
+  {
+   "id": "repair-torn-photo",
+   "cat": "edit-prompts",
+   "name": "Repair Torn Photo",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Reconstruct the torn or missing sections of this photograph using the visible surroundings. Match the original paper texture, grain and colors. Preserve all intact areas."
+   },
+   "rev": 1
+  },
+  {
+   "id": "upscale-detail",
+   "cat": "edit-prompts",
+   "name": "Upscale Detail",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Make this photo look like a high resolution version of itself with finer detail. Do not change any face, text or object."
+   },
+   "rev": 1
+  },
+  {
+   "id": "change-time-of-day",
+   "cat": "edit-prompts",
+   "name": "Change Time of Day",
+   "sub": "Light and time",
+   "style": "",
+   "text": {
+    "edit": "Change the time of day to {time_of_day}. Adjust the sky, light direction, color temperature and shadows. Keep the same people, objects, location and camera position."
+   },
+   "rev": 1,
+   "fields": {
+    "time_of_day": {
+     "label": "Time of day",
+     "default": "sunset, with warm low light"
+    }
+   }
+  },
+  {
+   "id": "change-the-season",
+   "cat": "edit-prompts",
+   "name": "Change the Season",
+   "sub": "Light and time",
+   "style": "",
+   "text": {
+    "edit": "Change the season to {season}. Update foliage, ground cover, weather and daylight accordingly. Keep the people, buildings, roads, camera angle and object positions unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "season": {
+     "label": "Season",
+     "default": "winter, with fresh snow"
+    }
+   }
+  },
+  {
+   "id": "day-to-night",
+   "cat": "edit-prompts",
+   "name": "Day to Night",
+   "sub": "Light and time",
+   "style": "",
+   "text": {
+    "edit": "Turn this daytime photograph into a moonlit night scene. Add cool blue shadows and warm light from existing windows and lamps. Preserve the location, people and composition."
+   },
+   "rev": 1
+  },
+  {
+   "id": "remove-background-to-white",
+   "cat": "edit-prompts",
+   "name": "Remove Background to White",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Remove the background and put the subject on pure white. Keep the subject's shape, color and details exactly the same."
+   },
+   "rev": 1
+  },
+  {
+   "id": "blur-the-background",
+   "cat": "edit-prompts",
+   "name": "Blur the Background",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Blur the background strongly like a portrait lens, and keep the person sharp. Do not change the person or the colors."
+   },
+   "rev": 1
+  },
+  {
+   "id": "remove-a-person",
+   "cat": "edit-prompts",
+   "name": "Remove a Person",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Remove {person_to_remove} and their shadow. Fill the space naturally from the surrounding scene. Preserve every remaining person, their faces, clothing and positions."
+   },
+   "rev": 1,
+   "fields": {
+    "person_to_remove": {
+     "label": "Who to remove",
+     "default": "the man in the yellow raincoat"
+    }
+   }
+  },
+  {
+   "id": "place-person-in-scene",
+   "cat": "edit-prompts",
+   "name": "Place Person in Scene",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Put the person from this photo into {scene}. Keep the face, hair, clothes and pose the same, and match the light and shadows to the scene."
+   },
+   "rev": 1,
+   "fields": {
+    "scene": {
+     "label": "Scene",
+     "default": "a sunny beach at noon"
+    }
+   }
+  },
+  {
+   "id": "change-outfit",
+   "cat": "edit-prompts",
+   "name": "Change Outfit",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Dress {person} in {outfit}. Make the fabric follow the existing pose with natural folds and shadows. Preserve the face, hair, body proportions, hands and background."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    },
+    "outfit": {
+     "label": "Outfit",
+     "default": "a black leather jacket"
+    }
+   }
+  },
+  {
+   "id": "change-hair-color",
+   "cat": "edit-prompts",
+   "name": "Change Hair Color",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Change the hair color of {person} to {hair_color}. Preserve the hairstyle, individual strands, natural highlights and shadows. Keep the face, eyebrows, clothing and surroundings unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    },
+    "hair_color": {
+     "label": "Hair color",
+     "default": "copper red"
+    }
+   }
+  },
+  {
+   "id": "change-expression",
+   "cat": "edit-prompts",
+   "name": "Change Expression",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Change the expression of {person} to {expression}. Adjust the mouth, cheeks and eyes naturally. Preserve the person's identity, head position, hairstyle, clothing and surroundings."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    },
+    "expression": {
+     "label": "Expression",
+     "default": "a big, warm smile"
+    }
+   }
+  },
+  {
+   "id": "replace-text-on-sign",
+   "cat": "edit-prompts",
+   "name": "Replace Text on Sign",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Replace the text \"{old_text}\" with \"{new_text}\". Keep the same font, color, size and the rest of the picture unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "old_text": {
+     "label": "Old text",
+     "default": "CAFE LUNA"
+    },
+    "new_text": {
+     "label": "New text",
+     "default": "BOOK CLUB"
+    }
+   }
+  },
+  {
+   "id": "expand-the-frame",
+   "cat": "edit-prompts",
+   "name": "Expand the Frame",
+   "sub": "Camera and framing",
+   "style": "",
+   "text": {
+    "edit": "Show a wider view of this scene as if the camera moved {distance} farther back. Reveal the surrounding environment naturally. Preserve the original subject, location, pose and viewing direction."
+   },
+   "rev": 1,
+   "fields": {
+    "distance": {
+     "label": "How far",
+     "default": "a few steps"
+    }
+   }
+  },
+  {
+   "id": "change-camera-angle",
+   "cat": "edit-prompts",
+   "name": "Change Camera Angle",
+   "sub": "Camera and framing",
+   "style": "",
+   "text": {
+    "edit": "Show the same scene from {camera_angle}. Rebuild the perspective and visible surfaces consistently. Preserve the subject's identity, design, clothing, surroundings and relative object positions."
+   },
+   "rev": 1,
+   "fields": {
+    "camera_angle": {
+     "label": "Camera angle",
+     "default": "a low angle, looking up"
+    }
+   }
+  },
+  {
+   "id": "chibi-character",
+   "cat": "edit-prompts",
+   "name": "Chibi Character",
+   "sub": "Fun",
+   "style": "",
+   "text": {
+    "edit": "Turn the person into a cute chibi character with a big head and a tiny body. Keep the hair, outfit colors and expression recognizable."
+   },
+   "rev": 1
+  },
+  {
+   "id": "time-travel-decade",
+   "cat": "edit-prompts",
+   "name": "Time Travel Decade",
+   "sub": "Fun",
+   "style": "",
+   "text": {
+    "edit": "Put the person in the {decade}. Change the clothes, hair, place and photo quality to match. Keep the face recognizable."
+   },
+   "rev": 1,
+   "fields": {
+    "decade": {
+     "label": "Decade",
+     "default": "1970s"
+    }
+   }
+  },
+  {
+   "id": "colorize-photo",
+   "cat": "edit-prompts",
+   "name": "Colorize Photo",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Add realistic colors to this black and white photograph. Use natural skin tones and colors appropriate to {time_period}. Keep the original faces, lighting, textures and composition."
+   },
+   "rev": 1,
+   "fields": {
+    "time_period": {
+     "label": "Time period",
+     "default": "the 1940s"
+    }
+   }
+  },
+  {
+   "id": "sharpen-photo",
+   "cat": "edit-prompts",
+   "name": "Sharpen Photo",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Improve the sharpness of {area}. Recover fine edges and natural surface details. Keep facial features, colors, background and framing unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "area": {
+     "label": "Area",
+     "default": "the whole photo"
+    }
+   }
+  },
+  {
+   "id": "fix-exposure",
+   "cat": "edit-prompts",
+   "name": "Fix Exposure",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Correct the exposure in {area}. Recover visible detail in bright highlights and dark shadows. Keep the original light direction, colors and composition."
+   },
+   "rev": 1,
+   "fields": {
+    "area": {
+     "label": "Area",
+     "default": "the whole photo"
+    }
+   }
+  },
+  {
+   "id": "remove-reflection",
+   "cat": "edit-prompts",
+   "name": "Remove Reflection",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Remove the unwanted reflection from {glass}. Reveal the scene behind the glass naturally. Preserve the frame, perspective, surrounding objects and remaining light reflections."
+   },
+   "rev": 1,
+   "fields": {
+    "glass": {
+     "label": "Glass",
+     "default": "the shop window"
+    }
+   }
+  },
+  {
+   "id": "remove-object",
+   "cat": "edit-prompts",
+   "name": "Remove Object",
+   "sub": "Fix and restore",
+   "style": "",
+   "text": {
+    "edit": "Remove {object} and its shadow from the photograph. Rebuild the area behind it using the surrounding textures, perspective and lighting. Keep everything else unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "object": {
+     "label": "Object",
+     "default": "the orange traffic cone"
+    }
+   }
+  },
+  {
+   "id": "studio-relight",
+   "cat": "edit-prompts",
+   "name": "Studio Relight",
+   "sub": "Light and time",
+   "style": "",
+   "text": {
+    "edit": "Relight the main subject with a large soft studio light from {light_from}, gentle fill light and a subtle edge light. Preserve identity, pose, clothing and background."
+   },
+   "rev": 1,
+   "fields": {
+    "light_from": {
+     "label": "Light from",
+     "default": "the left"
+    }
+   }
+  },
+  {
+   "id": "colored-lighting",
+   "cat": "edit-prompts",
+   "name": "Colored Lighting",
+   "sub": "Light and time",
+   "style": "",
+   "text": {
+    "edit": "Illuminate the subject with {left_color} light from the left and {right_color} light from the right. Match the colored reflections and shadows. Keep the original subject and setting."
+   },
+   "rev": 1,
+   "fields": {
+    "left_color": {
+     "label": "Left color",
+     "default": "teal"
+    },
+    "right_color": {
+     "label": "Right color",
+     "default": "magenta"
+    }
+   }
+  },
+  {
+   "id": "soften-shadows",
+   "cat": "edit-prompts",
+   "name": "Soften Shadows",
+   "sub": "Light and time",
+   "style": "",
+   "text": {
+    "edit": "Soften the harsh shadows on {person} as if a large diffuser were placed between the subject and the light. Keep the original scenery, light direction and facial details."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    }
+   }
+  },
+  {
+   "id": "replace-background",
+   "cat": "edit-prompts",
+   "name": "Replace Background",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Replace the background with {place}. Match the perspective, light direction, colors and contact shadows to the new setting. Preserve the main subject, face, clothing and pose."
+   },
+   "rev": 1,
+   "fields": {
+    "place": {
+     "label": "Place",
+     "default": "a quiet street in Paris"
+    }
+   }
+  },
+  {
+   "id": "solid-background",
+   "cat": "edit-prompts",
+   "name": "Solid Background",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Replace the background with a smooth, solid {backdrop_color} studio backdrop. Keep the subject's original shape, fine edges, colors and proportions. Add a subtle natural contact shadow."
+   },
+   "rev": 1,
+   "fields": {
+    "backdrop_color": {
+     "label": "Backdrop color",
+     "default": "light grey"
+    }
+   }
+  },
+  {
+   "id": "change-weather",
+   "cat": "edit-prompts",
+   "name": "Change Weather",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Change the weather to {weather}. Adjust the sky, visibility, surfaces, reflections and shadows realistically. Preserve the original people, buildings, objects and viewpoint."
+   },
+   "rev": 1,
+   "fields": {
+    "weather": {
+     "label": "Weather",
+     "default": "heavy rain"
+    }
+   }
+  },
+  {
+   "id": "replace-sky",
+   "cat": "edit-prompts",
+   "name": "Replace Sky",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Replace only the sky with {sky}. Match its light and color to the scene. Preserve rooftops, tree branches, mountains, people and the original horizon."
+   },
+   "rev": 1,
+   "fields": {
+    "sky": {
+     "label": "Sky",
+     "default": "a dramatic sunset sky with orange clouds"
+    }
+   }
+  },
+  {
+   "id": "redesign-room",
+   "cat": "edit-prompts",
+   "name": "Redesign Room",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Redesign this room in {interior_style}. Replace furniture, decorations, materials and colors to match. Keep the walls, windows, doors, ceiling height and camera position unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "interior_style": {
+     "label": "Interior style",
+     "default": "a warm Scandinavian style"
+    }
+   }
+  },
+  {
+   "id": "add-furniture",
+   "cat": "edit-prompts",
+   "name": "Add Furniture",
+   "sub": "Background and place",
+   "style": "",
+   "text": {
+    "edit": "Add {furniture} at {location} in this room. Match the scale, perspective, materials, lighting and floor shadows. Keep the existing architecture and other furniture unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "furniture": {
+     "label": "Furniture",
+     "default": "a green velvet armchair"
+    },
+    "location": {
+     "label": "Where",
+     "default": "the empty corner"
+    }
+   }
+  },
+  {
+   "id": "recolor-clothes",
+   "cat": "edit-prompts",
+   "name": "Recolor Clothes",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Change the color of {garment} to {new_color}. Preserve its fabric texture, seams, folds, printed details and shading. Keep the person and everything else unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "garment": {
+     "label": "Garment",
+     "default": "the shirt"
+    },
+    "new_color": {
+     "label": "New color",
+     "default": "emerald green"
+    }
+   }
+  },
+  {
+   "id": "change-hairstyle",
+   "cat": "edit-prompts",
+   "name": "Change Hairstyle",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Give {person} a {hairstyle} hairstyle. Make the hairline, volume, strands and shadows look natural. Preserve the original face, expression, hair color, clothing and background."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    },
+    "hairstyle": {
+     "label": "Hairstyle",
+     "default": "short pixie"
+    }
+   }
+  },
+  {
+   "id": "professional-headshot",
+   "cat": "edit-prompts",
+   "name": "Professional Headshot",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Turn this portrait into a professional headshot with {clothing}, a simple neutral background and soft studio lighting. Preserve the person's identity, age, natural skin texture and expression."
+   },
+   "rev": 1,
+   "fields": {
+    "clothing": {
+     "label": "Clothing",
+     "default": "a navy blazer"
+    }
+   }
+  },
+  {
+   "id": "open-closed-eyes",
+   "cat": "edit-prompts",
+   "name": "Open Closed Eyes",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Open the closed eyes of {person} naturally, looking toward {look_at}. Match the original face and lighting. Preserve the expression, head position and all other people."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    },
+    "look_at": {
+     "label": "Looking at",
+     "default": "the camera"
+    }
+   }
+  },
+  {
+   "id": "add-accessories",
+   "cat": "edit-prompts",
+   "name": "Add Accessories",
+   "sub": "People and clothes",
+   "style": "",
+   "text": {
+    "edit": "Add {accessory} to {person}. Fit it naturally to the body with correct scale, reflections and contact shadows. Keep the face, clothing, pose and background unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "accessory": {
+     "label": "Accessory",
+     "default": "round glasses"
+    },
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    }
+   }
+  },
+  {
+   "id": "product-cutout",
+   "cat": "edit-prompts",
+   "name": "Product Cutout",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Isolate {product} on a pure white background. Center the complete product with even margins and soft, even lighting. Preserve its exact shape, colors, materials, labels and printed text."
+   },
+   "rev": 1,
+   "fields": {
+    "product": {
+     "label": "Product",
+     "default": "the sneaker"
+    }
+   }
+  },
+  {
+   "id": "product-lifestyle",
+   "cat": "edit-prompts",
+   "name": "Product Lifestyle",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Place {product} in {setting}. Show it at a believable scale with natural lighting and contact shadows. Preserve the product's exact design, color, packaging and label."
+   },
+   "rev": 1,
+   "fields": {
+    "product": {
+     "label": "Product",
+     "default": "the sneaker"
+    },
+    "setting": {
+     "label": "Setting",
+     "default": "a sunny city street"
+    }
+   }
+  },
+  {
+   "id": "luxury-product-ad",
+   "cat": "edit-prompts",
+   "name": "Luxury Product Ad",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Present {product} on a {material} pedestal against a dark gradient background. Add controlled edge lighting and realistic reflections. Preserve the product's shape, finish, colors and lettering."
+   },
+   "rev": 1,
+   "fields": {
+    "product": {
+     "label": "Product",
+     "default": "the sneaker"
+    },
+    "material": {
+     "label": "Material",
+     "default": "white marble"
+    }
+   }
+  },
+  {
+   "id": "product-color-variant",
+   "cat": "edit-prompts",
+   "name": "Product Color Variant",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Change only the {part} to {new_color}. Preserve the material finish, texture, reflections, printed markings, proportions, lighting and background."
+   },
+   "rev": 1,
+   "fields": {
+    "part": {
+     "label": "Part",
+     "default": "sole"
+    },
+    "new_color": {
+     "label": "New color",
+     "default": "bright red"
+    }
+   }
+  },
+  {
+   "id": "product-shadow",
+   "cat": "edit-prompts",
+   "name": "Product Shadow",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Add a realistic {shadow_kind} shadow beneath {product}, consistent with light coming from {light_from}. Keep the product, its edges, labels, position and background color unchanged."
+   },
+   "rev": 1,
+   "fields": {
+    "shadow_kind": {
+     "label": "Soft or hard",
+     "default": "soft"
+    },
+    "product": {
+     "label": "Product",
+     "default": "the sneaker"
+    },
+    "light_from": {
+     "label": "Light from",
+     "default": "the upper left"
+    }
+   }
+  },
+  {
+   "id": "clothing-on-model",
+   "cat": "edit-prompts",
+   "name": "Clothing on Model",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Show the photographed garment worn by an adult model with {appearance} in {setting}. Preserve the garment's color, cut, pattern, seams, texture and printed details."
+   },
+   "rev": 1,
+   "fields": {
+    "appearance": {
+     "label": "Model looks",
+     "default": "short dark hair"
+    },
+    "setting": {
+     "label": "Setting",
+     "default": "a bright studio"
+    }
+   }
+  },
+  {
+   "id": "ad-copy-space",
+   "cat": "edit-prompts",
+   "name": "Ad Copy Space",
+   "sub": "Product and marketing",
+   "style": "",
+   "text": {
+    "edit": "Recompose this product photograph with the product on the {side} and generous empty space on the opposite side for advertising text. Preserve the product and extend the existing background naturally."
+   },
+   "rev": 1,
+   "fields": {
+    "side": {
+     "label": "Product on the",
+     "default": "left"
+    }
+   }
+  },
+  {
+   "id": "close-up",
+   "cat": "edit-prompts",
+   "name": "Close Up",
+   "sub": "Camera and framing",
+   "style": "",
+   "text": {
+    "edit": "Reframe this photograph as a close-up of {detail}. Keep the chosen area sharp and prominent. Preserve its exact shape, texture, colors, lighting and identity."
+   },
+   "rev": 1,
+   "fields": {
+    "detail": {
+     "label": "Close-up of",
+     "default": "the woman's face"
+    }
+   }
+  },
+  {
+   "id": "straighten-photo",
+   "cat": "edit-prompts",
+   "name": "Straighten Photo",
+   "sub": "Camera and framing",
+   "style": "",
+   "text": {
+    "edit": "Straighten the horizon and correct tilted vertical lines in {area}. Keep the original subject proportions, perspective, colors and as much of the existing photograph as possible."
+   },
+   "rev": 1,
+   "fields": {
+    "area": {
+     "label": "Area",
+     "default": "the whole photo"
+    }
+   }
+  },
+  {
+   "id": "collectible-figure",
+   "cat": "edit-prompts",
+   "name": "Collectible Figure",
+   "sub": "Fun",
+   "style": "",
+   "text": {
+    "edit": "Turn {person} into a small painted collectible figure standing on a display base beside a matching illustrated box. Preserve recognizable features, clothing colors and accessories."
+   },
+   "rev": 1,
+   "fields": {
+    "person": {
+     "label": "Person",
+     "default": "the woman"
+    }
+   }
+  },
+  {
+   "id": "pet-costume",
+   "cat": "edit-prompts",
+   "name": "Pet Costume",
+   "sub": "Fun",
+   "style": "",
+   "text": {
+    "edit": "Dress the pet in a playful {costume} costume. Fit it naturally around the body and paws. Preserve the animal's face, fur markings, expression, pose and surroundings."
+   },
+   "rev": 1,
+   "fields": {
+    "costume": {
+     "label": "Costume",
+     "default": "pirate"
+    }
+   }
+  },
+  {
+   "id": "pet-as-human",
+   "cat": "edit-prompts",
+   "name": "Pet as Human",
+   "sub": "Fun",
+   "style": "",
+   "text": {
+    "edit": "Reimagine this pet as an adult human wearing {outfit}. Translate the fur colors, distinctive markings, expression and personality into human features. Keep the original setting and pose where possible."
+   },
+   "rev": 1,
+   "fields": {
+    "outfit": {
+     "label": "Outfit",
+     "default": "a tweed jacket"
+    }
+   }
+  }
+ ]
+}

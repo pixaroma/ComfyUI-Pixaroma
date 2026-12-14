@@ -1,0 +1,375 @@
+"""Prompt Presets Pixaroma - the pure part (no ComfyUI imports, testable on its own).
+
+Two jobs:
+
+1. build_text(template, values): the final prompt. A template like
+   "{subject}, as {style}. The artwork fills the whole picture from edge to edge."
+   gets its {words} filled. An EMPTY word is dropped together with the comma or
+   the small word glued to it ("to", "of", "as"...), so the output never shows a
+   literal "{subject}" or a dangling ", as ." (DESIGN.md section 3). The browser
+   has a byte-identical copy in js/prompt_presets/build.mjs for the live preview;
+   `D:\\Claude Tests\\_prompt_presets\\parity.py` keeps the two equal. Only plain
+   ASCII whitespace classes are used on purpose: Python's \\s and JavaScript's \\s
+   disagree on a handful of Unicode spaces (prompt-each.md #37).
+
+2. The user's own file: <ComfyUI user dir>/pixaroma/prompt_presets.json. ONE file,
+   never a path built from user text (path-containment.md #1). Copied from
+   _ai_prompt_presets.py: utf-8-sig read, an unreadable file is NOT read as empty
+   and the write path refuses, atomic write through a per-process temp name. NEW:
+   a `rev` counter, so a save from a stale tab is refused instead of undoing the
+   other tab's edits (the cross-tab loss Prompt Pixaroma still has, prompt.md #32).
+   The user's pictures live INSIDE this file as small data URLs (256 px WebP made
+   in the browser): no picture upload route and no picture files, so no new
+   filesystem write surface for the Registry scanner (registry-compliance.md 4e.2).
+"""
+import json
+import os
+import re
+import threading
+
+MAX_ITEMS = 100          # prompts one Run may produce ("Run them all" on a big Favorites list)
+MAX_TEXT = 20_000        # one template / one value
+MAX_NAME = 80
+MAX_USER_PRESETS = 2000
+MAX_USER_CATS = 200
+MAX_PICTURE = 160_000    # characters of one data URL (a 256 px WebP is ~10-20 KB = ~14-27k chars)
+MAX_FILE = 40_000_000    # bytes of the whole user file
+
+_WS = "[ \\t\\n\\r]"
+_KEY_RE = re.compile(r"\{([a-z0-9_]+)\}")
+_GLUE_BEFORE = re.compile(
+    r"(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like)[ \t\n\r]+)$", re.IGNORECASE)
+_LEAD_AFTER = re.compile(r"^[ \t\n\r]*,[ \t\n\r]*(?:as[ \t\n\r]+)?", re.IGNORECASE)
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{0,63}$")
+_USER_ID_RE = re.compile(r"^u-[a-z0-9\-]{1,62}$")
+_FIELD_KEY_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+_PICTURE_RE = re.compile(r"^data:image/(?:webp|png|jpeg|avif);base64,[A-Za-z0-9+/=]+$")
+
+
+def _strip_ws(s):
+    return re.sub("^" + _WS + "+|" + _WS + "+$", "", s)
+
+
+def clean_value(v):
+    """A box value as it goes into the text: trimmed, no trailing full stop or comma."""
+    if not isinstance(v, str):
+        return ""
+    v = _strip_ws(v[:MAX_TEXT])
+    return re.sub("[.,;" + _WS[1:-1] + "]+$", "", v)
+
+
+def _ends_sentence(s):
+    t = _strip_ws(s)
+    return t == "" or t[-1] in ".!?:"
+
+
+def tidy(s):
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"[ \t]+([,.;:!?])", r"\1", s)
+    s = re.sub(r"[,;]+([ \t\n\r]*[.!?])", r"\1", s)
+    s = re.sub(r"(?<!\.)\.\.(?!\.)", ".", s)
+    s = re.sub(r"^[ \t\n\r,;]+", "", s)
+    s = _strip_ws(s)
+    if s and "a" <= s[0] <= "z":
+        s = s[0].upper() + s[1:]
+    return s
+
+
+def build_text(template, values):
+    """Fill {words}; an empty word takes its glue with it. Values are never re-scanned
+    for {words}, so a box holding "{style}" stays literal text."""
+    if not isinstance(template, str):
+        return ""
+    template = template[:MAX_TEXT]
+    values = values if isinstance(values, dict) else {}
+    out = ""
+    pos = 0
+    skip_lead = False
+    for m in _KEY_RE.finditer(template):
+        chunk = template[pos:m.start()]
+        if skip_lead:
+            chunk = _LEAD_AFTER.sub("", chunk, count=1)
+            skip_lead = False
+        out += chunk
+        pos = m.end()
+        v = clean_value(values.get(m.group(1)))
+        if v:
+            out += v
+            continue
+        g = _GLUE_BEFORE.search(out)
+        if g and not _ends_sentence(out[:g.start()]):
+            out = out[:g.start()]
+        elif _ends_sentence(out):
+            skip_lead = True
+    tail = template[pos:]
+    if skip_lead:
+        tail = _LEAD_AFTER.sub("", tail, count=1)
+    return tidy(out + tail)
+
+
+def parse_state(raw):
+    """The injected run state -> [{"name", "template", "values"}] (at most MAX_ITEMS).
+
+    The browser decides WHAT runs (one preset, a random one picked at Run, or every
+    visible one of a category) and sends each item's template and box values. Python
+    only builds the text, because only Python sees a WIRED subject."""
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except Exception:
+        return []
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return []
+    out = []
+    for it in items[:MAX_ITEMS]:
+        if not isinstance(it, dict):
+            continue
+        tpl = it.get("template")
+        if not isinstance(tpl, str) or not tpl.strip():
+            continue
+        vals = it.get("values") if isinstance(it.get("values"), dict) else {}
+        vals = {str(k)[:40]: (v if isinstance(v, str) else "") for k, v in list(vals.items())[:60]}
+        name = it.get("name") if isinstance(it.get("name"), str) else ""
+        out.append({"name": name[:MAX_NAME], "template": tpl[:MAX_TEXT], "values": vals})
+    return out
+
+
+# ---------------------------------------------------------------- OURS (shipped, read only)
+
+_OURS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                     "assets", "prompt_presets", "presets.json")
+_ours_cache = {"mtime": None, "data": None}
+_ours_lock = threading.Lock()
+
+
+def load_ours():
+    """The shipped library, re-read only when the file changes. Never raises."""
+    try:
+        mtime = os.path.getmtime(_OURS)
+    except OSError:
+        return {"version": 1, "categories": [], "presets": []}
+    with _ours_lock:
+        if _ours_cache["mtime"] != mtime:
+            try:
+                with open(_OURS, "r", encoding="utf-8-sig") as fh:
+                    _ours_cache["data"] = json.load(fh)
+            except Exception:
+                _ours_cache["data"] = {"version": 1, "categories": [], "presets": []}
+            _ours_cache["mtime"] = mtime
+        return _ours_cache["data"]
+
+
+# ---------------------------------------------------------------- THEIRS (one file)
+
+def user_store_path():
+    """<ComfyUI user dir>/pixaroma/prompt_presets.json, or None if unknown."""
+    try:
+        import folder_paths
+        base = folder_paths.get_user_directory()
+    except Exception:
+        return None
+    if not base:
+        return None
+    return os.path.join(base, "pixaroma", "prompt_presets.json")
+
+
+def empty_user():
+    return {"version": 1, "rev": 0, "categories": [], "presets": [], "hidden": [], "favorites": [],
+            "template_overrides": {}, "order": {"mode": "ours", "categories": []}}
+
+
+def _s(v, cap):
+    return v[:cap] if isinstance(v, str) else ""
+
+
+def _fields(raw):
+    out = {}
+    if isinstance(raw, dict):
+        for k, f in list(raw.items())[:20]:
+            if isinstance(k, str) and _FIELD_KEY_RE.match(k) and isinstance(f, dict):
+                out[k] = {"label": _s(f.get("label"), 60), "default": _s(f.get("default"), 2000)}
+    return out
+
+
+def _templates(raw):
+    out = {}
+    if isinstance(raw, dict):
+        for mode in ("t2i", "edit"):
+            v = raw.get(mode)
+            out[mode] = v[:MAX_TEXT] if isinstance(v, str) else None
+    return out
+
+
+def _norm_preset(p):
+    if not isinstance(p, dict):
+        return None
+    pid = p.get("id")
+    if not isinstance(pid, str) or not (_USER_ID_RE.match(pid) or _ID_RE.match(pid)):
+        return None
+    name = _s(p.get("name"), MAX_NAME).strip()
+    cat = p.get("cat")
+    if not name or not isinstance(cat, str) or not (_USER_ID_RE.match(cat) or _ID_RE.match(cat)):
+        return None
+    out = {"id": pid, "cat": cat, "name": name, "style": _s(p.get("style"), MAX_TEXT)}
+    text = p.get("text")
+    if isinstance(text, dict):
+        t = {m: text[m][:MAX_TEXT] for m in ("t2i", "edit") if isinstance(text.get(m), str) and text[m].strip()}
+        if t:
+            out["text"] = t
+    f = _fields(p.get("fields"))
+    if f:
+        out["fields"] = f
+    rep = p.get("replaces")
+    if isinstance(rep, str) and _ID_RE.match(rep):
+        out["replaces"] = rep
+        br = p.get("base_rev")
+        out["base_rev"] = br if isinstance(br, int) and 0 <= br < 10**6 else 0
+    elif not _USER_ID_RE.match(pid):
+        return None  # an id that is not ours-shaped "u-" must be an edited copy of ours
+    for k in ("sub", "note"):
+        v = _s(p.get(k), 200).strip()
+        if v:
+            out[k] = v
+    pic = p.get("picture_data")
+    if isinstance(pic, str) and len(pic) <= MAX_PICTURE and _PICTURE_RE.match(pic):
+        out["picture_data"] = pic
+    tested = p.get("tested")
+    if isinstance(tested, dict):
+        t = {}
+        for model, verdict in list(tested.items())[:12]:
+            if isinstance(model, str) and re.match(r"^[a-z0-9.\-]{1,40}$", model) and isinstance(verdict, dict):
+                t[model] = {m: verdict[m] for m in ("t2i", "edit")
+                            if verdict.get(m) in ("works", "weak", "fails")}
+        if t:
+            out["tested"] = t
+    return out
+
+
+def _norm_cat(c):
+    if not isinstance(c, dict):
+        return None
+    cid = c.get("id")
+    name = _s(c.get("name"), MAX_NAME).strip()
+    if not isinstance(cid, str) or not _USER_ID_RE.match(cid) or not name:
+        return None
+    out = {"id": cid, "name": name, "group": "Mine", "templates": _templates(c.get("templates"))}
+    f = _fields(c.get("fields"))
+    if f:
+        out["fields"] = f
+    return out
+
+
+def _id_list(raw, cap=5000):
+    out = []
+    if isinstance(raw, list):
+        for x in raw[:cap]:
+            if isinstance(x, str) and len(x) <= 80 and re.match(r"^(cat:)?[a-z0-9][a-z0-9\-]*$", x) and x not in out:
+                out.append(x)
+    return out
+
+
+def normalise_user(data):
+    """A user file dict with every field present and bounded, or None when the shape is not ours."""
+    if not isinstance(data, dict) or not isinstance(data.get("presets", []), list):
+        return None
+    out = empty_user()
+    rev = data.get("rev")
+    out["rev"] = rev if isinstance(rev, int) and 0 <= rev < 10**9 else 0
+    out["categories"] = [c for c in (_norm_cat(c) for c in (data.get("categories") or [])[:MAX_USER_CATS]) if c]
+    seen = set()
+    for p in (data.get("presets") or [])[:MAX_USER_PRESETS]:
+        n = _norm_preset(p)
+        if n and n["id"] not in seen:
+            seen.add(n["id"])
+            out["presets"].append(n)
+    out["hidden"] = _id_list(data.get("hidden"))
+    out["favorites"] = _id_list(data.get("favorites"))
+    tov = data.get("template_overrides")
+    if isinstance(tov, dict):
+        for cid, t in list(tov.items())[:400]:
+            if isinstance(cid, str) and _ID_RE.match(cid):
+                out["template_overrides"][cid] = _templates(t)
+    order = data.get("order")
+    if isinstance(order, dict):
+        mode = order.get("mode")
+        out["order"] = {"mode": mode if mode in ("ours", "az", "mine") else "ours",
+                        "categories": _id_list(order.get("categories"), 600),
+                        "presets": "az" if order.get("presets") == "az" else "ours"}
+    return out
+
+
+def read_user_checked(path=None):
+    """(data, ok). ok is False ONLY when the file exists and could not be understood:
+    an unreadable file read as empty is how the next save destroys a library
+    (_ai_prompt_presets._read_checked, reference_lazy_store_write_back_destroys_data)."""
+    path = path or user_store_path()
+    if not path or not os.path.isfile(path):
+        return empty_user(), True
+    try:
+        if os.path.getsize(path) == 0:
+            return empty_user(), True
+    except OSError:
+        pass
+    try:
+        with open(path, "r", encoding="utf-8-sig") as fh:
+            raw = json.load(fh)
+    except Exception:
+        return empty_user(), False
+    data = normalise_user(raw)
+    if data is None:
+        return empty_user(), False
+    if raw.get("presets") and not data["presets"]:
+        return empty_user(), False   # the container looked right, not one entry did: a future schema
+    return data, True
+
+
+def _write(path, data):
+    tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1, ensure_ascii=False)
+        os.replace(tmp, path)
+        return True
+    except Exception:
+        return False
+    finally:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+
+
+_UNREADABLE = ("Your presets file could not be read, so nothing was saved rather than overwrite what is "
+               "inside it. Move this file somewhere safe and try again:\n%s")
+_save_lock = threading.Lock()
+
+
+def save_user(data, base_rev, path=None):
+    """Write the whole user file. Returns (ok, message, rev, conflict).
+
+    base_rev is the rev the browser STARTED from. If the file moved on since (another
+    tab saved), nothing is written and conflict is True: the browser re-reads and
+    tells the user, instead of silently undoing the other tab's work."""
+    path = path or user_store_path()
+    if not path:
+        return False, "ComfyUI's user folder is unknown, so presets cannot be saved.", 0, False
+    new = normalise_user(data)
+    if new is None:
+        return False, "That is not a presets file this node understands.", 0, False
+    with _save_lock:
+        cur, ok = read_user_checked(path)
+        if not ok:
+            return False, _UNREADABLE % path, 0, False
+        if not isinstance(base_rev, int) or base_rev != cur["rev"]:
+            return False, "Your presets were changed in another tab. They were reloaded: please do it again.", \
+                cur["rev"], True
+        new["rev"] = cur["rev"] + 1
+        blob = json.dumps(new, ensure_ascii=False)
+        if len(blob.encode("utf-8")) > MAX_FILE:
+            return False, "That is more than the presets file can hold (pictures take the most room).", \
+                cur["rev"], False
+        if not _write(path, new):
+            return False, "Could not write the presets file.", cur["rev"], False
+        return True, "Saved.", new["rev"], False

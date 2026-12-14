@@ -1,0 +1,159 @@
+// Prompt Presets: the node face. ONE DOM widget, both renderers. The fixed part is sized for up to three
+// boxes; with fewer boxes the final-text preview takes the extra room (the space goes somewhere useful,
+// new-node skill 3.3). Design tokens: the pixaroma-ui skill (22 px controls, 4 px radius, #1d1d1d / #444
+// idle, accent border on hover, accent fill when selected; accent from --pix-acc, never typed).
+import { textSize } from "../shared/text_size.mjs";
+import { POPUP_CSS } from "./popup.mjs";
+
+export const WIDGET_MIN_H = 300;   // body height the face needs with three boxes (measured, UI#39)
+
+let cssDone = false;
+export function injectCSS() {
+  if (cssDone) return;
+  cssDone = true;
+  const s = document.createElement("style");
+  s.id = "pix-presets-css";
+  s.textContent = FACE_CSS + POPUP_CSS;
+  document.head.appendChild(s);
+}
+
+const A = "var(--pix-acc,#f66744)";
+const FACE_CSS = `
+.pix-presets-root{box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:6px;padding:6px 8px 8px;
+  font-family:inherit;font-size:11px;color:#ccc;overflow:hidden;min-height:0}
+.pix-presets-root > *{flex-shrink:0}
+.pix-presets-row{display:flex;gap:4px;align-items:center;min-width:0}
+.pix-presets-combo{flex:1 1 auto;min-width:0;height:22px;box-sizing:border-box;display:flex;align-items:center;gap:6px;
+  padding:0 8px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#ddd;cursor:pointer;user-select:none}
+.pix-presets-combo:hover{border-color:${A}}
+.pix-presets-combo-l{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pix-presets-combo-a{flex:0 0 auto;font-size:9px;color:#aaa}
+.pix-presets-btn{height:22px;min-width:24px;box-sizing:border-box;padding:0 8px;display:inline-flex;align-items:center;
+  justify-content:center;gap:4px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#aaa;cursor:pointer;
+  user-select:none;font:inherit;white-space:nowrap}
+.pix-presets-btn:hover{border-color:${A};color:#ddd}
+.pix-presets-btn.is-on{color:${A}}
+.pix-presets-btn.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
+.pix-presets-btn:disabled{opacity:.4;cursor:default;border-color:#444;color:#aaa}
+.pix-presets-icon{padding:0;width:24px;font-size:13px}
+.pix-presets-mid{display:flex;gap:8px;min-width:0}
+.pix-presets-pic{flex:0 0 auto;width:96px;height:96px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.25);
+  border:1px solid rgba(255,255,255,.12);cursor:zoom-in;display:flex;align-items:center;justify-content:center;
+  color:#777;font-size:10px;text-align:center;line-height:1.3;box-sizing:border-box}
+.pix-presets-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pix-presets-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pix-presets-seg{display:flex;background:rgba(0,0,0,.25);border-radius:4px;padding:1px;gap:1px;height:22px;box-sizing:border-box}
+.pix-presets-seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:#aaa;border-radius:3px;font:inherit;
+  cursor:pointer;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pix-presets-seg button:hover{background:rgba(255,255,255,.08);color:#ddd}
+.pix-presets-seg button.is-sel{background:${A};color:#fff}
+.pix-presets-seg button:disabled{opacity:.35;cursor:default;background:transparent;color:#aaa}
+.pix-presets-fields{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto}
+.pix-presets-field{display:flex;align-items:center;gap:6px;min-width:0}
+.pix-presets-flabel{flex:0 0 66px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pix-presets-finput{flex:1 1 auto;width:0;min-width:0;height:22px;box-sizing:border-box;padding:0 6px;background:#1d1d1d;
+  border:1px solid #444;border-radius:4px;color:#e0e0e0;font-family:inherit;font-size:${textSize(11)};outline:none}
+.pix-presets-finput:focus{border-color:${A}}
+.pix-presets-finput:disabled{color:#888;font-style:italic}
+.pix-presets-freset{flex:0 0 auto;width:22px;height:22px;padding:0;border:1px solid #444;background:#1d1d1d;color:#aaa;
+  border-radius:4px;cursor:pointer;font-size:12px;line-height:1}
+.pix-presets-freset:hover{border-color:${A};color:#ddd}
+.pix-presets-freset[hidden]{display:none}
+.pix-presets-works{color:#999;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pix-presets-works.is-ok{color:#9fd8a8}
+.pix-presets-actions{display:flex;gap:4px;align-items:center;min-width:0}
+.pix-presets-gap{flex:1 1 auto}
+.pix-presets-run{flex:0 0 auto}
+.pix-presets-run button{flex:0 0 auto;padding:0 8px}
+.pix-presets-upd{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;background:rgba(246,103,68,.12);
+  border:1px solid rgba(246,103,68,.35);color:#ddd;font-size:10.5px}
+.pix-presets-upd[hidden]{display:none}
+.pix-presets-upd span{flex:1 1 auto}
+.pix-presets-prev{flex:1 1 auto !important;min-height:42px;box-sizing:border-box;padding:5px 7px;background:#2d2d2d;
+  border:1px solid #3a3a3a;border-radius:4px;color:#d8d8d8;font-family:monospace;font-size:${textSize(11)};
+  line-height:1.35;overflow-y:auto;white-space:pre-wrap;word-break:break-word;user-select:text;cursor:text}
+.pix-presets-prev.is-warn{color:#e0a060}
+.pix-presets-big{position:fixed;inset:0;z-index:10040;background:rgba(0,0,0,.72);display:flex;align-items:center;
+  justify-content:center}
+.pix-presets-big-in{background:#1f1f1f;border:1px solid #444;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.6);
+  padding:14px;display:flex;flex-direction:column;gap:10px;width:min(560px,92vw);max-height:92vh;box-sizing:border-box;
+  font-family:'Segoe UI',system-ui,sans-serif;color:#ddd;font-size:13px}
+.pix-presets-big-pic{width:100%;aspect-ratio:1;max-height:60vh;object-fit:contain;background:#111;border-radius:6px}
+.pix-presets-big-t{font-weight:600;font-size:15px}
+.pix-presets-big-c{color:#999;font-size:12px}
+.pix-presets-big-x{white-space:pre-wrap;font-family:monospace;font-size:12px;background:#2d2d2d;border:1px solid #3a3a3a;
+  border-radius:4px;padding:8px;max-height:24vh;overflow:auto;user-select:text}
+.pix-presets-big-b{display:flex;gap:8px;justify-content:flex-end}
+.pix-presets-big-b button{height:28px;min-width:86px;box-sizing:border-box;border-radius:4px;border:1px solid #555;
+  background:#2a2a2a;color:#ddd;cursor:pointer;font:inherit}
+.pix-presets-big-b button:hover{border-color:${A}}
+.pix-presets-big-b button.is-primary{background:${A};border-color:${A};color:#fff}
+.pix-presets-big-b button.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
+`;
+
+const DICE_SVG = `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="5" r="1.3" fill="currentColor"/><circle cx="11" cy="5" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="5" cy="11" r="1.3" fill="currentColor"/><circle cx="11" cy="11" r="1.3" fill="currentColor"/></svg>`;
+
+const h = (tag, cls, attrs = {}) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") el.textContent = v; else el.setAttribute(k, v);
+  }
+  return el;
+};
+
+export function buildFace() {
+  const root = h("div", "pix-presets-root");
+  const r1 = h("div", "pix-presets-row");
+  const cat = h("div", "pix-presets-combo", { role: "button", tabindex: "0", title: "Category", "aria-label": "Category" });
+  cat.append(h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
+  r1.append(cat);
+
+  const r2 = h("div", "pix-presets-row");
+  const prev = h("button", "pix-presets-btn pix-presets-icon", { title: "Previous preset", "aria-label": "Previous preset", text: "◀" });
+  const preset = h("div", "pix-presets-combo", { role: "button", tabindex: "0", title: "Preset (type to search every category)", "aria-label": "Preset" });
+  preset.append(h("span", "pix-presets-dot"), h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
+  const next = h("button", "pix-presets-btn pix-presets-icon", { title: "Next preset", "aria-label": "Next preset", text: "▶" });
+  const dice = h("button", "pix-presets-btn pix-presets-icon", { title: "A random preset of this category, now", "aria-label": "Random preset" });
+  dice.innerHTML = DICE_SVG;
+  r2.append(prev, preset, next, dice);
+
+  const mid = h("div", "pix-presets-mid");
+  const pic = h("div", "pix-presets-pic", { title: "Click for a big view with the full text", role: "button", "aria-label": "Big view" });
+  const side = h("div", "pix-presets-side");
+  const seg = h("div", "pix-presets-seg", { role: "group", "aria-label": "Mode" });
+  const bT2i = h("button", "", { text: "Text to image", title: "Make a new picture from text" });
+  const bEdit = h("button", "", { text: "Edit", title: "Change a picture you give an edit model (Klein, Qwen Edit, Kontext...)" });
+  seg.append(bT2i, bEdit);
+  const fields = h("div", "pix-presets-fields");
+  const works = h("div", "pix-presets-works");
+  side.append(seg, fields, works);
+  mid.append(pic, side);
+
+  const act = h("div", "pix-presets-actions");
+  const browse = h("button", "pix-presets-btn", { text: "Browse", title: "Open the gallery: every preset with its picture, search, your own presets" });
+  const fav = h("button", "pix-presets-btn pix-presets-icon", { title: "Add to Favorites", "aria-label": "Favorite", text: "☆" });
+  const copy = h("button", "pix-presets-btn", { text: "Copy", title: "Copy the finished prompt (for ChatGPT, Gemini or any other tool)" });
+  const run = h("div", "pix-presets-seg pix-presets-run", { role: "group", "aria-label": "Run" });
+  const rOne = h("button", "", { text: "One", title: "Run the chosen preset" });
+  const rRnd = h("button", "", { text: "Random", title: "Each Run picks a random preset of this category and keeps it on the node" });
+  const rAll = h("button", "", { text: "All", title: "Run every preset of this category, one picture each, in one Run" });
+  run.append(rOne, rRnd, rAll);
+  act.append(browse, fav, copy, h("div", "pix-presets-gap"), run);
+
+  const upd = h("div", "pix-presets-upd");
+  upd.hidden = true;
+  const updUse = h("button", "pix-presets-btn", { text: "Use the new one", title: "Take the improved text of this preset" });
+  upd.append(h("span", "", { text: "This preset has a newer version." }), updUse);
+
+  const pv = h("div", "pix-presets-prev", { title: "The finished prompt" });
+  root.append(r1, r2, mid, act, upd, pv);
+  return { root, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
+}
+
+export function flash(btn, label) {
+  const old = btn.textContent;
+  btn.classList.add("is-flashing");
+  if (label) btn.textContent = label;
+  setTimeout(() => { btn.classList.remove("is-flashing"); if (label) btn.textContent = old; }, 700);
+}

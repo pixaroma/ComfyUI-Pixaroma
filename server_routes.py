@@ -30,6 +30,7 @@ from .nodes._save_text_helpers import (
 from .nodes._prompt_reader_helpers import read_prompt_from_image, resolve_input_image_name
 from .nodes import _video_prompt_helpers as _vp
 from .nodes import _ai_prompt_presets as _aip
+from .nodes import _prompt_presets_helpers as _pph
 from .nodes._cache_bust_helpers import stamp_import_urls
 from .nodes._bg_removal_helpers import (
     get_birefnet_inventory,
@@ -331,6 +332,10 @@ async def serve_pixaroma_asset_q(request):
         return web.Response(status=403)
     if not os.path.isfile(file_path):
         return web.Response(status=404)
+    # Prompt Presets' preview pictures are AVIF: state the type ourselves, a Windows Python's
+    # mimetypes table may not know it (the .webp octet-stream case near the save_video file route).
+    if file_path.lower().endswith(".avif"):
+        return web.FileResponse(file_path, headers={"Content-Type": "image/avif"})
     return web.FileResponse(file_path)
 
 
@@ -4459,6 +4464,39 @@ async def api_ai_prompt_preset_delete(request):
                                  headers=_vp_no_store())
     ok, message = _aip.delete_user(data.get("name"))
     return web.json_response({"ok": bool(ok), "message": message},
+                             headers=_vp_no_store())
+
+
+# ---------------------------------------------------------------------------
+# Prompt Presets Pixaroma: OURS (shipped, read only) + THEIRS (one file in the
+# ComfyUI user folder, pictures inside it as small data URLs, so there is no
+# picture route and no file named from user text: path-containment.md #1).
+# The save is JSON only (a cross-origin form cannot send it, registry-compliance.md
+# 2c / 4e.3) and carries the rev the browser started from: a stale tab is refused
+# with conflict=true instead of undoing another tab's edits.
+@PromptServer.instance.routes.get("/pixaroma/api/prompt_presets")
+async def api_prompt_presets(request):
+    try:
+        user, ok = _pph.read_user_checked()
+        return web.json_response({"ours": _pph.load_ours(), "user": user, "userError": not ok},
+                                 headers=_vp_no_store())
+    except Exception as e:
+        return web.json_response({"ours": {"categories": [], "presets": []}, "user": _pph.empty_user(),
+                                  "userError": True, "error": str(e)}, headers=_vp_no_store())
+
+
+@PromptServer.instance.routes.post("/pixaroma/api/prompt_presets/save")
+async def api_prompt_presets_save(request):
+    if request.content_type != "application/json":
+        return web.json_response({"ok": False, "message": "send JSON"}, status=415, headers=_vp_no_store())
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    if not isinstance(body, dict) or not isinstance(body.get("data"), dict):
+        return web.json_response({"ok": False, "message": "bad body"}, status=400, headers=_vp_no_store())
+    ok, message, rev, conflict = _pph.save_user(body["data"], body.get("rev"))
+    return web.json_response({"ok": bool(ok), "message": message, "rev": rev, "conflict": bool(conflict)},
                              headers=_vp_no_store())
 
 
