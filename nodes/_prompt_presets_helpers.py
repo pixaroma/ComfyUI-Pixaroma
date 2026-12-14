@@ -37,9 +37,11 @@ MAX_FILE = 40_000_000    # bytes of the whole user file
 
 _WS = "[ \\t\\n\\r]"
 _KEY_RE = re.compile(r"\{([a-z0-9_]+)\}")
+# re.ASCII: Python's IGNORECASE would also fold the long s, the dotless i and the Kelvin sign into s / i / k,
+# which JS /i (no u flag) does not, so the face and the Run could build different text (review 2026-12-14).
 _GLUE_BEFORE = re.compile(
-    r"(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like)[ \t\n\r]+)$", re.IGNORECASE)
-_LEAD_AFTER = re.compile(r"^[ \t\n\r]*,[ \t\n\r]*(?:as[ \t\n\r]+)?", re.IGNORECASE)
+    r"(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like)[ \t\n\r]+)$", re.IGNORECASE | re.ASCII)
+_LEAD_AFTER = re.compile(r"^[ \t\n\r]*,[ \t\n\r]*(?:as[ \t\n\r]+)?", re.IGNORECASE | re.ASCII)
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{0,63}$")
 _USER_ID_RE = re.compile(r"^u-[a-z0-9\-]{1,62}$")
 _FIELD_KEY_RE = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -275,7 +277,9 @@ def normalise_user(data):
     out = empty_user()
     rev = data.get("rev")
     out["rev"] = rev if isinstance(rev, int) and 0 <= rev < 10**9 else 0
-    out["categories"] = [c for c in (_norm_cat(c) for c in (data.get("categories") or [])[:MAX_USER_CATS]) if c]
+    cats = data.get("categories")
+    cats = cats if isinstance(cats, list) else []
+    out["categories"] = [c for c in (_norm_cat(c) for c in cats[:MAX_USER_CATS]) if c]
     seen = set()
     for p in (data.get("presets") or [])[:MAX_USER_PRESETS]:
         n = _norm_preset(p)
@@ -315,6 +319,8 @@ def read_user_checked(path=None):
             raw = json.load(fh)
     except Exception:
         return empty_user(), False
+    if isinstance(raw, dict) and isinstance(raw.get("version"), int) and raw["version"] > 1:
+        return empty_user(), False   # written by a NEWER Pixaroma: read as empty, the next save would wipe it
     data = normalise_user(raw)
     if data is None:
         return empty_user(), False
@@ -323,12 +329,13 @@ def read_user_checked(path=None):
     return data, True
 
 
-def _write(path, data):
+def _write(path, blob):
+    """Write the already-encoded text (the one whose size was checked) through a temp file + os.replace."""
     tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=1, ensure_ascii=False)
+        with open(tmp, "wb") as fh:
+            fh.write(blob)
         os.replace(tmp, path)
         return True
     except Exception:
@@ -366,10 +373,13 @@ def save_user(data, base_rev, path=None):
             return False, "Your presets were changed in another tab. They were reloaded: please do it again.", \
                 cur["rev"], True
         new["rev"] = cur["rev"] + 1
-        blob = json.dumps(new, ensure_ascii=False)
-        if len(blob.encode("utf-8")) > MAX_FILE:
+        try:
+            blob = json.dumps(new, indent=1, ensure_ascii=False).encode("utf-8")
+        except (UnicodeEncodeError, ValueError):   # half of an emoji pair in a name (a lone surrogate)
+            return False, "A name or text holds a broken character, so nothing was saved.", cur["rev"], False
+        if len(blob) > MAX_FILE:
             return False, "That is more than the presets file can hold (pictures take the most room).", \
                 cur["rev"], False
-        if not _write(path, new):
+        if not _write(path, blob):
             return False, "Could not write the presets file.", cur["rev"], False
         return True, "Saved.", new["rev"], False

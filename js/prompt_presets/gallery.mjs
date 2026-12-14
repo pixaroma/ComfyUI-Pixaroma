@@ -86,7 +86,8 @@ export function openGallery(node, { select } = {}) {
   });
   const onKey = (e) => {
     if (e.key !== "Escape" || !back.isConnected) return;
-    if (document.querySelector(".pix-cfm-back, .pix-presets-pop, .pix-pgal-menu")) return;
+    if (menu) { e.stopPropagation(); closeMenu(); return; }   // Esc closes an open card / Export menu first
+    if (document.querySelector(".pix-cfm-back, .pix-presets-pop")) return;
     e.stopPropagation();
     if (!g.drawer.hidden) { g.drawer.hidden = true; g.drawer.textContent = ""; return; }
     g.close();
@@ -237,7 +238,11 @@ export function renderGrid(g) {
     if (c2 === "menu") { cardMenu(g, p, e.target.closest("[data-c]")); return; }
     use(g, p);
   };
-  g.grid.onkeydown = (e) => { if (e.key === "Enter") { const p = findPreset(e.target.closest(".pix-pgal-card")?.dataset.id); if (p) use(g, p); } };
+  g.grid.onkeydown = (e) => {
+    if (e.key !== "Enter" || e.target.closest("[data-c]")) return;   // Enter on the star / menu = that button's click
+    const p = findPreset(e.target.closest(".pix-pgal-card")?.dataset.id);
+    if (p) use(g, p);
+  };
 }
 
 function use(g, p) {
@@ -272,7 +277,10 @@ export function withUndo(g, msg, action, after) {
     if (ok === false) return;
     after?.();
     renderAll(g);
-    showBar(g, msg, { ms: 7000, undo: () => saveUser((u) => { for (const k of Object.keys(before)) if (k !== "rev") u[k] = before[k]; }) });
+    // Undo puts back only the parts THIS action changed: a star or a re-order made while the bar shows is kept
+    const done = JSON.parse(JSON.stringify(lib()?.user || {}));
+    const keys = Object.keys({ ...before, ...done }).filter((k) => k !== "rev" && JSON.stringify(before[k]) !== JSON.stringify(done[k]));
+    showBar(g, msg, { ms: 7000, undo: () => saveUser((u) => { for (const k of keys) u[k] = before[k]; }) });
   });
 }
 

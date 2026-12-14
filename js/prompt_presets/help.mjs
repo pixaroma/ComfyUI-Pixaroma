@@ -46,7 +46,10 @@ export const PROMPT_PRESETS_HELP = {
         + "picture's workflow says which preset made it.\n\n"
         + "All runs every preset of the category in ONE Run, one picture each, one after another (it uses no "
         + "more memory than one picture). Wire the name output into Image Grid's names input for a labelled "
-        + "sheet. All works on Favorites too, so you can make your own set.",
+        + "sheet. All works on Favorites too, so you can make your own set.\n\n"
+        + "Careful when two Prompt Presets nodes are chained (one wired into the other's subject): if both run "
+        + "All you get every pair, 40 x 40 = 1,600 pictures in one Run, and the names come from the second "
+        + "node only.",
     },
     {
       heading: "Your own presets",

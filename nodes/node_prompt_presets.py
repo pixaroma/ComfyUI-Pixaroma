@@ -34,7 +34,8 @@ class PixaromaPromptPresets:
                     "forceInput": True,
                     "tooltip": (
                         "Optional. Text from another node used as the Subject, instead of the box on the "
-                        "node. Wire another Prompt Presets node here to combine two styles."
+                        "node. Wire another Prompt Presets node here to combine two styles. If both nodes run "
+                        "All, you get every pair (40 x 40 = 1,600 pictures), named by this node's presets only."
                     ),
                 }),
             },

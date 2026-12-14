@@ -4495,7 +4495,10 @@ async def api_prompt_presets_save(request):
         body = None
     if not isinstance(body, dict) or not isinstance(body.get("data"), dict):
         return web.json_response({"ok": False, "message": "bad body"}, status=400, headers=_vp_no_store())
-    ok, message, rev, conflict = _pph.save_user(body["data"], body.get("rev"))
+    try:
+        ok, message, rev, conflict = _pph.save_user(body["data"], body.get("rev"))
+    except Exception as e:   # a body shape nobody planned for: a clean JSON refusal, never a plain-text 500
+        ok, message, rev, conflict = False, "Could not save your presets (%s)." % type(e).__name__, 0, False
     return web.json_response({"ok": bool(ok), "message": message, "rev": rev, "conflict": bool(conflict)},
                              headers=_vp_no_store())
 

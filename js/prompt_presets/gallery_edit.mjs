@@ -5,6 +5,7 @@ import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import {
   categories, category, presetsOf, findPreset, pictureUrl, saveUser, newUserId, lib, toast, templateFor, fieldDefsFor,
+  loadLibrary,
 } from "./store.mjs";
 import { readState, valuesFor } from "./state.mjs";
 import { buildText } from "./build.mjs";
@@ -12,11 +13,13 @@ import { openPopup } from "./popup.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const MAX_PIC = 160000;            // nodes/_prompt_presets_helpers.py MAX_PICTURE
+const PICTURE_RE = /^data:image\/(?:webp|png|jpeg|avif);base64,[A-Za-z0-9+/=]+$/;   // the same file's _PICTURE_RE
 const MAX_IMPORT = 30 * 1024 * 1024;
 const T2I_NEW = "{subject}, as {style}.";
 const EDIT_NEW = "Turn this picture into {style}. Keep the subject, the pose and the composition.";
 
 function drawer(g, html) {
+  g.drawer.oninput = null;   // the drawer element lives as long as the gallery: drop the last editor's listener
   g.drawer.hidden = false;
   g.drawer.innerHTML = html;
   for (const el of g.drawer.querySelectorAll("input[type=text], textarea")) {
@@ -117,7 +120,7 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
     const url = f.pic || (!isNew || duplicate ? (f.pic === null ? "" : pictureUrl(base)) : "");
     $("[data-pic]").innerHTML = url ? `<img alt="" src="${esc(url)}">` : "No picture";
   };
-  g.drawer.addEventListener("input", sync);
+  g.drawer.oninput = sync;
   catBtn.addEventListener("click", () => openPopup(catBtn, {
     current: f.cat,
     items: () => {
@@ -318,7 +321,7 @@ export async function importFile(g) {
     if (a === "cancel") { closeDrawer(g); return; }
     if (a !== "go") return;
     const picked = rows.filter((_r, i) => boxes[i]?.checked);
-    let added = 0, replaced = 0, skipped = 0;
+    let added = 0, replaced = 0, skipped = 0, nothingNew = false;
     const ok = await saveUser((u) => {
       for (const r of picked) {
         let target = category(r.id)?.src === "ours" ? r.id : null;
@@ -338,7 +341,9 @@ export async function importFile(g) {
             ...u.presets.filter((x) => x.cat === target && !findPreset(x.id))].find((x) => x.name.toLowerCase() === p.name.toLowerCase());
           if (existing && JSON.stringify([existing.style || "", existing.text || {}]) === words) { skipped++; continue; }
           const entry = { cat: target, name: p.name.slice(0, 80), style: String(p.style || "") };
-          for (const k of ["text", "fields", "sub", "picture_data"]) if (p[k] != null) entry[k] = p[k];
+          for (const k of ["text", "fields", "sub"]) if (p[k] != null) entry[k] = p[k];
+          // only an embedded picture: a link to another site would be loaded by the gallery (a tracking pixel)
+          if (typeof p.picture_data === "string" && p.picture_data.length <= MAX_PIC && PICTURE_RE.test(p.picture_data)) entry.picture_data = p.picture_data;
           if (existing && dup === "skip") { skipped++; continue; }
           if (existing && dup === "replace" && existing.src === "mine") {
             const i = u.presets.findIndex((x) => x.id === existing.id);
@@ -348,9 +353,13 @@ export async function importFile(g) {
           added++;
         }
       }
-      if (!added && !replaced) return false;
+      if (!added && !replaced) { nothingNew = true; return false; }
     });
     closeDrawer(g);
-    toast(ok ? `Imported: ${added} added, ${replaced} replaced, ${skipped} skipped.` : `Nothing new to import (${skipped} already there).`);
+    // a refused save (another tab, an unreadable file, no network) already showed its own reason: keep it
+    if (ok) {
+      toast(`Imported: ${added} added, ${replaced} replaced, ${skipped} skipped.`);
+      loadLibrary(true);   // show what the server KEPT (it cleans boxes, texts and pictures), not the raw file
+    } else if (nothingNew) toast(`Nothing new to import (${skipped} already there).`);
   };
 }

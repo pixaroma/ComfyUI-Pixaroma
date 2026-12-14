@@ -39,14 +39,14 @@ function commit(node, st, { notify = true } = {}) {
   if (notify) notifyGraphChanged();
 }
 
-export function selectPreset(node, p, { keepCat = false } = {}) {
+export function selectPreset(node, p, { keepCat = false, noRecent = false } = {}) {
   if (!p) return;
   const st = readState(node);
   st.id = p.id;
   const inList = presetsOf(st.cat).some((x) => x.id === p.id);
   if (!keepCat || !inList) st.cat = inList && (st.cat === FAV || st.cat === RECENT) ? st.cat : p.cat;
   st.snap = makeSnap(p);
-  pushRecent(p.id);
+  if (!noRecent) pushRecent(p.id);
   commit(node, st);
 }
 
@@ -56,7 +56,8 @@ function step(node, dir) {
   if (!list.length) return;
   let i = list.findIndex((p) => p.id === st.id);
   i = i < 0 ? 0 : (i + dir + list.length) % list.length;
-  selectPreset(node, list[i], { keepCat: true });
+  // Inside Recent a pick must not re-order the list it walks, or the arrows only flip between two
+  selectPreset(node, list[i], { keepCat: true, noRecent: st.cat === RECENT });
 }
 
 function randomPick(st, avoidId) {
