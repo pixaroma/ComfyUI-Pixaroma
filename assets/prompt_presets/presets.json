@@ -4671,9 +4671,9 @@
    "sub": "Background and place",
    "style": "",
    "text": {
-    "edit": "Change the weather to {weather}. Adjust the sky, visibility, surfaces, reflections and shadows realistically. Preserve the original people, buildings, objects and viewpoint."
+    "edit": "Change the weather to {weather}. Show it clearly in the air, in the sky, in the light and on every surface, the way it really looks. Preserve the original people, buildings, objects and viewpoint."
    },
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "weather": {
      "label": "Weather",
