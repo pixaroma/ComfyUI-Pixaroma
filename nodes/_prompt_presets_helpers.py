@@ -40,8 +40,10 @@ _KEY_RE = re.compile(r"\{([a-z0-9_]+)\}")
 # re.ASCII: Python's IGNORECASE would also fold the long s, the dotless i and the Kelvin sign into s / i / k,
 # which JS /i (no u flag) does not, so the face and the Run could build different text (review 2026-12-14).
 _GLUE_BEFORE = re.compile(
-    r"(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like)[ \t\n\r]+)$", re.IGNORECASE | re.ASCII)
-_LEAD_AFTER = re.compile(r"^[ \t\n\r]*,[ \t\n\r]*(?:as[ \t\n\r]+)?", re.IGNORECASE | re.ASCII)
+    r"(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like|showing)[ \t\n\r]+)$",
+    re.IGNORECASE | re.ASCII)
+# "showing" is glue since the medium-first template "{style}, showing {subject}." (tested 2026-12-14 22:08)
+_LEAD_AFTER = re.compile(r"^[ \t\n\r]*,[ \t\n\r]*(?:(?:as|showing)[ \t\n\r]+)?", re.IGNORECASE | re.ASCII)
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{0,63}$")
 _USER_ID_RE = re.compile(r"^u-[a-z0-9\-]{1,62}$")
 _FIELD_KEY_RE = re.compile(r"^[a-z0-9_]{1,40}$")

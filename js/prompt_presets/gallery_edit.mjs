@@ -15,7 +15,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const MAX_PIC = 160000;            // nodes/_prompt_presets_helpers.py MAX_PICTURE
 const PICTURE_RE = /^data:image\/(?:webp|png|jpeg|avif);base64,[A-Za-z0-9+/=]+$/;   // the same file's _PICTURE_RE
 const MAX_IMPORT = 30 * 1024 * 1024;
-const T2I_NEW = "{subject}, as {style}.";
+// = the TESTED template of our own categories (medium first; prompt-presets.md #17)
+const T2I_NEW = "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.";
 const EDIT_NEW = "Turn this picture into {style}. Keep the subject, the pose and the composition.";
 
 function drawer(g, html) {

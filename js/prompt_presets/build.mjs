@@ -6,8 +6,8 @@
 
 export const MAX_TEXT = 20000;
 const KEY_RE = /\{([a-z0-9_]+)\}/g;
-const GLUE_BEFORE = /(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like)[ \t\n\r]+)$/i;
-const LEAD_AFTER = /^[ \t\n\r]*,[ \t\n\r]*(?:as[ \t\n\r]+)?/i;
+const GLUE_BEFORE = /(?:,[ \t\n\r]*|[ \t\n\r]+(?:of|with|in|to|at|as|from|for|on|into|like|showing)[ \t\n\r]+)$/i;
+const LEAD_AFTER = /^[ \t\n\r]*,[ \t\n\r]*(?:(?:as|showing)[ \t\n\r]+)?/i;
 
 function stripWs(s) {
   return s.replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "");
