@@ -893,8 +893,8 @@
    "id": "chalkboard",
    "cat": "drawing",
    "name": "Chalkboard",
-   "style": "a chalk drawing on a green school chalkboard, white and colored chalk lines, dusty smudges, simple chalk doodles around the edges",
-   "rev": 2
+   "style": "a chalk drawing on a green school chalkboard, white and colored chalk lines, dusty smudges, faint erased chalk traces",
+   "rev": 3
   },
   {
    "id": "coloring-book",
@@ -907,8 +907,8 @@
    "id": "doodle-art",
    "cat": "drawing",
    "name": "Doodle Art",
-   "style": "doodle art drawn with black and colored markers on white paper, everything drawn as simple marker lines, surrounded by playful doodles of stars, hearts, arrows and squiggles",
-   "rev": 2
+   "style": "a doodle art drawing, everything drawn as simple playful marker lines in black and bright colors, little hearts, stars and squiggles mixed into the shapes, white paper",
+   "rev": 3
   },
   {
    "id": "kid-s-drawing",
@@ -949,29 +949,29 @@
    "id": "blueprint",
    "cat": "drawing",
    "name": "Blueprint",
-   "style": "a blueprint drawing, white thin technical lines on deep blue paper, measurements and arrows, grid lines, a drafting sheet",
-   "rev": 1
+   "style": "a blueprint drawing, white thin technical lines on deep blue paper, faint construction lines, small measurement marks",
+   "rev": 2
   },
   {
    "id": "manga-ink",
    "cat": "drawing",
    "name": "Manga Ink",
-   "style": "a black and white manga drawing, clean ink lines, screentone dots, big shiny eyes, speed lines, dramatic shadows, a comic panel background",
-   "rev": 1
+   "style": "a black and white manga drawing, clean ink lines, screentone dots, big shiny eyes, dramatic shadows",
+   "rev": 2
   },
   {
    "id": "silverpoint",
    "cat": "drawing",
    "name": "Silverpoint",
-   "style": "a silverpoint drawing, very fine pale gray metallic lines, delicate soft hatching, slightly tarnished tone, cream prepared paper",
-   "rev": 1
+   "style": "a silverpoint drawing, very fine pale gray metallic lines, delicate soft hatching, slightly tarnished warm gray tone, smooth cream paper tone",
+   "rev": 2
   },
   {
    "id": "urban-sketch",
    "cat": "drawing",
    "name": "Urban Sketch",
-   "style": "an urban sketch, loose ink lines with splashes of watercolor, wobbly lines, handwritten notes, a travel sketchbook page",
-   "rev": 2
+   "style": "an urban sketch, loose ink lines with splashes of watercolor, wobbly lines, quick lively strokes",
+   "rev": 3
   },
   {
    "id": "wax-crayon",
@@ -984,15 +984,15 @@
    "id": "caricature",
    "cat": "drawing",
    "name": "Caricature",
-   "style": "a caricature drawing, exaggerated proportions, oversized distinctive features, bold marker outlines, bright flat color, a simple wash background",
-   "rev": 2
+   "style": "a caricature drawing, playfully exaggerated shapes, bold marker outlines, bright flat color, light watercolor wash",
+   "rev": 5
   },
   {
    "id": "charcoal",
    "cat": "drawing",
    "name": "Charcoal",
-   "style": "a charcoal drawing, soft smudged black shading, rough paper grain, bold dark strokes, erased white highlights, a smoky plain background",
-   "rev": 1
+   "style": "a charcoal drawing, soft smudged black shading, rough paper grain, bold dark strokes, erased white highlights, smoky gray tones",
+   "rev": 2
   },
   {
    "id": "white-chalk",
@@ -1068,8 +1068,8 @@
    "id": "fashion-croquis",
    "cat": "drawing",
    "name": "Fashion Croquis",
-   "style": "a fashion sketch, elongated stylized proportions, fine flowing ink contours, loose fabric-like strokes and small color swatches on white sketch paper",
-   "rev": 2
+   "style": "a fashion illustration sketch, fine flowing ink contours, loose elegant strokes, light marker color washes, white sketch paper",
+   "rev": 3
   },
   {
    "id": "kraft-paper",
@@ -1082,8 +1082,8 @@
    "id": "fingerprint-art",
    "cat": "drawing",
    "name": "Fingerprint Art",
-   "style": "a fingerprint drawing, small oval ink impressions with visible curved fingerprint ridges, tiny hand-drawn details and a clean white paper background",
-   "rev": 1
+   "style": "a fingerprint art drawing, the whole subject built from inked thumbprints with visible curved fingerprint ridges, tiny hand-drawn pen details",
+   "rev": 2
   },
   {
    "id": "topographic-lines",
@@ -1103,8 +1103,8 @@
    "id": "storyboard-sketch",
    "cat": "drawing",
    "name": "Storyboard Sketch",
-   "style": "a storyboard drawing, rough black pencil frames, quick expressive lines, broad gray shadow blocks and small arrows showing movement across the page",
-   "rev": 2
+   "style": "a storyboard sketch, quick expressive black pencil lines, broad gray marker shadow blocks, small motion arrows",
+   "rev": 3
   },
   {
    "id": "neon-linework",
