@@ -194,6 +194,9 @@ function syncCoreImageStore(node, filename) {
  *     as well. Both fetches name the same file, so the picture is right either
  *     way; the cost is one extra local request per paste, and the benefit is
  *     that a regression in core's Nodes-2.0 repopulate cannot blank our nodes.
+ *     Since 2026-12-15 Load Image / Mini set `hideOutputImages` (frontend 1.61
+ *     blank reserve, load-image.md #22), so core's gallery does not mount and
+ *     never repopulates them: this repair is now the ONLY refill, both renderers.
  *   - Never on the load path: node SETUP already reconciles the preview there,
  *     and the load path is the one place a stray write does damage.
  * A 0ms timer is enough because core's whole paste is synchronous; the measured

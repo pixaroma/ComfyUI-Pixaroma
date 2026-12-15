@@ -814,6 +814,10 @@ function setupNode(node) {
   injectCSS();
   const imageWidget = hideNativeImageCombo(node);
   node._pixPrImageWidget = imageWidget;
+  // Nodes 2.0, frontend 1.61+: without this core adds 232 px of empty space
+  // under the readout for its own (hidden) picture preview. Classic ignores it.
+  // prompt-reader.md #26.
+  node.hideOutputImages = true;
 
   // Suppress ComfyUI's native bottom-of-node image preview. `image_upload:
   // True` makes the framework fetch the selected file and assign it to
