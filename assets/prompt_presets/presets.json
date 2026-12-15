@@ -18,7 +18,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a red fox sitting in the snow, close up"
+     "default": "a red fox sitting in the snow"
     }
    }
   },
@@ -48,7 +48,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an owl on a branch, close up"
+     "default": "an owl on a branch"
     }
    }
   },
