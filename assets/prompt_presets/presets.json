@@ -102,7 +102,7 @@
    "name": "Sculpture and carving",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. A photograph of the whole free-standing sculpture, with a softly blurred background.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
