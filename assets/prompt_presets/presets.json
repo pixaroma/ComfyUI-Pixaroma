@@ -585,8 +585,8 @@
    "id": "digital-speedpaint",
    "cat": "painting",
    "name": "Digital Speedpaint",
-   "style": "a digital speedpainting, broad rectangular brush marks, roughly blocked shapes, sharp accents of light, unfinished edges built from angular color patches",
-   "rev": 2
+   "style": "a digital speedpainting, broad rectangular brush marks, roughly blocked shapes, sharp accents of light, angular color patches, a dark toned underpainting showing between the strokes",
+   "rev": 5
   },
   {
    "id": "pop-art",
@@ -2062,8 +2062,8 @@
    "id": "embroidered-patch",
    "cat": "crafts-and-textiles",
    "name": "Embroidered Patch",
-   "style": "an embroidered patch style, the whole subject in tight satin stitches, shiny thread, a thick stitched edge, twill cloth texture",
-   "rev": 2
+   "style": "an embroidered patch style, the whole subject in tight satin stitches, shiny thread, a thick stitched edge, twill cloth texture, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "block-printed-fabric",
@@ -2272,8 +2272,8 @@
    "id": "isometric-diorama",
    "cat": "3d-toys-and-miniatures",
    "name": "Isometric Diorama",
-   "style": "a tiny isometric diorama, the whole subject built as a miniature, cute miniature details, soft light, 3D render, a soft blurred colored backdrop",
-   "rev": 3
+   "style": "a tiny isometric diorama, the whole subject built as a miniature, cute miniature details, soft light, 3D render, on a dark blurred backdrop",
+   "rev": 4
   },
   {
    "id": "vinyl-designer-toy",
@@ -2293,8 +2293,8 @@
    "id": "action-figure-pack",
    "cat": "3d-toys-and-miniatures",
    "name": "Action Figure Pack",
-   "style": "a toy blister pack, the subject itself made as a small hard plastic toy with painted details, sealed in a clear plastic bubble on a printed cardboard backing card",
-   "rev": 3
+   "style": "a toy blister pack, the subject itself made as a small hard plastic toy with painted details, sealed in a clear plastic bubble on a printed cardboard backing card, photographed on a dark blurred backdrop",
+   "rev": 4
   },
   {
    "id": "model-railway",
@@ -2405,8 +2405,8 @@
    "id": "inflatable-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Inflatable Toy",
-   "style": "an inflatable vinyl pool toy look, the whole subject made of plump air filled shiny colored plastic, welded seams, a small air valve",
-   "rev": 2
+   "style": "an inflatable vinyl pool toy look, the whole subject made of plump air filled shiny colored plastic, welded seams, a small air valve, photographed on a dark blurred backdrop",
+   "rev": 4
   },
   {
    "id": "balloon-animal",
@@ -2510,8 +2510,8 @@
    "id": "chibi-anime",
    "cat": "animation-and-cartoons",
    "name": "Chibi Anime",
-   "style": "a chibi anime look, the whole subject drawn super-deformed, short, round and cute, thick soft outlines, pastel flat color, a soft blurred colored backdrop",
-   "rev": 4
+   "style": "a chibi anime scene, the whole subject drawn super-deformed, short, round and cute, thick soft outlines, pastel flat color, a soft pastel painted background",
+   "rev": 7
   },
   {
    "id": "black-white-manga",
@@ -2524,8 +2524,8 @@
    "id": "kawaii-mascot",
    "cat": "animation-and-cartoons",
    "name": "Kawaii Mascot",
-   "style": "a full-bleed kawaii cartoon illustration, everything drawn round and soft, thick pastel outlines, little sparkles, pastel colors",
-   "rev": 4
+   "style": "a full-bleed kawaii cartoon illustration, everything drawn round and soft, thick pastel outlines, little sparkles, pastel colors, a soft pastel painted background",
+   "rev": 6
   },
   {
    "id": "80s-ova-anime",
@@ -2573,8 +2573,8 @@
    "id": "magical-transformation",
    "cat": "animation-and-cartoons",
    "name": "Magical Transformation",
-   "style": "a magical transformation anime frame, flowing ribbons of light, sparkling geometric stars, glowing outlines, swirling pastel light",
-   "rev": 2
+   "style": "a magical transformation anime frame, flowing ribbons of light, sparkling geometric stars, glowing outlines, swirling pastel light, the illustration filling every corner",
+   "rev": 3
   },
   {
    "id": "retro-robot-anime",
@@ -2909,8 +2909,8 @@
    "id": "game-item-icon",
    "cat": "games-and-pixel",
    "name": "Game Item Icon",
-   "style": "a game item icon, shiny cartoon painted rendering, a thick dark outline, glossy highlights, a framed square slot, a soft blurred colored backdrop",
-   "rev": 3
+   "style": "a game item icon, shiny cartoon painted rendering, a thick dark outline, glossy highlights, a framed square slot, on a dark blurred backdrop",
+   "rev": 5
   },
   {
    "id": "voxel-world",
@@ -2965,8 +2965,8 @@
    "id": "cozy-farming-game",
    "cat": "games-and-pixel",
    "name": "Cozy Farming Game",
-   "style": "a cozy farming game illustration, soft rounded forms, soft pastel colors, warm sunny light",
-   "rev": 3
+   "style": "a cozy farming game illustration, soft rounded forms, soft pastel colors, warm sunny light, the illustration filling every corner",
+   "rev": 4
   },
   {
    "id": "visual-novel",
@@ -2986,8 +2986,8 @@
    "id": "trading-card",
    "cat": "games-and-pixel",
    "name": "Trading Card",
-   "style": "a collectible game card, detailed central illustration, ornate metallic border, colored corner symbols, embossed foil highlights, a soft blurred colored backdrop",
-   "rev": 2
+   "style": "a collectible game card, detailed central illustration, ornate metallic border, colored corner symbols, embossed foil highlights, photographed on a dark blurred backdrop",
+   "rev": 3
   },
   {
    "id": "fake-movie-poster",
@@ -3000,8 +3000,8 @@
    "id": "tarot-card",
    "cat": "graphic-design-and-posters",
    "name": "Tarot Card",
-   "style": "an ornate tarot card illustration, gold decorative border, mystical symbols, stars and crescent moon, rich jewel colors, a soft blurred colored backdrop",
-   "rev": 2
+   "style": "an ornate tarot card illustration, gold decorative border, mystical symbols, stars and crescent moon, rich jewel colors, the card photographed on a dark blurred backdrop",
+   "rev": 3
   },
   {
    "id": "vintage-travel-poster",
@@ -3189,8 +3189,8 @@
    "id": "product-packaging",
    "cat": "graphic-design-and-posters",
    "name": "Product Packaging",
-   "style": "a colorful retail packaging design, large simplified product illustration, decorative side panels, a neatly folded printed cardboard box, a soft blurred colored backdrop",
-   "rev": 2
+   "style": "a colorful retail packaging design, large simplified product illustration, decorative side panels, a neatly folded printed cardboard box, photographed on a dark blurred backdrop",
+   "rev": 3
   },
   {
    "id": "enamel-badge",
@@ -3882,8 +3882,8 @@
    "id": "instant-print",
    "cat": "photo-looks",
    "name": "Instant Print",
-   "style": "an instant film print, thick white border around the picture, soft washed colors, faint chemical blotches, slightly blurry corners",
-   "rev": 1
+   "style": "an instant film print, a thick white border, soft washed colors, faint chemical blotches, the print photographed on a dark blurred backdrop",
+   "rev": 2
   },
   {
    "id": "noir-b-w",
@@ -3896,8 +3896,8 @@
    "id": "soft-b-w-portrait",
    "cat": "photo-looks",
    "name": "Soft B&W Portrait",
-   "style": "a classic black and white studio portrait, soft window light, smooth gray tones, fine grain, plain dark gray backdrop",
-   "rev": 1
+   "style": "a classic soft black and white photograph, soft window light, smooth gray tones, fine grain",
+   "rev": 2
   },
   {
    "id": "infrared-dream",
@@ -3917,22 +3917,22 @@
    "id": "sepia-cabinet-card",
    "cat": "photo-looks",
    "name": "Sepia Cabinet Card",
-   "style": "an old sepia cabinet card photograph, a brown toned print, faded cracked paper, a painted backdrop, a worn cardboard mount",
-   "rev": 2
+   "style": "an old sepia cabinet card photograph, a brown toned print, faded cracked paper, a worn cardboard mount, the card photographed on a dark blurred backdrop",
+   "rev": 4
   },
   {
    "id": "1970s-snapshot",
    "cat": "photo-looks",
    "name": "1970s Snapshot",
-   "style": "a 1970s snapshot print, warm orange and brown color cast, faded dyes, soft focus, rounded white border, dust and small scratches",
-   "rev": 1
+   "style": "a 1970s snapshot print, warm orange and brown color cast, faded dyes, soft focus, a rounded white border, dust and small scratches, the print photographed on a dark blurred backdrop",
+   "rev": 3
   },
   {
    "id": "1980s-studio-photo",
    "cat": "photo-looks",
    "name": "1980s Studio Photo",
-   "style": "a 1980s studio photograph, a soft glow filter, a bright colorful gradient backdrop, glossy saturated colors",
-   "rev": 1
+   "style": "a 1980s studio photograph look, a soft glow filter, glossy saturated colors, bright pastel rainbow tones",
+   "rev": 2
   },
   {
    "id": "y2k-digicam",
@@ -3966,41 +3966,41 @@
    "id": "dramatic-side-light",
    "cat": "photo-looks",
    "name": "Dramatic Side Light",
-   "style": "a studio portrait with strong side light, one small triangle of light on the shadow cheek, dark moody background, deep shadows",
-   "rev": 1
+   "style": "a dramatic low key photograph, hard light raking in from one side, deep black shadows, dark moody tones",
+   "rev": 3
   },
   {
    "id": "candid-documentary",
    "cat": "photo-looks",
    "name": "Candid Documentary",
-   "style": "a candid documentary photograph, a natural unposed moment, slight motion blur, muted colors, slight grain",
-   "rev": 1
+   "style": "a candid documentary photograph look, natural available light, slight motion blur, muted colors, slight grain",
+   "rev": 2
   },
   {
    "id": "food-photo",
    "cat": "photo-looks",
    "name": "Food Photo",
-   "style": "a food photography look, soft window light from one side, rustic natural textures, linen and wood tones, appetizing warm colors",
+   "style": "a food photography lighting look, soft window light from one side, warm natural tones, rich colors, shallow depth of field",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a bowl of ramen"
     }
    },
-   "rev": 1
+   "rev": 3
   },
   {
    "id": "product-studio",
    "cat": "photo-looks",
    "name": "Product Studio",
-   "style": "a product photograph on a seamless colored backdrop, soft box light, clean reflection on the surface, crisp edges, soft shadow",
+   "style": "a clean commercial photograph look, soft even studio lighting, crisp detail, glossy highlights",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a perfume bottle"
     }
    },
-   "rev": 1
+   "rev": 4
   },
   {
    "id": "warm-35mm-film",
@@ -4027,8 +4027,8 @@
    "id": "cinema-film-night",
    "cat": "photo-looks",
    "name": "Cinema Film Night",
-   "style": "a nighttime cinema film photograph, glowing red halos around bright lights, teal shadows, amber light, visible film grain and glossy reflections",
-   "rev": 2
+   "style": "a nighttime cinema film photograph, teal shadows, warm amber highlights, soft halation glow around lights, visible film grain and glossy reflections",
+   "rev": 3
   },
   {
    "id": "cross-processed-film",
@@ -4055,8 +4055,8 @@
    "id": "photo-booth-print",
    "cat": "photo-looks",
    "name": "Photo Booth Print",
-   "style": "a vintage photo booth print, four small black and white photographs stacked vertically, direct flash, a plain curtain backdrop and narrow white borders",
-   "rev": 2
+   "style": "a vintage photo booth print, four small black and white photographs stacked vertically, direct flash, narrow white borders, the print photographed on a dark blurred backdrop",
+   "rev": 4
   },
   {
    "id": "fisheye-lens",
@@ -4069,14 +4069,14 @@
    "id": "macro-photography",
    "cat": "photo-looks",
    "name": "Macro Photography",
-   "style": "an extreme macro photograph, tiny surface textures in sharp focus, individual fibers and droplets, soft circular highlights",
+   "style": "an extreme macro photograph, tiny surface textures in razor sharp focus, very shallow depth of field, soft circular highlights",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a ladybug on a leaf"
     }
    },
-   "rev": 2
+   "rev": 3
   },
   {
    "id": "creamy-bokeh",
@@ -4089,14 +4089,14 @@
    "id": "motion-panning",
    "cat": "photo-looks",
    "name": "Motion Panning",
-   "style": "a panning action photograph, a sharply focused moving subject, long horizontal streaks of color behind it, streaked blurred surroundings, a strong sense of speed",
+   "style": "a motion panning photograph, the subject sharp against long horizontal streaks of blurred color, a strong sense of speed",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a running dog"
     }
    },
-   "rev": 2
+   "rev": 3
   },
   {
    "id": "long-exposure",
@@ -4136,48 +4136,48 @@
    "id": "high-key-studio",
    "cat": "photo-looks",
    "name": "High Key Studio",
-   "style": "a high key beauty photograph, a bright white backdrop, soft even shadowless light, glowing smooth surfaces, pastel tones",
-   "rev": 2
+   "style": "a high key photograph, bright white tones, soft even shadowless light, airy pastel tones",
+   "rev": 3
   },
   {
    "id": "luxury-product",
    "cat": "photo-looks",
    "name": "Luxury Product",
-   "style": "a dark luxury product photograph, black glossy reflective surface, thin rim light on the edges, water drops, deep shadows",
+   "style": "a dark luxurious low key photograph, glossy black tones, thin rim light on the edges, deep shadows",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a perfume bottle"
     }
    },
-   "rev": 1
+   "rev": 3
   },
   {
    "id": "editorial-fashion",
    "cat": "photo-looks",
    "name": "Editorial Fashion",
-   "style": "a fashion editorial photograph, hard directional sunlight, crisp fabric textures, bold graphic shadows and a carefully limited color palette",
-   "rev": 2
+   "style": "an editorial photograph look, hard directional sunlight, crisp textures, bold graphic shadows and a carefully limited color palette",
+   "rev": 3
   },
   {
    "id": "wedding-film",
    "cat": "photo-looks",
    "name": "Wedding Film",
-   "style": "a romantic wedding photograph look, soft ivory highlights, pale airy greens, delicate fabric detail, gentle backlighting, fine film grain",
-   "rev": 2
+   "style": "a romantic soft film photograph look, soft ivory highlights, pale airy greens, gentle backlighting, fine film grain",
+   "rev": 3
   },
   {
    "id": "drone-top-down",
    "cat": "photo-looks",
    "name": "Drone Top Down",
-   "style": "a straight down aerial drone photograph, flattened perspective, geometric patterns, tiny visible details, long directional shadows",
+   "style": "a straight down aerial drone photograph, flattened perspective, tiny visible details, long directional shadows",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a small red boat on blue water"
     }
    },
-   "rev": 2
+   "rev": 3
   },
   {
    "id": "underwater-photo",
