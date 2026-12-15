@@ -123,6 +123,11 @@ const FACE_CSS = `
 .pix-presets-works.is-ok{color:#9fd8a8}
 .pix-presets-best{color:#bbb;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-actions{display:flex;gap:4px;align-items:center;min-width:0}
+/* Browse and Copy prompt share the row (the star stays square), so the row ends where the switches above and
+   below it end (the user 12-15: empty room after Copy). A narrow side says just "Copy". */
+.pix-presets-actions > .pix-presets-btn:not(.pix-presets-icon){flex:1 1 0;min-width:0}
+.pix-presets-side{container-type:inline-size}
+@container (max-width: 190px){.pix-presets-copy-more{display:none}}
 .pix-presets-run{flex:0 0 auto}
 .pix-presets-run button{flex:1 1 auto;padding:0 6px}
 .pix-presets-upd{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;background:rgba(246,103,68,.12);
@@ -206,7 +211,8 @@ export function buildFace() {
   const act = h("div", "pix-presets-actions");
   const browse = h("button", "pix-presets-btn", { text: "Browse", title: "Open the gallery: every preset with its picture, search, your own presets" });
   const fav = h("button", "pix-presets-btn pix-presets-icon", { title: "Add to Favorites", "aria-label": "Favorite", text: "☆" });
-  const copy = h("button", "pix-presets-btn", { text: "Copy", title: "Copy the finished prompt (for ChatGPT, Gemini or any other tool)" });
+  const copy = h("button", "pix-presets-btn", { title: "Copy the finished prompt (for ChatGPT, Gemini or any other tool)", "aria-label": "Copy prompt" });
+  copy.append("Copy", h("span", "pix-presets-copy-more", { text: "prompt" }));   // the button's 4px gap is the space
   const run = h("div", "pix-presets-seg pix-presets-run", { role: "group", "aria-label": "Run" });
   const rOne = h("button", "", { text: "One", title: "Run the chosen preset" });
   const rRnd = h("button", "", { text: "Random", title: "Each Run picks a random preset of this category and keeps it on the node" });
@@ -226,9 +232,10 @@ export function buildFace() {
   return { root, q, qi, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
 }
 
+// The label comes back as the same NODES (Copy keeps its "prompt" part, which a narrow node hides).
 export function flash(btn, label) {
-  const old = btn.textContent;
+  const old = [...btn.childNodes];
   btn.classList.add("is-flashing");
   if (label) btn.textContent = label;
-  setTimeout(() => { btn.classList.remove("is-flashing"); if (label) btn.textContent = old; }, 700);
+  setTimeout(() => { btn.classList.remove("is-flashing"); if (label) btn.replaceChildren(...old); }, 700);
 }
