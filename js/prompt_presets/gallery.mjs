@@ -6,7 +6,7 @@ import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { pixConfirm } from "../shared/confirm_dialog.mjs";
 import {
-  loadLibrary, onLibraryChange, categories, presetsOf, category, findPreset, allPresets, pictureUrl, worksOn,
+  loadLibrary, onLibraryChange, categories, presetsOf, category, findPreset, allPresets, pictureUrl, worksOn, weakOn,
   toggleFavorite, setHidden, saveUser, lib, FAV, RECENT, favorites, recent, orderMode, presetOrder, toast,
   setToastSink,
 } from "./store.mjs";
@@ -221,13 +221,15 @@ export function renderGrid(g) {
   g.grid.innerHTML = shown.map((p) => {
     const url = pictureUrl(p);
     const dot = p.src === "mine" ? "mine" : p.src === "edited" ? "edited" : "ours";
-    const w = worksOn(p, p.text?.edit && !p.style ? "edit" : "t2i");
+    const mode = p.text?.edit && !p.style ? "edit" : "t2i";
+    const w = worksOn(p, mode);
+    const weak = w ? "" : weakOn(p, mode);
     return `<div class="pix-pgal-card${p.id === g.focusId ? " is-cur" : ""}${p.hidden ? " is-hidden" : ""}" data-id="${esc(p.id)}" tabindex="0" title="${esc(p.style || p.text?.edit || p.text?.t2i || "")}">`
       + `<div class="pix-pgal-pic">${url ? `<img loading="lazy" decoding="async" alt="" src="${esc(url)}">` : `<span>No picture yet</span>`}`
       + `<button class="pix-pgal-star${p.fav ? " is-on" : ""}" data-c="fav" title="${p.fav ? "Remove from Favorites" : "Add to Favorites"}" aria-label="Favorite">${p.fav ? "★" : "☆"}</button>`
       + `<button class="pix-pgal-more" data-c="menu" title="More" aria-label="More actions for ${esc(p.name)}">⋯</button></div>`
       + `<div class="pix-pgal-name"><span class="pix-presets-dot is-${dot}" aria-hidden="true"></span><span>${esc(p.name)}</span></div>`
-      + `<div class="pix-pgal-sub">${esc(showCat ? p.catName : (p.sub || (w ? "Works on " + w : "")))}${p.outdated ? " · ours updated" : ""}</div></div>`;
+      + `<div class="pix-pgal-sub">${esc(showCat ? p.catName : (p.sub || (w ? "Works on " + w : weak ? "Weak on " + weak : "")))}${p.outdated ? " · ours updated" : ""}</div></div>`;
   }).join("");
   g.grid.onclick = (e) => {
     const card = e.target.closest(".pix-pgal-card");

@@ -11,7 +11,7 @@ import { capComputeSizeInNodes2, growToCoreMinHeight } from "../shared/core_min_
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import {
-  loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn,
+  loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn,
   toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, favorites, recent, MAX_RUN, lib,
 } from "./store.mjs";
 import {
@@ -107,7 +107,8 @@ function render(node) {
   renderFields(node, st, snap, em, wired);
 
   const w = worksOn(live, em);
-  P.works.textContent = w ? "Works on: " + w : (live ? "Not tested yet" : "");
+  const weak = w ? "" : weakOn(live, em);
+  P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : (live ? "Not tested yet" : "");
   P.works.classList.toggle("is-ok", !!w);
 
   P.fav.textContent = live?.fav ? "★" : "☆";

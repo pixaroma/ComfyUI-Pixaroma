@@ -18,6 +18,9 @@ export const PROMPT_PRESETS_HELP = {
         "Choose a Category, then a Preset. The arrows step through the category, the dice picks a random one. "
         + "Click the Preset box and type to search every category at once.\n\n"
         + "The small picture shows what that preset makes. Click it for a big view with the full text.\n\n"
+        + "Under the mode buttons: Works on Ideogram 4.6 means we tested that preset on that model and it works "
+        + "on very different subjects (a face, a landscape, a car). Weak on means it only partly works there, "
+        + "for example a glass style that turns a face into glass but leaves a car as it is.\n\n"
         + "Browse opens the gallery: every preset with its picture, a search, Favorites and Recent at the top.",
     },
     {

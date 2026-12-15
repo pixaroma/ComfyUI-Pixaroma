@@ -191,6 +191,13 @@ export function worksOn(p, mode) {
   const ok = Object.keys(t).filter((k) => t[k]?.[mode] === "works").map(modelName);
   return ok.join(", ");
 }
+// "Ideogram 4.6" when a mode was TESTED but came back weak or failed on every model (and works on none), so the
+// face can say so instead of "Not tested yet" (12-15: 16 styles + 3 edit prompts are weak on Ideogram 4.6).
+export function weakOn(p, mode) {
+  const t = p?.tested || {};
+  const tried = Object.keys(t).filter((k) => t[k]?.[mode] === "weak" || t[k]?.[mode] === "fails").map(modelName);
+  return tried.join(", ");
+}
 
 // ---- saving the user file ------------------------------------------------------------------
 let saving = Promise.resolve();
