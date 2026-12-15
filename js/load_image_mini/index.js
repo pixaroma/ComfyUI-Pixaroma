@@ -595,6 +595,10 @@ function setupNode(node) {
   const imageWidget = hideNativeCombo(node);
   node._pixLiImageWidget = imageWidget;   // api.mjs field name (shared backend)
   stripInputs(node);
+  // Nodes 2.0, frontend 1.61+: without this core adds 232 px of empty space
+  // under the body for its own (hidden) picture preview. Classic ignores it.
+  // load-image-mini.md "Sizing".
+  node.hideOutputImages = true;
 
   const { root, inner, cards } = buildRoot();
   node._pixLmRoot = root;
@@ -747,9 +751,10 @@ function setupNode(node) {
             if (v && !isGraphLoading()) {
               node._pixLiSelectedFilename = v;
               if (!/clipspace/i.test(v)) node._pixLiOrigName = v;
-              // Paste (Clipspace) leaves the node with NO picture in the Classic
-              // renderer (core clears node.imgs and only repopulates it in Nodes
-              // 2.0) - see schedulePreviewRepair in ../load_image/api.mjs.
+              // Paste (Clipspace) leaves the node with NO picture: core clears
+              // node.imgs, and with hideOutputImages set its Nodes 2.0 gallery
+              // no longer repopulates it either - see schedulePreviewRepair in
+              // ../load_image/api.mjs.
               schedulePreviewRepair(node);
             }
           },

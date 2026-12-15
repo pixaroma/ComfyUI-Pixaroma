@@ -678,6 +678,14 @@ function setupLoadImageNode(node) {
   // shows no connectable input dot (Load Image Pixaroma Pattern #17).
   stripInputs(node);
 
+  // Nodes 2.0, frontend 1.61+: core adds 232 px under the body for ITS picture
+  // preview (imagePreviewGrowth) whenever it thinks the node shows one, and we
+  // hide that preview, so it was empty space nothing could remove (Discord
+  // 2026-12-15). hideOutputImages is core's own switch for nodes that draw
+  // their picture themselves (its Painter / Image Crop); only the Nodes 2.0
+  // node reads it, so Classic is unchanged. load-image.md #22.
+  node.hideOutputImages = true;
+
   // Brand default colors applied globally by js/brand/index.js.
 
   const root = buildRoot();
@@ -966,9 +974,9 @@ function setupLoadImageNode(node) {
               // real filename — keep the last real pick so the Filename output
               // stays the original (issue #51).
               if (!/clipspace/i.test(v)) node._pixLiOrigName = v;
-              // Paste (Clipspace) leaves the node with NO picture in the Classic
-              // renderer, because core clears node.imgs and only repopulates it
-              // in Nodes 2.0 - see schedulePreviewRepair.
+              // Paste (Clipspace) leaves the node with NO picture: core clears
+              // node.imgs, and with hideOutputImages set its Nodes 2.0 gallery
+              // no longer repopulates it either - see schedulePreviewRepair.
               schedulePreviewRepair(node);
             }
           },
