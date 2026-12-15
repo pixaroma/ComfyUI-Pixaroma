@@ -403,26 +403,6 @@
    }
   },
   {
-   "id": "matte-painting",
-   "cat": "painting",
-   "name": "Matte Painting",
-   "style": "a cinematic matte painting, photoreal painted detail, layered atmospheric depth, dramatic shafts of light, finely brushed details fading into mist",
-   "rev": 2,
-   "picture": "matte-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a castle on a cliff above a misty valley"
-    }
-   }
-  },
-  {
    "id": "airbrush-painting",
    "cat": "painting",
    "name": "Airbrush Painting",
@@ -451,54 +431,12 @@
    }
   },
   {
-   "id": "egg-tempera",
-   "cat": "painting",
-   "name": "Egg Tempera",
-   "style": "an early Renaissance egg tempera painting, fine cross-hatched brush strokes, matte chalky pale colors, crisp clear outlines, smooth gesso surface, delicate small details",
-   "rev": 2,
-   "picture": "egg-tempera.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "encaustic-wax",
-   "cat": "painting",
-   "name": "Encaustic Wax",
-   "style": "an encaustic painting in thick layers of translucent colored beeswax, glossy waxy sheen, soft melted edges, scraped and textured wax surface, warm glowing colors",
-   "rev": 2,
-   "picture": "encaustic-wax.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "gongbi-fine-brush",
    "cat": "painting",
    "name": "Gongbi Fine Brush",
    "style": "a gongbi fine brush painting, delicate thin outlines filled with flat mineral colors, silk surface, tiny precise details, a soft painted backdrop",
    "rev": 1,
    "picture": "gongbi-fine-brush.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "silk-painting",
-   "cat": "painting",
-   "name": "Silk Painting",
-   "style": "a silk painting, flowing transparent dyes contained by fine raised outlines, bright jewel colors and visible ripples in translucent woven silk",
-   "rev": 1,
-   "picture": "silk-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -541,20 +479,6 @@
    "style": "a dark chiaroscuro oil painting, a single warm spotlight, deep black shadows, glossy aged varnish, rich reds and browns, a black background",
    "rev": 1,
    "picture": "chiaroscuro-dark.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "grisaille",
-   "cat": "painting",
-   "name": "Grisaille",
-   "style": "a grisaille painting, sculpted forms built entirely from cool gray paint, smooth stone-like shading, bright white highlights and a dark gray background",
-   "rev": 1,
-   "picture": "grisaille.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -799,34 +723,6 @@
    }
   },
   {
-   "id": "sand-painting",
-   "cat": "painting",
-   "name": "Sand Painting",
-   "style": "a sand painting, fine colored sand poured in layers, grainy dusty texture, soft pale colors",
-   "rev": 2,
-   "picture": "sand-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "black-velvet",
-   "cat": "painting",
-   "name": "Black Velvet",
-   "style": "a black velvet painting, bright glowing colors on soft dark velvet fabric, smooth airbrushed highlights, a deep black background",
-   "rev": 1,
-   "picture": "black-velvet.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "sgraffito",
    "cat": "painting",
    "name": "Sgraffito",
@@ -875,34 +771,6 @@
    "style": "a pebble painting, rounded simplified shapes, tiny colorful brush strokes and dots, painted directly on smooth grey stone, natural stone texture showing through the paint",
    "rev": 4,
    "picture": "painted-pebble.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "paint-by-numbers",
-   "cat": "painting",
-   "name": "Paint by Numbers",
-   "style": "a paint by numbers artwork, irregular outlined color compartments, numbered patches awaiting paint, solid opaque colors and a visible canvas surface",
-   "rev": 1,
-   "picture": "paint-by-numbers.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "diamond-painting",
-   "cat": "painting",
-   "name": "Diamond Painting",
-   "style": "a diamond painting, thousands of tiny faceted resin gems arranged in a precise grid, sparkling highlights and distinct blocks of colored beads",
-   "rev": 1,
-   "picture": "diamond-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -1233,26 +1101,6 @@
     "ideogram-4.6": {
      "t2i": "works",
      "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "futurism",
-   "cat": "art-movements",
-   "name": "Futurism",
-   "style": "a Futurist painting, repeated overlapping shapes showing fast motion, sharp angular beams, dynamic diagonals, blurred speed lines, bold metallic colors",
-   "rev": 1,
-   "picture": "futurism.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a red car speeding down a city street"
     }
    }
   },
@@ -1961,40 +1809,6 @@
    "style": "a mixed chalk drawing, dark brown contours, bright white pencil highlights and warm midtones supplied by rough brown kraft paper",
    "rev": 1,
    "picture": "kraft-paper.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "topographic-lines",
-   "cat": "drawing",
-   "name": "Topographic Lines",
-   "style": "a topographic line drawing, thin nested contour rings following the subject's surface, densely packed curves and alternating colored elevation bands",
-   "rev": 1,
-   "picture": "topographic-lines.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a horse's head, seen from the side"
-    }
-   }
-  },
-  {
-   "id": "fingerprint-art",
-   "cat": "drawing",
-   "name": "Fingerprint Art",
-   "style": "a fingerprint art drawing, the whole subject built from inked thumbprints with visible curved fingerprint ridges, tiny hand-drawn pen details",
-   "rev": 2,
-   "picture": "fingerprint-art.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
