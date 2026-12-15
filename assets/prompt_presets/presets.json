@@ -78,7 +78,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a koi fish seen from the side, filling the frame"
+     "default": "a koi fish seen from the side, full body"
     }
    }
   },
@@ -93,7 +93,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a horse standing, seen from the side"
+     "default": "a horse standing, seen from the side, full body"
     }
    }
   },
@@ -108,7 +108,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sitting lion"
+     "default": "a sitting lion, full body"
     }
    }
   },
@@ -243,7 +243,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sitting cat, seen from the side"
+     "default": "a sitting cat, seen from the side, full body"
     }
    }
   },
