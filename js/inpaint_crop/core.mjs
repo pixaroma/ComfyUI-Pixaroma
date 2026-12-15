@@ -63,7 +63,7 @@ export const InpaintAPI = {
 
 export class InpaintCropEditor {
   constructor() {
-    this.onSave = null;          // (stateJsonStr, { context_px }, previewDataURL)
+    this.onSave = null;          // (stateJsonStr, { context_px }, previewDataURL or null: only Save to Disk builds it)
     this.onSaveToDisk = null;    // (previewDataURL)
     this.onClose = null;
     this.onLoadImage = null;     // host disconnects the upstream wire
