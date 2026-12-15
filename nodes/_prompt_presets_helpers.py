@@ -303,7 +303,9 @@ def normalise_user(data):
         mode = order.get("mode")
         out["order"] = {"mode": mode if mode in ("ours", "az", "mine") else "ours",
                         "categories": _id_list(order.get("categories"), 600),
-                        "presets": "az" if order.get("presets") == "az" else "ours"}
+                        # A-Z unless "Our order" was picked (store.mjs presetOrder): a file saved before the key
+                        # existed has none, and turning that into "ours" flipped the list after the first save
+                        "presets": "ours" if order.get("presets") == "ours" else "az"}
     return out
 
 

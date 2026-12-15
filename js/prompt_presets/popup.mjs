@@ -13,6 +13,9 @@ export function closePopup() {
   window.removeEventListener("pointerdown", o.onDown, true);
   window.removeEventListener("wheel", o.onWheel, true);
   window.removeEventListener("keydown", o.onKey, true);
+  // An outside search box (the face's band) outlives the list: take our listeners off it
+  o.q?.removeEventListener("input", o.onInput);
+  o.q?.removeEventListener("keydown", o.onQKey);
   o.pop.remove();
   o.onClose?.();
 }
@@ -22,15 +25,17 @@ export function isPopupOpenFor(anchor) { return !!open && open.anchor === anchor
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // items(query) -> [{id, label, sub, dot: "ours"|"mine"|"edited", header: true, disabled}]
-export function openPopup(anchor, { items, current, onPick, filter = false, placeholder = "Filter", onClose }) {
+// input: an <input> OUTSIDE the list that filters it (the face's search band); it keeps the focus and the
+// typing, the list only listens to it while open.
+export function openPopup(anchor, { items, current, onPick, filter = false, placeholder = "Filter", onClose, input = null }) {
   if (isPopupOpenFor(anchor)) { closePopup(); return; }
   closePopup();
   const pop = document.createElement("div");
   pop.className = "pix-presets-pop";
-  pop.innerHTML = (filter ? `<input class="pix-presets-pop-q" type="text" spellcheck="false" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">` : "")
+  pop.innerHTML = (filter && !input ? `<input class="pix-presets-pop-q" type="text" spellcheck="false" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">` : "")
     + `<div class="pix-presets-pop-list" role="listbox"></div>`;
   document.body.appendChild(pop);
-  const q = pop.querySelector(".pix-presets-pop-q");
+  const q = input || pop.querySelector(".pix-presets-pop-q");
   const listEl = pop.querySelector(".pix-presets-pop-list");
   let rows = [];
   let active = -1;
@@ -67,21 +72,23 @@ export function openPopup(anchor, { items, current, onPick, filter = false, plac
     const r = rows.find((x) => x.el === el);
     if (r) pick(r.it);
   });
+  const onInput = () => { render(); placeZoomedPopup(pop, anchor, { baseMaxWidthPx: 460, baseMaxHeightPx: 420 }); };
+  const onQKey = (e) => {
+    if (passComfyShortcut(e, q)) return;
+    e.stopPropagation();
+    if (e.key === "ArrowDown") { active = Math.min(rows.length - 1, active + 1); mark(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { active = Math.max(0, active - 1); mark(); e.preventDefault(); }
+    else if (e.key === "Enter") { if (rows[active]) pick(rows[active].it); e.preventDefault(); }
+    else if (e.key === "Escape") { closePopup(); e.preventDefault(); }
+  };
   if (q) {
-    q.addEventListener("input", () => { render(); placeZoomedPopup(pop, anchor, { baseMaxWidthPx: 460, baseMaxHeightPx: 420 }); });
-    q.addEventListener("keydown", (e) => {
-      if (passComfyShortcut(e, q)) return;
-      e.stopPropagation();
-      if (e.key === "ArrowDown") { active = Math.min(rows.length - 1, active + 1); mark(); e.preventDefault(); }
-      else if (e.key === "ArrowUp") { active = Math.max(0, active - 1); mark(); e.preventDefault(); }
-      else if (e.key === "Enter") { if (rows[active]) pick(rows[active].it); e.preventDefault(); }
-      else if (e.key === "Escape") { closePopup(); e.preventDefault(); }
-    });
+    q.addEventListener("input", onInput);
+    q.addEventListener("keydown", onQKey);
   }
   const onDown = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) closePopup(); };
   const onWheel = (e) => { if (!pop.contains(e.target)) closePopup(); };
   const onKey = (e) => { if (e.key === "Escape") { closePopup(); e.stopPropagation(); } };
-  open = { pop, anchor, onDown, onWheel, onKey, onClose };
+  open = { pop, anchor, onDown, onWheel, onKey, onClose, q, onInput, onQKey };
   window.addEventListener("pointerdown", onDown, true);
   window.addEventListener("wheel", onWheel, true);
   window.addEventListener("keydown", onKey, true);

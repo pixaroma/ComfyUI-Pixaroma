@@ -6,7 +6,7 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "What it does",
       body:
-        "About 600 ready prompts in 18 categories: art styles (painting, drawing, illustration, 3D, comics, "
+        "About 570 ready prompts in 18 categories: art styles (painting, drawing, illustration, 3D, comics, "
         + "posters and more), photo looks, and edit prompts (restore an old photo, change the season, remove "
         + "an object, product shots). Pick one, type your subject, and the node outputs the finished prompt.\n\n"
         + "It only makes text, so it works with any model: wire the prompt output into CLIP Text Encode or "
@@ -15,12 +15,16 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "Picking a preset",
       body:
-        "Choose a Category, then a Preset. The arrows step through the category, the dice picks a random one. "
-        + "Click the Preset box and type to search every category at once.\n\n"
+        "Choose a Category, then a Preset. The presets of a category are listed A to Z (the gallery can switch "
+        + "to Our order). The arrows step through the category, the dice picks a random one.\n\n"
+        + "The search box at the top of the node searches every category at once: type a word (pencil, neon, "
+        + "film) and pick from the list, or press Enter for the first one.\n\n"
         + "The small picture shows what that preset makes. Click it for a big view with the full text.\n\n"
         + "Under the mode buttons: Works on Ideogram 4.6 means we tested that preset on that model and it works "
         + "on very different subjects (a face, a landscape, a car). Weak on means it only partly works there, "
-        + "for example a glass style that turns a face into glass but leaves a car as it is.\n\n"
+        + "for example a glass style that turns a face into glass but leaves a car as it is. Best for people "
+        + "and animals means the style is made for characters (chibi, plush, action figure); on a landscape or "
+        + "a building it does less.\n\n"
         + "Browse opens the gallery: every preset with its picture, a search, Favorites and Recent at the top.",
     },
     {
@@ -36,13 +40,19 @@ export const PROMPT_PRESETS_HELP = {
       heading: "The boxes",
       body:
         "Each word in curly brackets in a preset becomes a box: Subject for the styles, and things like Season, "
-        + "Person or Product for the edit prompts. A box starts with an example; type your own. The round "
-        + "arrow brings the example back.\n\n"
+        + "Person or Product for the edit prompts. A box starts with an example that suits the preset (a slice "
+        + "of cake for Recipe Illustration, a lighthouse for Cutaway View); type your own.\n\n"
+        + "Click in a box and it opens to show all of a long text while you type. The buttons beside it: paste "
+        + "what you copied (it replaces the text), x empties the box, and the round arrow brings the example "
+        + "back.\n\n"
         + "Your Subject stays when you change category or preset.\n\n"
         + "Leave a box empty and its word is dropped cleanly from the prompt.\n\n"
         + "The styles only describe the look; they show whatever your Subject says, close or far. They add no "
         + "words of their own (models tend to invent made-up words). For a title on a poster, write it in the "
         + "Subject in quotes, for example: a lighthouse by the sea, with the title \"NORTH LIGHT\" in big letters.\n\n"
+        + "Styles from East Asian art (ink wash, woodblock, webtoon and others) can make a person look East Asian. "
+        + "To keep your person as they are, describe them in the Subject, for example: a fair-skinned Scottish "
+        + "fisherman with a red beard.\n\n"
         + "Wire text into the subject input to use another node's text as the subject (for example a second "
         + "Prompt Presets node, to mix two styles).",
     },

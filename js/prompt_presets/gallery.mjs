@@ -126,7 +126,7 @@ function renderSide(g) {
   let html = `<div class="pix-pgal-ord" role="group" aria-label="Category order">`
     + ["ours", "az", "mine"].map((m) => `<button data-ord="${m}" class="${mode === m ? "is-sel" : ""}">${{ ours: "Our order", az: "A-Z", mine: "My order" }[m]}</button>`).join("")
     + `</div><div class="pix-pgal-ord pix-pgal-pord" role="group" aria-label="Preset order"><span>Presets</span>`
-    + ["ours", "az"].map((m) => `<button data-pord="${m}" class="${pOrder === m ? "is-sel" : ""}">${m === "ours" ? "Our order" : "A-Z"}</button>`).join("") + `</div>`;
+    + ["az", "ours"].map((m) => `<button data-pord="${m}" class="${pOrder === m ? "is-sel" : ""}"${m === "ours" ? ' title="The best known and strongest first, similar ones together, eras in decade order"' : ""}>${m === "ours" ? "Our order" : "A-Z"}</button>`).join("") + `</div>`;
   const item = (id, label, n, extra = "") => `<div class="pix-pgal-cat ${g.cat === id ? "is-sel" : ""}" data-cat="${esc(id)}" role="button" tabindex="0">`
     + `<span class="pix-pgal-cat-l">${esc(label)}</span><span class="pix-pgal-cat-n">${n}</span>${extra}</div>`;
   html += item("all", "All presets", all) + item(FAV, "★ Favorites", favorites().length) + item(RECENT, "Recent", recent().length);
@@ -172,7 +172,8 @@ function listFor(g) {
   if (g.q) {
     const words = g.q.toLowerCase().split(/\s+/).filter(Boolean);
     list = allPresets().filter((p) => {
-      const hay = (p.name + " " + (p.style || "") + " " + (p.sub || "") + " " + p.catName + " " + Object.values(p.text || {}).join(" ")).toLowerCase();
+      const hay = (p.name + " " + (p.style || "") + " " + (p.sub || "") + " " + p.catName + " " + Object.values(p.text || {}).join(" ")
+        + " " + (p.aka || []).join(" ")).toLowerCase();   // aka = old / merged names, still found (12-15)
       return words.every((w) => hay.includes(w));
     });
   } else if (g.cat === "all") list = allPresets();
@@ -229,7 +230,7 @@ export function renderGrid(g) {
       + `<button class="pix-pgal-star${p.fav ? " is-on" : ""}" data-c="fav" title="${p.fav ? "Remove from Favorites" : "Add to Favorites"}" aria-label="Favorite">${p.fav ? "★" : "☆"}</button>`
       + `<button class="pix-pgal-more" data-c="menu" title="More" aria-label="More actions for ${esc(p.name)}">⋯</button></div>`
       + `<div class="pix-pgal-name"><span class="pix-presets-dot is-${dot}" aria-hidden="true"></span><span>${esc(p.name)}</span></div>`
-      + `<div class="pix-pgal-sub">${esc(showCat ? p.catName : (p.sub || (w ? "Works on " + w : weak ? "Weak on " + weak : "")))}${p.outdated ? " · ours updated" : ""}</div></div>`;
+      + `<div class="pix-pgal-sub">${esc(showCat ? p.catName : (p.sub || (p.best ? "Best for " + p.best : w ? "Works on " + w : weak ? "Weak on " + weak : "")))}${p.outdated ? " · ours updated" : ""}</div></div>`;
   }).join("");
   g.grid.onclick = (e) => {
     const card = e.target.closest(".pix-pgal-card");

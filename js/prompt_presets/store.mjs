@@ -102,7 +102,8 @@ function build() {
 
 const GROUP_ORDER = ["Art styles", "Photo looks", "Edit prompts", "Mine"];
 export function orderMode() { return LIB?.user?.order?.mode || "ours"; }
-export function presetOrder() { return LIB?.user?.order?.presets === "az" ? "az" : "ours"; }
+// Presets are A-Z unless the user picked "Our order" in the gallery (the user, 12-15: a name you know is found faster)
+export function presetOrder() { return LIB?.user?.order?.presets === "ours" ? "ours" : "az"; }
 
 // Categories in the user's chosen order (Our order / A-Z inside each group / My order).
 export function categories({ includeHidden = false } = {}) {

@@ -5,7 +5,9 @@
 import { textSize } from "../shared/text_size.mjs";
 import { POPUP_CSS } from "./popup.mjs";
 
-export const WIDGET_MIN_H = 300;   // body height the face needs with three boxes (measured, UI#39)
+// Body height the face needs with three boxes (measured, UI#39) + 30 px so a fresh node shows the WHOLE prompt of
+// 99 % of the presets (7 lines at the default width; measured 12-15 over 610 presets: 95 % need 6, the longest 7).
+export const WIDGET_MIN_H = 330;
 
 let cssDone = false;
 export function injectCSS() {
@@ -19,9 +21,22 @@ export function injectCSS() {
 
 const A = "var(--pix-acc,#f66744)";
 const FACE_CSS = `
-.pix-presets-root{box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:6px;padding:6px 8px 8px;
-  font-family:inherit;font-size:11px;color:#ccc;overflow:hidden;min-height:0}
+.pix-presets-root{position:relative;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:6px;
+  padding:6px 8px 8px;font-family:inherit;font-size:11px;color:#ccc;overflow:visible;clip-path:inset(-48px 0 0 0);min-height:0}
 .pix-presets-root > *{flex-shrink:0}
+/* The search box floats up into the empty slot band, level with the name output (UI#39): its centre is 22 px
+   above the face in Classic, 14 px in Nodes 2.0 (measured 12-15). The root clips only BELOW and at the sides
+   (clip-path, not overflow) so the band can stick out above it. App mode lays it out in flow at the top. */
+.pix-presets-band{position:absolute;left:8px;right:64px;top:-33px;z-index:3;display:flex}
+.lg-node .pix-presets-band{top:-25px}
+[data-testid="app-mode-widget-item"] .pix-presets-band{position:static}
+.pix-presets-q{flex:1 1 auto;min-width:0;height:22px;box-sizing:border-box;display:flex;align-items:center;gap:6px;
+  padding:0 8px;background:#1d1d1d;border:1px solid #444;border-radius:4px;cursor:text}
+.pix-presets-q:focus-within{border-color:${A}}
+.pix-presets-q-ic{flex:0 0 auto;color:${A};font-size:12px;line-height:1}
+.pix-presets-q input{flex:1 1 auto;width:0;min-width:0;height:100%;margin:0;padding:0;background:none;border:0;outline:none;
+  color:#e0e0e0;font-family:inherit;font-size:${textSize(11)}}
+.pix-presets-q input::placeholder{color:#888}
 .pix-presets-row{display:flex;gap:4px;align-items:center;min-width:0}
 .pix-presets-combo{flex:1 1 auto;min-width:0;height:22px;box-sizing:border-box;display:flex;align-items:center;gap:6px;
   padding:0 8px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#ddd;cursor:pointer;user-select:none}
@@ -48,19 +63,33 @@ const FACE_CSS = `
 .pix-presets-seg button:hover{background:rgba(255,255,255,.08);color:#ddd}
 .pix-presets-seg button.is-sel{background:${A};color:#fff}
 .pix-presets-seg button:disabled{opacity:.35;cursor:default;background:transparent;color:#aaa}
-.pix-presets-fields{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto}
-.pix-presets-field{display:flex;align-items:center;gap:6px;min-width:0}
-.pix-presets-flabel{flex:0 0 66px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pix-presets-finput{flex:1 1 auto;width:0;min-width:0;height:22px;box-sizing:border-box;padding:0 6px;background:#1d1d1d;
-  border:1px solid #444;border-radius:4px;color:#e0e0e0;font-family:inherit;font-size:${textSize(11)};outline:none}
+/* The boxes: a grid so the label column is as wide as the LONGEST label (no dead gap after "Subject", 12-15)
+   and every box starts on one line. A row is display:contents so its three parts are the grid's cells. */
+.pix-presets-fields{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:6px;row-gap:4px;
+  align-items:center;min-height:0}
+.pix-presets-field{display:contents}
+.pix-presets-flabel{max-width:96px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pix-presets-fcell{position:relative;height:22px;min-width:0}
+/* One line at rest; while you type in it, it opens DOWN over the rows below (up to 5 lines) so a long subject is
+   easy to read and select, and closes on blur: the node never grows (UI#39). Newlines are not allowed in it. */
+.pix-presets-finput{position:absolute;left:0;top:0;width:100%;height:22px;box-sizing:border-box;margin:0;padding:3px 6px;
+  resize:none;overflow:hidden;white-space:pre;line-height:14px;background:#1d1d1d;border:1px solid #444;border-radius:4px;
+  color:#e0e0e0;font-family:inherit;font-size:${textSize(11)};outline:none}
 .pix-presets-finput:focus{border-color:${A}}
+.pix-presets-finput.is-open{z-index:6;white-space:pre-wrap;word-break:break-word;overflow-y:auto;
+  box-shadow:0 6px 18px rgba(0,0,0,.55)}
 .pix-presets-finput:disabled{color:#888;font-style:italic}
-.pix-presets-freset{flex:0 0 auto;width:22px;height:22px;padding:0;border:1px solid #444;background:#1d1d1d;color:#aaa;
-  border-radius:4px;cursor:pointer;font-size:12px;line-height:1}
+.pix-presets-fbtns{display:flex;gap:4px}
+.pix-presets-freset{flex:0 0 auto;width:22px;height:22px;padding:0;display:inline-flex;align-items:center;
+  justify-content:center;border:1px solid #444;background:#1d1d1d;color:#aaa;border-radius:4px;cursor:pointer;
+  font-size:12px;line-height:1}
 .pix-presets-freset:hover{border-color:${A};color:#ddd}
+.pix-presets-freset:disabled{opacity:.4;cursor:default;border-color:#444;color:#aaa}
+.pix-presets-freset.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
 .pix-presets-freset[hidden]{display:none}
 .pix-presets-works{color:#999;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-works.is-ok{color:#9fd8a8}
+.pix-presets-best{color:#bbb;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-actions{display:flex;gap:4px;align-items:center;min-width:0}
 .pix-presets-gap{flex:1 1 auto}
 .pix-presets-run{flex:0 0 auto}
@@ -91,7 +120,8 @@ const FACE_CSS = `
 .pix-presets-big-b button.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
 `;
 
-const DICE_SVG = `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="5" r="1.3" fill="currentColor"/><circle cx="11" cy="5" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="5" cy="11" r="1.3" fill="currentColor"/><circle cx="11" cy="11" r="1.3" fill="currentColor"/></svg>`;
+export const PASTE_SVG = `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.8" y="3" width="10.4" height="11.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="5.3" y="1.4" width="5.4" height="3.2" rx="1" fill="currentColor"/></svg>`;
+const DICE_SVG =`<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="5" r="1.3" fill="currentColor"/><circle cx="11" cy="5" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="5" cy="11" r="1.3" fill="currentColor"/><circle cx="11" cy="11" r="1.3" fill="currentColor"/></svg>`;
 
 const h = (tag, cls, attrs = {}) => {
   const el = document.createElement(tag);
@@ -104,6 +134,12 @@ const h = (tag, cls, attrs = {}) => {
 
 export function buildFace() {
   const root = h("div", "pix-presets-root");
+  const band = h("div", "pix-presets-band");
+  const q = h("label", "pix-presets-q", { title: "Search every preset of every category by name or look (pencil, neon, film...)" });
+  const qi = h("input", "", { type: "search", placeholder: "Search all presets: pencil, neon, film ...",
+    "aria-label": "Search all presets", spellcheck: "false", autocomplete: "off" });
+  q.append(h("span", "pix-presets-q-ic", { text: "⌕", "aria-hidden": "true" }), qi);
+  band.append(q);
   const r1 = h("div", "pix-presets-row");
   const cat = h("div", "pix-presets-combo", { role: "button", tabindex: "0", title: "Category", "aria-label": "Category" });
   cat.append(h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
@@ -127,7 +163,9 @@ export function buildFace() {
   seg.append(bT2i, bEdit);
   const fields = h("div", "pix-presets-fields");
   const works = h("div", "pix-presets-works");
-  side.append(seg, fields, works);
+  const best = h("div", "pix-presets-best");   // "Best for people and animals": a style that needs a character
+  best.hidden = true;
+  side.append(seg, fields, works, best);
   mid.append(pic, side);
 
   const act = h("div", "pix-presets-actions");
@@ -147,8 +185,8 @@ export function buildFace() {
   upd.append(h("span", "", { text: "This preset has a newer version." }), updUse);
 
   const pv = h("div", "pix-presets-prev", { title: "The finished prompt" });
-  root.append(r1, r2, mid, act, upd, pv);
-  return { root, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
+  root.append(band, r1, r2, mid, act, upd, pv);
+  return { root, q, qi, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
 }
 
 export function flash(btn, label) {

@@ -18,8 +18,8 @@ import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
   allRunList, runItems,
 } from "./state.mjs";
-import { injectCSS, buildFace, flash, WIDGET_MIN_H } from "./face.mjs";
-import { openPopup, closePopup } from "./popup.mjs";
+import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
+import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
 import { openGallery } from "./gallery.mjs";
 import { PROMPT_PRESETS_HELP } from "./help.mjs";
 
@@ -110,6 +110,8 @@ function render(node) {
   const weak = w ? "" : weakOn(live, em);
   P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : (live ? "Not tested yet" : "");
   P.works.classList.toggle("is-ok", !!w);
+  P.best.hidden = !live?.best;
+  P.best.textContent = live?.best ? "Best for " + live.best : "";
 
   P.fav.textContent = live?.fav ? "★" : "☆";
   P.fav.classList.toggle("is-on", !!live?.fav);
@@ -127,10 +129,11 @@ function render(node) {
   let text = previewText(st, wired ? WIRED_LABEL : "");
   P.pv.classList.remove("is-warn");
   if (st.run === "all") {
+    // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
     text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, one picture each.`
-      + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + "\n\nFirst one:\n" + (text || "");
+      + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + "\nFirst one:\n" + (text || "");
   } else if (st.run === "random") {
-    text = "Each Run picks a random preset of " + catLabel(st.cat) + ". Last pick:\n" + (text || "");
+    text = "Each Run picks a random preset of " + catLabel(st.cat) + ".\nLast pick:\n" + (text || "");
   }
   if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
   if (P.pv.textContent !== text) P.pv.textContent = text;
@@ -152,40 +155,80 @@ function renderFields(node, st, snap, mode, wired) {
       lab.className = "pix-presets-flabel";
       lab.textContent = b.label;
       lab.title = b.label;
-      const inp = document.createElement("input");
-      inp.type = "text";
+      // A one-line textarea that opens to several lines while you type in it (12-15: a long subject was hard to
+      // read and select in a one-line box). Newlines are turned into spaces: a box is one line of the prompt.
+      const cell = document.createElement("div");
+      cell.className = "pix-presets-fcell";
+      const inp = document.createElement("textarea");
       inp.className = "pix-presets-finput";
+      inp.rows = 1;
       inp.setAttribute("aria-label", b.label);
       followSpellcheck(inp);
-      const rst = document.createElement("button");
-      rst.className = "pix-presets-freset";
-      rst.textContent = "↺";
-      rst.title = "Back to the example text";
-      rst.setAttribute("aria-label", "Back to the example text for " + b.label);
-      row.append(lab, inp, rst);
+      cell.append(inp);
+      const btns = document.createElement("div");
+      btns.className = "pix-presets-fbtns";
+      const paste = fieldBtn(PASTE_SVG, "Replace the text with what you copied", "Paste into " + b.label, true);
+      const clear = fieldBtn("×", "Empty the box and type your own", "Clear " + b.label);
+      const rst = fieldBtn("↺", "Back to the example text", "Back to the example text for " + b.label);
+      btns.append(paste, clear, rst);
+      row.append(lab, cell, btns);
       P.fields.append(row);
       P.inputs.set(b.key, { inp, rst, def: b.def });
+      const setVal = (v) => {
+        const s = readState(node);
+        s.fields[b.key] = v;
+        commit(node, s);
+      };
       inp.addEventListener("input", () => {
+        if (/[\r\n]/.test(inp.value)) {
+          // the caret measured in the text AFTER the swap: a blank line is several characters that become one space
+          const at = inp.value.slice(0, inp.selectionStart).replace(/[\r\n]+/g, " ").length;
+          inp.value = inp.value.replace(/[\r\n]+/g, " ");
+          inp.selectionStart = inp.selectionEnd = Math.min(at, inp.value.length);
+        }
         const s = readState(node);
         s.fields[b.key] = inp.value;
         writeState(node, s);
-        rst.hidden = inp.value === P.inputs.get(b.key)?.def;
+        // greyed, never removed: a button that comes and goes made the box change width while you typed
+        rst.disabled = inp.value === P.inputs.get(b.key)?.def;
         const t = previewText(s, isWired(node) ? WIRED_LABEL : "");
         if (s.run === "one") P.pv.textContent = t;
+        fitOpen(inp);
+      });
+      inp.addEventListener("focus", () => { inp.classList.add("is-open"); fitOpen(inp); });
+      inp.addEventListener("blur", () => {
+        inp.classList.remove("is-open");
+        inp.style.height = inp.style.left = inp.style.width = "";
+        inp.scrollTop = 0;
+        inp.scrollLeft = 0;
       });
       inp.addEventListener("change", () => { notifyGraphChanged(); render(node); });
       inp.addEventListener("keydown", (e) => {
         if (passComfyShortcut(e, inp, { blur: true })) return;
         e.stopPropagation();
-        if (e.key === "Enter") inp.blur();
+        if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
       });
+      paste.addEventListener("click", async () => {
+        try {
+          if (!navigator.clipboard?.readText) throw new Error("no clipboard");
+          const txt = (await navigator.clipboard.readText()).replace(/\s+/g, " ").trim();
+          // empty = an empty clipboard OR a picture on it: never wipe the box for that (UI#2)
+          if (!txt) { toast("There is no text to paste.", "info"); return; }
+          setVal(txt);
+          flash(paste);
+        } catch (_e) {
+          inp.focus();
+          toast("The browser did not allow reading the clipboard. Click in the box and press Ctrl+V.", "warn");
+        }
+      });
+      clear.addEventListener("click", () => { setVal(""); node._pixPP?.inputs.get(b.key)?.inp.focus(); });
       rst.addEventListener("click", () => {
         const s = readState(node);
         delete s.fields[b.key];
         commit(node, s);
       });
       if (b.key === "subject" && wired) {
-        inp.disabled = true;
+        inp.disabled = paste.disabled = clear.disabled = true;
         lab.title = "The subject comes from the wire";
       }
     }
@@ -198,8 +241,32 @@ function renderFields(node, st, snap, mode, wired) {
       : (typeof st.fields[b.key] === "string" ? st.fields[b.key] : b.def);
     if (document.activeElement !== ref.inp && ref.inp.value !== val) ref.inp.value = val;
     ref.inp.placeholder = b.def || b.label;
-    ref.rst.hidden = (b.key === "subject" && wired) || typeof st.fields[b.key] !== "string" || st.fields[b.key] === b.def;
+    ref.rst.disabled = (b.key === "subject" && wired) || typeof st.fields[b.key] !== "string" || st.fields[b.key] === b.def;
   }
+}
+
+function fieldBtn(content, title, aria, svg = false) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "pix-presets-freset";
+  if (svg) b.innerHTML = content; else b.textContent = content;
+  b.title = title;
+  b.setAttribute("aria-label", aria);
+  return b;
+}
+
+// The open box shows all its lines, up to 5 (then it scrolls); one read, one write.
+// It also widens to the LEFT over its label (layout px: offsets are not touched by the canvas zoom), so the
+// buttons on its right stay usable while you type.
+function fitOpen(inp) {
+  if (!inp.classList.contains("is-open")) return;
+  const cell = inp.parentElement;
+  const grid = inp.closest(".pix-presets-fields");
+  const dx = grid && cell ? cell.offsetLeft - grid.offsetLeft : 0;
+  inp.style.left = -dx + "px";
+  inp.style.width = `calc(100% + ${dx}px)`;
+  inp.style.height = "22px";
+  inp.style.height = Math.min(inp.scrollHeight + 2, 5 * 14 + 8) + "px";
 }
 
 // ---- dropdowns ------------------------------------------------------------------------------
@@ -233,26 +300,51 @@ function openCategoryMenu(node) {
   });
 }
 
+const dotOf = (p) => (p.src === "mine" ? "mine" : p.src === "edited" ? "edited" : "ours");
+
+// Every category, every word must be found in the name, the words, an old name (aka) or the category. Names that
+// START with the query come first, then names that contain it, then the rest (in our order).
+function searchHits(q) {
+  const ql = q.toLowerCase().trim();
+  const words = ql.split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const hits = [];
+  for (const c of categories()) {
+    for (const p of presetsOf(c.id)) {
+      const name = p.name.toLowerCase();
+      const hay = (name + " " + p.style + " " + (p.sub || "") + " " + (p.aka || []).join(" ") + " " + c.name).toLowerCase();
+      if (!words.every((w) => hay.includes(w))) continue;
+      const rank = name.startsWith(ql) ? 0 : words.every((w) => name.includes(w)) ? 1 : 2;
+      hits.push({ id: p.id, label: p.name, sub: c.name, dot: dotOf(p), p, rank });
+    }
+  }
+  return hits.sort((a, b) => a.rank - b.rank).slice(0, 200);   // a stable sort keeps our order inside a rank
+}
+
 function openPresetMenu(node) {
   const st = readState(node);
   openPopup(node._pixPP.preset, {
     current: st.id,
     filter: true,
     placeholder: "Search every category",
-    items: (q) => {
-      const dot = (p) => (p.src === "mine" ? "mine" : p.src === "edited" ? "edited" : "ours");
-      if (!q) return presetsOf(st.cat).map((p) => ({ id: p.id, label: (p.fav ? "★ " : "") + p.name, sub: p.sub || "", dot: dot(p), p }));
-      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      const hits = [];
-      for (const c of categories()) {
-        for (const p of presetsOf(c.id)) {
-          const hay = (p.name + " " + p.style + " " + (p.sub || "") + " " + c.name).toLowerCase();
-          if (words.every((w) => hay.includes(w))) hits.push({ id: p.id, label: p.name, sub: c.name, dot: dot(p), p });
-        }
-      }
-      return hits.slice(0, 200);
-    },
+    items: (q) => (q
+      ? searchHits(q)
+      : presetsOf(st.cat).map((p) => ({ id: p.id, label: (p.fav ? "★ " : "") + p.name, sub: p.sub || "", dot: dotOf(p), p }))),
     onPick: (it) => selectPreset(node, it.p, { keepCat: true }),
+  });
+}
+
+// The search box in the slot band: the list drops down under it while you type in it; a pick jumps to the
+// preset's own category.
+function openBandSearch(node) {
+  const P = node._pixPP;
+  openPopup(P.q, {
+    input: P.qi,
+    // no "current": the highlight jumped to the current preset when it was among the hits, so Enter re-picked it
+    // instead of the first hit (help: "press Enter for the first one")
+    current: null,
+    items: (q) => searchHits(q),
+    onPick: (it) => { P.qi.value = ""; P.qi.blur(); selectPreset(node, it.p); },
   });
 }
 
@@ -312,6 +404,12 @@ function wire(node) {
   key(P.cat, () => openCategoryMenu(node));
   P.preset.addEventListener("click", () => openPresetMenu(node));
   key(P.preset, () => openPresetMenu(node));
+  P.qi.addEventListener("input", () => {
+    if (!P.qi.value.trim()) { if (isPopupOpenFor(P.q)) closePopup(); return; }
+    if (!isPopupOpenFor(P.q)) openBandSearch(node);
+  });
+  P.qi.addEventListener("focus", () => { if (P.qi.value.trim() && !isPopupOpenFor(P.q)) openBandSearch(node); });
+  P.qi.addEventListener("keydown", (e) => { if (passComfyShortcut(e, P.qi)) return; e.stopPropagation(); });
   P.prev.addEventListener("click", () => step(node, -1));
   P.next.addEventListener("click", () => step(node, 1));
   P.dice.addEventListener("click", () => {
