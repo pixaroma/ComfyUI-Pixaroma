@@ -147,6 +147,7 @@ function renderFields(node, st, snap, mode, wired) {
   if (P.fieldSig !== sig) {
     P.fieldSig = sig;
     P.fields.textContent = "";
+    P.fields.classList.toggle("is-one", boxes.length === 1);   // one box: 2 lines, its buttons under its name
     P.inputs = new Map();
     for (const b of boxes) {
       const row = document.createElement("div");
@@ -256,17 +257,20 @@ function fieldBtn(content, title, aria, svg = false) {
 }
 
 // The open box shows all its lines, up to 5 (then it scrolls); one read, one write.
-// It also widens to the LEFT over its label (layout px: offsets are not touched by the canvas zoom), so the
-// buttons on its right stay usable while you type.
+// Several boxes: it also widens to the LEFT over its label (layout px: offsets are not touched by the canvas
+// zoom), so the buttons on its right stay usable while you type. ONE box is already full width and its buttons
+// sit under its name on the left, so it only grows down (widening would cover them).
 function fitOpen(inp) {
   if (!inp.classList.contains("is-open")) return;
   const cell = inp.parentElement;
   const grid = inp.closest(".pix-presets-fields");
-  const dx = grid && cell ? cell.offsetLeft - grid.offsetLeft : 0;
-  inp.style.left = -dx + "px";
-  inp.style.width = `calc(100% + ${dx}px)`;
-  inp.style.height = "22px";
-  inp.style.height = Math.min(inp.scrollHeight + 2, 5 * 14 + 8) + "px";
+  const one = !!grid?.classList.contains("is-one");
+  const dx = !one && grid && cell ? cell.offsetLeft - grid.offsetLeft : 0;
+  inp.style.left = dx ? -dx + "px" : "";
+  inp.style.width = dx ? `calc(100% + ${dx}px)` : "";
+  const base = one ? 36 : 22;
+  inp.style.height = base + "px";
+  inp.style.height = Math.max(base, Math.min(inp.scrollHeight + 2, 5 * 14 + 8)) + "px";
 }
 
 // ---- dropdowns ------------------------------------------------------------------------------

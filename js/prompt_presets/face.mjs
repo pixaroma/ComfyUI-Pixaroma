@@ -92,13 +92,21 @@ const FACE_CSS = `
 .pix-presets-freset:disabled{opacity:.4;cursor:default;border-color:#444;color:#aaa}
 .pix-presets-freset.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
 .pix-presets-freset[hidden]{display:none}
+/* ONE box (the styles' Subject, the user 12-15): it runs the full width under the picture and shows 2 lines; its
+   name sits on top of the left column with the three buttons under it, so that column is exactly the box's height
+   and no width is lost on the right. Two or more boxes keep one line each with the buttons on the right. */
+.pix-presets-fields.is-one{grid-template-columns:max-content minmax(0,1fr);grid-template-areas:"l b" "t b";row-gap:2px;
+  align-items:start}
+.pix-presets-fields.is-one .pix-presets-flabel{grid-area:l;line-height:12px;max-width:none}
+.pix-presets-fields.is-one .pix-presets-fcell{grid-area:b;height:36px}
+.pix-presets-fields.is-one .pix-presets-fbtns{grid-area:t}
+.pix-presets-fields.is-one .pix-presets-finput{height:36px;white-space:pre-wrap;word-break:break-word}
 .pix-presets-works{color:#999;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-works.is-ok{color:#9fd8a8}
 .pix-presets-best{color:#bbb;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-actions{display:flex;gap:4px;align-items:center;min-width:0}
-.pix-presets-gap{flex:1 1 auto}
 .pix-presets-run{flex:0 0 auto}
-.pix-presets-run button{flex:0 0 auto;padding:0 8px}
+.pix-presets-run button{flex:1 1 auto;padding:0 6px}
 .pix-presets-upd{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;background:rgba(246,103,68,.12);
   border:1px solid rgba(246,103,68,.35);color:#ddd;font-size:10.5px}
 .pix-presets-upd[hidden]{display:none}
@@ -170,9 +178,9 @@ export function buildFace() {
   const works = h("div", "pix-presets-works");
   const best = h("div", "pix-presets-best");   // "Best for people and animals": a style that needs a character
   best.hidden = true;
-  side.append(seg, fields, works, best);
-  mid.append(pic, side);
 
+  // Browse / star / Copy and One / Random / All sit BESIDE the picture (12-15): the boxes take the full width
+  // under it, so a long subject has room.
   const act = h("div", "pix-presets-actions");
   const browse = h("button", "pix-presets-btn", { text: "Browse", title: "Open the gallery: every preset with its picture, search, your own presets" });
   const fav = h("button", "pix-presets-btn pix-presets-icon", { title: "Add to Favorites", "aria-label": "Favorite", text: "☆" });
@@ -182,7 +190,9 @@ export function buildFace() {
   const rRnd = h("button", "", { text: "Random", title: "Each Run picks a random preset of this category and keeps it on the node" });
   const rAll = h("button", "", { text: "All", title: "Run every preset of this category, one picture each, in one Run" });
   run.append(rOne, rRnd, rAll);
-  act.append(browse, fav, copy, h("div", "pix-presets-gap"), run);
+  act.append(browse, fav, copy);
+  side.append(seg, act, run, works, best);
+  mid.append(pic, side);
 
   const upd = h("div", "pix-presets-upd");
   upd.hidden = true;
@@ -190,7 +200,7 @@ export function buildFace() {
   upd.append(h("span", "", { text: "This preset has a newer version." }), updUse);
 
   const pv = h("div", "pix-presets-prev", { title: "The finished prompt" });
-  root.append(band, r1, r2, mid, act, upd, pv);
+  root.append(band, r1, r2, mid, fields, upd, pv);
   return { root, q, qi, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
 }
 
