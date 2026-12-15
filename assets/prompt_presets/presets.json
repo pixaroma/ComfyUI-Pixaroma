@@ -3679,15 +3679,15 @@
    "id": "particle-sculpture",
    "cat": "special-effects-and-materials",
    "name": "Particle Sculpture",
-   "style": "a form made from millions of floating glowing golden particles, half dissolving into the air, a dark void, a cinematic title sequence look",
-   "rev": 2
+   "style": "the whole subject made from millions of floating glowing golden particles, half dissolving into the air, a dark void",
+   "rev": 5
   },
   {
    "id": "exploded-view",
    "cat": "special-effects-and-materials",
    "name": "Exploded View",
-   "style": "a technical exploded view diagram, built as a robot with every part separated and floating in order, thin leader lines, clean engineering illustration",
-   "rev": 1
+   "style": "a technical exploded view illustration, the whole subject split into its separate parts floating apart in order, thin leader lines, clean engineering illustration, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "thermal-camera",
@@ -3714,8 +3714,8 @@
    "id": "living-fire",
    "cat": "special-effects-and-materials",
    "name": "Living Fire",
-   "style": "the subject made of living fire, flames forming the whole shape, glowing embers and sparks, a dark background",
-   "rev": 2
+   "style": "a living fire effect, the whole subject made of roaring flames, glowing embers and sparks, a dark background",
+   "rev": 3
   },
   {
    "id": "double-exposure",
@@ -3735,36 +3735,36 @@
    "id": "embroidery-patch",
    "cat": "special-effects-and-materials",
    "name": "Embroidery Patch",
-   "style": "an embroidered patch, dense colored thread stitches, a raised satin texture, a stitched border, a fabric backing",
-   "rev": 1
+   "style": "an embroidered patch, dense colored thread stitches, a raised satin texture, a stitched border, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "toy-brick-build",
    "cat": "special-effects-and-materials",
    "name": "Toy Brick Build",
-   "style": "a toy brick build, small interlocking plastic bricks, round studs, glossy plastic, a toy baseplate background",
-   "rev": 1
+   "style": "a toy brick build, the whole subject built from small interlocking plastic bricks, round studs, glossy plastic, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "vinyl-toy",
    "cat": "special-effects-and-materials",
    "name": "Vinyl Toy",
-   "style": "a collectible vinyl toy, smooth glossy plastic, simplified chunky proportions, simple painted details",
-   "rev": 2
+   "style": "a collectible vinyl toy look, the whole subject made of smooth glossy vinyl plastic, simplified chunky proportions, simple painted details, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "inflatable-balloon",
    "cat": "special-effects-and-materials",
    "name": "Inflatable Balloon",
-   "style": "a glossy inflatable balloon sculpture, puffy rounded shapes, shiny wrinkles, soft reflections, a bright studio backdrop",
-   "rev": 1
+   "style": "the whole subject made of glossy inflatable balloon material, puffy rounded shapes, shiny wrinkles, soft reflections",
+   "rev": 2
   },
   {
    "id": "liquid-chrome",
    "cat": "special-effects-and-materials",
    "name": "Liquid Chrome",
-   "style": "liquid chrome metal, a mirror-smooth silver surface, flowing melted shapes, sharp reflections, a soft studio gradient",
-   "rev": 1
+   "style": "the whole subject made of liquid chrome metal, a mirror-smooth silver surface, flowing melted shapes, sharp reflections",
+   "rev": 2
   },
   {
    "id": "marble-statue",
@@ -3777,8 +3777,8 @@
    "id": "holographic-foil",
    "cat": "special-effects-and-materials",
    "name": "Holographic Foil",
-   "style": "a holographic foil look, rainbow shifting colors, a shiny iridescent surface, sparkling metallic glints, a pastel gradient background",
-   "rev": 1
+   "style": "a holographic foil look, the whole subject in rainbow shifting iridescent foil, sparkling metallic glints",
+   "rev": 2
   },
   {
    "id": "light-painting",
@@ -3798,22 +3798,22 @@
    "id": "solid-gold",
    "cat": "special-effects-and-materials",
    "name": "Solid Gold",
-   "style": "a solid gold statue, polished golden surfaces, finely sculpted details, warm reflected light and a dark museum pedestal background",
-   "rev": 1
+   "style": "the whole subject cast in solid polished gold, finely sculpted details, warm reflected light, a dark background",
+   "rev": 2
   },
   {
    "id": "clear-glass",
    "cat": "special-effects-and-materials",
    "name": "Clear Glass",
-   "style": "a transparent blown glass sculpture, thick curved edges, visible refraction, bright white reflections and concentrated caustic light patterns",
-   "rev": 2
+   "style": "the whole subject made of transparent blown glass, thick curved edges, visible refraction, bright white reflections and caustic light",
+   "rev": 3
   },
   {
    "id": "crystal-facets",
    "cat": "special-effects-and-materials",
    "name": "Crystal Facets",
-   "style": "a faceted crystal sculpture, sharp transparent gemstone planes, rainbow light refraction, sparkling edges and colored reflections scattered across a dark surface",
-   "rev": 1
+   "style": "the whole subject made of faceted crystal, sharp transparent gemstone planes, rainbow light refraction, sparkling edges",
+   "rev": 2
   },
   {
    "id": "water-sculpture",
@@ -3840,8 +3840,8 @@
    "id": "jelly-candy",
    "cat": "special-effects-and-materials",
    "name": "Jelly Candy",
-   "style": "a translucent gummy candy sculpture, bright fruit colors, rounded soft edges, glossy sticky surfaces, tiny trapped bubbles and a pastel studio background",
-   "rev": 1
+   "style": "the whole subject made of translucent gummy candy, bright fruit colors, rounded soft edges, glossy sticky surfaces, tiny trapped bubbles",
+   "rev": 2
   },
   {
    "id": "mother-of-pearl",
@@ -3854,8 +3854,8 @@
    "id": "wireframe",
    "cat": "special-effects-and-materials",
    "name": "Wireframe",
-   "style": "a glowing 3D wireframe model, fine connected geometric mesh lines following every surface, visible polygon structure and a dark computer display background",
-   "rev": 1
+   "style": "a glowing 3D wireframe render, fine connected mesh lines following every surface, visible polygon structure, a dark background",
+   "rev": 2
   },
   {
    "id": "pixel-sorting",
