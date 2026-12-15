@@ -625,20 +625,6 @@
    }
   },
   {
-   "id": "drip-painting",
-   "cat": "painting",
-   "name": "Drip Painting",
-   "style": "an expressive dripping paint artwork, the subject built from thick paint poured and splashed so it runs down in long drips, vivid wet enamel colors, loose splatters on raw canvas",
-   "rev": 2,
-   "picture": "drip-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "splatter-painting",
    "cat": "painting",
    "name": "Splatter Painting",
@@ -1372,8 +1358,8 @@
    "id": "blue-ballpoint",
    "cat": "drawing",
    "name": "Blue Ballpoint",
-   "style": "a blue ballpoint pen drawing on lined notebook paper, careful layered blue ink hatching on the subject only, pressure-darkened shadows, untouched paper around it",
-   "rev": 2,
+   "style": "a blue ballpoint pen sketch, careful layered blue ink hatching on the subject only, pressure-darkened shadows, clean blank white paper around it",
+   "rev": 3,
    "picture": "blue-ballpoint.avif",
    "tested": {
     "ideogram-4.6": {
