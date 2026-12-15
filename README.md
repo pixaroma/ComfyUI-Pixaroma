@@ -258,8 +258,9 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 15, 2026 · v1.4.280**
+### **December 15, 2026 · v1.4.280-v1.4.281**
 - **Inpaint Crop:** a Target above 2048 is no longer cut down to 2048 in keep shape and free mode, and the Target now goes up to 16384.
+- **Load Image, Load Image Mini and Prompt Reader:** in Nodes 2.0 on the newer ComfyUI frontend (1.61), the big empty space under the node is gone.
 
 ### **December 13, 2026 · v1.4.277-v1.4.279**
 - **Group Switch:** a resized node now opens at the size you saved, with no empty space under its rows, in Nodes 2.0 and in Classic.
