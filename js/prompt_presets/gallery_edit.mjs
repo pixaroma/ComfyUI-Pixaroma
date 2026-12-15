@@ -270,7 +270,7 @@ export function newCategory(g) {
           templates: { t2i: $("[data-f=t2i]").value.trim() || null, edit: $("[data-f=edit]").value.trim() || null },
           fields: { subject: { label: "Subject", default: $("[data-f=subj]").value.trim() } } });   // newCatEntry's shape
       });
-      if (ok) { closeDrawer(g); g.cat = id; g.chip = "all"; g.render?.(); }
+      if (ok) { closeDrawer(g); g.cat = id; g.chip = "all"; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; g.render?.(); }
     }
   };
 }
