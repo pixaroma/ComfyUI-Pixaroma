@@ -363,7 +363,7 @@ export class InpaintCropEditor {
       3, (v) => { this.params.size_mode = v; this._recomputeRegion(); this._draw(); },
       { activeValue: this.params.size_mode || "keep" },
     );
-    this.el.targetSlider = createSliderRow("Target", 64, 8192, this.params.target ?? 1024, () => {
+    this.el.targetSlider = createSliderRow("Target", 64, 16384, this.params.target ?? 1024, () => {
       const m = this.params.multiple || 8;
       const raw = parseInt(this.el.targetSlider.numInput.value) || 1024;
       const snapped = Math.max(m, Math.round(raw / m) * m);   // land on the multiple

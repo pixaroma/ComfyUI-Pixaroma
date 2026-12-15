@@ -83,12 +83,17 @@ class PixaromaInpaintCrop:
                         "Keep shape: scale the masked area so its long side hits "
                         "the target, no stretching (best quality). Force size: "
                         "always output a target x target square. Free: natural "
-                        "size, just rounded to the multiple."
+                        "size, just rounded to the multiple (the long side stops at "
+                        "2048, or at the target when you set it higher)."
                     ),
                 }),
                 "target": ("INT", {
-                    "default": 1024, "min": 64, "max": 8192, "step": 8,
-                    "tooltip": "Target long side (keep) or square size (force), in px.",
+                    "default": 1024, "min": 64, "max": 16384, "step": 8,
+                    "tooltip": (
+                        "Target long side (keep) or square size (force), in px, up to "
+                        "16384. Above 2048 it is also the most the long side can be in "
+                        "free mode."
+                    ),
                 }),
                 "multiple": ([8, 16, 32, 64], {
                     "default": 8,
@@ -243,6 +248,10 @@ class PixaromaInpaintCrop:
             "target_w": int(target), "target_h": int(target),
             "multiple": int(multiple), "context_px": int(context_px),
             "mask_grow": int(mask_grow), "mask_blur": int(mask_blur),
+            # The hidden ceiling of keep + free is 2048, or the target when it is
+            # higher: a 4096 target gave 2048 (Discord 2026-12-14). Mirrored by the
+            # editor's geometry.mjs::nodeParams.
+            "max_size": max(int(DEFAULTS["max_size"]), int(target)),
         })
         return merge_params(p)
 

@@ -2,7 +2,7 @@
 // Inpaint Crop Pixaroma — canvas render + region preview + save
 // ============================================================
 import { InpaintCropEditor, BRAND, InpaintAPI, warnInpaintUploadRefused } from "./core.mjs";
-import { computeRegion, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha, rectFeatherAt } from "./geometry.mjs";
+import { computeRegion, nodeParams, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha, rectFeatherAt } from "./geometry.mjs";
 
 const proto = InpaintCropEditor.prototype;
 
@@ -286,11 +286,10 @@ proto._recomputeRegion = function () {
   if (!this.img) { this._region = null; this._bbox = null; return; }
   const grow = this.params.mask_grow != null ? this.params.mask_grow : 0;
   const grown = growBBox(this._bbox, grow, this.imgW, this.imgH);
-  // force mode is a square of `target` (the node has a single Target knob), so
-  // mirror Python's _params: target_w = target_h = target, or the preview would
-  // wrongly show the default 1024 in force mode.
-  const p = { ...this.params, target_w: this.params.target, target_h: this.params.target };
-  this._region = computeRegion(grown, this.imgW, this.imgH, p);
+  // mirror Python's _params (nodeParams): force mode is a square of `target` (one
+  // Target knob), and a target above 2048 raises the keep / free ceiling, or the
+  // preview would show the default 1024 in force mode / 2048 for a bigger target.
+  this._region = computeRegion(grown, this.imgW, this.imgH, nodeParams(this.params));
   this._updateInfo(this._bbox);
 };
 

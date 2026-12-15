@@ -30,6 +30,17 @@ const roundMult = (v, m) => {
 };
 const clampi = (v, lo, hi) => Math.max(lo, Math.min(hi, roundHalfEven(v)));
 
+// The params the NODE builds from its widgets (mirror of node_inpaint_crop._params): the one
+// Target knob is the force square, and the keep / free ceiling is max_size (2048) or the
+// target when it is higher (a 4096 target gave 2048, Discord 2026-12-14).
+export function nodeParams(params) {
+  const p = params || {};
+  return {
+    ...p, target_w: p.target, target_h: p.target,
+    max_size: Math.max(GEO_DEFAULTS.max_size, p.target || 0),
+  };
+}
+
 export function computeRegion(bbox, W, H, params) {
   const p = { ...GEO_DEFAULTS, ...(params || {}) };
   W = Math.round(W); H = Math.round(H);
