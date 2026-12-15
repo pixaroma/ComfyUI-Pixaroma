@@ -30,6 +30,11 @@ const FACE_CSS = `
 .pix-presets-band{position:absolute;left:8px;right:64px;top:-33px;z-index:3;display:flex}
 .lg-node .pix-presets-band{top:-25px}
 [data-testid="app-mode-widget-item"] .pix-presets-band{position:static}
+/* The Category row moves up under the search box so the gap between them is the normal 6 px row gap (measured 12-15:
+   17 px in Classic, 9 px in Nodes 2.0; the user: too much space). The face never grows: the preview takes the room. */
+.pix-presets-r1{margin-top:-11px}
+.lg-node .pix-presets-r1{margin-top:-3px}
+[data-testid="app-mode-widget-item"] .pix-presets-r1{margin-top:0}
 .pix-presets-q{flex:1 1 auto;min-width:0;height:22px;box-sizing:border-box;display:flex;align-items:center;gap:6px;
   padding:0 8px;background:#1d1d1d;border:1px solid #444;border-radius:4px;cursor:text}
 .pix-presets-q:focus-within{border-color:${A}}
@@ -140,7 +145,7 @@ export function buildFace() {
     "aria-label": "Search all presets", spellcheck: "false", autocomplete: "off" });
   q.append(h("span", "pix-presets-q-ic", { text: "⌕", "aria-hidden": "true" }), qi);
   band.append(q);
-  const r1 = h("div", "pix-presets-row");
+  const r1 = h("div", "pix-presets-row pix-presets-r1");
   const cat = h("div", "pix-presets-combo", { role: "button", tabindex: "0", title: "Category", "aria-label": "Category" });
   cat.append(h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
   r1.append(cat);
