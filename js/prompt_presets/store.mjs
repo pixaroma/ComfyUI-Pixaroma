@@ -192,7 +192,8 @@ function ourPicture(file) {
   return SHARED.pixApiUrl("/pixaroma/api/asset?path=" + encodeURIComponent(rel) + "&v=" + encodeURIComponent(SHARED.PIXAROMA_JS_VERSION || ""));
 }
 
-const MODEL_NAMES = { "ideogram-4.6": "Ideogram 4.6", "flux2-klein": "Klein 2", krea2: "Krea 2" };
+// "flux2-klein" was tested on the 9B model (12-15 night, 4 steps), so the label names it: the 4B may differ.
+const MODEL_NAMES = { "ideogram-4.6": "Ideogram 4.6", "flux2-klein": "Flux 2 Klein 9B", krea2: "Krea 2" };
 export function modelName(k) { return MODEL_NAMES[k] || k; }
 // "Works on: Ideogram 4.6, Krea 2" for a mode, or "" when nothing is marked as working.
 export function worksOn(p, mode) {

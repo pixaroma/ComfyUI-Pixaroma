@@ -109,6 +109,8 @@ function render(node) {
   const w = worksOn(live, em);
   const weak = w ? "" : weakOn(live, em);
   P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : (live ? "Not tested yet" : "");
+  // One line with an ellipsis: with two models the names can be cut, so the whole line is in the tooltip.
+  P.works.title = P.works.textContent;
   P.works.classList.toggle("is-ok", !!w);
   P.best.hidden = !live?.best;
   P.best.textContent = live?.best ? "Best for " + live.best : "";
