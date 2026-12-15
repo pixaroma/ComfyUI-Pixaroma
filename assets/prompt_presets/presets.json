@@ -406,8 +406,8 @@
    "id": "airbrush-painting",
    "cat": "painting",
    "name": "Airbrush Painting",
-   "style": "an airbrush painting, smooth soft spray gradients, velvety even color, glossy chrome highlights, sharp masked edges",
-   "rev": 2,
+   "style": "a vivid airbrush painting, bright saturated colors blending in smooth soft spray gradients, glowing color fades, glossy chrome highlights, sharp masked edges",
+   "rev": 3,
    "picture": "airbrush-painting.avif",
    "tested": {
     "ideogram-4.6": {
@@ -628,8 +628,8 @@
    "id": "drip-painting",
    "cat": "painting",
    "name": "Drip Painting",
-   "style": "a drip painting, long trails of wet enamel paint running downward, thick droplets, overlapping splashes and colorful stains on canvas",
-   "rev": 1,
+   "style": "an expressive dripping paint artwork, the subject built from thick paint poured and splashed so it runs down in long drips, vivid wet enamel colors, loose splatters on raw canvas",
+   "rev": 2,
    "picture": "drip-painting.avif",
    "tested": {
     "ideogram-4.6": {
@@ -645,20 +645,6 @@
    "style": "a splatter painting, explosive bursts of colored paint, scattered droplets of different sizes, loose energetic paint marks",
    "rev": 2,
    "picture": "splatter-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "acrylic-pour",
-   "cat": "painting",
-   "name": "Acrylic Pour",
-   "style": "an acrylic pour painting, swirling marbled cells of liquid paint, smooth glossy flowing colors, metallic veins, a smooth poured surface, abstract fluid shapes",
-   "rev": 1,
-   "picture": "acrylic-pour.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -1386,8 +1372,8 @@
    "id": "blue-ballpoint",
    "cat": "drawing",
    "name": "Blue Ballpoint",
-   "style": "a blue ballpoint pen drawing, dense overlapping blue ink strokes, tiny looping marks, pressure-darkened shadows and visible notebook paper lines",
-   "rev": 1,
+   "style": "a blue ballpoint pen drawing on lined notebook paper, careful layered blue ink hatching on the subject only, pressure-darkened shadows, untouched paper around it",
+   "rev": 2,
    "picture": "blue-ballpoint.avif",
    "tested": {
     "ideogram-4.6": {
@@ -1936,8 +1922,8 @@
    "id": "character-sheet",
    "cat": "illustration",
    "name": "Character Sheet",
-   "style": "a design turnaround sheet, the same subject shown from the front, side and back, clean ink outlines, flat colors, small color swatches, plain white sheet",
-   "rev": 3,
+   "style": "a character design turnaround sheet, the same subject drawn three times side by side in front view, side view and back view, every view fully colored in identical flat colors, clean ink outlines, plain white sheet",
+   "rev": 4,
    "picture": "character-sheet.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2189,8 +2175,8 @@
    "id": "recipe-illustration",
    "cat": "illustration",
    "name": "Recipe Illustration",
-   "style": "a hand-painted recipe book illustration, loose watercolor and ink, warm appetizing colors, small curved ink arrows, cream paper",
-   "rev": 2,
+   "style": "a hand-painted recipe book illustration, loose watercolor and ink, warm appetizing colors, cream paper",
+   "rev": 3,
    "picture": "recipe-illustration.avif",
    "tested": {
     "ideogram-4.6": {
