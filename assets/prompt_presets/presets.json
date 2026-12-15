@@ -5081,8 +5081,8 @@
    "id": "outline-free-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Outline Free Cartoon",
-   "style": "a flat cartoon illustration without outlines, overlapping solid colored shapes, rounded geometric forms, contrasting colors defining every silhouette",
-   "rev": 2,
+   "style": "a flat cartoon illustration without outlines, overlapping solid colored shapes, rounded geometric forms, contrasting colors defining every silhouette, inner details drawn as small solid color shapes instead of lines",
+   "rev": 3,
    "picture": "outline-free-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
