@@ -232,10 +232,16 @@ export function buildFace() {
   return { root, q, qi, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
 }
 
-// The label comes back as the same NODES (Copy keeps its "prompt" part, which a narrow node hides).
+// The label comes back as the same NODES (Copy keeps its "prompt" part, which a narrow node hides). A second click
+// inside the 700 ms must not save "Copied" as the label (review 12-15: a double-click left "Copied" for good):
+// the REAL label is kept once, and only the last timer puts it back.
 export function flash(btn, label) {
-  const old = [...btn.childNodes];
+  if (label && !btn._pixLabel) btn._pixLabel = [...btn.childNodes];
+  clearTimeout(btn._pixFlashT);
   btn.classList.add("is-flashing");
   if (label) btn.textContent = label;
-  setTimeout(() => { btn.classList.remove("is-flashing"); if (label) btn.replaceChildren(...old); }, 700);
+  btn._pixFlashT = setTimeout(() => {
+    btn.classList.remove("is-flashing");
+    if (btn._pixLabel) { btn.replaceChildren(...btn._pixLabel); btn._pixLabel = null; }
+  }, 700);
 }
