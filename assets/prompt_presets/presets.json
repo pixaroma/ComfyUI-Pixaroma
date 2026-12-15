@@ -2853,8 +2853,8 @@
    "id": "fantasy-splash-art",
    "cat": "games-and-pixel",
    "name": "Fantasy Splash Art",
-   "style": "an epic fantasy splash art illustration for a battle game, dynamic energy, glowing magic effects, dramatic rim light, painterly brushwork",
-   "rev": 2
+   "style": "an epic fantasy splash art style, dynamic energy, glowing magic effects, dramatic rim light, painterly brushwork",
+   "rev": 3
   },
   {
    "id": "pixel-art",
@@ -2867,22 +2867,22 @@
    "id": "video-game-cover-art",
    "cat": "games-and-pixel",
    "name": "Video Game Cover Art",
-   "style": "a painted video game cover, dramatic action energy, rugged painterly rendering, a big made-up game title at the top, a small made-up studio logo in the corner",
-   "rev": 2
+   "style": "a painted video game key art style, epic dramatic mood, rugged painterly rendering, cinematic lighting",
+   "rev": 4
   },
   {
    "id": "8-bit-sprite",
    "cat": "games-and-pixel",
    "name": "8-Bit Sprite",
-   "style": "8-bit pixel art, a tiny low resolution sprite, only four colors per sprite, blocky shapes, a black outline, a flat tile-based game screen",
-   "rev": 2
+   "style": "8-bit pixel art, tiny low resolution pixels, only a few colors, blocky shapes, black outlines, a flat tile-based game look",
+   "rev": 3
   },
   {
    "id": "isometric-pixel",
    "cat": "games-and-pixel",
    "name": "Isometric Pixel",
-   "style": "isometric pixel art, a precise isometric view, crisp square pixels, a soft limited palette, tiny details, a floating diorama base",
-   "rev": 1
+   "style": "isometric pixel art, a precise isometric view, crisp square pixels, a soft limited palette, tiny details, a soft blurred colored backdrop",
+   "rev": 4
   },
   {
    "id": "voxel-blocks",
@@ -2895,22 +2895,22 @@
    "id": "early-3d-console",
    "cat": "games-and-pixel",
    "name": "Early 3D Console",
-   "style": "an early 3D console game look, jagged low polygons, blurry stretched textures, wobbly edges, foggy distance",
-   "rev": 2
+   "style": "a mid-1990s 3D console game look, very low polygon models with visible flat faces, blurry pixelated textures, jagged edges, foggy distance",
+   "rev": 3
   },
   {
    "id": "green-handheld",
    "cat": "games-and-pixel",
    "name": "Green Handheld",
-   "style": "a handheld game screen, four shades of olive green pixels, chunky square pixels, a tiny pixel game background, a faint LCD grid",
-   "rev": 1
+   "style": "an old monochrome handheld game look, only four shades of olive green, chunky square pixels, a faint LCD pixel grid",
+   "rev": 2
   },
   {
    "id": "game-item-icon",
    "cat": "games-and-pixel",
    "name": "Game Item Icon",
-   "style": "a game item icon, shiny cartoon painted rendering, a thick dark outline, glossy highlights, a framed square slot background",
-   "rev": 2
+   "style": "a game item icon, shiny cartoon painted rendering, a thick dark outline, glossy highlights, a framed square slot, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "voxel-world",
@@ -2944,8 +2944,8 @@
    "id": "top-down-rpg",
    "cat": "games-and-pixel",
    "name": "Top Down RPG",
-   "style": "a 16-bit top-down role-playing game look, tiny chunky pixel sprites, square tile textures, a bright limited palette",
-   "rev": 2
+   "style": "a 16-bit top-down role-playing game look, chunky pixel art, square tile textures, a bright limited palette",
+   "rev": 3
   },
   {
    "id": "side-scroller",
@@ -2965,29 +2965,29 @@
    "id": "cozy-farming-game",
    "cat": "games-and-pixel",
    "name": "Cozy Farming Game",
-   "style": "a cozy farming game illustration, rounded miniature shapes, soft pastel colors, chunky friendly details, warm sunny light",
-   "rev": 2
+   "style": "a cozy farming game illustration, soft rounded forms, soft pastel colors, warm sunny light",
+   "rev": 3
   },
   {
    "id": "visual-novel",
    "cat": "games-and-pixel",
    "name": "Visual Novel",
-   "style": "a visual novel screen, anime-style art, a soft painted background, a dialogue box with text at the bottom, gentle colors",
-   "rev": 2
+   "style": "a visual novel art style, clean anime-style art, a soft painted background, gentle colors",
+   "rev": 3
   },
   {
    "id": "racing-arcade",
    "cat": "games-and-pixel",
    "name": "Racing Arcade",
-   "style": "an arcade racing game look, motion-streaked colors, bright tire trails, a glossy 3D game render, a corner speed gauge",
-   "rev": 2
+   "style": "a glossy arcade game render, motion-streaked colors, bright neon speed lines, high speed energy",
+   "rev": 4
   },
   {
    "id": "trading-card",
    "cat": "games-and-pixel",
    "name": "Trading Card",
-   "style": "a collectible game card, detailed central illustration, ornate metallic border, colored corner symbols, embossed foil highlights and a small information panel",
-   "rev": 1
+   "style": "a collectible game card, detailed central illustration, ornate metallic border, colored corner symbols, embossed foil highlights, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "fake-movie-poster",
