@@ -2265,8 +2265,8 @@
    "id": "voxel-art",
    "cat": "3d-toys-and-miniatures",
    "name": "Voxel Art",
-   "style": "voxel art, everything built from small cubes, blocky stepped shapes, details made of a few square blocks, soft cube shadows",
-   "rev": 2
+   "style": "voxel art, everything built from small cubes, blocky stepped shapes, details made of a few square blocks, soft cube shadows, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "isometric-diorama",
@@ -2384,8 +2384,8 @@
    "id": "wind-up-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Wind Up Toy",
-   "style": "a vintage tin wind-up toy, painted thin metal with printed details, small rivets and a turn key, scratched edges, a shiny retro finish",
-   "rev": 1
+   "style": "a vintage tin wind-up toy, painted thin metal with printed details, small rivets and a turn key, scratched edges, a shiny retro finish, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "nesting-dolls",
@@ -2510,8 +2510,8 @@
    "id": "chibi-anime",
    "cat": "animation-and-cartoons",
    "name": "Chibi Anime",
-   "style": "a chibi anime look, the whole subject drawn super-deformed, short, round and cute, thick soft outlines, pastel flat color",
-   "rev": 3
+   "style": "a chibi anime look, the whole subject drawn super-deformed, short, round and cute, thick soft outlines, pastel flat color, a soft blurred colored backdrop",
+   "rev": 4
   },
   {
    "id": "black-white-manga",
@@ -2874,8 +2874,8 @@
    "id": "8-bit-sprite",
    "cat": "games-and-pixel",
    "name": "8-Bit Sprite",
-   "style": "8-bit pixel art, tiny low resolution pixels, only a few colors, blocky shapes, black outlines, a flat tile-based game look",
-   "rev": 3
+   "style": "8-bit pixel art, tiny low resolution pixels, only a few colors, blocky shapes, black outlines, a flat tile-based game look, a soft blurred colored backdrop",
+   "rev": 4
   },
   {
    "id": "isometric-pixel",
@@ -2888,8 +2888,8 @@
    "id": "voxel-blocks",
    "cat": "games-and-pixel",
    "name": "Voxel Blocks",
-   "style": "a voxel art render, built from small colored cubes, blocky shapes, soft cube shadows, a blocky background",
-   "rev": 2
+   "style": "a voxel art render, built from small colored cubes, blocky shapes, soft cube shadows, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "early-3d-console",
@@ -2916,15 +2916,15 @@
    "id": "voxel-world",
    "cat": "games-and-pixel",
    "name": "Voxel World",
-   "style": "a 3D voxel game look, everything built from small solid colored cubes, stepped edges, blocky shadows",
-   "rev": 2
+   "style": "a 3D voxel game look, everything built from small solid colored cubes, stepped edges, blocky shadows, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "low-poly-game",
    "cat": "games-and-pixel",
    "name": "Low Poly Game",
-   "style": "a low polygon 3D game look, large flat triangular facets, sharp geometric silhouettes, simple solid colors and soft sunlight",
-   "rev": 2
+   "style": "a low polygon 3D game look, large flat triangular facets, sharp geometric silhouettes, simple solid colors and soft sunlight, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "retro-3d-console",
@@ -3252,8 +3252,8 @@
    "id": "50s-ad-illustration",
    "cat": "retro-eras",
    "name": "50s Ad Illustration",
-   "style": "a 1950s advertisement illustration, soft painted rendering, pastel mint and pink, a slogan banner, a smooth airbrushed finish",
-   "rev": 2
+   "style": "a 1950s advertisement illustration style, soft painted rendering, pastel mint and pink, a smooth airbrushed finish",
+   "rev": 3
   },
   {
    "id": "60s-mod-pop",
@@ -3266,8 +3266,8 @@
    "id": "70s-film-photo",
    "cat": "retro-eras",
    "name": "70s Film Photo",
-   "style": "a 1970s film photograph, warm orange and brown tones, soft faded colors, heavy film grain, a wood paneling background",
-   "rev": 1
+   "style": "a 1970s film photograph, warm orange and brown tones, soft faded colors, heavy film grain",
+   "rev": 2
   },
   {
    "id": "80s-synth-neon",
@@ -3280,8 +3280,8 @@
    "id": "90s-camcorder",
    "cat": "retro-eras",
    "name": "90s Camcorder",
-   "style": "a 1990s camcorder frame, low resolution video, an orange date stamp, washed colors, soft blur",
-   "rev": 2
+   "style": "a 1990s camcorder video still, low resolution video, an orange date stamp, washed colors, soft blur",
+   "rev": 3
   },
   {
    "id": "disposable-flash",
@@ -3308,22 +3308,22 @@
    "id": "victorian-photo",
    "cat": "retro-eras",
    "name": "Victorian Photo",
-   "style": "a Victorian studio photograph, sepia tones, soft focus, a painted backdrop, an ornate card mount, a soft vignette",
-   "rev": 1
+   "style": "a Victorian studio photograph, sepia tones, soft focus, a painted backdrop, a soft vignette",
+   "rev": 2
   },
   {
    "id": "1930s-rubber-hose",
    "cat": "retro-eras",
    "name": "1930s Rubber Hose",
-   "style": "a 1930s rubber hose cartoon, black and white, bendy noodle shapes, round pie-cut eyes, bouncy shapes, film grain, a simple background",
-   "rev": 2
+   "style": "a 1930s rubber hose cartoon style, black and white, rounded bouncy forms, thick black outlines, film grain",
+   "rev": 3
   },
   {
    "id": "atomic-age",
    "cat": "retro-eras",
    "name": "Atomic Age",
-   "style": "an atomic age illustration, boomerang shapes, starburst stars, pastel turquoise and orange, a flat mid-century print",
-   "rev": 2
+   "style": "an atomic age illustration style, small starburst accents, pastel turquoise and orange, a flat mid-century print",
+   "rev": 3
   },
   {
    "id": "victorian-wet-plate",
@@ -3336,15 +3336,15 @@
    "id": "antique-sepia",
    "cat": "retro-eras",
    "name": "Antique Sepia",
-   "style": "an antique sepia photograph, warm brown tones, faded highlights, fine scratches, yellowed paper, worn corners and an embossed studio card border",
-   "rev": 1
+   "style": "an antique sepia photograph, warm brown tones, faded highlights, fine scratches, yellowed paper",
+   "rev": 2
   },
   {
    "id": "silent-cinema",
    "cat": "retro-eras",
    "name": "Silent Cinema",
-   "style": "a 1920s silent film frame, black and white, flickering grain, scratches, a soft glow, a title card border",
-   "rev": 2
+   "style": "a 1920s silent film still, black and white, flickering grain, scratches, a soft glow",
+   "rev": 3
   },
   {
    "id": "1940s-film-noir",
@@ -3357,8 +3357,8 @@
    "id": "1950s-diner",
    "cat": "retro-eras",
    "name": "1950s Diner",
-   "style": "a 1950s American diner look, shiny chrome, red vinyl and pastel colors, checkerboard patterns, glowing neon light, glossy Kodachrome color",
-   "rev": 2
+   "style": "a 1950s Americana look, shiny chrome accents, red and pastel colors, glowing neon light, glossy Kodachrome color",
+   "rev": 3
   },
   {
    "id": "1950s-advertisement",
@@ -3371,15 +3371,15 @@
    "id": "disco-fever",
    "cat": "retro-eras",
    "name": "Disco Fever",
-   "style": "a 1970s disco photograph, sparkling sequin glitter, mirror ball reflections, colored spotlights, star-shaped lens flares",
-   "rev": 2
+   "style": "a 1970s disco photograph, sparkling sequin glitter, colored spotlights, star-shaped lens flares, a warm party glow",
+   "rev": 3
   },
   {
    "id": "1980s-luxury",
    "cat": "retro-eras",
    "name": "1980s Luxury",
-   "style": "a glamorous 1980s fashion photograph, polished gold accents, glossy marble textures, dramatic soft studio lighting, rich saturated colors",
-   "rev": 2
+   "style": "a glamorous 1980s fashion photograph, dramatic soft studio lighting, rich saturated colors, a glossy luxurious finish",
+   "rev": 3
   },
   {
    "id": "80s-mall-studio",
@@ -3399,8 +3399,8 @@
    "id": "vhs-tape",
    "cat": "retro-eras",
    "name": "VHS Tape",
-   "style": "a 1980s VHS tape look, soft blurry video, color bleeding, tracking lines, bright leotard colors, a pastel studio set",
-   "rev": 1
+   "style": "a 1980s VHS tape look, soft blurry video, color bleeding, tracking lines, bright pastel colors",
+   "rev": 2
   },
   {
    "id": "90s-fisheye",
@@ -3413,8 +3413,8 @@
    "id": "instant-film",
    "cat": "retro-eras",
    "name": "Instant Film",
-   "style": "an instant film photo, a white square frame, faded warm colors, soft focus, light leaks, a hand-written caption",
-   "rev": 1
+   "style": "an instant film photo, a white square frame, faded warm colors, soft focus, light leaks, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "aqua-desktop",
