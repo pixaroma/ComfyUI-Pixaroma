@@ -25,7 +25,9 @@ export const PROMPT_PRESETS_HELP = {
       body:
         "Text to image makes a new picture from your subject in that style.\n\n"
         + "Edit is for edit models (Flux Klein, Qwen Image Edit, Kontext and others): it tells the model to "
-        + "change the picture you give it. Edit prompts have only this mode, so Text to image is greyed out.",
+        + "change the picture you give it. Edit prompts have only this mode, so Text to image is greyed out.\n\n"
+        + "A style in Edit mode needs an edit model that can restyle the whole picture (Flux 2 Klein and Qwen "
+        + "Image Edit do). Some edit models are made for small changes and give the photo back almost as it was.",
     },
     {
       heading: "The boxes",
@@ -35,6 +37,9 @@ export const PROMPT_PRESETS_HELP = {
         + "arrow brings the example back.\n\n"
         + "Your Subject stays when you change category or preset.\n\n"
         + "Leave a box empty and its word is dropped cleanly from the prompt.\n\n"
+        + "The styles only describe the look; they show whatever your Subject says, close or far. They add no "
+        + "words of their own (models tend to invent made-up words). For a title on a poster, write it in the "
+        + "Subject in quotes, for example: a lighthouse by the sea, with the title \"NORTH LIGHT\" in big letters.\n\n"
         + "Wire text into the subject input to use another node's text as the subject (for example a second "
         + "Prompt Presets node, to mix two styles).",
     },

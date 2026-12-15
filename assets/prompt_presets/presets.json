@@ -2993,15 +2993,15 @@
    "id": "fake-movie-poster",
    "cat": "graphic-design-and-posters",
    "name": "Fake Movie Poster",
-   "style": "a dramatic blockbuster movie poster, cinematic lighting, an epic dramatic layout, a big made-up title at the bottom, a short made-up credits block",
-   "rev": 2
+   "style": "a dramatic blockbuster movie poster look, cinematic lighting, epic dramatic mood, rich dark tones",
+   "rev": 3
   },
   {
    "id": "tarot-card",
    "cat": "graphic-design-and-posters",
    "name": "Tarot Card",
-   "style": "an ornate tarot card illustration, gold decorative border, mystical symbols, stars and crescent moon, rich jewel colors",
-   "rev": 1
+   "style": "an ornate tarot card illustration, gold decorative border, mystical symbols, stars and crescent moon, rich jewel colors, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "vintage-travel-poster",
@@ -3014,8 +3014,8 @@
    "id": "art-nouveau",
    "cat": "graphic-design-and-posters",
    "name": "Art Nouveau",
-   "style": "an Art Nouveau poster, flowing organic lines, floral frame, decorative halo, muted gold and pastel colors",
-   "rev": 1
+   "style": "an Art Nouveau illustration style, flowing whiplash lines, delicate linework, soft muted gold and pastel colors",
+   "rev": 3
   },
   {
    "id": "art-deco",
@@ -3028,29 +3028,29 @@
    "id": "tattoo-flash",
    "cat": "graphic-design-and-posters",
    "name": "Tattoo Flash",
-   "style": "a traditional tattoo flash design, bold black outlines, red, yellow and green colors, roses and a banner",
-   "rev": 1
+   "style": "a traditional tattoo flash style, bold black outlines, flat red, yellow and green colors, simple shading, aged paper",
+   "rev": 2
   },
   {
    "id": "swiss-poster",
    "cat": "graphic-design-and-posters",
    "name": "Swiss Poster",
-   "style": "a Swiss style poster, bold sans-serif type, strict grid layout, flat red and black shapes, lots of white space",
-   "rev": 1
+   "style": "a Swiss style graphic design, clean geometric composition, flat red, black and white, crisp edges, lots of white space",
+   "rev": 3
   },
   {
    "id": "bauhaus-shapes",
    "cat": "graphic-design-and-posters",
    "name": "Bauhaus Shapes",
-   "style": "a Bauhaus style poster, flat circles squares and triangles in primary colors, bold diagonal layout, plain cream paper",
-   "rev": 1
+   "style": "a full-bleed Bauhaus style illustration, flat circles, squares and triangles in primary colors, bold diagonal composition, cream paper texture",
+   "rev": 2
   },
   {
    "id": "screen-print-gig",
    "cat": "graphic-design-and-posters",
    "name": "Screen Print Gig",
-   "style": "a screen printed gig poster, three flat ink colors, bold shapes, rough ink texture, hand-lettered text, textured paper",
-   "rev": 1
+   "style": "a screen printed gig poster style, three flat ink colors, bold shapes, rough ink texture, textured paper",
+   "rev": 2
   },
   {
    "id": "woodblock-print",
@@ -3063,8 +3063,8 @@
    "id": "constructivist",
    "cat": "graphic-design-and-posters",
    "name": "Constructivist",
-   "style": "a constructivist poster, bold red and black diagonal shapes, heavy sans-serif type, flat cut-out photo shapes, aged cream paper",
-   "rev": 2
+   "style": "a constructivist poster style, bold red and black diagonal shapes, flat cut-out photo shapes, aged cream paper",
+   "rev": 3
   },
   {
    "id": "memphis-pattern",
@@ -3077,15 +3077,15 @@
    "id": "brutalist-poster",
    "cat": "graphic-design-and-posters",
    "name": "Brutalist Poster",
-   "style": "a brutalist graphic poster, huge raw black type, harsh plain layout, clashing flat colors, a stark white background, rough boxes",
-   "rev": 1
+   "style": "a brutalist graphic style, harsh plain layout, clashing flat colors, stark white space, rough black boxes",
+   "rev": 2
   },
   {
    "id": "cut-and-paste-zine",
    "cat": "graphic-design-and-posters",
    "name": "Cut-and-Paste Zine",
-   "style": "a cut and paste zine collage, torn paper pieces, photocopy grain, mismatched cut letters, pieces of tape, black and white photo pieces with colored shapes",
-   "rev": 3
+   "style": "a cut and paste zine collage, torn paper pieces, photocopy grain, pieces of tape, black and white photo pieces with colored shapes",
+   "rev": 4
   },
   {
    "id": "flat-vector",
@@ -3098,36 +3098,36 @@
    "id": "isometric-infographic",
    "cat": "graphic-design-and-posters",
    "name": "Isometric Infographic",
-   "style": "an isometric infographic illustration, tiny 3D blocks, clean pastel colors, thin labels with arrows, a light grid background",
-   "rev": 1
+   "style": "an isometric infographic illustration style, clean pastel colors, thin outlines, simple flat shading, a soft blurred colored backdrop",
+   "rev": 3
   },
   {
    "id": "punk-flyer",
    "cat": "graphic-design-and-posters",
    "name": "Punk Flyer",
-   "style": "a punk flyer, photocopied black and white, torn edges, scratchy hand-cut letters, rough tape, harsh high contrast",
-   "rev": 1
+   "style": "a punk flyer look, photocopied black and white, rough tape, harsh high contrast, gritty toner texture",
+   "rev": 2
   },
   {
    "id": "vaporwave",
    "cat": "graphic-design-and-posters",
    "name": "Vaporwave",
-   "style": "a vaporwave aesthetic, pink and cyan gradients, glowing grid lines, glitchy text blocks, retro computer window frames, dreamy 90s digital colors",
-   "rev": 2
+   "style": "a vaporwave aesthetic, pink and cyan gradients, glowing grid lines, glitch effects, dreamy 90s digital colors",
+   "rev": 3
   },
   {
    "id": "grainy-gradient",
    "cat": "graphic-design-and-posters",
    "name": "Grainy Gradient",
-   "style": "a modern gradient poster, smooth blurred color blobs, grainy noise texture, big thin sans-serif type, a soft glow background",
-   "rev": 1
+   "style": "a modern gradient poster style, smooth blurred color blobs, grainy noise texture, a soft glow",
+   "rev": 2
   },
   {
    "id": "paper-cut-layers",
    "cat": "graphic-design-and-posters",
    "name": "Paper Cut Layers",
-   "style": "a layered paper cut illustration, stacked colored paper shapes, soft drop shadows between layers, clean cut edges, a shadow box background",
-   "rev": 1
+   "style": "a layered paper cut illustration, the whole subject built from stacked colored paper shapes, soft drop shadows between layers, clean cut edges",
+   "rev": 2
   },
   {
    "id": "sticker-bomb",
@@ -3140,36 +3140,36 @@
    "id": "magazine-cover",
    "cat": "graphic-design-and-posters",
    "name": "Magazine Cover",
-   "style": "a glossy fashion magazine cover, a big masthead title at the top, small headline text, glossy studio lighting, a clean color background",
-   "rev": 2
+   "style": "a glossy fashion editorial photo look, polished studio lighting, crisp detail, clean bold colors",
+   "rev": 3
   },
   {
    "id": "duotone",
    "cat": "graphic-design-and-posters",
    "name": "Duotone",
-   "style": "a duotone poster, the photo in two flat ink colors, bold high contrast, big block type, a solid color background",
-   "rev": 1
+   "style": "a duotone poster style, the image in two flat ink colors, bold high contrast, flat solid color areas",
+   "rev": 2
   },
   {
    "id": "photocopy-zine",
    "cat": "graphic-design-and-posters",
    "name": "Photocopy Zine",
-   "style": "a handmade photocopied zine cover, crushed black shadows, gray toner streaks, torn paper fragments, crooked cutout letters and visible tape",
-   "rev": 1
+   "style": "a photocopied zine look, crushed black shadows, gray toner streaks, rough paper grain, bits of tape",
+   "rev": 2
   },
   {
    "id": "sports-poster",
    "cat": "graphic-design-and-posters",
    "name": "Sports Poster",
-   "style": "a dynamic sports poster, large athlete cutout, smaller action silhouettes, diagonal color bands, grainy stadium lights and enormous condensed lettering",
-   "rev": 2
+   "style": "a dynamic sports poster style, diagonal color bands, grainy stadium light glow, bold high energy",
+   "rev": 3
   },
   {
    "id": "concert-flyer",
    "cat": "graphic-design-and-posters",
    "name": "Concert Flyer",
-   "style": "a printed concert flyer, a bold central illustration, expressive hand-drawn lettering, limited ink colors, a decorative border on worn paper",
-   "rev": 2
+   "style": "a printed concert flyer style, a bold central illustration, limited ink colors, worn paper texture",
+   "rev": 3
   },
   {
    "id": "negative-space-logo",
@@ -3189,50 +3189,50 @@
    "id": "product-packaging",
    "cat": "graphic-design-and-posters",
    "name": "Product Packaging",
-   "style": "a colorful retail packaging design, large simplified product illustration, bold label lettering, decorative side panels and a neatly folded printed cardboard box",
-   "rev": 1
+   "style": "a colorful retail packaging design, large simplified product illustration, decorative side panels, a neatly folded printed cardboard box, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "enamel-badge",
    "cat": "graphic-design-and-posters",
    "name": "Enamel Badge",
-   "style": "a collectible enamel badge design, thick raised gold metal outlines, glossy flat colored enamel sections and a small polished metal rim",
-   "rev": 1
+   "style": "a collectible enamel pin badge, thick raised gold metal outlines, glossy flat colored enamel sections, a small polished metal rim, a soft blurred colored backdrop",
+   "rev": 2
   },
   {
    "id": "layered-paper-poster",
    "cat": "graphic-design-and-posters",
    "name": "Layered Paper Poster",
-   "style": "a layered paper poster, broad colored paper shapes, clean cut edges, raised layers casting short shadows and a deep recessed paper background",
-   "rev": 1
+   "style": "a layered paper poster, broad colored paper shapes, clean cut edges, raised layers casting short shadows",
+   "rev": 2
   },
   {
    "id": "circus-poster",
    "cat": "graphic-design-and-posters",
    "name": "Circus Poster",
-   "style": "a vintage circus advertisement, dramatic central illustration, red and cream sunburst rays, ornamental lettering, decorative stars and weathered printed paper",
-   "rev": 2
+   "style": "a vintage circus poster style, dramatic central illustration, red and cream sunburst rays, decorative stars, weathered printed paper",
+   "rev": 3
   },
   {
    "id": "maximalist-poster",
    "cat": "graphic-design-and-posters",
    "name": "Maximalist Poster",
-   "style": "a maximalist graphic poster, oversized shapes, clashing bright patterns, overlapping photographs, playful giant lettering and densely decorated borders",
-   "rev": 1
+   "style": "a maximalist graphic poster, oversized shapes, clashing bright patterns, overlapping photo pieces, dense decoration everywhere",
+   "rev": 2
   },
   {
    "id": "minimal-silhouette",
    "cat": "graphic-design-and-posters",
    "name": "Minimal Silhouette",
-   "style": "a minimalist silhouette poster, the subject as one large solid black shape, a single oversized colored circle, wide empty margins",
-   "rev": 2
+   "style": "a minimalist silhouette style, the whole subject as one solid black silhouette, one flat bright background color, a large pale circle behind the subject",
+   "rev": 4
   },
   {
    "id": "album-cover",
    "cat": "graphic-design-and-posters",
    "name": "Album Cover",
-   "style": "a minimalist album cover, a soft grainy gradient, thin small type, lots of empty space, a square format",
-   "rev": 2
+   "style": "a minimalist album cover look, a soft grainy gradient, muted calm colors, quiet minimal design",
+   "rev": 3
   },
   {
    "id": "70s-psychedelic",
