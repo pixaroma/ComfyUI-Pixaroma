@@ -77,14 +77,16 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "Your own presets",
       body:
-        "In the gallery: + New preset, or a card's menu (the three dots): Edit, Duplicate, Hide, Back to "
-        + "original, Delete. To put a preset in a category of your own, pick + New category at the top of its "
+        "In the gallery: + New preset, or a card's menu (the three dots, or right-click the card): Edit, "
+        + "Duplicate, Hide, Back to original, Delete. To put a preset in a category of your own, pick + New category at the top of its "
         + "Category list and type the name: it is made when you save, under Mine (or use + New category in the "
         + "gallery's left column). Editing one of ours keeps your version in its place; Back to original brings ours "
         + "back. Hide removes a preset (or a whole category) from the lists without deleting it; the Hidden "
         + "chip shows them again.\n\n"
         + "Templates (above a category's cards) changes the words around the style for every preset of that "
-        + "category at once.\n\n"
+        + "category at once; for a category of yours it also renames it. Right-click a category in the left "
+        + "column for the same actions: Rename and templates, Hide category, and for your own categories Delete "
+        + "category (red; it asks first, and Undo brings it back).\n\n"
         + "Everything you add or change is kept in one file in your ComfyUI user folder "
         + "(user/pixaroma/prompt_presets.json), so updates of the node never touch it. Export saves it to a "
         + "file; Import adds presets from a file and always shows what is inside first.",

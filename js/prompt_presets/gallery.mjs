@@ -153,6 +153,44 @@ function renderSide(g) {
     if (c) { g.cat = c.dataset.cat; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; renderAll(g); g.grid.scrollTop = 0; }
   };
   g.side.onkeydown = (e) => { if (e.key === "Enter") e.target.closest("[data-cat]")?.click(); };
+  // Right-click on a category = its menu (the user 12-15: the browser's Copy / Select All showed there).
+  // All presets / Favorites / Recent are not categories: they keep no menu.
+  g.side.oncontextmenu = (e) => {
+    const el = e.target.closest("[data-cat]");
+    const id = el?.dataset.cat;
+    const c = id && id !== "all" && id !== FAV && id !== RECENT ? category(id) : null;
+    if (!c) return;
+    e.preventDefault();
+    catMenu(g, c, el, menuPoint(e));
+  };
+}
+
+// A right-click's point; a keyboard-opened menu (Shift+F10, the menu key) has none: open it at the element.
+function menuPoint(e) { return e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : null; }
+
+// The category actions, ONE copy for the buttons above the cards and the right-click menu.
+async function catAction(g, c, a) {
+  if (a === "open") { g.cat = c.id; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; renderAll(g); g.grid.scrollTop = 0; }
+  else if (a === "tpl") openTemplates(g, c);
+  else if (a === "hidecat") withUndo(g, c.hidden ? "Category shown." : "Category hidden.", () => setHidden(["cat:" + c.id], !c.hidden));
+  else if (a === "delcat") {
+    const n = presetsOf(c.id, { includeHidden: true }).length;
+    const ok = await pixConfirm({ title: "Delete category", message: `Delete "${c.name}" and its ${n} presets?\nExport it first if you might want it back.`, okText: "Delete", danger: true });
+    if (ok) withUndo(g, "Category deleted.", () => saveUser((u) => {
+      u.categories = u.categories.filter((x) => x.id !== c.id);
+      u.presets = u.presets.filter((p) => p.cat !== c.id);
+    }), () => { if (g.cat === c.id) g.cat = "all"; });   // a right-click delete of ANOTHER category stays where you are
+  }
+}
+
+function catMenu(g, c, anchor, at) {
+  const mine = c.src === "mine";
+  const items = [];
+  if (g.cat !== c.id || g.q) items.push({ label: "Open", run: () => catAction(g, c, "open") });
+  items.push({ label: mine ? "Rename and templates" : "Templates", run: () => catAction(g, c, "tpl") });
+  items.push({ label: c.hidden ? "Show category" : "Hide category", run: () => catAction(g, c, "hidecat") });
+  if (mine) items.push({ sep: true }, { label: "Delete category", danger: true, run: () => catAction(g, c, "delcat") });
+  showMenu(anchor, items, at);
 }
 
 function moveCat(id, dir) {
@@ -200,19 +238,10 @@ export function renderGrid(g) {
   g.head.innerHTML = `<div class="pix-pgal-h-t">${title} <span>${shown.length}</span></div>`
     + (c ? `<div class="pix-pgal-h-b"><button class="pix-pgal-b" data-h="tpl" title="The words around the style phrase, for every preset of this category">Templates</button>`
       + `<button class="pix-pgal-b" data-h="hidecat">${c.hidden ? "Show category" : "Hide category"}</button>`
-      + (c.src === "mine" ? `<button class="pix-pgal-b" data-h="delcat">Delete category</button>` : "") + `</div>` : "");
-  g.head.onclick = async (e) => {
+      + (c.src === "mine" ? `<button class="pix-pgal-b is-danger" data-h="delcat">Delete category</button>` : "") + `</div>` : "");
+  g.head.onclick = (e) => {
     const a = e.target.closest("[data-h]")?.dataset.h;
-    if (a === "tpl") openTemplates(g, c);
-    else if (a === "hidecat") withUndo(g, c.hidden ? "Category shown." : "Category hidden.", () => setHidden(["cat:" + c.id], !c.hidden));
-    else if (a === "delcat") {
-      const n = presetsOf(c.id, { includeHidden: true }).length;
-      const ok = await pixConfirm({ title: "Delete category", message: `Delete "${c.name}" and its ${n} presets?\nExport it first if you might want it back.`, okText: "Delete", danger: true });
-      if (ok) withUndo(g, "Category deleted.", () => saveUser((u) => {
-        u.categories = u.categories.filter((x) => x.id !== c.id);
-        u.presets = u.presets.filter((p) => p.cat !== c.id);
-      }), () => { g.cat = "all"; });
-    }
+    if (a && c) catAction(g, c, a);
   };
   if (!shown.length) {
     g.grid.innerHTML = `<div class="pix-pgal-empty">${lib() ? (g.cat === FAV ? "No favorites yet. Click the star on a card to add one." : "Nothing here.") : "Loading..."}</div>`;
@@ -241,6 +270,14 @@ export function renderGrid(g) {
     if (c2 === "fav") { toggleFavorite(p.id); return; }
     if (c2 === "menu") { cardMenu(g, p, e.target.closest("[data-c]")); return; }
     use(g, p);
+  };
+  // Right-click on a card = the same menu as its three dots (12-15, with the categories' right-click).
+  g.grid.oncontextmenu = (e) => {
+    const card = e.target.closest(".pix-pgal-card");
+    const p = card && findPreset(card.dataset.id);
+    if (!p) return;
+    e.preventDefault();
+    cardMenu(g, p, card.querySelector("[data-c=menu]") || card, menuPoint(e));
   };
   g.grid.onkeydown = (e) => {
     if (e.key !== "Enter" || e.target.closest("[data-c]")) return;   // Enter on the star / menu = that button's click
@@ -296,18 +333,21 @@ function closeMenu() {
   window.removeEventListener("pointerdown", menu.onDown, true);
   menu = null;
 }
-function showMenu(anchor, items) {
+// `at` = a right-click's point: the menu opens there (to its right and below, flipped when it would leave
+// the window); without it the menu hangs under the anchor, right-aligned (the three dots, Export).
+function showMenu(anchor, items, at = null) {
   closeMenu();
   const el = document.createElement("div");
   el.className = "pix-pgal-menu";
   el.setAttribute("role", "menu");
   el.innerHTML = items.map((it, i) => it.sep ? `<div class="pix-pgal-sep"></div>` : `<button role="menuitem" data-i="${i}"${it.danger ? ' class="is-danger"' : ""}>${esc(it.label)}</button>`).join("");
   document.body.appendChild(el);
-  const r = anchor.getBoundingClientRect();
+  const r = at ? { left: at.x, right: at.x, top: at.y, bottom: at.y } : anchor.getBoundingClientRect();
   const w = el.offsetWidth;
   const hgt = el.offsetHeight;
-  el.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + "px";
-  el.style.top = (r.bottom + hgt + 8 > window.innerHeight ? Math.max(8, r.top - hgt - 4) : r.bottom + 4) + "px";
+  const x = at ? (at.x + w + 8 > window.innerWidth ? at.x - w : at.x) : r.right - w;
+  el.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x)) + "px";
+  el.style.top = (r.bottom + hgt + 8 > window.innerHeight ? Math.max(8, r.top - hgt - 4) : r.bottom + (at ? 0 : 4)) + "px";
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-i]");
     if (!b) return;
@@ -320,7 +360,7 @@ function showMenu(anchor, items) {
   menu = { el, onDown };
 }
 
-function cardMenu(g, p, anchor) {
+function cardMenu(g, p, anchor, at = null) {
   const items = [
     { label: "Use it", run: () => use(g, p) },
     { label: "Copy the text", run: () => copyPresetText(g, p) },
@@ -337,7 +377,7 @@ function cardMenu(g, p, anchor) {
   if (p.src === "mine") {
     items.push({ label: "Delete", danger: true, run: () => withUndo(g, `"${p.name}" deleted.`, () => saveUser((u) => { u.presets = u.presets.filter((x) => x.id !== p.id); u.favorites = (u.favorites || []).filter((x) => x !== p.id); })) });
   }
-  showMenu(anchor, items);
+  showMenu(anchor, items, at);
 }
 
 function exportMenu(g, anchor) {

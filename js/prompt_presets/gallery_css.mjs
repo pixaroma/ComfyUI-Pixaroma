@@ -20,6 +20,9 @@ export const GALLERY_CSS = `
 .pix-pgal-chips button.is-zero{opacity:.45;cursor:default}
 .pix-pgal-chips button.is-zero:hover{border-color:#444;color:#aaa}
 .pix-pgal-b.is-primary{background:${A};border-color:${A};color:#fff}
+/* A button that deletes is red (the user 12-15), the same reds as the window's close button; full red on hover. */
+.pix-pgal-b.is-danger{background:#3a1d1d;border-color:#6a2c2c;color:#f0b0b0}
+.pix-pgal-b.is-danger:hover{background:#d93523;border-color:#d93523;color:#fff}
 .pix-pgal-size{display:flex;align-items:center;gap:6px;color:#999;font-size:12px}
 .pix-pgal-size input{width:90px;accent-color:${A}}
 .pix-pgal-x{width:28px;height:28px;border-radius:4px;border:1px solid #6a2c2c;background:#3a1d1d;color:#f0b0b0;cursor:pointer;font-size:14px}
