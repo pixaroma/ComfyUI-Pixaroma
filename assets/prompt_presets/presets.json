@@ -3280,8 +3280,8 @@
    "id": "90s-camcorder",
    "cat": "retro-eras",
    "name": "90s Camcorder",
-   "style": "a 1990s camcorder video still, low resolution video, an orange date stamp, washed colors, soft blur",
-   "rev": 3
+   "style": "a 1990s home camcorder look, low resolution video, an orange date stamp, washed colors, soft blur",
+   "rev": 4
   },
   {
    "id": "disposable-flash",
@@ -3357,8 +3357,8 @@
    "id": "1950s-diner",
    "cat": "retro-eras",
    "name": "1950s Diner",
-   "style": "a 1950s Americana look, shiny chrome accents, red and pastel colors, glowing neon light, glossy Kodachrome color",
-   "rev": 3
+   "style": "a 1950s Americana look, glossy Kodachrome color, red and pastel tones, a warm neon glow",
+   "rev": 4
   },
   {
    "id": "1950s-advertisement",
@@ -3378,8 +3378,8 @@
    "id": "1980s-luxury",
    "cat": "retro-eras",
    "name": "1980s Luxury",
-   "style": "a glamorous 1980s fashion photograph, dramatic soft studio lighting, rich saturated colors, a glossy luxurious finish",
-   "rev": 3
+   "style": "a glamorous 1980s fashion photograph, dramatic soft studio lighting, rich saturated colors, warm golden tones, a glossy luxurious finish",
+   "rev": 4
   },
   {
    "id": "80s-mall-studio",
@@ -3413,8 +3413,8 @@
    "id": "instant-film",
    "cat": "retro-eras",
    "name": "Instant Film",
-   "style": "an instant film photo, a white square frame, faded warm colors, soft focus, light leaks, a soft blurred colored backdrop",
-   "rev": 2
+   "style": "an instant film photo look, faded warm colors, soft dreamy focus, light leaks, a slight color cast",
+   "rev": 3
   },
   {
    "id": "aqua-desktop",
@@ -3434,8 +3434,8 @@
    "id": "mech-armor",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Mech Armor",
-   "style": "a cinematic sci-fi film still, sleek hard-surface robotic plating, glowing seams and exposed mechanical joints, volumetric light",
-   "rev": 2
+   "style": "a cinematic sci-fi look, the whole subject made of sleek hard-surface robotic plating, glowing seams and exposed mechanical joints, volumetric light",
+   "rev": 3
   },
   {
    "id": "cyberpunk-neon",
@@ -3448,15 +3448,15 @@
    "id": "steampunk",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Steampunk",
-   "style": "a steampunk illustration, brass goggles, gears, leather and copper machinery, warm sepia light",
-   "rev": 1
+   "style": "a steampunk illustration, the whole subject fitted with brass and copper mechanical parts, rivets and leather, warm sepia light",
+   "rev": 2
   },
   {
    "id": "dark-fantasy",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Dark Fantasy",
-   "style": "dark fantasy game key art, ornate gothic metalwork, glowing embers, moody dramatic light, rich painterly detail",
-   "rev": 1
+   "style": "a dark fantasy game key art style, moody dramatic light, glowing embers, deep shadows, rich painterly detail",
+   "rev": 2
   },
   {
    "id": "post-apocalyptic",
@@ -3469,8 +3469,8 @@
    "id": "ancient-alien",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Ancient Alien",
-   "style": "an epic ancient-astronaut sci-fi film still, glowing alien glyphs, weathered ancient stone textures, hazy golden light",
-   "rev": 2
+   "style": "an epic ancient-astronaut sci-fi film still, weathered ancient stone textures, a faint alien glow, hazy golden light",
+   "rev": 3
   },
   {
    "id": "solarpunk",
@@ -3483,8 +3483,8 @@
    "id": "dieselpunk",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Dieselpunk",
-   "style": "a dieselpunk look, riveted steel, heavy machinery details, soot and oil stains, a 1940s industrial look, an orange furnace glow, smoky air",
-   "rev": 2
+   "style": "a dieselpunk look, riveted steel textures, soot and oil stains, a 1940s industrial mood, a warm orange glow, smoky air",
+   "rev": 3
   },
   {
    "id": "space-opera",
@@ -3511,15 +3511,15 @@
    "id": "elven-fantasy",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Elven Fantasy",
-   "style": "an elven fantasy look, silver leaf ornaments, delicate filigree, soft glowing light, pale ethereal colors",
-   "rev": 1
+   "style": "an elven fantasy look, soft glowing light, pale ethereal colors, delicate silver and moonlit tones",
+   "rev": 2
   },
   {
    "id": "western-film",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Western Film",
-   "style": "a classic western film still, a dusty desert town, golden hour light, wide-brim hats, warm sepia tones, a wide cinematic frame",
-   "rev": 1
+   "style": "a classic western film still, golden hour light, warm sepia tones, dusty air, fine film grain",
+   "rev": 2
   },
   {
    "id": "film-noir",
@@ -3553,8 +3553,8 @@
    "id": "alien-fashion",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Alien Fashion",
-   "style": "a futuristic alien fashion look, opalescent iridescent surfaces, elongated elegant forms, reflective sculpted materials, pearly extraterrestrial colors",
-   "rev": 2
+   "style": "a futuristic otherworldly look, the whole subject in opalescent iridescent materials, reflective sculpted surfaces, pearly extraterrestrial colors",
+   "rev": 4
   },
   {
    "id": "fairy-wings",
@@ -3602,8 +3602,8 @@
    "id": "wizard-academy",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Wizard Academy",
-   "style": "a magical academy illustration, flowing scholarly robes, floating books, glowing handwritten symbols, towering wooden bookshelves and warm candlelit staircases",
-   "rev": 1
+   "style": "a magical fantasy illustration, warm candlelit glow, drifting golden sparks, rich wood and parchment tones, a scholarly mood",
+   "rev": 2
   },
   {
    "id": "magic-portal",
@@ -3630,22 +3630,22 @@
    "id": "royal-masquerade",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Royal Masquerade",
-   "style": "a cinematic royal masquerade look, intricate gold filigree, crimson and gold, glittering chandelier light, opulent baroque details",
-   "rev": 2
+   "style": "a baroque oil painting look, deep crimson and gold tones, warm candlelight glow, rich velvety shadows",
+   "rev": 5
   },
   {
    "id": "rococo-palace",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Rococo Palace",
-   "style": "a lavish historical rococo look, pastel pink and powder blue, gilded curling ornaments, soft glowing palace light",
-   "rev": 2
+   "style": "a lavish rococo painting style, pastel pink, powder blue and soft gold, delicate feathery brushwork, soft glowing light",
+   "rev": 3
   },
   {
    "id": "wild-west",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Wild West",
-   "style": "a cinematic western film still, worn leather boots, broad-brimmed hats, dusty wooden storefronts, long shadows and warm sunlight cutting through drifting dust",
-   "rev": 1
+   "style": "a cinematic western film still, dusty wooden textures, long shadows and warm sunlight cutting through drifting dust",
+   "rev": 2
   },
   {
    "id": "liminal-space",
@@ -3672,8 +3672,8 @@
    "id": "symmetrical-cinema",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Symmetrical Cinema",
-   "style": "a carefully staged comedy film still, perfect symmetry, pastel colors, coordinated colors, flat frontal lighting and precise geometric order",
-   "rev": 2
+   "style": "a carefully composed film still look, perfect symmetry, pastel colors, coordinated colors, flat frontal lighting and precise geometric order",
+   "rev": 3
   },
   {
    "id": "particle-sculpture",
