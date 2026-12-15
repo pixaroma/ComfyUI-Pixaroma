@@ -12,7 +12,7 @@
    "name": "Painting",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -27,7 +27,7 @@
    "name": "Art movements",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -42,7 +42,7 @@
    "name": "Drawing",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -57,7 +57,7 @@
    "name": "Illustration",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -72,7 +72,7 @@
    "name": "Printmaking",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -87,7 +87,7 @@
    "name": "World and ancient art",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -117,7 +117,7 @@
    "name": "Crafts and textiles",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -132,7 +132,7 @@
    "name": "3D, toys and miniatures",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -147,7 +147,7 @@
    "name": "Animation and cartoons",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -162,7 +162,7 @@
    "name": "Comics and manga",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -177,7 +177,7 @@
    "name": "Games and pixel",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -192,7 +192,7 @@
    "name": "Graphic design and posters",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -207,7 +207,7 @@
    "name": "Retro eras",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -222,7 +222,7 @@
    "name": "Sci-fi, fantasy and cinema",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -237,7 +237,7 @@
    "name": "Special effects and materials",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -252,7 +252,7 @@
    "name": "Photo looks",
    "group": "Photo looks",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.",
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
     "edit": "Make this picture look like {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -2353,8 +2353,8 @@
    "id": "linocut",
    "cat": "printmaking",
    "name": "Linocut",
-   "style": "a linocut print, bold carved lines, black ink with one flat accent color, hand-printed paper texture",
-   "rev": 1,
+   "style": "a linocut style artwork, bold carved lines, black ink with one flat accent color, paper texture",
+   "rev": 2,
    "picture": "linocut.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2367,8 +2367,8 @@
    "id": "western-woodcut",
    "cat": "printmaking",
    "name": "Western Woodcut",
-   "style": "a woodcut print, bold black carved lines, visible wood grain in the ink, chunky shapes, rough cuts",
-   "rev": 2,
+   "style": "a woodcut style artwork, bold black carved lines, visible wood grain in the ink, chunky shapes, rough cuts",
+   "rev": 3,
    "picture": "western-woodcut.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2395,8 +2395,8 @@
    "id": "risograph-print",
    "cat": "printmaking",
    "name": "Risograph Print",
-   "style": "a risograph print, two or three bright overprinted inks, grainy texture, slight misregistration, flat shapes",
-   "rev": 1,
+   "style": "a risograph style artwork, two or three bright overprinted inks, grainy texture, slight misregistration, flat shapes",
+   "rev": 2,
    "picture": "risograph-print.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2541,8 +2541,8 @@
    "id": "block-print-fabric",
    "cat": "printmaking",
    "name": "Block Print Fabric",
-   "style": "a hand block print on fabric, carved stamp texture, slightly uneven earthy ink, soft cloth weave, indigo and terracotta",
-   "rev": 2,
+   "style": "a hand-stamped cotton fabric design, slightly uneven earthy ink with small gaps, soft cloth weave texture, indigo and terracotta",
+   "rev": 3,
    "picture": "block-print-fabric.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2709,8 +2709,8 @@
    "id": "mosaic",
    "cat": "world-and-ancient-art",
    "name": "Mosaic",
-   "style": "an ancient mosaic of small stone and glass tiles, visible grout, rich colors",
-   "rev": 1,
+   "style": "a picture made entirely of small stone and glass mosaic tiles, visible grout, rich colors",
+   "rev": 2,
    "picture": "mosaic.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2817,7 +2817,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lion walking, seen from the side"
+     "default": "a lion walking, seen from the side, full body"
     }
    }
   },
@@ -2857,7 +2857,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a jaguar, seen from the side"
+     "default": "a jaguar, seen from the side, full body"
     }
    }
   },
@@ -2877,7 +2877,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a jaguar, seen from the side"
+     "default": "a jaguar, seen from the side, full body"
     }
    }
   },
@@ -2912,20 +2912,6 @@
     "subject": {
      "label": "Subject",
      "default": "tulips and carnations"
-    }
-   }
-  },
-  {
-   "id": "rajput-miniature",
-   "cat": "world-and-ancient-art",
-   "name": "Rajput Miniature",
-   "style": "an Indian Rajput miniature painting, flat bright unshaded colors, tiny precise details, dense small patterns, fine gold accents",
-   "rev": 3,
-   "picture": "rajput-miniature.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
     }
    }
   },
@@ -3030,26 +3016,6 @@
     "ideogram-4.6": {
      "t2i": "works",
      "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "blue-green-mineral",
-   "cat": "world-and-ancient-art",
-   "name": "Blue-Green Mineral",
-   "style": "a Chinese blue and green painting, vivid mineral blue and emerald green pigments, fine golden contours, steep angular forms, pale winding mist",
-   "rev": 1,
-   "picture": "blue-green-mineral.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "green mountains above a winding river"
     }
    }
   },
@@ -3861,8 +3827,8 @@
    "id": "block-printed-fabric",
    "cat": "crafts-and-textiles",
    "name": "Block-Printed Fabric",
-   "style": "a hand block-printed fabric, carved stamp texture, soft slightly uneven ink, natural cotton weave, earthy colors",
-   "rev": 2,
+   "style": "a hand-stamped cotton fabric design, soft slightly uneven ink with small gaps, natural cotton weave texture, earthy colors",
+   "rev": 3,
    "picture": "block-printed-fabric.avif",
    "tested": {
     "ideogram-4.6": {
@@ -5757,8 +5723,8 @@
    "id": "concert-flyer",
    "cat": "graphic-design-and-posters",
    "name": "Concert Flyer",
-   "style": "a printed concert flyer style, a bold central illustration, limited ink colors, worn paper texture",
-   "rev": 3,
+   "style": "a concert flyer style illustration, a bold central illustration, limited ink colors, worn paper texture",
+   "rev": 4,
    "picture": "concert-flyer.avif",
    "tested": {
     "ideogram-4.6": {
@@ -5984,8 +5950,8 @@
    "id": "woodblock-print",
    "cat": "graphic-design-and-posters",
    "name": "Woodblock Print",
-   "style": "a color woodcut print, flat areas of color printed from carved wooden blocks, bold black carved outlines, visible wood grain in the ink, slight misregistration, textured off-white paper",
-   "rev": 2,
+   "style": "a color woodcut style artwork, flat areas of color from carved wooden blocks, bold black carved outlines, visible wood grain in the ink, slight misregistration, off-white paper texture",
+   "rev": 3,
    "picture": "woodblock-print.avif",
    "tested": {
     "ideogram-4.6": {
