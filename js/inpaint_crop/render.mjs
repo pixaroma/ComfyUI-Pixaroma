@@ -360,7 +360,10 @@ proto._save = async function () {
       multiple: this.params.multiple,
       blend_mode: this.params.blend_mode,   // mirror the editor pill back to the node widget
     };
-    const preview = this._buildPreview();
+    // The crop picture only feeds Save to Disk (onSave ignores it since #25): a plain
+    // Save no longer builds it, it cost ~2 s at 8192 and ~7 s at 16384 per Save once a
+    // Target above 2048 was honoured (measured 2026-12-15, _inpaint_target_cap).
+    const preview = this._diskSavePending ? this._buildPreview() : null;
     if (this.onSave) this.onSave(JSON.stringify(state), extra, preview);
     // The mask is on disk and its path is on the node, so there is nothing
     // unsaved left to warn about. Cleared BEFORE setSaved() below, which
