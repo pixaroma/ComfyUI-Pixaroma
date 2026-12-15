@@ -41,7 +41,7 @@ export function openGallery(node, { select } = {}) {
       <input class="pix-pgal-q" type="search" placeholder="Search every category (name, style words)" aria-label="Search">
       <div class="pix-pgal-chips"></div>
       <label class="pix-pgal-size" title="Picture size"><span>Size</span><input type="range" min="96" max="260" step="2" aria-label="Picture size"></label>
-      <button class="pix-pgal-b" data-a="new" title="Make your own preset">+ New preset</button>
+      <button class="pix-pgal-b is-primary" data-a="new" title="Make your own preset">+ New preset</button>
       <button class="pix-pgal-b" data-a="import" title="Add presets from a file someone shared">Import</button>
       <button class="pix-pgal-b" data-a="export" title="Save your presets (or one category) to a file">Export</button>
       <button class="pix-pgal-x" data-a="close" title="Close (Esc)" aria-label="Close">✕</button>

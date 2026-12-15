@@ -18,6 +18,11 @@ const MAX_IMPORT = 30 * 1024 * 1024;
 // = the TESTED template of our own categories (medium first; prompt-presets.md #17)
 const T2I_NEW = "{style}, showing {subject}. The artwork fills the whole picture from edge to edge.";
 const EDIT_NEW = "Turn this picture into {style}. Keep the subject, the pose and the composition.";
+const SUBJ_NEW = "a red fox sitting in the snow";
+// the preset editor's "+ New category" choice: the category is made together with the preset, in ONE save
+const NEW_CAT = "__new_category";
+const newCatEntry = (id, name) => ({ id, name, group: "Mine", templates: { t2i: T2I_NEW, edit: EDIT_NEW },
+  fields: { subject: { label: "Subject", default: SUBJ_NEW } } });
 
 function drawer(g, html) {
   g.drawer.oninput = null;   // the drawer element lives as long as the gallery: drop the last editor's listener
@@ -93,6 +98,10 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
     ${!isNew && base.src === "ours" ? `<div class="pix-pgal-hint">Saving keeps your version in our preset's place. "Back to original" (its menu) brings ours back.</div>` : ""}
     <label>Name<input type="text" data-f="name" maxlength="80" value="${esc(f.name)}"></label>
     <label>Category<button class="pix-pgal-b" data-f="cat" type="button"></button></label>
+    <div data-newcat style="display:none;flex-direction:column;gap:4px">
+      <label>New category name<input type="text" data-f="newcat" maxlength="80" placeholder="My styles"></label>
+      <div class="pix-pgal-hint">It is made when you save, under Mine. Its words around the style can be changed later with Templates.</div>
+    </div>
     <label>Style words<textarea data-f="style" rows="3">${esc(f.style)}</textarea></label>
     <div class="pix-pgal-hint">They go where {style} is in the category's template. Name what you SEE: marks, colors, the material, a background.</div>
     <label>Own Text to image text (optional)<textarea data-f="t2i" rows="2">${esc(f.t2i)}</textarea></label>
@@ -110,8 +119,14 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
   const sync = () => {
     f.name = $("[data-f=name]").value; f.style = $("[data-f=style]").value;
     f.t2i = $("[data-f=t2i]").value; f.edit = $("[data-f=edit]").value;
-    catBtn.textContent = (category(f.cat)?.name || "Pick a category") + "  ▼";
-    const probe = { ...base, cat: f.cat, style: f.style, text: { t2i: f.t2i, edit: f.edit }, fields: f.fields || undefined };
+    const isNewCat = f.cat === NEW_CAT;
+    catBtn.textContent = (isNewCat ? "New category" : category(f.cat)?.name || "Pick a category") + "  ▼";
+    $("[data-newcat]").style.display = isNewCat ? "flex" : "none";
+    // a category that does not exist yet: preview with the words and the Subject example it will get
+    const probe = isNewCat
+      ? { ...base, cat: null, style: f.style, text: { t2i: f.t2i || T2I_NEW, edit: f.edit || EDIT_NEW },
+        fields: { subject: { label: "Subject", default: SUBJ_NEW }, ...(f.fields || {}) } }
+      : { ...base, cat: f.cat, style: f.style, text: { t2i: f.t2i, edit: f.edit }, fields: f.fields || undefined };
     const lines = [];
     for (const [m, label] of [["t2i", "Text to image"], ["edit", "Edit"]]) {
       const t = sampleValues(g, probe, m);
@@ -125,14 +140,15 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
   catBtn.addEventListener("click", () => openPopup(catBtn, {
     current: f.cat,
     items: () => {
-      const out = []; let grp = null;
+      // first, so it is seen without scrolling the long list (the user 12-15: "it lets me pick, not add one")
+      const out = [{ id: NEW_CAT, label: "+ New category" }]; let grp = null;
       for (const c of categories({ includeHidden: true })) {
         if (c.group !== grp) { grp = c.group; out.push({ header: true, label: grp }); }
         out.push({ id: c.id, label: c.name });
       }
       return out;
     },
-    onPick: (it) => { f.cat = it.id; sync(); },
+    onPick: (it) => { f.cat = it.id; sync(); if (it.id === NEW_CAT) $("[data-f=newcat]").focus(); },
   }));
   const setPic = async (file) => {
     if (!file) return;
@@ -151,7 +167,9 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       const name = f.name.trim();
       if (!name) { toast("Give the preset a name.", "warn"); return; }
       if (!f.style.trim() && !f.t2i.trim() && !f.edit.trim()) { toast("Write the style words or an own text.", "warn"); return; }
-      if (!category(f.cat)) { toast("Pick a category.", "warn"); return; }
+      const newCatName = f.cat === NEW_CAT ? $("[data-f=newcat]").value.trim() : "";
+      if (f.cat === NEW_CAT && !newCatName) { toast("Give the new category a name.", "warn"); $("[data-f=newcat]").focus(); return; }
+      if (f.cat !== NEW_CAT && !category(f.cat)) { toast("Pick a category.", "warn"); return; }
       const entry = { cat: f.cat, name, style: f.style.trim() };
       const text = {};
       if (f.t2i.trim()) text.t2i = f.t2i.trim();
@@ -160,8 +178,13 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       if (f.fields) entry.fields = f.fields;
       if (base.sub) entry.sub = base.sub;
       if (f.pic) entry.picture_data = f.pic;
-      let newId = null;
+      let newId = null, newCatId = null;
       const ok = await saveUser((u) => {
+        if (newCatName) {
+          newCatId = newUserId();
+          u.categories.push(newCatEntry(newCatId, newCatName));
+          entry.cat = newCatId;
+        }
         if (isNew) {
           newId = newUserId();
           u.presets.push({ id: newId, ...entry });
@@ -178,8 +201,9 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       if (ok) {
         closeDrawer(g);
         toast("Saved: " + name);
-        if (newId) {
-          g.focusId = newId;
+        if (newCatId) { g.cat = newCatId; g.chip = "all"; }
+        if (newId || newCatId) {
+          if (newId) g.focusId = newId;
           g.render?.();
           g.grid?.querySelector(".pix-pgal-card.is-cur")?.scrollIntoView({ block: "center" });
         }
@@ -230,7 +254,7 @@ export function newCategory(g) {
     <label>Name<input type="text" data-f="name" maxlength="80" placeholder="My styles"></label>
     <label>Text to image template<textarea data-f="t2i" rows="2">${esc(T2I_NEW)}</textarea></label>
     <label>Edit template<textarea data-f="edit" rows="2">${esc(EDIT_NEW)}</textarea></label>
-    <label>Subject example<input type="text" data-f="subj" value="a red fox sitting in the snow"></label>
+    <label>Subject example<input type="text" data-f="subj" value="${esc(SUBJ_NEW)}"></label>
     <div class="pix-pgal-foot"><button class="pix-pgal-b" data-a="cancel">Cancel</button><button class="pix-pgal-b is-primary" data-a="save">Create</button></div>`);
   const $ = (s) => g.drawer.querySelector(s);
   g.drawer.onclick = async (e) => {
@@ -243,7 +267,7 @@ export function newCategory(g) {
       const ok = await saveUser((u) => {
         u.categories.push({ id, name, group: "Mine",
           templates: { t2i: $("[data-f=t2i]").value.trim() || null, edit: $("[data-f=edit]").value.trim() || null },
-          fields: { subject: { label: "Subject", default: $("[data-f=subj]").value.trim() } } });
+          fields: { subject: { label: "Subject", default: $("[data-f=subj]").value.trim() } } });   // newCatEntry's shape
       });
       if (ok) { closeDrawer(g); g.cat = id; g.chip = "all"; g.render?.(); }
     }

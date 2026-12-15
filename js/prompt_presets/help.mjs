@@ -73,7 +73,9 @@ export const PROMPT_PRESETS_HELP = {
       heading: "Your own presets",
       body:
         "In the gallery: + New preset, or a card's menu (the three dots): Edit, Duplicate, Hide, Back to "
-        + "original, Delete. Editing one of ours keeps your version in its place; Back to original brings ours "
+        + "original, Delete. To put a preset in a category of your own, pick + New category at the top of its "
+        + "Category list and type the name: it is made when you save, under Mine (or use + New category in the "
+        + "gallery's left column). Editing one of ours keeps your version in its place; Back to original brings ours "
         + "back. Hide removes a preset (or a whole category) from the lists without deleting it; the Hidden "
         + "chip shows them again.\n\n"
         + "Templates (above a category's cards) changes the words around the style for every preset of that "
