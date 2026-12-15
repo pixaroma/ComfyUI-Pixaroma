@@ -201,7 +201,8 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       if (ok) {
         closeDrawer(g);
         toast("Saved: " + name);
-        if (newCatId) { g.cat = newCatId; g.chip = "all"; }
+        // a search still typed would keep showing its results instead of the new category (review 12-15)
+        if (newCatId) { g.cat = newCatId; g.chip = "all"; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; }
         if (newId || newCatId) {
           if (newId) g.focusId = newId;
           g.render?.();
