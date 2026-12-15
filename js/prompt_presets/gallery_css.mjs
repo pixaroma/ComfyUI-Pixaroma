@@ -39,6 +39,9 @@ export const GALLERY_CSS = `
 .pix-pgal-cat.is-sel .pix-pgal-cat-n{color:#fff}
 .pix-pgal-cat-l{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pix-pgal-cat-n{color:#888;font-size:12px}
+/* Hidden (12-15): the place under Recent in italics, a hidden category dimmed like a hidden card. */
+.pix-pgal-cat.is-hidden-place .pix-pgal-cat-l{font-style:italic}
+.pix-pgal-cat.is-off:not(.is-sel){opacity:.6}
 .pix-pgal-mv{display:flex;gap:2px}
 .pix-pgal-mv button{width:24px;height:24px;padding:0;border:1px solid #444;border-radius:4px;background:#1d1d1d;color:#aaa;
   cursor:pointer;font-size:9px}
@@ -51,6 +54,7 @@ export const GALLERY_CSS = `
 .pix-pgal-h-t{font-size:15px;font-weight:600;flex:1 1 auto}
 .pix-pgal-h-t span{color:#888;font-weight:400;font-size:13px;margin-left:6px}
 .pix-pgal-h-b{display:flex;gap:6px}
+.pix-pgal-h-note{color:#999;font-size:12px}
 .pix-pgal-grid{flex:1 1 auto;overflow-y:auto;padding:8px 14px 60px;display:grid;
   grid-template-columns:repeat(auto-fill,minmax(var(--pix-pgal-card,150px),1fr));gap:12px;align-content:start;
   grid-auto-rows:max-content}

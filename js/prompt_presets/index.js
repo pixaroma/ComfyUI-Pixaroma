@@ -353,16 +353,18 @@ function openCategoryMenu(node) {
 const dotOf = (p) => (p.src === "mine" ? "mine" : p.src === "edited" ? "edited" : "ours");
 
 // Every category, every word must be found in the name, the words, an old name (aka) or the category. Names that
-// START with the query come first, then names that contain it, then the rest (in our order).
+// START with the query come first, then names that contain it, then the rest (in our order). Accents do not
+// matter, on either side ("acuarela" finds "acuarelă", the user 12-15: prompts in other languages).
+const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 function searchHits(q) {
-  const ql = q.toLowerCase().trim();
+  const ql = fold(q).trim();
   const words = ql.split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const hits = [];
   for (const c of categories()) {
     for (const p of presetsOf(c.id)) {
-      const name = p.name.toLowerCase();
-      const hay = (name + " " + p.style + " " + (p.sub || "") + " " + (p.aka || []).join(" ") + " " + c.name).toLowerCase();
+      const name = fold(p.name);
+      const hay = name + " " + fold((p.style || "") + " " + (p.sub || "") + " " + (p.aka || []).join(" ") + " " + c.name);
       if (!words.every((w) => hay.includes(w))) continue;
       const rank = name.startsWith(ql) ? 0 : words.every((w) => name.includes(w)) ? 1 : 2;
       hits.push({ id: p.id, label: p.name, sub: c.name, dot: dotOf(p), p, rank });

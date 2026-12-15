@@ -1,5 +1,5 @@
 // Prompt Presets: the gallery (Browse). Full screen: sidebar (Favorites, Recent, groups and categories,
-// Our order / A-Z / My order), search over EVERY category, chips Ours / Mine / Hidden, a picture size
+// Our order / A-Z / My order, Hidden), search over EVERY category, chips Ours / Mine, a picture size
 // slider, cards with a menu. Click a card = use it and close. The graph's Ctrl+Z is blocked while open
 // (graph-undo-guard.md). Editing, templates, import / export: gallery_edit.mjs.
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
@@ -111,7 +111,16 @@ export function openGallery(node, { select } = {}) {
   return g;
 }
 
-function realCat(g) { return g.cat && g.cat !== "all" && g.cat !== FAV && g.cat !== RECENT ? g.cat : null; }
+// "Hidden" in the left column (the user 12-15: the Hidden chip never counted a hidden CATEGORY, so a category
+// hidden on its own could not be found again). It lists every preset out of view, and while it is open the
+// hidden categories show in the column too, each with Show in its right-click menu.
+const HIDDEN = "__hidden";
+// Out of view: hidden itself, or its category is hidden (the node's own search skips those too).
+function isOff(p) { return p.hidden || !!category(p.cat)?.hidden; }
+// Search finds words with or without accents ("acuarela" finds "acuarelă"): marks dropped on BOTH sides.
+const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+function realCat(g) { return g.cat && g.cat !== "all" && g.cat !== FAV && g.cat !== RECENT && g.cat !== HIDDEN ? g.cat : null; }
 
 export function renderAll(g) {
   if (!g.back?.isConnected) return;
@@ -122,23 +131,30 @@ export function renderAll(g) {
 function renderSide(g) {
   const mode = orderMode();
   const pOrder = presetOrder();
-  const all = allPresets().filter((p) => !p.hidden).length;
+  const off = allPresets().filter(isOff);
+  const hasHidden = off.length > 0 || categories({ includeHidden: true }).some((c) => c.hidden);
+  if (g.cat === HIDDEN && !hasHidden) g.cat = "all";   // the last one shown again: nothing left to list
+  const all = allPresets().length - off.length;
   let html = `<div class="pix-pgal-ord" role="group" aria-label="Category order">`
     + ["ours", "az", "mine"].map((m) => `<button data-ord="${m}" class="${mode === m ? "is-sel" : ""}">${{ ours: "Our order", az: "A-Z", mine: "My order" }[m]}</button>`).join("")
     + `</div><div class="pix-pgal-ord pix-pgal-pord" role="group" aria-label="Preset order"><span>Presets</span>`
     + ["az", "ours"].map((m) => `<button data-pord="${m}" class="${pOrder === m ? "is-sel" : ""}"${m === "ours" ? ' title="The best known and strongest first, similar ones together, eras in decade order"' : ""}>${m === "ours" ? "Our order" : "A-Z"}</button>`).join("") + `</div>`;
-  const item = (id, label, n, extra = "") => `<div class="pix-pgal-cat ${g.cat === id ? "is-sel" : ""}" data-cat="${esc(id)}" role="button" tabindex="0">`
+  const item = (id, label, n, extra = "", cls = "") => `<div class="pix-pgal-cat ${g.cat === id ? "is-sel" : ""} ${cls}" data-cat="${esc(id)}" role="button" tabindex="0">`
     + `<span class="pix-pgal-cat-l">${esc(label)}</span><span class="pix-pgal-cat-n">${n}</span>${extra}</div>`;
-  html += item("all", "All presets", all) + item(FAV, "★ Favorites", favorites().length) + item(RECENT, "Recent", recent().length);
+  html += item("all", "All presets", all) + item(FAV, "★ Favorites", favorites().length) + item(RECENT, "Recent", recent().length)
+    + (hasHidden ? item(HIDDEN, "Hidden", off.length, "", "is-hidden-place") : "");
+  // Hidden categories are listed only while Hidden (or one of them) is open, dimmed, in their usual place.
+  const showHiddenCats = g.cat === HIDDEN || !!category(g.cat)?.hidden;
   let group = null;
-  const cats = categories({ includeHidden: true });
-  for (const c of cats) {
-    if (c.hidden && g.chip !== "hidden") continue;
+  let mineShown = false;
+  for (const c of categories({ includeHidden: true })) {
+    if (c.hidden && !showHiddenCats) continue;
     if (c.group !== group) { group = c.group; html += `<div class="pix-pgal-grp">${esc(group)}</div>`; }
+    if (c.group === "Mine") mineShown = true;
     const arrows = mode === "mine" ? `<span class="pix-pgal-mv"><button data-mv="-1" data-id="${esc(c.id)}" title="Move up" aria-label="Move ${esc(c.name)} up">▲</button><button data-mv="1" data-id="${esc(c.id)}" title="Move down" aria-label="Move ${esc(c.name)} down">▼</button></span>` : "";
-    html += item(c.id, (c.hidden ? "(hidden) " : "") + c.name + (c.edited ? " ✎" : ""), presetsOf(c.id).length, arrows);
+    html += item(c.id, (c.hidden ? "(hidden) " : "") + c.name + (c.edited ? " ✎" : ""), presetsOf(c.id).length, arrows, c.hidden ? "is-off" : "");
   }
-  if (!cats.some((c) => c.group === "Mine")) html += `<div class="pix-pgal-grp">Mine</div>`;
+  if (!mineShown) html += `<div class="pix-pgal-grp">Mine</div>`;   // the place + New category belongs to
   html += `<button class="pix-pgal-newcat" data-a="newcat">+ New category</button>`;
   g.side.innerHTML = html;
   g.side.onclick = (e) => {
@@ -172,7 +188,11 @@ function menuPoint(e) { return e.clientX || e.clientY ? { x: e.clientX, y: e.cli
 async function catAction(g, c, a) {
   if (a === "open") { g.cat = c.id; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; renderAll(g); g.grid.scrollTop = 0; }
   else if (a === "tpl") openTemplates(g, c);
-  else if (a === "hidecat") withUndo(g, c.hidden ? "Category shown." : "Category hidden.", () => setHidden(["cat:" + c.id], !c.hidden));
+  else if (a === "hidecat") {
+    const hide = !c.hidden;
+    withUndo(g, hide ? `"${c.name}" hidden. It is under Hidden on the left.` : `"${c.name}" shown again.`,
+      () => setHidden(["cat:" + c.id], hide), () => { if (hide && g.cat === c.id) g.cat = "all"; });
+  }
   else if (a === "delcat") {
     const n = presetsOf(c.id, { includeHidden: true }).length;
     const ok = await pixConfirm({ title: "Delete category", message: `Delete "${c.name}" and its ${n} presets?\nExport it first if you might want it back.`, okText: "Delete", danger: true });
@@ -208,22 +228,22 @@ function moveCat(id, dir) {
 function listFor(g) {
   let list;
   if (g.q) {
-    const words = g.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = fold(g.q).split(/\s+/).filter(Boolean);
     list = allPresets().filter((p) => {
-      const hay = (p.name + " " + (p.style || "") + " " + (p.sub || "") + " " + p.catName + " " + Object.values(p.text || {}).join(" ")
-        + " " + (p.aka || []).join(" ")).toLowerCase();   // aka = old / merged names, still found (12-15)
+      if (isOff(p)) return false;   // what you hid stays out of search (find it under Hidden)
+      const hay = fold(p.name + " " + (p.style || "") + " " + (p.sub || "") + " " + p.catName + " " + Object.values(p.text || {}).join(" ")
+        + " " + (p.aka || []).join(" "));   // aka = old / merged names, still found (12-15)
       return words.every((w) => hay.includes(w));
     });
-  } else if (g.cat === "all") list = allPresets();
-  else list = presetsOf(g.cat, { includeHidden: true });
-  const counts = { all: 0, ours: 0, mine: 0, hidden: 0 };
-  for (const p of list) {
-    if (p.hidden) { counts.hidden++; continue; }
-    counts.all++;
-    if (p.src === "mine") counts.mine++; else counts.ours++;
+  } else if (g.cat === "all") list = allPresets().filter((p) => !isOff(p));
+  else if (g.cat === HIDDEN) list = allPresets().filter(isOff);
+  else {
+    list = presetsOf(g.cat, { includeHidden: true });
+    if (!category(g.cat)?.hidden) list = list.filter((p) => !p.hidden);   // a hidden category you opened shows all of it
   }
-  const shown = list.filter((p) => g.chip === "hidden" ? p.hidden
-    : !p.hidden && (g.chip === "all" || (g.chip === "mine" ? p.src === "mine" : p.src !== "mine")));
+  const counts = { all: list.length, ours: 0, mine: 0 };
+  for (const p of list) { if (p.src === "mine") counts.mine++; else counts.ours++; }
+  const shown = list.filter((p) => g.chip === "all" || (g.chip === "mine" ? p.src === "mine" : p.src !== "mine"));
   return { shown, counts };
 }
 
@@ -231,11 +251,13 @@ export function renderGrid(g) {
   if (!g.back?.isConnected) return;
   const { shown, counts } = listFor(g);
   const chip = (id, label, n) => `<button data-chip="${id}" class="${g.chip === id ? "is-sel" : ""}${n ? "" : " is-zero"}" ${n || g.chip === id ? "" : "disabled"}>${label} (${n})</button>`;
-  g.chips.innerHTML = chip("all", "All", counts.all) + chip("ours", "Ours", counts.ours) + chip("mine", "Mine", counts.mine) + chip("hidden", "Hidden", counts.hidden);
+  g.chips.innerHTML = chip("all", "All", counts.all) + chip("ours", "Ours", counts.ours) + chip("mine", "Mine", counts.mine);
   g.chips.onclick = (e) => { const b = e.target.closest("[data-chip]"); if (b && !b.disabled) { g.chip = b.dataset.chip; renderAll(g); } };
   const c = realCat(g) ? category(g.cat) : null;
-  const title = g.q ? `Search: ${esc(g.q)}` : g.cat === "all" ? "All presets" : g.cat === FAV ? "★ Favorites" : g.cat === RECENT ? "Recent" : esc(c?.name || "");
+  const hid = g.cat === HIDDEN && !g.q;
+  const title = g.q ? `Search: ${esc(g.q)}` : g.cat === "all" ? "All presets" : g.cat === FAV ? "★ Favorites" : g.cat === RECENT ? "Recent" : hid ? "Hidden" : esc(c?.name || "");
   g.head.innerHTML = `<div class="pix-pgal-h-t">${title} <span>${shown.length}</span></div>`
+    + (hid ? `<div class="pix-pgal-h-note">Right-click a card, or a (hidden) category on the left, to show it again.</div>` : "")
     + (c ? `<div class="pix-pgal-h-b"><button class="pix-pgal-b" data-h="tpl" title="The words around the style phrase, for every preset of this category">Templates</button>`
       + `<button class="pix-pgal-b" data-h="hidecat">${c.hidden ? "Show category" : "Hide category"}</button>`
       + (c.src === "mine" ? `<button class="pix-pgal-b is-danger" data-h="delcat">Delete category</button>` : "") + `</div>` : "");
@@ -244,17 +266,18 @@ export function renderGrid(g) {
     if (a && c) catAction(g, c, a);
   };
   if (!shown.length) {
-    g.grid.innerHTML = `<div class="pix-pgal-empty">${lib() ? (g.cat === FAV ? "No favorites yet. Click the star on a card to add one." : "Nothing here.") : "Loading..."}</div>`;
+    g.grid.innerHTML = `<div class="pix-pgal-empty">${lib() ? (g.cat === FAV ? "No favorites yet. Click the star on a card to add one."
+      : hid ? "No hidden presets. A hidden category is in the list on the left." : "Nothing here.") : "Loading..."}</div>`;
     return;
   }
-  const showCat = !!g.q || g.cat === "all" || g.cat === FAV || g.cat === RECENT;
+  const showCat = !!g.q || g.cat === "all" || g.cat === FAV || g.cat === RECENT || g.cat === HIDDEN;
   g.grid.innerHTML = shown.map((p) => {
     const url = pictureUrl(p);
     const dot = p.src === "mine" ? "mine" : p.src === "edited" ? "edited" : "ours";
     const mode = p.text?.edit && !p.style ? "edit" : "t2i";
     const w = worksOn(p, mode);
     const weak = w ? "" : weakOn(p, mode);
-    return `<div class="pix-pgal-card${p.id === g.focusId ? " is-cur" : ""}${p.hidden ? " is-hidden" : ""}" data-id="${esc(p.id)}" tabindex="0" title="${esc(p.style || p.text?.edit || p.text?.t2i || "")}">`
+    return `<div class="pix-pgal-card${p.id === g.focusId ? " is-cur" : ""}${isOff(p) ? " is-hidden" : ""}" data-id="${esc(p.id)}" tabindex="0" title="${esc(p.style || p.text?.edit || p.text?.t2i || "")}">`
       + `<div class="pix-pgal-pic">${url ? `<img loading="lazy" decoding="async" alt="" src="${esc(url)}">` : `<span>No picture yet</span>`}`
       + `<button class="pix-pgal-star${p.fav ? " is-on" : ""}" data-c="fav" title="${p.fav ? "Remove from Favorites" : "Add to Favorites"}" aria-label="Favorite">${p.fav ? "★" : "☆"}</button>`
       + `<button class="pix-pgal-more" data-c="menu" title="More" aria-label="More actions for ${esc(p.name)}">⋯</button></div>`
@@ -287,7 +310,8 @@ export function renderGrid(g) {
 }
 
 function use(g, p) {
-  if (p.hidden) { toast("This preset is hidden. Show it again first (its menu).", "info"); return; }
+  if (p.hidden) { toast("This preset is hidden. Show it again first (right-click it).", "info"); return; }
+  if (category(p.cat)?.hidden) { toast(`Its category "${p.catName}" is hidden. Show the category first (right-click it).`, "info"); return; }
   g.select?.(p);
   g.close();
 }
@@ -369,7 +393,9 @@ function cardMenu(g, p, anchor, at = null) {
     { sep: true },
     p.hidden
       ? { label: "Show again", run: () => withUndo(g, "Shown again.", () => setHidden([p.id], false)) }
-      : { label: "Hide", run: () => withUndo(g, `"${p.name}" hidden.`, () => setHidden([p.id], true)) },
+      : category(p.cat)?.hidden   // out of view because its CATEGORY is hidden: showing the card alone would do nothing
+        ? { label: `Show category "${p.catName}"`, run: () => withUndo(g, `"${p.catName}" shown again.`, () => setHidden(["cat:" + p.cat], false)) }
+        : { label: "Hide", run: () => withUndo(g, `"${p.name}" hidden. It is under Hidden on the left.`, () => setHidden([p.id], true)) },
   ];
   if (p.src === "edited") {
     items.push({ label: "Back to original", run: () => withUndo(g, "Back to our original.", () => saveUser((u) => { u.presets = u.presets.filter((x) => x.replaces !== p.id); })) });
