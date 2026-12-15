@@ -8,7 +8,7 @@ import { pixConfirm } from "../shared/confirm_dialog.mjs";
 import {
   loadLibrary, onLibraryChange, categories, presetsOf, category, findPreset, allPresets, pictureUrl, worksOn, weakOn,
   toggleFavorite, setHidden, saveUser, lib, FAV, RECENT, favorites, recent, orderMode, presetOrder, toast,
-  setToastSink,
+  setToastSink, foldText,
 } from "./store.mjs";
 import { GALLERY_CSS } from "./gallery_css.mjs";
 import { openEditor, openTemplates, newCategory, exportFile, importFile, copyPresetText } from "./gallery_edit.mjs";
@@ -117,8 +117,8 @@ export function openGallery(node, { select } = {}) {
 const HIDDEN = "__hidden";
 // Out of view: hidden itself, or its category is hidden (the node's own search skips those too).
 function isOff(p) { return p.hidden || !!category(p.cat)?.hidden; }
-// Search finds words with or without accents ("acuarela" finds "acuarelă"): marks dropped on BOTH sides.
-const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// Search finds words with or without accents ("acuarela" finds "acuarelă"): store.mjs foldText, on BOTH sides.
+const fold = foldText;
 
 function realCat(g) { return g.cat && g.cat !== "all" && g.cat !== FAV && g.cat !== RECENT && g.cat !== HIDDEN ? g.cat : null; }
 
@@ -254,7 +254,8 @@ export function renderGrid(g) {
   const chip = (id, label, n) => `<button data-chip="${id}" class="${g.chip === id ? "is-sel" : ""}${n ? "" : " is-zero"}" ${n || g.chip === id ? "" : "disabled"}>${label} (${n})</button>`;
   g.chips.innerHTML = chip("all", "All", counts.all) + chip("ours", "Ours", counts.ours) + chip("mine", "Mine", counts.mine);
   g.chips.onclick = (e) => { const b = e.target.closest("[data-chip]"); if (b && !b.disabled) { g.chip = b.dataset.chip; renderAll(g); } };
-  const c = realCat(g) ? category(g.cat) : null;
+  // search results span every category: no Templates / Hide / Delete for the one open before (review 12-15)
+  const c = !g.q && realCat(g) ? category(g.cat) : null;
   const hid = g.cat === HIDDEN && !g.q;
   const title = g.q ? `Search: ${esc(g.q)}` : g.cat === "all" ? "All presets" : g.cat === FAV ? "★ Favorites" : g.cat === RECENT ? "Recent" : hid ? "Hidden" : esc(c?.name || "");
   g.head.innerHTML = `<div class="pix-pgal-h-t">${title} <span>${shown.length}</span></div>`

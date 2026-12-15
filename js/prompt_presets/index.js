@@ -12,7 +12,7 @@ import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import {
   loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn,
-  toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, favorites, recent, MAX_RUN, lib,
+  toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, favorites, recent, MAX_RUN, lib, foldText,
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
@@ -355,7 +355,7 @@ const dotOf = (p) => (p.src === "mine" ? "mine" : p.src === "edited" ? "edited" 
 // Every category, every word must be found in the name, the words, an old name (aka) or the category. Names that
 // START with the query come first, then names that contain it, then the rest (in our order). Accents do not
 // matter, on either side ("acuarela" finds "acuarelă", the user 12-15: prompts in other languages).
-const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const fold = foldText;
 function searchHits(q) {
   const ql = fold(q).trim();
   const words = ql.split(/\s+/).filter(Boolean);

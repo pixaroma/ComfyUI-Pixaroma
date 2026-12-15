@@ -150,6 +150,14 @@ export function presetsOf(catId, { includeHidden = false } = {}) {
   return presetOrder() === "az" ? [...list].sort((a, b) => a.name.localeCompare(b.name)) : list;
 }
 
+// Search text without accents, for the gallery's search AND the node's (12-15, prompts in other languages): marks
+// dropped after NFD on both sides ("acuarela" finds "acuarelă"), plus the letters that carry no separate mark
+// (Polish l with stroke, Danish o with slash, German sharp s...; review 12-15: "lodz" did not find "Łódź").
+const FOLD_MAP = { "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "ø": "o", "æ": "ae", "œ": "oe", "ı": "i", "þ": "th" };
+export function foldText(s) {
+  return String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[ßłđðøæœıþ]/g, (m) => FOLD_MAP[m]);
+}
+
 export function catLabel(catId) {
   if (catId === FAV) return "★ Favorites";
   if (catId === RECENT) return "Recent";
