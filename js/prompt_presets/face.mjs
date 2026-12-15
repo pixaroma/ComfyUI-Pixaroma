@@ -95,12 +95,30 @@ const FACE_CSS = `
 /* ONE box (the styles' Subject, the user 12-15): it runs the full width under the picture and shows 2 lines; its
    name sits on top of the left column with the three buttons under it, so that column is exactly the box's height
    and no width is lost on the right. Two or more boxes keep one line each with the buttons on the right. */
-.pix-presets-fields.is-one{grid-template-columns:max-content minmax(0,1fr);grid-template-areas:"l b" "t b";row-gap:2px;
-  align-items:start}
+/* Name and buttons share ONE cell (buttons 14 px down, under the name): with two grid rows a box taller than 36 px
+   was spread over both rows and the grid grew 12 px past it (measured 12-15). */
+.pix-presets-fields.is-one{grid-template-columns:max-content minmax(0,1fr);grid-template-areas:"l b";align-items:start}
 .pix-presets-fields.is-one .pix-presets-flabel{grid-area:l;line-height:12px;max-width:none}
 .pix-presets-fields.is-one .pix-presets-fcell{grid-area:b;height:36px}
-.pix-presets-fields.is-one .pix-presets-fbtns{grid-area:t}
+.pix-presets-fields.is-one .pix-presets-fbtns{grid-area:l;margin-top:14px}
 .pix-presets-fields.is-one .pix-presets-finput{height:36px;white-space:pre-wrap;word-break:break-word}
+/* A box holding more than it shows says so with a "..." at its end (the user 12-15: a longer subject did not
+   show at all). The one Subject box first grows with its text, 2 to 4 lines (fitRest), then gets the mark;
+   the mark's bottom 3 px also hide the next line peeking into the padding. Under the open box (z-index 6). */
+.pix-presets-fcell.is-more::after{content:"…";position:absolute;right:1px;top:1px;bottom:1px;width:34px;box-sizing:border-box;
+  padding-right:6px;text-align:right;line-height:18px;color:${A};font-weight:700;pointer-events:none;border-radius:0 3px 3px 0;
+  background:linear-gradient(90deg,rgba(29,29,29,0),#1d1d1d 60%)}
+.pix-presets-fields.is-one .pix-presets-fcell.is-more::after{left:1px;top:auto;width:auto;height:17px;line-height:14px;
+  padding:0 6px 3px 0;border-radius:0 0 3px 3px;background:linear-gradient(#1d1d1d,#1d1d1d) bottom/100% 3px no-repeat,
+  linear-gradient(90deg,rgba(29,29,29,0) calc(100% - 46px),#1d1d1d calc(100% - 26px)) top/100% 14px no-repeat}
+/* Paste green, clear red (the user 12-15: easier to tell apart); the example arrow stays grey. */
+.pix-presets-freset.is-paste:not(:disabled):not(.is-flashing){color:#3ec371}
+.pix-presets-freset.is-paste:not(:disabled):not(.is-flashing):hover{border-color:#3ec371}
+.pix-presets-freset.is-clear:not(:disabled){color:#e06c6c;font-size:14px}
+.pix-presets-freset.is-clear:not(:disabled):hover{border-color:#e06c6c}
+/* A subject that comes from the wire says so in the accent colour, in the box and in the prompt text. */
+.pix-presets-finput.is-wired:disabled{color:${A};font-style:normal;border-style:dashed;border-color:${A}}
+.pix-presets-wired{color:${A}}
 .pix-presets-works{color:#999;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-works.is-ok{color:#9fd8a8}
 .pix-presets-best{color:#bbb;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -111,7 +129,11 @@ const FACE_CSS = `
   border:1px solid rgba(246,103,68,.35);color:#ddd;font-size:10.5px}
 .pix-presets-upd[hidden]{display:none}
 .pix-presets-upd span{flex:1 1 auto}
-.pix-presets-prev{flex:1 1 auto !important;min-height:42px;box-sizing:border-box;padding:5px 7px;background:#2d2d2d;
+/* The preview fills what is LEFT and scrolls (basis 0): with basis auto its text set the face height in Nodes 2.0,
+   so a long subject grew the node (343 px, before 12-15) or, with the full-width box, ran past its frame. App mode
+   lays the face out in flow, so there it keeps its full text height. */
+[data-testid="app-mode-widget-item"] .pix-presets-root .pix-presets-prev{flex:1 1 auto !important}
+.pix-presets-prev{flex:1 1 0 !important;min-height:42px;box-sizing:border-box;padding:5px 7px;background:#2d2d2d;
   border:1px solid #3a3a3a;border-radius:4px;color:#d8d8d8;font-family:monospace;font-size:${textSize(11)};
   line-height:1.35;overflow-y:auto;white-space:pre-wrap;word-break:break-word;user-select:text;cursor:text}
 .pix-presets-prev.is-warn{color:#e0a060}

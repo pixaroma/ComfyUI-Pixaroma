@@ -42,11 +42,13 @@ export const PROMPT_PRESETS_HELP = {
         "Each word in curly brackets in a preset becomes a box: Subject for the styles, and things like Season, "
         + "Person or Product for the edit prompts. A box starts with an example that suits the preset (a slice "
         + "of cake for Recipe Illustration, a lighthouse for Cutaway View); type your own.\n\n"
-        + "The Subject box runs the whole width of the node under the picture and shows two lines; its three "
-        + "buttons sit under the word Subject. When a preset has several boxes, each is one line with its "
-        + "buttons on the right. Click in a box and it opens to show all of a long text while you type. The "
-        + "buttons: paste what you copied (it replaces the text), x empties the box, and the round arrow brings "
-        + "the example back.\n\n"
+        + "The Subject box runs the whole width of the node under the picture and grows with your text, from two "
+        + "lines up to four; an orange ... at its end means there is more, click in it to see all of it. Its "
+        + "three buttons sit under the word Subject. When a preset has several boxes, each is one line with its "
+        + "buttons on the right. The buttons: paste (green) puts in what you copied and replaces the text, x "
+        + "(red) empties the box, and the round arrow brings the example back.\n\n"
+        + "Enter finishes typing. Alt+Enter or Shift+Enter starts a new line (handy for a person, then the "
+        + "clothes, then the place); the line break goes into the prompt as it is.\n\n"
         + "Your Subject stays when you change category or preset.\n\n"
         + "Leave a box empty and its word is dropped cleanly from the prompt.\n\n"
         + "The styles only describe the look; they show whatever your Subject says, close or far. They add no "
@@ -55,8 +57,9 @@ export const PROMPT_PRESETS_HELP = {
         + "Styles from East Asian art (ink wash, woodblock, webtoon and others) can make a person look East Asian. "
         + "To keep your person as they are, describe them in the Subject, for example: a fair-skinned Scottish "
         + "fisherman with a red beard.\n\n"
-        + "Wire text into the subject input to use another node's text as the subject (for example a second "
-        + "Prompt Presets node, to mix two styles).",
+        + "Wire text into the subject input to use another node's text as the subject (for example a Prompt "
+        + "node, or a second Prompt Presets node to mix two styles). The box then says (subject from the wire) "
+        + "in orange, and so does the prompt text below it.",
     },
     {
       heading: "Run: One, Random, All",

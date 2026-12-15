@@ -136,7 +136,7 @@ function render(node) {
     text = "Each Run picks a random preset of " + catLabel(st.cat) + ".\nLast pick:\n" + (text || "");
   }
   if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
-  if (P.pv.textContent !== text) P.pv.textContent = text;
+  setPreview(P.pv, text, wired && !!snap);
 }
 
 function renderFields(node, st, snap, mode, wired) {
@@ -168,8 +168,8 @@ function renderFields(node, st, snap, mode, wired) {
       cell.append(inp);
       const btns = document.createElement("div");
       btns.className = "pix-presets-fbtns";
-      const paste = fieldBtn(PASTE_SVG, "Replace the text with what you copied", "Paste into " + b.label, true);
-      const clear = fieldBtn("×", "Empty the box and type your own", "Clear " + b.label);
+      const paste = fieldBtn(PASTE_SVG, "Replace the text with what you copied", "Paste into " + b.label, true, "is-paste");
+      const clear = fieldBtn("×", "Empty the box and type your own", "Clear " + b.label, false, "is-clear");
       const rst = fieldBtn("↺", "Back to the example text", "Back to the example text for " + b.label);
       btns.append(paste, clear, rst);
       row.append(lab, cell, btns);
@@ -180,20 +180,16 @@ function renderFields(node, st, snap, mode, wired) {
         s.fields[b.key] = v;
         commit(node, s);
       };
+      // Line breaks are kept (the user 12-15: Alt+Enter to write a long subject in parts); they reach the prompt
+      // as they are, the same as a wired subject's (the builders keep them, so the JS / Python parity is untouched).
       inp.addEventListener("input", () => {
-        if (/[\r\n]/.test(inp.value)) {
-          // the caret measured in the text AFTER the swap: a blank line is several characters that become one space
-          const at = inp.value.slice(0, inp.selectionStart).replace(/[\r\n]+/g, " ").length;
-          inp.value = inp.value.replace(/[\r\n]+/g, " ");
-          inp.selectionStart = inp.selectionEnd = Math.min(at, inp.value.length);
-        }
         const s = readState(node);
         s.fields[b.key] = inp.value;
         writeState(node, s);
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
         const t = previewText(s, isWired(node) ? WIRED_LABEL : "");
-        if (s.run === "one") P.pv.textContent = t;
+        if (s.run === "one") setPreview(P.pv, t, isWired(node));
         fitOpen(inp);
       });
       inp.addEventListener("focus", () => { inp.classList.add("is-open"); fitOpen(inp); });
@@ -202,17 +198,25 @@ function renderFields(node, st, snap, mode, wired) {
         inp.style.height = inp.style.left = inp.style.width = "";
         inp.scrollTop = 0;
         inp.scrollLeft = 0;
+        fitRest(inp);
       });
       inp.addEventListener("change", () => { notifyGraphChanged(); render(node); });
       inp.addEventListener("keydown", (e) => {
         if (passComfyShortcut(e, inp, { blur: true })) return;
         e.stopPropagation();
-        if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (!e.altKey && !e.shiftKey) { inp.blur(); return; }
+        // Alt+Enter / Shift+Enter: a new line. insertText keeps the box's own Ctrl+Z and fires "input".
+        if (!document.execCommand?.("insertText", false, "\n")) {
+          inp.setRangeText("\n", inp.selectionStart, inp.selectionEnd, "end");
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
       });
       paste.addEventListener("click", async () => {
         try {
           if (!navigator.clipboard?.readText) throw new Error("no clipboard");
-          const txt = (await navigator.clipboard.readText()).replace(/\s+/g, " ").trim();
+          const txt = (await navigator.clipboard.readText()).replace(/\r\n?/g, "\n").trim();
           // empty = an empty clipboard OR a picture on it: never wipe the box for that (UI#2)
           if (!txt) { toast("There is no text to paste.", "info"); return; }
           setVal(txt);
@@ -230,7 +234,8 @@ function renderFields(node, st, snap, mode, wired) {
       });
       if (b.key === "subject" && wired) {
         inp.disabled = paste.disabled = clear.disabled = true;
-        lab.title = "The subject comes from the wire";
+        inp.classList.add("is-wired");
+        lab.title = inp.title = "The subject comes from the wire";
       }
     }
   }
@@ -243,13 +248,14 @@ function renderFields(node, st, snap, mode, wired) {
     if (document.activeElement !== ref.inp && ref.inp.value !== val) ref.inp.value = val;
     ref.inp.placeholder = b.def || b.label;
     ref.rst.disabled = (b.key === "subject" && wired) || typeof st.fields[b.key] !== "string" || st.fields[b.key] === b.def;
+    fitRest(ref.inp);
   }
 }
 
-function fieldBtn(content, title, aria, svg = false) {
+function fieldBtn(content, title, aria, svg = false, cls = "") {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "pix-presets-freset";
+  b.className = "pix-presets-freset" + (cls ? " " + cls : "");
   if (svg) b.innerHTML = content; else b.textContent = content;
   b.title = title;
   b.setAttribute("aria-label", aria);
@@ -268,9 +274,49 @@ function fitOpen(inp) {
   const dx = !one && grid && cell ? cell.offsetLeft - grid.offsetLeft : 0;
   inp.style.left = dx ? -dx + "px" : "";
   inp.style.width = dx ? `calc(100% + ${dx}px)` : "";
-  const base = one ? 36 : 22;
+  const base = one ? Math.max(36, cell?.offsetHeight || 0) : 22;   // never smaller than it was at rest
+  const lines = one ? 8 : 5;   // the one box opens over the preview, which has room for 8 lines
   inp.style.height = base + "px";
-  inp.style.height = Math.max(base, Math.min(inp.scrollHeight + 2, 5 * 14 + 8)) + "px";
+  inp.style.height = Math.max(base, Math.min(inp.scrollHeight + 2, lines * 14 + 8)) + "px";
+}
+
+// At rest: the ONE box grows with its text, 2 to 4 lines (14 px each + 8), and the preview below gives up the
+// room (the face never grows, UI#39); any box holding more than it shows gets the "..." mark (is-more). DOM
+// style only, nothing saved. Not laid out yet (a fresh face, a zoomed-out Nodes 2.0 canvas) = leave it: the
+// root's ResizeObserver runs it again once it has a width.
+const REST_MAX = 4 * 14 + 8;
+function fitRest(inp) {
+  const cell = inp?.parentElement;
+  const grid = inp?.closest(".pix-presets-fields");
+  if (!cell || !grid || inp.classList.contains("is-open") || grid.offsetWidth < 100) return;
+  if (grid.classList.contains("is-one")) {
+    inp.style.height = "36px";
+    const need = inp.scrollHeight + 2;
+    const h = Math.max(36, Math.min(need, REST_MAX));
+    inp.style.height = cell.style.height = h + "px";
+    cell.classList.toggle("is-more", need > h + 1);
+  } else {
+    cell.style.height = "";
+    cell.classList.toggle("is-more", inp.value.includes("\n") || inp.scrollWidth > inp.clientWidth + 1);
+  }
+}
+
+// The prompt text, with a wired subject's stand-in in the accent colour. Text nodes only, never HTML.
+function setPreview(el, text, wired) {
+  const key = (wired ? "w|" : "|") + text;
+  if (el._pixKey === key) return;
+  el._pixKey = key;
+  el.textContent = "";
+  const parts = wired ? text.split(WIRED_LABEL) : [text];
+  parts.forEach((p, i) => {
+    if (i) {
+      const s = document.createElement("span");
+      s.className = "pix-presets-wired";
+      s.textContent = WIRED_LABEL;
+      el.append(s);
+    }
+    if (p) el.append(p);
+  });
 }
 
 // ---- dropdowns ------------------------------------------------------------------------------
@@ -374,7 +420,7 @@ function openBig(node) {
   const t = document.createElement("div"); t.className = "pix-presets-big-t"; t.textContent = snap.name;
   const c = document.createElement("div"); c.className = "pix-presets-big-c"; c.textContent = snap.catName;
   const x = document.createElement("div"); x.className = "pix-presets-big-x";
-  x.textContent = previewText(st, isWired(node) ? WIRED_LABEL : "");
+  setPreview(x, previewText(st, isWired(node) ? WIRED_LABEL : ""), isWired(node));
   const b = document.createElement("div"); b.className = "pix-presets-big-b";
   const bc = document.createElement("button"); bc.textContent = "Copy";
   const bx = document.createElement("button"); bx.textContent = "Close"; bx.className = "is-primary";
@@ -469,6 +515,16 @@ app.registerExtension({
         });
         applyAdaptiveCanvasOnly(widget);
         wire(node);
+        // A new width re-wraps the boxes: fit them again (fitRest). Also the first real layout of the face.
+        let lastW = 0;
+        P.ro = new ResizeObserver(() => {
+          const PP = node._pixPP;
+          const w = PP?.root.offsetWidth || 0;
+          if (w < 100 || w === lastW) return;
+          lastW = w;
+          for (const ref of PP.inputs?.values() || []) fitRest(ref.inp);
+        });
+        P.ro.observe(P.root);
         // A fresh drop (never on the load path): core's own height so the first Ctrl+Z cannot grow it (VC#28).
         if (!bornInLoad && !isGraphLoading() && !isVueNodes()) growToCoreMinHeight(node);
         render(node);
@@ -504,6 +560,7 @@ app.registerExtension({
     const origRemoved = nodeType.prototype.onRemoved;
     nodeType.prototype.onRemoved = function () {
       closePopup();
+      this._pixPP?.ro?.disconnect();
       this._pixPP = null;
       return origRemoved?.apply(this, arguments);
     };
