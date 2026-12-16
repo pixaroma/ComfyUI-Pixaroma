@@ -385,6 +385,15 @@ export function closePopupIfOwner(node) {
   if (_openPopup && node && _openPopup._pixOwnerId === node.id) closePopup();
 }
 
+// Node ids are compared as TEXT: since frontend 1.53 a live node's id is a string
+// ("4") while an axis saved earlier, or written into a shared workflow file, holds
+// the number 4. A strict === then never matched, so a saved axis showed "Node 4"
+// instead of its node's title, its picker row was not marked, and picking that SAME
+// setting again counted as a change and wiped its values.
+function sameNodeId(a, b) {
+  return a != null && b != null && String(a) === String(b);
+}
+
 function flatChoices(node) {
   const out = [];
   for (const t of enumerateTargets(node)) {
@@ -397,7 +406,7 @@ function selectChoice(node, axisKey, choice, rerender) {
   const state = readState(node);
   const axis = state[axisKey];
   const sf = choice.w.subField || null;
-  const changed = axis.nodeId !== choice.nodeId || axis.widgetName !== choice.w.name || (axis.subField || null) !== sf;
+  const changed = !sameNodeId(axis.nodeId, choice.nodeId) || axis.widgetName !== choice.w.name || (axis.subField || null) !== sf;
   axis.nodeId = choice.nodeId;
   axis.widgetName = choice.w.name;
   axis.subField = sf;
@@ -453,7 +462,7 @@ function openPicker(node, axisKey, anchorEl, rerender) {
       const items = [];
       for (const w of t.widgets) {
         const item = el("div", "pix-xy-pop-item");
-        if (axis.nodeId === t.nodeId && axis.widgetName === w.name && (axis.subField || "lora") === (w.subField || "lora")) item.classList.add("sel");
+        if (sameNodeId(axis.nodeId, t.nodeId) && axis.widgetName === w.name && (axis.subField || "lora") === (w.subField || "lora")) item.classList.add("sel");
         const top = el("div", "pix-xy-pop-item-top");
         const disp = w.label || w.name;
         top.appendChild(el("span", "pix-xy-wname", disp));
@@ -526,7 +535,7 @@ function renderPicker(node, axisKey, mountRow, rerender) {
   const state = readState(node);
   const axis = state[axisKey];
   const choices = flatChoices(node);
-  const curIdx = choices.findIndex((c) => c.nodeId === axis.nodeId && c.w.name === axis.widgetName && (c.w.subField || "lora") === (axis.subField || "lora"));
+  const curIdx = choices.findIndex((c) => sameNodeId(c.nodeId, axis.nodeId) && c.w.name === axis.widgetName && (c.w.subField || "lora") === (axis.subField || "lora"));
 
   const combo = el("div", "pix-xy-combo");
   const val = el("span", "pix-xy-val");
