@@ -19051,6 +19051,38 @@
    }
   },
   {
+   "id": "sepia-pencil-caricature",
+   "cat": "pixa-moodboard",
+   "name": "Sepia Pencil Caricature",
+   "style": "an expressive drawing in sepia pencil and charcoal, loose sketchy hatching, warm brown tones, toned paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a caricature of a cheeky old professor with wild hair and tiny glasses, head and shoulders"
+    }
+   },
+   "picture": "sepia-pencil-caricature.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "angular-caricature-painting",
    "cat": "pixa-moodboard",
    "name": "Angular Caricature Painting",
@@ -19066,6 +19098,38 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "rim-light-cartoon-portrait",
+   "cat": "pixa-moodboard",
+   "name": "Rim Light Cartoon Portrait",
+   "style": "a stylized cartoon illustration, smooth soft painterly shading, a glowing warm rim light, clean simple shapes, warm orange and soft pink tones",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a young man with curly hair in a denim jacket, head and shoulders"
+    }
+   },
+   "picture": "rim-light-cartoon-portrait.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
      "date": "2026-12-16"
     },
     "flux2-klein": {
