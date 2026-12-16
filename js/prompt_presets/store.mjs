@@ -194,20 +194,27 @@ function ourPicture(file) {
 
 // "flux2-klein" was tested on the 9B model (12-15 night, 4 steps), so the label names it: the 4B may differ.
 // "ming-0.2" = Ming Image 0.2 (text to image only, 12-15 night).
-const MODEL_NAMES = { "ideogram-4.6": "Ideogram 4.6", "flux2-klein": "Flux 2 Klein 9B", "ming-0.2": "Ming Image 0.2", krea2: "Krea 2" };
-export function modelName(k) { return MODEL_NAMES[k] || k; }
-// "Works on: Ideogram 4.6, Krea 2" for a mode, or "" when nothing is marked as working.
-export function worksOn(p, mode) {
+// The face line uses SHORT names so four models fit on one line (the user 12-16: the long ones were cut after the
+// third); the hover text (`testedTip`) gives the full names and the models where the preset came out weak.
+const MODEL_NAMES = { "ideogram-4.6": "Ideogram", "flux2-klein": "Klein 9B", "ming-0.2": "Ming", krea2: "Krea" };
+const MODEL_FULL = { "ideogram-4.6": "Ideogram 4.6", "flux2-klein": "Flux 2 Klein 9B", "ming-0.2": "Ming Image 0.2", krea2: "Krea 2" };
+export function modelName(k, full = false) { return (full ? MODEL_FULL[k] : MODEL_NAMES[k]) || k; }
+const isWeak = (v) => v === "weak" || v === "fails";
+// "Ideogram, Krea" for a mode, or "" when nothing is marked as working.
+export function worksOn(p, mode, full = false) {
   const t = p?.tested || {};
-  const ok = Object.keys(t).filter((k) => t[k]?.[mode] === "works").map(modelName);
-  return ok.join(", ");
+  return Object.keys(t).filter((k) => t[k]?.[mode] === "works").map((k) => modelName(k, full)).join(", ");
 }
-// "Ideogram 4.6" when a mode was TESTED but came back weak or failed on every model (and works on none), so the
-// face can say so instead of "Not tested yet" (12-15: 16 styles + 3 edit prompts are weak on Ideogram 4.6).
-export function weakOn(p, mode) {
+// The models where a mode was TESTED and came back weak or failed. The face shows it only when the preset works
+// on none (instead of "Not tested yet"); the hover text always shows it.
+export function weakOn(p, mode, full = false) {
   const t = p?.tested || {};
-  const tried = Object.keys(t).filter((k) => t[k]?.[mode] === "weak" || t[k]?.[mode] === "fails").map(modelName);
-  return tried.join(", ");
+  return Object.keys(t).filter((k) => isWeak(t[k]?.[mode])).map((k) => modelName(k, full)).join(", ");
+}
+// Hover text for the works line: full model names, one line for works and one for weak, "" when untested.
+export function testedTip(p, mode) {
+  const w = worksOn(p, mode, true), weak = weakOn(p, mode, true);
+  return [w && "Works on: " + w, weak && "Weak on: " + weak].filter(Boolean).join("\n");
 }
 
 // ---- saving the user file ------------------------------------------------------------------

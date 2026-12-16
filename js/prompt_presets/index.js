@@ -11,7 +11,7 @@ import { capComputeSizeInNodes2, growToCoreMinHeight } from "../shared/core_min_
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import {
-  loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn,
+  loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn, testedTip,
   toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, favorites, recent, MAX_RUN, lib, foldText,
 } from "./store.mjs";
 import {
@@ -109,8 +109,8 @@ function render(node) {
   const w = worksOn(live, em);
   const weak = w ? "" : weakOn(live, em);
   P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : (live ? "Not tested yet" : "");
-  // One line with an ellipsis: with two models the names can be cut, so the whole line is in the tooltip.
-  P.works.title = P.works.textContent;
+  // One line with an ellipsis; the tooltip has the full model names and the models where it came out weak.
+  P.works.title = testedTip(live, em) || P.works.textContent;
   P.works.classList.toggle("is-ok", !!w);
   P.best.hidden = !live?.best;
   P.best.textContent = live?.best ? "Best for " + live.best : "";
