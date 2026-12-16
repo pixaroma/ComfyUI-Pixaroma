@@ -18825,6 +18825,105 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pop-art-cartoon-portrait",
+   "cat": "pixa-moodboard",
+   "name": "Pop Art Cartoon Portrait",
+   "style": "a bold pop art cartoon illustration, clean thick outlines, flat vivid colors, hot pink, turquoise and sunny yellow, playful dot accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a cool young man with sunglasses and a baseball cap"
+    }
+   },
+   "picture": "pop-art-cartoon-portrait.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "smooth-abstract-sculpture",
+   "cat": "pixa-moodboard",
+   "name": "Smooth Abstract Sculpture",
+   "style": "a sleek stylized modern sculpture, smooth flowing curves, polished painted wood, bold abstract patterns in orange, black and cream",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sleek stylized bull"
+    }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. A photograph of the whole free-standing sculpture, with a softly blurred background."
+   },
+   "picture": "smooth-abstract-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "flat-caricature-on-white",
+   "cat": "pixa-moodboard",
+   "name": "Flat Caricature on White",
+   "style": "a flat vector caricature, bold simple shapes, exaggerated features, warm coral and salmon skin tones, clean minimal shading, on a white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a caricature of a jolly mailman with a big moustache"
+    }
+   },
+   "picture": "flat-caricature-on-white.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
