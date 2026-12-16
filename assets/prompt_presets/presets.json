@@ -21181,6 +21181,38 @@
    }
   },
   {
+   "id": "velvet-night-painting",
+   "cat": "pixa-inventions",
+   "name": "Velvet Night Painting",
+   "style": "a painting on black velvet, visible soft brush strokes, a deep black ground, glowing saturated jewel colors, simplified painted forms, luminous highlights",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lionfish, the whole fish in view"
+    }
+   },
+   "picture": "velvet-night-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "graphite-and-gold-leaf",
    "cat": "pixa-inventions",
    "name": "Graphite and Gold Leaf",
@@ -21193,6 +21225,38 @@
     }
    },
    "picture": "graphite-and-gold-leaf.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "retro-space-gouache",
+   "cat": "pixa-inventions",
+   "name": "Retro Space Gouache",
+   "style": "a retro 1960s gouache illustration, simple rounded shapes, tangerine, teal and cream, flat matte paint, soft dry-brush grain",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a flying saucer with a glass dome, the whole saucer in view, on a plain cream backdrop"
+    }
+   },
+   "picture": "retro-space-gouache.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
