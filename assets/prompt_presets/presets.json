@@ -20379,6 +20379,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "soft-airbrush-dream",
+   "cat": "pixa-inventions",
+   "name": "Soft Airbrush Dream",
+   "style": "a soft airbrushed illustration, smooth hazy gradients, a gentle glow, peach, baby blue, lavender and pink, a dreamy calm mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a glass terrarium with a tiny fern inside, the whole terrarium in view"
+    }
+   },
+   "picture": "soft-airbrush-dream.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "flowing-ink-wash",
+   "cat": "pixa-inventions",
+   "name": "Flowing Ink Wash",
+   "style": "a loose ink wash painting, flowing black ink with soft bleeding edges, rice paper texture, charcoal grays with one pale vermilion accent",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a plum blossom branch, the whole branch in view"
+    }
+   },
+   "picture": "flowing-ink-wash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "encaustic-wax-painting",
+   "cat": "pixa-inventions",
+   "name": "Encaustic Wax Painting",
+   "style": "an encaustic wax painting, thick layered translucent wax, glossy ridges, amber, burnt sienna, ivory and deep green",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pear on a wooden table, the whole pear in view"
+    }
+   },
+   "picture": "encaustic-wax-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
