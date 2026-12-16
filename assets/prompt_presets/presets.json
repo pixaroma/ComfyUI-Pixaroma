@@ -17867,6 +17867,70 @@
    }
   },
   {
+   "id": "playful-abstract-3d",
+   "cat": "pixa-moodboard",
+   "name": "Playful Abstract 3D",
+   "style": "a playful 3D graphic illustration, the subject built from chunky soft rounded shapes, smooth matte plastic, bold cobalt blue, bubblegum pink, tangerine orange and sky blue colors, crisp soft shadows",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage film camera surrounded by floating shapes, on a flat cobalt blue background"
+    }
+   },
+   "picture": "playful-abstract-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "whimsical-kids-gouache",
+   "cat": "pixa-moodboard",
+   "name": "Whimsical Kids Gouache",
+   "style": "a charming whimsical gouache and colored pencil illustration, cute rounded simplified shapes, rosy cheeks, fine hand-drawn details, textured paper, soft muted greens, deep red and warm gold",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a girl flying a kite on a windy green hill"
+    }
+   },
+   "picture": "whimsical-kids-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "glowing-3d-game-prop",
    "cat": "pixa-moodboard",
    "name": "Glowing 3D Game Prop",
@@ -17958,6 +18022,38 @@
     },
     "krea2": {
      "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dreamy-cute-3d",
+   "cat": "pixa-moodboard",
+   "name": "Dreamy Cute 3D",
+   "style": "a cute adorable 3D cartoon illustration, the whole subject with chubby rounded proportions, soft glossy materials, lush bright greens and blues, soft glowing sunlight, dreamy shallow depth of field",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a baby otter floating on its back in a calm river among reeds"
+    }
+   },
+   "picture": "dreamy-cute-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
      "date": "2026-12-16"
     }
    }
