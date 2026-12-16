@@ -17483,6 +17483,38 @@
    }
   },
   {
+   "id": "weathered-folk-whimsy",
+   "cat": "pixa-moodboard",
+   "name": "Weathered Folk Whimsy",
+   "style": "a whimsical folk painting on weathered wood, the whole subject drawn with quirky elongated proportions, aged cracked paint texture, muted earthy ochre, rust, olive and slate blue colors, fine hand-painted details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tall thin woman walking a long-legged dog in rolling green hills"
+    }
+   },
+   "picture": "weathered-folk-whimsy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "glowing-night-character-art",
    "cat": "pixa-moodboard",
    "name": "Glowing Night Character Art",
