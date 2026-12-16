@@ -16,7 +16,9 @@ export const PROMPT_PRESETS_HELP = {
       heading: "Picking a preset",
       body:
         "Choose a Category, then a Preset. The presets of a category are listed A to Z (the gallery can switch "
-        + "to Our order). The arrows step through the category, the dice picks a random one.\n\n"
+        + "to Our order). The arrows step through the category.\n\n"
+        + "At the top of the Category list, All presets puts every category in one list (the arrows then walk "
+        + "all of them), next to Favorites and Recent.\n\n"
         + "The search box at the top of the node searches every category at once: type a word (pencil, neon, "
         + "film) and pick from the list, or press Enter for the first one. Accents do not matter (acuarela also "
         + "finds acuarelă), so presets you write in any language are found.\n\n"
@@ -65,14 +67,18 @@ export const PROMPT_PRESETS_HELP = {
         + "in orange, and so does the prompt text below it.",
     },
     {
-      heading: "Run: One, Random, All",
+      heading: "Run: This one, Random, All",
       body:
-        "One runs the chosen preset.\n\n"
-        + "Random picks a random preset of the category on every Run and keeps it on the node, so the saved "
-        + "picture's workflow says which preset made it.\n\n"
+        "The Category list says where the presets come from; this switch says what each Run does with them.\n\n"
+        + "This one runs the preset shown, every time.\n\n"
+        + "Random picks a random preset from the chosen list on every Run and keeps it on the node, so the saved "
+        + "picture's workflow says which preset made it. The preset box then shows a dice instead of the coloured "
+        + "dot. For a random preset from every category, pick All presets in the Category list. Liked the last "
+        + "pick? Click This one to keep it.\n\n"
         + "All runs every preset of the category in ONE Run, one picture each, one after another (it uses no "
         + "more memory than one picture). Wire the name output into Image Grid's names input for a labelled "
-        + "sheet. All works on Favorites too, so you can make your own set.\n\n"
+        + "sheet. All works on Favorites too, so you can make your own set. One Run makes at most 100 pictures, "
+        + "so All is greyed out while the list is All presets: pick a category first.\n\n"
         + "Careful when two Prompt Presets nodes are chained (one wired into the other's subject): if both run "
         + "All you get every pair, 40 x 40 = 1,600 pictures in one Run, and the names come from the second "
         + "node only.",

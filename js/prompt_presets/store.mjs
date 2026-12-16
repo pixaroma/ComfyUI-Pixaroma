@@ -13,6 +13,9 @@ const listeners = new Set();
 const RECENT_KEY = "pixaroma.promptPresets.recent";
 export const FAV = "fav";
 export const RECENT = "recent";
+// "All presets" in the node's Category list (12-16, the user: Random from every preset): the gallery's own id for
+// its All presets place, so the gallery opens there too. Never a real category (user ids are "u-" + hex).
+export const ALL = "all";
 export const MAX_RUN = 100;   // nodes/_prompt_presets_helpers.py MAX_ITEMS
 
 // While the gallery is open its window covers ComfyUI's toasts, so it takes the messages itself.
@@ -146,6 +149,8 @@ export function pushRecent(id) {
 export function presetsOf(catId, { includeHidden = false } = {}) {
   if (catId === FAV) return favorites();
   if (catId === RECENT) return recent();
+  // Every shown category in its list order, each A-Z: a hidden category or preset stays out, like the node's search
+  if (catId === ALL) return categories().flatMap((c) => presetsOf(c.id, { includeHidden }));
   const list = build().presets.filter((p) => p.cat === catId && (includeHidden || !p.hidden));
   return presetOrder() === "az" ? [...list].sort((a, b) => a.name.localeCompare(b.name)) : list;
 }
@@ -161,6 +166,7 @@ export function foldText(s) {
 export function catLabel(catId) {
   if (catId === FAV) return "★ Favorites";
   if (catId === RECENT) return "Recent";
+  if (catId === ALL) return "All presets";
   return category(catId)?.name || "";
 }
 

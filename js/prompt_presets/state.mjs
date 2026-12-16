@@ -5,7 +5,7 @@
 // "updated, use the new one" (the user's answer to open question 2, DESIGN.md 11).
 // ONE Subject box for every category (improvement 3): `fields` holds only what the user typed, keyed by
 // the {word}; a word never typed shows the preset's or the category's default.
-import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel } from "./store.mjs";
+import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel, ALL } from "./store.mjs";
 import { buildText, templateKeys } from "./build.mjs";
 
 export const PROP = "pixPresets";
@@ -23,12 +23,15 @@ export function readState(node) {
   const d = defaultState();
   if (!raw || typeof raw !== "object") return d;
   const st = JSON.parse(JSON.stringify(raw));   // node.properties is a Vue proxy (VC#31): copy in the page
+  const cat = typeof st.cat === "string" ? st.cat : d.cat;
+  const run = RUNS.includes(st.run) ? st.run : "one";
   return {
     v: 1,
-    cat: typeof st.cat === "string" ? st.cat : d.cat,
+    cat,
     id: typeof st.id === "string" ? st.id : d.id,
     mode: MODES.includes(st.mode) ? st.mode : "t2i",
-    run: RUNS.includes(st.run) ? st.run : "one",
+    // All presets x All = every preset in one Run: the face greys All out there, so no state may ask for it
+    run: run === "all" && cat === ALL ? "one" : run,
     fields: st.fields && typeof st.fields === "object" ? Object.fromEntries(
       Object.entries(st.fields).filter(([k, v]) => /^[a-z0-9_]{1,40}$/.test(k) && typeof v === "string")) : {},
     snap: validSnap(st.snap) ? st.snap : null,

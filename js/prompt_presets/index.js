@@ -12,7 +12,7 @@ import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import {
   loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn, testedTip,
-  toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, favorites, recent, MAX_RUN, lib, foldText,
+  toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, ALL, favorites, recent, MAX_RUN, lib, foldText,
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
@@ -44,7 +44,8 @@ export function selectPreset(node, p, { keepCat = false, noRecent = false } = {}
   const st = readState(node);
   st.id = p.id;
   const inList = presetsOf(st.cat).some((x) => x.id === p.id);
-  if (!keepCat || !inList) st.cat = inList && (st.cat === FAV || st.cat === RECENT) ? st.cat : p.cat;
+  // A list that is not a category (All presets, Favorites, Recent) is kept while the pick is in it
+  if (!keepCat || !inList) st.cat = inList && (st.cat === ALL || st.cat === FAV || st.cat === RECENT) ? st.cat : p.cat;
   st.snap = makeSnap(p);
   if (!noRecent) pushRecent(p.id);
   commit(node, st);
@@ -78,8 +79,13 @@ function render(node) {
 
   P.cat.querySelector(".pix-presets-combo-l").textContent = catLabel(st.cat) || snap?.catName || "Pick a category";
   P.preset.querySelector(".pix-presets-combo-l").textContent = snap?.name || (lib() ? "Pick a preset" : "Loading...");
+  // Random: a dice in place of the coloured dot says the preset changes on every Run (12-16, the user's plan)
+  const rnd = st.run === "random";
   P.preset.querySelector(".pix-presets-dot").className = "pix-presets-dot is-" + (live?.src === "mine" ? "mine" : live?.src === "edited" ? "edited" : "ours");
-  P.preset.title = snap ? `${snap.name} (${snap.catName})\nClick to pick another; type to search every category` : "Preset";
+  P.preset.classList.toggle("is-random", rnd);
+  P.preset.title = !snap ? "Preset"
+    : rnd ? `Picked at random on every Run, from ${catLabel(st.cat) || snap.catName}. The last pick: ${snap.name}\nClick to pick another; "This one" keeps the last pick`
+    : `${snap.name} (${snap.catName})\nClick to pick another; type to search every category`;
 
   const em = effectiveMode(snap, st.mode);
   P.bT2i.disabled = !snap?.tpl?.t2i;
@@ -121,7 +127,16 @@ function render(node) {
   P.fav.disabled = !live;
 
   const nAll = lib() ? allRunList(st).length : 0;
-  P.rAll.textContent = nAll ? `All ${Math.min(nAll, MAX_RUN)}` : "All";
+  const where = catLabel(st.cat) || snap?.catName || "this list";
+  // All presets x All would be every preset in one Run (527 > MAX_RUN): greyed there, the tooltip says why
+  const inAll = st.cat === ALL;
+  P.rAll.textContent = nAll && !inAll ? `All ${Math.min(nAll, MAX_RUN)}` : "All";
+  P.rAll.disabled = inAll;
+  P.rAll.title = inAll
+    ? `Pick a category to run all of it: one Run makes at most ${MAX_RUN} pictures`
+    : `One Run makes a picture with every preset of ${where}, one after another`;
+  P.rOne.title = rnd ? "Keep the last random pick and use it on every Run" : "Every Run uses the preset shown";
+  P.rRnd.title = `Each Run picks a random preset from ${where} and keeps it on the node`;
   P.rOne.classList.toggle("is-sel", st.run === "one");
   P.rRnd.classList.toggle("is-sel", st.run === "random");
   P.rAll.classList.toggle("is-sel", st.run === "all");
@@ -135,7 +150,7 @@ function render(node) {
     text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, one picture each.`
       + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + "\nFirst one:\n" + (text || "");
   } else if (st.run === "random") {
-    text = "Each Run picks a random preset of " + catLabel(st.cat) + ".\nLast pick:\n" + (text || "");
+    text = "Each Run picks a random preset from " + where + ".\nLast pick:\n" + (text || "");
   }
   if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
   setPreview(P.pv, text, wired && !!snap);
@@ -330,6 +345,8 @@ function openCategoryMenu(node) {
       const out = [];
       const nf = favorites().length;
       const nr = recent().length;
+      // From where Random picks: every category at once is a list of its own, first (12-16, the user's plan)
+      out.push({ id: ALL, label: "All presets", sub: String(presetsOf(ALL).length) });
       out.push({ id: FAV, label: "★ Favorites", sub: String(nf), disabled: !nf });
       out.push({ id: RECENT, label: "Recent", sub: String(nr), disabled: !nr });
       let group = null;
@@ -342,6 +359,7 @@ function openCategoryMenu(node) {
     onPick: (it) => {
       const s = readState(node);
       s.cat = it.id;
+      if (it.id === ALL && s.run === "all") s.run = "one";   // All is greyed in All presets (readState heals it too)
       const list = presetsOf(it.id);
       if (list.length && !list.some((p) => p.id === s.id)) {
         s.id = list[0].id;
@@ -375,15 +393,27 @@ function searchHits(q) {
   return hits.sort((a, b) => a.rank - b.rank).slice(0, 200);   // a stable sort keeps our order inside a rank
 }
 
+function presetItems(cat) {
+  const row = (p) => ({ id: p.id, label: (p.fav ? "★ " : "") + p.name, sub: p.sub || "", dot: dotOf(p), p });
+  if (cat !== ALL) return presetsOf(cat).map(row);
+  // All presets: the same order as the arrows, under a header per category so 500+ names stay findable
+  const out = [];
+  for (const c of categories()) {
+    const list = presetsOf(c.id);
+    if (!list.length) continue;
+    out.push({ header: true, label: c.name });
+    for (const p of list) out.push(row(p));
+  }
+  return out;
+}
+
 function openPresetMenu(node) {
   const st = readState(node);
   openPopup(node._pixPP.preset, {
     current: st.id,
     filter: true,
     placeholder: "Search every category",
-    items: (q) => (q
-      ? searchHits(q)
-      : presetsOf(st.cat).map((p) => ({ id: p.id, label: (p.fav ? "★ " : "") + p.name, sub: p.sub || "", dot: dotOf(p), p }))),
+    items: (q) => (q ? searchHits(q) : presetItems(st.cat)),
     onPick: (it) => selectPreset(node, it.p, { keepCat: true }),
   });
 }
@@ -466,11 +496,6 @@ function wire(node) {
   P.qi.addEventListener("keydown", (e) => { if (passComfyShortcut(e, P.qi)) return; e.stopPropagation(); });
   P.prev.addEventListener("click", () => step(node, -1));
   P.next.addEventListener("click", () => step(node, 1));
-  P.dice.addEventListener("click", () => {
-    const st = readState(node);
-    const p = randomPick(st, st.id);
-    if (p) selectPreset(node, p, { keepCat: true });
-  });
   P.pic.addEventListener("click", () => openBig(node));
   const setMode = (m) => { const s = readState(node); if (s.mode !== m) { s.mode = m; commit(node, s); } };
   P.bT2i.addEventListener("click", () => setMode("t2i"));

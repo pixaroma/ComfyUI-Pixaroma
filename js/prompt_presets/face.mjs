@@ -48,6 +48,10 @@ const FACE_CSS = `
 .pix-presets-combo:hover{border-color:${A}}
 .pix-presets-combo-l{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pix-presets-combo-a{flex:0 0 auto;font-size:9px;color:#aaa}
+.pix-presets-rnd{display:none;flex:0 0 auto;color:${A};line-height:0}
+.pix-presets-rnd svg{width:13px;height:13px}
+.pix-presets-combo.is-random .pix-presets-rnd{display:inline-flex}
+.pix-presets-combo.is-random .pix-presets-dot{display:none}
 .pix-presets-btn{height:22px;min-width:24px;box-sizing:border-box;padding:0 8px;display:inline-flex;align-items:center;
   justify-content:center;gap:4px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#aaa;cursor:pointer;
   user-select:none;font:inherit;white-space:nowrap}
@@ -188,11 +192,13 @@ export function buildFace() {
   const r2 = h("div", "pix-presets-row");
   const prev = h("button", "pix-presets-btn pix-presets-icon", { title: "Previous preset", "aria-label": "Previous preset", text: "◀" });
   const preset = h("div", "pix-presets-combo", { role: "button", tabindex: "0", title: "Preset (type to search every category)", "aria-label": "Preset" });
-  preset.append(h("span", "pix-presets-dot"), h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
+  // Run: Random shows a dice where the coloured dot is (the preset changes every Run). The old dice BUTTON beside
+  // the arrows is gone (12-16, the user's plan): "random once, now" was easy to mix up with Run: Random.
+  const rnd = h("span", "pix-presets-rnd", { "aria-hidden": "true" });
+  rnd.innerHTML = DICE_SVG;
+  preset.append(h("span", "pix-presets-dot"), rnd, h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
   const next = h("button", "pix-presets-btn pix-presets-icon", { title: "Next preset", "aria-label": "Next preset", text: "▶" });
-  const dice = h("button", "pix-presets-btn pix-presets-icon", { title: "A random preset of this category, now", "aria-label": "Random preset" });
-  dice.innerHTML = DICE_SVG;
-  r2.append(prev, preset, next, dice);
+  r2.append(prev, preset, next);
 
   const mid = h("div", "pix-presets-mid");
   const pic = h("div", "pix-presets-pic", { title: "Click for a big view with the full text", role: "button", "aria-label": "Big view" });
@@ -214,9 +220,11 @@ export function buildFace() {
   const copy = h("button", "pix-presets-btn", { title: "Copy the finished prompt (for ChatGPT, Gemini or any other tool)", "aria-label": "Copy prompt" });
   copy.append("Copy", h("span", "pix-presets-copy-more", { text: "prompt" }));   // the button's 4px gap is the space
   const run = h("div", "pix-presets-seg pix-presets-run", { role: "group", "aria-label": "Run" });
-  const rOne = h("button", "", { text: "One", title: "Run the chosen preset" });
-  const rRnd = h("button", "", { text: "Random", title: "Each Run picks a random preset of this category and keeps it on the node" });
-  const rAll = h("button", "", { text: "All", title: "Run every preset of this category, one picture each, in one Run" });
+  // One question per control (12-16): the Category list says FROM WHERE, this switch says what each Run does.
+  // render() rewrites the titles with the list's name.
+  const rOne = h("button", "", { text: "This one", title: "Every Run uses the preset shown" });
+  const rRnd = h("button", "", { text: "Random", title: "Each Run picks a random preset from the list and keeps it on the node" });
+  const rAll = h("button", "", { text: "All", title: "One Run makes a picture with every preset of the list, one after another" });
   run.append(rOne, rRnd, rAll);
   act.append(browse, fav, copy);
   side.append(seg, act, run, works, best);
@@ -229,7 +237,7 @@ export function buildFace() {
 
   const pv = h("div", "pix-presets-prev", { title: "The finished prompt" });
   root.append(band, r1, r2, mid, fields, upd, pv);
-  return { root, q, qi, cat, prev, preset, next, dice, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
+  return { root, q, qi, cat, prev, preset, next, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
 }
 
 // The label comes back as the same NODES (Copy keeps its "prompt" part, which a narrow node hides). A second click

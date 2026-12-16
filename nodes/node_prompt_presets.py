@@ -18,9 +18,10 @@ class PixaromaPromptPresets:
         "Pick a Category and a Preset (or step with the arrows, or open Browse for the gallery with search), "
         "choose Text to image or Edit, and type your subject. The node outputs the finished prompt. It only "
         "makes text, so it works with any model.\n\n"
-        "Run: One runs the chosen preset. Random picks one preset of the category each Run and keeps it on "
-        "the node, so you can see which one made the picture. All runs every preset of the category in one "
-        "Run, one picture each: wire the name output into Image Grid's names to get a labelled sheet.\n\n"
+        "Run: This one runs the preset shown. Random picks one preset of the chosen list each Run (a "
+        "category, or All presets for every category) and keeps it on the node, so you can see which one "
+        "made the picture. All runs every preset of the category in one Run, one picture each: wire the name "
+        "output into Image Grid's names to get a labelled sheet.\n\n"
         "Your own presets, your edits of ours, your favorites and the ones you hide are kept in one file in "
         "your ComfyUI user folder, so updates of the node never touch them."
     )
