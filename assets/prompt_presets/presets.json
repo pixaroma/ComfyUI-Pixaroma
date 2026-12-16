@@ -23419,6 +23419,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "neon-tube-sign",
+   "cat": "pixa-inventions",
+   "name": "Neon Tube Sign",
+   "style": "drawn with bent glass neon tubes glowing in hot pink, electric blue and warm yellow, soft halo glow in the dark, simple continuous tube lines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a donut with sprinkles"
+    }
+   },
+   "picture": "neon-tube-sign.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "toile-print",
+   "cat": "pixa-inventions",
+   "name": "Toile Print",
+   "style": "a toile de jouy look, fine one-color copperplate engraving in soft red ink on cream fabric, delicate engraved linework, a printed fabric feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pheasant standing, full body"
+    }
+   },
+   "picture": "toile-print.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
