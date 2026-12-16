@@ -23035,6 +23035,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "silk-painting",
+   "cat": "pixa-inventions",
+   "name": "Silk Painting",
+   "style": "a silk painting, vivid dyes on silk with fine gutta resist outlines, glowing colors softly blended inside the lines, a subtle silk sheen",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "two cherries on a leafy stem"
+    }
+   },
+   "picture": "silk-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dot-art",
+   "cat": "pixa-inventions",
+   "name": "Dot Art",
+   "style": "painted entirely with small round dots of bright acrylic paint, layered dot rings and rows following the forms, a deep dark ground",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an iguana, full body"
+    }
+   },
+   "picture": "dot-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "black-and-gold-ceramic",
+   "cat": "pixa-inventions",
+   "name": "Black and Gold Ceramic",
+   "style": "glossy black glazed ceramic with fine hand-painted gold line details, deep mirror reflections, elegant and luxurious",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hen sitting, full body"
+    }
+   },
+   "picture": "black-and-gold-ceramic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
