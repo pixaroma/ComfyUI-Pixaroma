@@ -20123,6 +20123,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "summer-cel-animation",
+   "cat": "pixa-inventions",
+   "name": "Summer Cel Animation",
+   "style": "a cel shaded animated film look, crisp clean outlines, flat bright colors, soft gradient sky, big puffy clouds, warm summer light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red bicycle leaning on a wooden fence by a wheat field, the whole bicycle in view"
+    }
+   },
+   "picture": "summer-cel-animation.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bold-linocut",
+   "cat": "pixa-inventions",
+   "name": "Bold Linocut",
+   "style": "a bold linocut print, carved black lines with rough edges, one flat accent color, warm red and black on cream paper, visible ink texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crow on a branch, full body"
+    }
+   },
+   "picture": "bold-linocut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-watercolor-splash",
+   "cat": "pixa-inventions",
+   "name": "Neon Watercolor Splash",
+   "style": "a vivid watercolor illustration, glowing neon pink, electric blue and lime washes bleeding into each other, crisp ink details, bright white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a macaw in flight, the whole bird in view"
+    }
+   },
+   "picture": "neon-watercolor-splash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-low-poly",
+   "cat": "pixa-inventions",
+   "name": "Pastel Low Poly",
+   "style": "a matte low poly 3D look, faceted geometric surfaces, soft pastel gradient colors, gentle ambient light, a clean minimal scene",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a mountain goat on a rock, full body"
+    }
+   },
+   "picture": "pastel-low-poly.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
