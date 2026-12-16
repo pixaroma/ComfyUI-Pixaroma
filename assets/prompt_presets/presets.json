@@ -21979,6 +21979,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "blue-hour-gouache",
+   "cat": "pixa-inventions",
+   "name": "Blue Hour Gouache",
+   "style": "a gouache painting at blue hour, deep blues and violets with small warm glowing lights, soft edges, a quiet calm mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage tram, the whole tram in view"
+    }
+   },
+   "picture": "blue-hour-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "verdigris-copper-sculpt",
+   "cat": "pixa-inventions",
+   "name": "Verdigris Copper Sculpt",
+   "style": "everything sculpted in aged copper with a turquoise verdigris patina, polished copper highlights on the edges, soft museum light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ram with curled horns, full body"
+    }
+   },
+   "picture": "verdigris-copper-sculpt.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "baked-dough-sculpt",
+   "cat": "pixa-inventions",
+   "name": "Baked Dough Sculpt",
+   "style": "everything sculpted from baked bread dough, golden brown crust, soft floury surface, little scored details, warm kitchen light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crocodile, full body"
+    }
+   },
+   "picture": "baked-dough-sculpt.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
