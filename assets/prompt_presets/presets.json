@@ -16393,6 +16393,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "ink-hatching-on-tan-paper",
+   "cat": "pixa-moodboard",
+   "name": "Ink Hatching on Tan Paper",
+   "style": "a pen and ink drawing on tan toned paper, dense fine cross-hatching, bold black contours, crisp white pencil highlights, visible paper grain, exaggerated expressive caricature shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grumpy old wizard with a crooked staff, full body, standing on a small rock"
+    }
+   },
+   "picture": "ink-hatching-on-tan-paper.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
