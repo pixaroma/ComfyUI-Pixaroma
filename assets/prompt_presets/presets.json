@@ -16905,6 +16905,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "textured-paper-cutout",
+   "cat": "pixa-moodboard",
+   "name": "Textured Paper Cutout",
+   "style": "a layered paper cut-out illustration, every form cut from textured handmade paper with a fine woven grain, crisp folded edges, soft shadows between the layers, a limited palette of deep red, charcoal grey and cream",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a faceless girl in a red kimono with a short black bob, full body, on a textured red paper background"
+    }
+   },
+   "picture": "textured-paper-cutout.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
