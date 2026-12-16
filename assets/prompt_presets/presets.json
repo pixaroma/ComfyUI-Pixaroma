@@ -20251,6 +20251,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "naive-crayon-scribble",
+   "cat": "pixa-inventions",
+   "name": "Naive Crayon Scribble",
+   "style": "a naive hand-drawn crayon and marker illustration, wonky scribbled lines, rough waxy texture, tomato red, cobalt blue and black on cream paper, playful and imperfect",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a zebra, full body"
+    }
+   },
+   "picture": "naive-crayon-scribble.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "clashing-neon-grain",
+   "cat": "pixa-inventions",
+   "name": "Clashing Neon Grain",
+   "style": "a punchy retro print look, clashing neon colors, heavy grain and noise, electric green, violet, yellow and tangerine, bold flat shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a roller skate, the whole skate in view"
+    }
+   },
+   "picture": "clashing-neon-grain.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "screenprint-halftone",
+   "cat": "pixa-inventions",
+   "name": "Screenprint Halftone",
+   "style": "a flat screenprint look, matte layered inks with halftone dot shading, a limited palette of orange, navy, cream and olive",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage typewriter, the whole typewriter in view"
+    }
+   },
+   "picture": "screenprint-halftone.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "fuzzy-felted-wool",
+   "cat": "pixa-inventions",
+   "name": "Fuzzy Felted Wool",
+   "style": "a needle felted wool look, fuzzy wool fibers, soft rounded forms, macro fiber detail, oatmeal, sage, rust and dusty blue",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a plump robin on a branch, full body"
+    }
+   },
+   "picture": "fuzzy-felted-wool.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
