@@ -19645,6 +19645,38 @@
    }
   },
   {
+   "id": "quirky-ink-creature",
+   "cat": "pixa-moodboard",
+   "name": "Quirky Ink Creature",
+   "style": "a quirky pen and ink drawing, fine cross-hatching and stippled shading, wobbly hand-drawn lines, black ink on cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single odd little creature with one big eye and long thin legs, full body"
+    }
+   },
+   "picture": "quirky-ink-creature.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "handmade-clay-creature",
    "cat": "pixa-moodboard",
    "name": "Handmade Clay Creature",
