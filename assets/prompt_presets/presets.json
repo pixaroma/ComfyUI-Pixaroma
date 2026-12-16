@@ -21275,6 +21275,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "red-accent-noir-wash",
+   "cat": "pixa-inventions",
+   "name": "Red Accent Noir Wash",
+   "style": "a dark watercolor in black and gray washes with one single vivid red accent, moody soft edges, wet paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lone red umbrella, the whole umbrella in view"
+    }
+   },
+   "picture": "red-accent-noir-wash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "tooled-leather-craft",
+   "cat": "pixa-inventions",
+   "name": "Tooled Leather Craft",
+   "style": "everything tooled in leather, carved and stamped leather surfaces, dyed brown, tan and oxblood tones, fine stitched edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cowboy boot, the whole boot in view"
+    }
+   },
+   "picture": "tooled-leather-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gouache-isometric-scene",
+   "cat": "pixa-inventions",
+   "name": "Gouache Isometric Scene",
+   "style": "a tiny isometric scene painted in soft gouache, visible brush texture, warm muted colors, gentle light from one side",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little post office, the whole building in view"
+    }
+   },
+   "picture": "gouache-isometric-scene.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "green-ink-engraving",
+   "cat": "pixa-inventions",
+   "name": "Green Ink Engraving",
+   "style": "a fine line engraving look, dense parallel and wavy engraved lines, deep green and sepia inks on cream paper, crisp detail",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bison, full body"
+    }
+   },
+   "picture": "green-ink-engraving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
