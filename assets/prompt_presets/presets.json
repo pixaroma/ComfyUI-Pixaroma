@@ -21787,6 +21787,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "sun-faded-gouache",
+   "cat": "pixa-inventions",
+   "name": "Sun Faded Gouache",
+   "style": "a matte gouache painting with sun-faded colors, bleached pink, pale turquoise and soft ochre, chalky worn paper texture, calm summer light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a beach hut, the whole hut in view"
+    }
+   },
+   "picture": "sun-faded-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "thermal-glow-art",
+   "cat": "pixa-inventions",
+   "name": "Thermal Glow Art",
+   "style": "a thermal imaging look, everything rendered in glowing false colors, deep violet, magenta, orange and bright yellow heat tones, soft blurred edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cup of hot coffee with rising steam, the whole cup in view"
+    }
+   },
+   "picture": "thermal-glow-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pop-art-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Pop Art Watercolor",
+   "style": "loose watercolor washes with bold black pop art outlines and halftone dots, bright primary colors, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hot dog, the whole hot dog in view"
+    }
+   },
+   "picture": "pop-art-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
