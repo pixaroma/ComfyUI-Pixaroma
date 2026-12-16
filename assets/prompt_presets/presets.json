@@ -23131,6 +23131,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "punched-tin-folk-art",
+   "cat": "pixa-inventions",
+   "name": "Punched Tin Folk Art",
+   "style": "embossed and punched shiny tin sheet painted with bright translucent colors, raised folk patterns, small punched dot details, handmade metal craft",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a falcon, full body"
+    }
+   },
+   "picture": "punched-tin-folk-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
