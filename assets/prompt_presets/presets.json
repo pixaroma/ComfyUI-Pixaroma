@@ -18729,6 +18729,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "scratchy-watercolor-pet",
+   "cat": "pixa-moodboard",
+   "name": "Scratchy Watercolor Pet",
+   "style": "a loose watercolor and ink illustration, soft fluffy brush texture, scratchy fine lines, muted grey and warm brown tones with small bright accents, on a white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grumpy pug with a frown, full body, on a white background"
+    }
+   },
+   "picture": "scratchy-watercolor-pet.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glossy-cartoon-nature",
+   "cat": "pixa-moodboard",
+   "name": "Glossy Cartoon Nature",
+   "style": "a bright cartoon illustration, soft painterly cartoon rendering, vivid saturated greens, blues and purples, glossy highlights, a cheerful sunny mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a happy duckling paddling among water lilies"
+    }
+   },
+   "picture": "glossy-cartoon-nature.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "angular-caricature-painting",
+   "cat": "pixa-moodboard",
+   "name": "Angular Caricature Painting",
+   "style": "a stylized caricature painting, sharp angular shapes, exaggerated long proportions, smooth painterly shading, muted earthy colors, a plain warm backdrop",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a caricature of a stern old judge in a black robe"
+    }
+   },
+   "picture": "angular-caricature-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
