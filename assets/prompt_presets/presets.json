@@ -22749,6 +22749,38 @@
    }
   },
   {
+   "id": "opal-stone-carving",
+   "cat": "pixa-inventions",
+   "name": "Opal Stone Carving",
+   "style": "carved from polished milky opal stone, flashes of iridescent rainbow color inside the stone, a glossy smooth surface, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a starfish carved from milky opal, the whole starfish in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "opal-stone-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "tropical-punch-gouache",
    "cat": "pixa-inventions",
    "name": "Tropical Punch Gouache",
@@ -22776,6 +22808,38 @@
     },
     "krea2": {
      "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "driftwood-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Driftwood Sculpture",
+   "style": "assembled from pieces of weathered driftwood, pale silver-gray wood, natural cracks and grain, rough organic edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ibex sculpture assembled from driftwood pieces, full body, on a plain light backdrop"
+    }
+   },
+   "picture": "driftwood-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
      "date": "2026-12-16"
     }
    }
