@@ -20861,6 +20861,38 @@
    }
   },
   {
+   "id": "mid-century-toy-3d",
+   "cat": "pixa-inventions",
+   "name": "Mid-Century Toy 3D",
+   "style": "a 3D mid-century toy look, simple rounded shapes, matte painted wood and soft plastic, mustard, teal, coral and cream, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a toy telephone on wheels, the whole toy in view, on a plain warm backdrop"
+    }
+   },
+   "picture": "mid-century-toy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "gothic-storybook-ink",
    "cat": "pixa-inventions",
    "name": "Gothic Storybook Ink",
@@ -20873,6 +20905,38 @@
     }
    },
    "picture": "gothic-storybook-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "marbled-paper-art",
+   "cat": "pixa-inventions",
+   "name": "Marbled Paper Art",
+   "style": "a marbled paper look, swirling ink marbling patterns of deep blue, gold and coral filling every shape, crisp cut edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a stingray gliding, the whole stingray in view, on a plain cream background"
+    }
+   },
+   "picture": "marbled-paper-art.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
