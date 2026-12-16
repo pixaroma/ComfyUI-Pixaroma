@@ -17739,6 +17739,38 @@
    }
   },
   {
+   "id": "fairy-tale-forest-gouache",
+   "cat": "pixa-moodboard",
+   "name": "Fairy Tale Forest Gouache",
+   "style": "a fairy tale gouache illustration, stylized flat plants and foliage, elegant simplified shapes, rich deep green, rust and warm orange colors, fine dry brush texture, soft matte paint",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a white stag standing in a moonlit forest clearing"
+    }
+   },
+   "picture": "fairy-tale-forest-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "bright-summer-painterly",
    "cat": "pixa-moodboard",
    "name": "Bright Summer Painterly",
