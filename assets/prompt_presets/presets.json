@@ -23261,6 +23261,38 @@
    }
   },
   {
+   "id": "quilted-puffy-3d",
+   "cat": "pixa-inventions",
+   "name": "Quilted Puffy 3D",
+   "style": "every form made of puffy quilted satin fabric, soft padded panels with stitched seams following the shapes, pastel colors, a cozy plush 3D look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pigeon, full body"
+    }
+   },
+   "picture": "quilted-puffy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "etched-glass",
    "cat": "pixa-inventions",
    "name": "Etched Glass",
