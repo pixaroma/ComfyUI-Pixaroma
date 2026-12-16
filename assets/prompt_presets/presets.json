@@ -19773,6 +19773,38 @@
    }
   },
   {
+   "id": "wild-street-art-character",
+   "cat": "pixa-moodboard",
+   "name": "Wild Street Art Character",
+   "style": "a wild spray paint illustration, bold chunky shapes, thick black outlines, vivid neon colors, glossy highlights, paint drips, on a black background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grinning robot head with one big eye and jagged teeth, the whole head in view with space around it"
+    }
+   },
+   "picture": "wild-street-art-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "neon-slime-punk-art",
    "cat": "pixa-moodboard",
    "name": "Neon Slime Punk Art",
