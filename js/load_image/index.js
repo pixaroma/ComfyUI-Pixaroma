@@ -557,8 +557,8 @@ function injectLoadImageNodes2CSS() {
     // draws its own body colour behind it. Scoped to .lg-node so the rule is
     // inert in Classic after a live renderer switch (the Mini's rule).
     ".lg-node:has(.pix-li-root) .pix-li-root{background:transparent !important;}" +
-    // ...and the root + inner layer lie over the output LABELS, which start a
-    // wire too: let the pointer through them; every control keeps its own
+    // ...and the root + inner layer lie over the output dots and labels: let the
+    // pointer through them to core's slot elements; every control keeps its own
     // (Reference Images' rule, UI#45). The cards strip is none inline.
     ".lg-node:has(.pix-li-root) .pix-li-root,.lg-node:has(.pix-li-root) .pix-li-inner{pointer-events:none;}" +
     ".lg-node:has(.pix-li-root) .pix-li-inner > *{pointer-events:auto;}" +
@@ -667,8 +667,11 @@ function liSlotBlock(el) {
 function liIsNudged(block) {
   return !!block && parseFloat(block.style.marginBottom || "0") < 0;
 }
-// The output LABELS start a wire too, and core's widget-row wrappers around our
-// root now lie over them (measured: the label hit core's row div, not the slot).
+// Core's widget-row wrappers around our root now lie over the output labels
+// (measured: the label hit core's row div, not the slot). A label starts no wire
+// (core's own Load Image neither, real drag 2026-12-16: only the dot does), but
+// it is core's slot element (hover, menus) and must get the pointer as on a
+// native node.
 // Let the pointer through every wrapper between our root and the node body;
 // our controls keep theirs (.pix-li-inner > * is auto). Re-checked each poll
 // tick, since Vue can re-render the widget row without touching the slots.
@@ -744,9 +747,11 @@ function nudgeCardsIntoSlots(node) {
     if (lift <= 0) { liFillFrame(node); return; }
     block.style.marginBottom = -lift + "px";
     node._pixLiLift = lift;
-    // The dots stay draggable through the body that now lies over the band.
-    block.style.pointerEvents = "none";
-    col.style.pointerEvents = "auto";
+    // The dots + labels get the pointer through the body that now lies over the
+    // band (liPassThrough). NO inline pointer-events on the block or its column
+    // (the Mini writes none / auto): an inline auto beats the none core gives the
+    // whole node while Space pans, and a Space+drag from a label did not pan
+    // (space_pan_sweep.mjs, 2026-12-16). Inherited, they follow core.
     liPassThrough(node, el, block);
     // How far the cards must stop short of the canvas's right edge to stay clear
     // of the labels (measured, so a longer translated label is respected too).
