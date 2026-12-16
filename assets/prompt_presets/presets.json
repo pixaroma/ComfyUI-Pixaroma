@@ -2071,9 +2071,8 @@
    "id": "photorealism",
    "cat": "art-movements",
    "name": "Photorealism",
-   "style": "a photorealist painting, extremely sharp smooth detail, glossy reflections, perfect shiny surfaces, invisible brushwork, crisp even light",
-   "rev": 2,
-   "picture": "photorealism.avif",
+   "style": "a hyperrealist painting that looks like a sharp photograph, precise lifelike detail and textures, clean reflections, invisible brushwork, bright even light",
+   "rev": 3,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -2081,7 +2080,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
-     "edit": "weak",
+     "edit": "works",
      "date": "2026-12-15"
     },
     "ming-0.2": {
@@ -2089,10 +2088,11 @@
      "date": "2026-12-15"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "picture": "photorealism.avif"
   },
   {
    "id": "psychedelic-art",
@@ -3759,28 +3759,31 @@
    "id": "illuminated-manuscript",
    "cat": "illustration",
    "name": "Illuminated Manuscript",
-   "style": "an illuminated manuscript miniature, rich lapis blue, vermilion and burnished gold leaf, fine ink detail, tiny decorative dots and flourishes, aged parchment texture",
-   "rev": 2,
-   "picture": "illuminated-manuscript.avif",
+   "style": "an illuminated manuscript style painting, burnished gold leaf, small lapis blue and vermilion details, fine ink outlines, softly aged pigments, a gold leaf background with tiny tooled dots",
+   "rev": 3,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
      "date": "2026-12-15"
     },
     "flux2-klein": {
-     "t2i": "weak",
-     "edit": "weak",
+     "t2i": "works",
+     "edit": "works",
      "date": "2026-12-15"
     },
     "ming-0.2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-15"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "aka": [
+    "Medieval Manuscript"
+   ],
+   "picture": "illuminated-manuscript.avif"
   },
   {
    "id": "recipe-illustration",
@@ -4868,33 +4871,6 @@
     "subject": {
      "label": "Subject",
      "default": "a bearded old man, head and shoulders"
-    }
-   }
-  },
-  {
-   "id": "medieval-manuscript",
-   "cat": "world-and-ancient-art",
-   "name": "Medieval Manuscript",
-   "style": "a medieval illuminated manuscript painting, gold leaf accents, bright lapis blue and red pigments, fine ink outlines, parchment texture",
-   "rev": 2,
-   "picture": "medieval-manuscript.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "weak",
-     "edit": "weak",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
     }
    }
   },
@@ -6406,8 +6382,8 @@
    "id": "embroidered-patch",
    "cat": "crafts-and-textiles",
    "name": "Embroidered Patch",
-   "style": "an embroidered patch style, the whole subject in tight satin stitches, shiny thread, a thick stitched edge, twill cloth texture, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "an embroidered patch style, the whole subject in tight satin stitches, shiny thread, a thick stitched edge, twill cloth texture",
+   "rev": 4,
    "picture": "embroidered-patch.avif",
    "tested": {
     "ideogram-4.6": {
@@ -6430,7 +6406,13 @@
    },
    "aka": [
     "Embroidery Patch"
-   ]
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting rabbit, on a soft blurred colored backdrop"
+    }
+   }
   },
   {
    "id": "crochet",
@@ -7108,33 +7090,6 @@
    }
   },
   {
-   "id": "hand-thrown-pottery",
-   "cat": "crafts-and-textiles",
-   "name": "Hand-Thrown Pottery",
-   "style": "a hand-thrown pottery glaze style, the whole subject formed in glazed stoneware clay, visible wheel ridges, thick dripping glaze in earthy colors",
-   "rev": 3,
-   "picture": "hand-thrown-pottery.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "kintsugi-repair",
    "cat": "crafts-and-textiles",
    "name": "Kintsugi Repair",
@@ -7435,8 +7390,8 @@
    "id": "collectible-figurine",
    "cat": "3d-toys-and-miniatures",
    "name": "Collectible Figurine",
-   "style": "a collectible PVC figurine style, the whole subject sculpted as a glossy painted plastic figurine on a round clear base, crisp sculpted details, studio product lighting, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a collectible PVC figurine style, the whole subject sculpted as a glossy painted plastic figurine on a round clear base, crisp sculpted details, studio product lighting",
+   "rev": 4,
    "picture": "collectible-figurine.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7456,14 +7411,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
    }
   },
   {
    "id": "vinyl-designer-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Vinyl Designer Toy",
-   "style": "a vinyl designer toy style, the whole subject made as a glossy smooth vinyl toy, simple rounded shapes, flat painted details, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a vinyl designer toy style, the whole subject made as a glossy smooth vinyl toy, simple rounded shapes, flat painted details",
+   "rev": 4,
    "picture": "vinyl-designer-toy.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7486,7 +7447,13 @@
    },
    "aka": [
     "Vinyl Toy"
-   ]
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
+   }
   },
   {
    "id": "plush-toy",
@@ -7512,6 +7479,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
     }
    }
   },
@@ -7575,8 +7548,8 @@
    "id": "bobblehead",
    "cat": "3d-toys-and-miniatures",
    "name": "Bobblehead",
-   "style": "a bobblehead toy style, the whole subject as a painted resin toy with an oversized top on a visible metal spring, a round display base, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a bobblehead toy style, the whole subject as a painted resin toy with an oversized top on a visible metal spring, a round display base",
+   "rev": 4,
    "picture": "bobblehead.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7595,6 +7568,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
     }
    }
   },
@@ -7623,14 +7602,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
    }
   },
   {
    "id": "wooden-peg-doll",
    "cat": "3d-toys-and-miniatures",
    "name": "Wooden Peg Doll",
-   "style": "a wooden peg doll style, the whole subject made of smooth simple turned wood shapes, painted dot details, tiny painted patterns, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a wooden peg doll style, the whole subject made of smooth simple turned wood shapes, painted dot details, tiny painted patterns",
+   "rev": 4,
    "picture": "wooden-peg-doll.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7651,7 +7636,13 @@
      "date": "2026-12-15"
     }
    },
-   "best": "people and animals"
+   "best": "people and animals",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
+   }
   },
   {
    "id": "nesting-dolls",
@@ -7712,8 +7703,8 @@
    "id": "wind-up-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Wind Up Toy",
-   "style": "a vintage tin wind-up toy, painted thin metal with printed details, small rivets and a turn key, scratched edges, a shiny retro finish, a soft blurred colored backdrop",
-   "rev": 2,
+   "style": "a vintage tin wind-up toy, painted thin metal with printed details, small rivets and a turn key, scratched edges, a shiny retro finish",
+   "rev": 3,
    "picture": "wind-up-toy.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7733,14 +7724,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
    }
   },
   {
    "id": "capsule-toy",
    "cat": "3d-toys-and-miniatures",
    "name": "Capsule Toy",
-   "style": "a tiny molded plastic toy inside a transparent round vending capsule, a colorful bottom shell, bright plastic reflections, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a tiny molded plastic toy inside a transparent round vending capsule, a colorful bottom shell, bright plastic reflections",
+   "rev": 4,
    "picture": "capsule-toy.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7760,6 +7757,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
    }
   },
   {
@@ -7767,7 +7770,7 @@
    "cat": "3d-toys-and-miniatures",
    "name": "Acrylic Keychain",
    "style": "a transparent acrylic keychain, a flat colorful printed illustration, thick clear edges, a small drilled hole and a silver key ring, a soft blurred colored backdrop",
-   "rev": 3,
+   "rev": 5,
    "picture": "acrylic-keychain.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7814,6 +7817,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
+    }
    }
   },
   {
@@ -7853,8 +7862,8 @@
    "id": "3d-printed",
    "cat": "3d-toys-and-miniatures",
    "name": "3D Printed",
-   "style": "a 3D printed model, the whole subject printed in a single color of matte filament, fine visible layer lines, slightly stepped curves, a flat printed base, a soft blurred colored backdrop",
-   "rev": 4,
+   "style": "a 3D printed model, the whole subject printed in a single color of matte filament, fine visible layer lines, slightly stepped curves, a flat printed base",
+   "rev": 5,
    "picture": "3d-printed.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7873,6 +7882,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
     }
    }
   },
@@ -7907,8 +7922,8 @@
    "id": "voxel-art",
    "cat": "3d-toys-and-miniatures",
    "name": "Voxel Art",
-   "style": "voxel art, everything built from small cubes, blocky stepped shapes, details made of a few square blocks, soft cube shadows, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "voxel art, everything built from small cubes, blocky stepped shapes, details made of a few square blocks, soft cube shadows",
+   "rev": 4,
    "picture": "voxel-art.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7927,6 +7942,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
     }
    }
   },
@@ -8826,8 +8847,8 @@
    "id": "sticker-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Sticker Cartoon",
-   "style": "a cartoon sticker, thick white die-cut border, bold outlines, flat bright colors, a glossy shine, a soft blurred colored backdrop",
-   "rev": 2,
+   "style": "a cartoon sticker, thick white die-cut border, bold outlines, flat bright colors, a glossy shine",
+   "rev": 3,
    "picture": "sticker-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -8846,6 +8867,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a boy with messy hair and a red scarf, head and shoulders, on a soft blurred colored backdrop"
     }
    }
   },
@@ -9701,8 +9728,8 @@
    "id": "8-bit-sprite",
    "cat": "games-and-pixel",
    "name": "8-Bit Sprite",
-   "style": "8-bit pixel art, tiny low resolution pixels, only a few colors, blocky shapes, black outlines, a flat tile-based game look, a soft blurred colored backdrop",
-   "rev": 4,
+   "style": "8-bit pixel art, tiny low resolution pixels, only a few colors, blocky shapes, black outlines, a flat tile-based game look",
+   "rev": 5,
    "picture": "8-bit-sprite.avif",
    "tested": {
     "ideogram-4.6": {
@@ -9722,14 +9749,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small dragon, full body, sitting on a small grassy hill"
+    }
    }
   },
   {
    "id": "isometric-pixel",
    "cat": "games-and-pixel",
    "name": "Isometric Pixel",
-   "style": "isometric pixel art, a precise isometric view, crisp square pixels, a soft limited palette, tiny details, a soft blurred colored backdrop",
-   "rev": 4,
+   "style": "isometric pixel art, a precise isometric view, crisp square pixels, a soft limited palette, tiny details",
+   "rev": 5,
    "picture": "isometric-pixel.avif",
    "tested": {
     "ideogram-4.6": {
@@ -9748,6 +9781,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small dragon, full body, sitting on a small grassy hill"
     }
    }
   },
@@ -9986,8 +10025,8 @@
    "id": "low-poly-game",
    "cat": "games-and-pixel",
    "name": "Low Poly Game",
-   "style": "a low polygon 3D game look, large flat triangular facets, sharp geometric silhouettes, simple solid colors and soft sunlight, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a low polygon 3D game look, large flat triangular facets, sharp geometric silhouettes, simple solid colors and soft sunlight",
+   "rev": 4,
    "picture": "low-poly-game.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10007,14 +10046,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small dragon, full body, sitting, on a soft blurred colored backdrop"
+    }
    }
   },
   {
    "id": "voxel-blocks",
    "cat": "games-and-pixel",
    "name": "Voxel Blocks",
-   "style": "a voxel art render, built from small colored cubes, blocky shapes, soft cube shadows, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a voxel art render, built from small colored cubes, blocky shapes, soft cube shadows",
+   "rev": 4,
    "picture": "voxel-blocks.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10034,14 +10079,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small dragon, full body, sitting, on a soft blurred colored backdrop"
+    }
    }
   },
   {
    "id": "voxel-world",
    "cat": "games-and-pixel",
    "name": "Voxel World",
-   "style": "a 3D voxel game look, everything built from small solid colored cubes, stepped edges, blocky shadows, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "a 3D voxel game look, everything built from small solid colored cubes, stepped edges, blocky shadows",
+   "rev": 4,
    "picture": "voxel-world.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10060,6 +10111,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small dragon, full body, sitting, on a soft blurred colored backdrop"
     }
    }
   },
@@ -10766,8 +10823,8 @@
    "id": "isometric-infographic",
    "cat": "graphic-design-and-posters",
    "name": "Isometric Infographic",
-   "style": "an isometric infographic illustration style, clean pastel colors, thin outlines, simple flat shading, a soft blurred colored backdrop",
-   "rev": 3,
+   "style": "an isometric infographic illustration style, clean pastel colors, thin outlines, simple flat shading",
+   "rev": 4,
    "picture": "isometric-infographic.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10786,6 +10843,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wolf's head, from the front, on a soft blurred colored backdrop"
     }
    }
   },
@@ -11024,9 +11087,8 @@
    "id": "editorial-photo",
    "cat": "graphic-design-and-posters",
    "name": "Editorial Photo",
-   "style": "a glossy fashion editorial photo look, polished studio lighting, crisp detail, clean bold colors",
-   "rev": 3,
-   "picture": "editorial-photo.avif",
+   "style": "a fashion editorial photograph look, refined studio lighting, crisp detail, natural textures, clean bold colors",
+   "rev": 4,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -11034,7 +11096,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
-     "edit": "weak",
+     "edit": "works",
      "date": "2026-12-15"
     },
     "ming-0.2": {
@@ -11054,7 +11116,8 @@
      "label": "Subject",
      "default": "a woman in a black turtleneck, head and shoulders"
     }
-   }
+   },
+   "picture": "editorial-photo.avif"
   },
   {
    "id": "product-packaging",
@@ -11093,8 +11156,8 @@
    "id": "enamel-badge",
    "cat": "graphic-design-and-posters",
    "name": "Enamel Badge",
-   "style": "a collectible enamel pin badge, thick raised gold metal outlines, glossy flat colored enamel sections, a small polished metal rim, a soft blurred colored backdrop",
-   "rev": 2,
+   "style": "a collectible enamel pin badge, thick raised gold metal outlines, glossy flat colored enamel sections, a small polished metal rim",
+   "rev": 3,
    "picture": "enamel-badge.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11113,6 +11176,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wolf's head, from the front, on a soft blurred colored backdrop"
     }
    }
   },
@@ -11734,33 +11803,6 @@
    }
   },
   {
-   "id": "aqua-desktop",
-   "cat": "retro-eras",
-   "name": "Aqua Desktop",
-   "style": "a glossy early 2000s computer wallpaper look, transparent aqua bubbles, shiny glass buttons, vivid green and blue, sparkling water reflections",
-   "rev": 2,
-   "picture": "aqua-desktop.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "cyberpunk-neon",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Cyberpunk Neon",
@@ -12035,9 +12077,8 @@
    "id": "ancient-alien",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Ancient Alien",
-   "style": "an epic ancient-astronaut sci-fi film still, weathered ancient stone textures, a faint alien glow, hazy golden light",
-   "rev": 3,
-   "picture": "ancient-alien.avif",
+   "style": "an epic ancient-astronaut sci-fi film look, warm sandstone and bronze tones, a faint mysterious alien glow, hazy golden light, dust in the air, cinematic film grain",
+   "rev": 4,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -12053,10 +12094,11 @@
      "date": "2026-12-15"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "picture": "ancient-alien.avif"
   },
   {
    "id": "alien-fashion",
@@ -12378,9 +12420,8 @@
    "id": "frozen-fantasy",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Frozen Fantasy",
-   "style": "a frozen fantasy illustration, translucent ice textures, frost-covered surfaces, delicate ice crystals and pale blue light",
-   "rev": 1,
-   "picture": "frozen-fantasy.avif",
+   "style": "a winter fantasy painting, glittering frost and ice crystals, translucent blue ice, cold misty air and pale moonlit light",
+   "rev": 2,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -12399,7 +12440,8 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "picture": "frozen-fantasy.avif"
   },
   {
    "id": "castlecore",
@@ -12904,8 +12946,8 @@
    "id": "toy-brick-build",
    "cat": "special-effects-and-materials",
    "name": "Toy Brick Build",
-   "style": "a toy brick build, the whole subject built from small interlocking plastic bricks, round studs, glossy plastic, a soft blurred colored backdrop",
-   "rev": 2,
+   "style": "a toy brick build, the whole subject built from small interlocking plastic bricks, round studs, glossy plastic",
+   "rev": 3,
    "picture": "toy-brick-build.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12928,7 +12970,13 @@
    },
    "aka": [
     "Brick Toy"
-   ]
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting cat, seen from the side, full body, on a soft blurred colored backdrop"
+    }
+   }
   },
   {
    "id": "knitted-yarn",
@@ -13286,8 +13334,8 @@
    "id": "exploded-view",
    "cat": "special-effects-and-materials",
    "name": "Exploded View",
-   "style": "a technical exploded view illustration, the whole subject split into its separate parts floating apart in order, thin leader lines, clean engineering illustration, a soft blurred colored backdrop",
-   "rev": 2,
+   "style": "a technical exploded view illustration, the whole subject split into its separate parts floating apart in order, thin leader lines, clean engineering illustration",
+   "rev": 3,
    "picture": "exploded-view.avif",
    "tested": {
     "ideogram-4.6": {
@@ -13311,7 +13359,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a vintage film camera"
+     "default": "a vintage film camera, on a soft blurred colored backdrop"
     }
    }
   },
@@ -13703,15 +13751,14 @@
    "id": "product-studio",
    "cat": "photo-looks",
    "name": "Product Studio",
-   "style": "a clean commercial photograph look, soft even studio lighting, crisp detail, glossy highlights",
+   "style": "a clean commercial photograph look, soft even studio lighting, crisp detail, soft controlled reflections",
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a perfume bottle"
     }
    },
-   "rev": 4,
-   "picture": "product-studio.avif",
+   "rev": 5,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -13719,7 +13766,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
-     "edit": "weak",
+     "edit": "works",
      "date": "2026-12-15"
     },
     "ming-0.2": {
@@ -13730,7 +13777,8 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "picture": "product-studio.avif"
   },
   {
    "id": "luxury-product",
