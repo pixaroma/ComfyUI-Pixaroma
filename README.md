@@ -258,6 +258,12 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 16, 2026 · v1.4.282**
+- **XY Plot and Text:** XY Plot can now pick the prompt of Text Pixaroma, and picking the same setting again on a saved axis keeps its values.
+- **Load Image:** in Nodes 2.0 the INPUT and OUTPUT size cards sit beside the output dots, like in Classic.
+- **Load Image Mini:** in Nodes 2.0 a tall Mini has no empty band under the picture.
+- **All Pixaroma nodes:** in Nodes 2.0, holding Space and dragging over a node pans the canvas again, and the App builder can select their inputs.
+
 ### **December 15, 2026 · v1.4.280-v1.4.281**
 - **Inpaint Crop:** a Target above 2048 is no longer cut down to 2048 in keep shape and free mode, and the Target now goes up to 16384.
 - **Load Image, Load Image Mini and Prompt Reader:** in Nodes 2.0 on the newer ComfyUI frontend (1.61), the big empty space under the node is gone.
