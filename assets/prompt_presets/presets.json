@@ -16395,6 +16395,38 @@
    }
   },
   {
+   "id": "dusty-pastel-3d",
+   "cat": "pixa-moodboard",
+   "name": "Dusty Pastel 3D",
+   "style": "a stylized 3D render, the whole subject made of smooth soft matte vinyl, simple stylized forms, a muted color mood of dusty rose pink, teal, lavender and coral, soft diffuse studio light, soft shadows",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small adventurer girl with a big backpack and a wooden sword, full body, on a plain white background"
+    }
+   },
+   "picture": "dusty-pastel-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "ink-hatching-on-tan-paper",
    "cat": "pixa-moodboard",
    "name": "Ink Hatching on Tan Paper",
