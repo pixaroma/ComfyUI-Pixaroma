@@ -22875,6 +22875,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "ceramic-glaze-drip",
+   "cat": "pixa-inventions",
+   "name": "Ceramic Glaze Drip",
+   "style": "glossy ceramic with thick colored glaze dripping and pooling down every form, speckled stoneware showing through, rich glassy colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a kettle, the whole kettle in view"
+    }
+   },
+   "picture": "ceramic-glaze-drip.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "woodburned-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Woodburned Watercolor",
+   "style": "fine woodburned brown lines on pale plywood, soft watercolor tints washed over the wood grain, a warm handmade look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bonsai tree in a pot, the whole tree in view"
+    }
+   },
+   "picture": "woodburned-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cork-carving",
+   "cat": "pixa-inventions",
+   "name": "Cork Carving",
+   "style": "carved from natural cork, a porous speckled light brown texture, soft rounded cuts, a matte warm surface",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gazelle, full body"
+    }
+   },
+   "picture": "cork-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gold-thread-on-velvet",
+   "cat": "pixa-inventions",
+   "name": "Gold Thread on Velvet",
+   "style": "goldwork embroidery in shining metallic gold thread on deep emerald velvet, raised couched stitches, small gold sequins, rich and regal",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lobster, the whole lobster in view"
+    }
+   },
+   "picture": "gold-thread-on-velvet.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "matchstick-model",
+   "cat": "pixa-inventions",
+   "name": "Matchstick Model",
+   "style": "built from hundreds of wooden matchsticks glued side by side, red match heads as accents, fine wood texture, a handmade model look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a piano, the whole piano in view"
+    }
+   },
+   "picture": "matchstick-model.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
