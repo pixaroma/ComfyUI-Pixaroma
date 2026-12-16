@@ -21499,6 +21499,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "blacklight-glow-paint",
+   "cat": "pixa-inventions",
+   "name": "Blacklight Glow Paint",
+   "style": "glowing fluorescent paint under blacklight, vivid UV pink, acid green and orange on deep black, soft glowing edges, painterly strokes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a venus flytrap plant, the whole plant in view"
+    }
+   },
+   "picture": "blacklight-glow-paint.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gold-foil-linocut",
+   "cat": "pixa-inventions",
+   "name": "Gold Foil Linocut",
+   "style": "a black linocut print with shining gold foil accents, bold carved lines, white paper, crisp printed texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a snow monkey sitting, full body"
+    }
+   },
+   "picture": "gold-foil-linocut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "teal-orange-cinema-paint",
+   "cat": "pixa-inventions",
+   "name": "Teal Orange Cinema Paint",
+   "style": "a painterly illustration in a cinematic teal and orange palette, strong warm rim light, deep cool shadows, soft visible brush texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old diving helmet, the whole helmet in view"
+    }
+   },
+   "picture": "teal-orange-cinema-paint.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "icy-pastel-gouache",
+   "cat": "pixa-inventions",
+   "name": "Icy Pastel Gouache",
+   "style": "a soft gouache painting in icy pastel blues, lilac and white, tiny frosty sparkles, calm cold winter light, matte paint",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a polar bear, full body"
+    }
+   },
+   "picture": "icy-pastel-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
