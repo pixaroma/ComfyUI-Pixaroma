@@ -22331,6 +22331,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "soft-soap-carving",
+   "cat": "pixa-inventions",
+   "name": "Soft Soap Carving",
+   "style": "everything carved from smooth pastel soap, soft rounded edges, gentle knife marks, creamy matte surface, soft window light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a seal resting, full body"
+    }
+   },
+   "picture": "soft-soap-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "holographic-line-art",
+   "cat": "pixa-inventions",
+   "name": "Holographic Line Art",
+   "style": "fine black line art with shimmering holographic foil fills, rainbow metallic color shifts inside the shapes, white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crab, the whole crab in view"
+    }
+   },
+   "picture": "holographic-line-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
