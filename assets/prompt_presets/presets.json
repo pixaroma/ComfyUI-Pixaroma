@@ -1324,8 +1324,8 @@
    "id": "cubism",
    "cat": "art-movements",
    "name": "Cubism",
-   "style": "a cubist painting, fragmented geometric planes, several viewpoints at once, earthy colors",
-   "rev": 1,
+   "style": "a cubist painting, the forms broken into flat angular geometric planes, bold dark outlines, earthy ochre, brown and muted blue colors",
+   "rev": 2,
    "picture": "cubism.avif",
    "tested": {
     "ideogram-4.6": {
@@ -5887,8 +5887,8 @@
    "id": "gothic-gargoyle",
    "cat": "sculpture-and-carving",
    "name": "Gothic Gargoyle",
-   "style": "a weathered gothic limestone carving, the whole subject carved in rough gray limestone, crumbling edges, moss and water stains",
-   "rev": 4,
+   "style": "a weathered gothic limestone statue, the whole subject carved in gray limestone, worn crumbling edges, moss and water stains",
+   "rev": 5,
    "picture": "gothic-gargoyle.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10933,33 +10933,6 @@
    }
   },
   {
-   "id": "sticker-bomb",
-   "cat": "graphic-design-and-posters",
-   "name": "Sticker Bomb",
-   "style": "a sticker bomb collage, many glossy die-cut stickers, thick white borders, bright cartoon colors, overlapping on a metal surface",
-   "rev": 1,
-   "picture": "sticker-bomb.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "victorian-photo",
    "cat": "retro-eras",
    "name": "Victorian Photo",
@@ -11523,33 +11496,6 @@
    ]
   },
   {
-   "id": "y2k-chrome",
-   "cat": "retro-eras",
-   "name": "Y2K Chrome",
-   "style": "a Y2K style, shiny chrome and silver shapes, glossy bubble forms, baby blue and pink, sparkles, a futuristic metallic background",
-   "rev": 1,
-   "picture": "y2k-chrome.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "cyberpunk-neon",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Cyberpunk Neon",
@@ -11848,34 +11794,6 @@
    }
   },
   {
-   "id": "alien-fashion",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Alien Fashion",
-   "style": "a futuristic otherworldly look, the whole subject in opalescent iridescent materials, reflective sculpted surfaces, pearly extraterrestrial colors",
-   "rev": 4,
-   "picture": "alien-fashion.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "best": "people"
-  },
-  {
    "id": "lunar-light",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Lunar Light",
@@ -12034,99 +11952,6 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "magic-portal",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Magic Portal",
-   "style": "a cinematic fantasy still, an enormous circular portal of swirling golden light, bright sparks, windblown motion",
-   "rev": 2,
-   "picture": "magic-portal.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "floating-islands",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Floating Islands",
-   "style": "a fantasy painting, everything on an enormous floating island with an exposed rocky underside, hanging roots, waterfalls spilling into clouds, golden light",
-   "rev": 2,
-   "picture": "floating-islands.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a small castle with a waterfall"
-    }
-   }
-  },
-  {
-   "id": "underwater-kingdom",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Underwater Kingdom",
-   "style": "an underwater fantasy illustration, floating bubbles, flowing motion, bright sunbeams filtering through turquoise water, pearl and coral accents",
-   "rev": 2,
-   "picture": "underwater-kingdom.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an underwater city with coral towers"
     }
    }
   },
@@ -12311,8 +12136,8 @@
    "id": "film-noir",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Film Noir",
-   "style": "a film noir still, black and white, hard venetian blind shadows, a smoky haze, wet reflective surfaces, high contrast",
-   "rev": 2,
+   "style": "a film noir still, black and white, hard venetian blind shadows, a smoky haze, high contrast",
+   "rev": 3,
    "picture": "film-noir.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12489,63 +12314,6 @@
      "default": "an indoor swimming pool"
     }
    }
-  },
-  {
-   "id": "tiny-world",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Tiny World",
-   "style": "a whimsical fantasy photograph, the subject tiny among enormous everyday objects, giant dew drops, shallow macro focus",
-   "rev": 2,
-   "picture": "tiny-world.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "liquid-chrome",
-   "cat": "special-effects-and-materials",
-   "name": "Liquid Chrome",
-   "style": "the whole subject made of liquid chrome metal, a mirror-smooth silver surface, flowing melted shapes, sharp reflections",
-   "rev": 2,
-   "picture": "liquid-chrome.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    }
-   },
-   "aka": [
-    "Mirror Chrome"
-   ]
   },
   {
    "id": "solid-gold",
@@ -12861,33 +12629,6 @@
    }
   },
   {
-   "id": "particle-sculpture",
-   "cat": "special-effects-and-materials",
-   "name": "Particle Sculpture",
-   "style": "the whole subject made from millions of floating glowing golden particles, half dissolving into the air, a dark void",
-   "rev": 5,
-   "picture": "particle-sculpture.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "bioluminescent",
    "cat": "special-effects-and-materials",
    "name": "Bioluminescent",
@@ -12997,60 +12738,6 @@
    }
   },
   {
-   "id": "pixel-sorting",
-   "cat": "special-effects-and-materials",
-   "name": "Pixel Sorting",
-   "style": "a pixel sorting artwork, long vertical streaks of color pulled from the subject, sharp rectangular trails and recognizable fragments of the original image",
-   "rev": 1,
-   "picture": "pixel-sorting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "kaleidoscope",
-   "cat": "special-effects-and-materials",
-   "name": "Kaleidoscope",
-   "style": "a kaleidoscopic image, repeated mirrored slices of the subject, precise radial symmetry, colorful geometric patterns and a central star-shaped arrangement",
-   "rev": 1,
-   "picture": "kaleidoscope.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "wireframe",
    "cat": "special-effects-and-materials",
    "name": "Wireframe",
@@ -13117,33 +12804,6 @@
    "style": "an X-ray scan, glowing blue-white inner structure visible through translucent surfaces, a black background",
    "rev": 2,
    "picture": "x-ray.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "thermal-camera",
-   "cat": "special-effects-and-materials",
-   "name": "Thermal Camera",
-   "style": "a thermal imaging picture, false colors from purple to orange, yellow and white, heat glow",
-   "rev": 2,
-   "picture": "thermal-camera.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -13835,39 +13495,6 @@
    }
   },
   {
-   "id": "infrared-dream",
-   "cat": "photo-looks",
-   "name": "Infrared Dream",
-   "style": "an infrared film photograph, glowing white foliage, darkened deep blue tones, pink and red casts, a dreamy soft glow",
-   "rev": 2,
-   "picture": "infrared-dream.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a forest beside a lake"
-    }
-   }
-  },
-  {
    "id": "drone-top-down",
    "cat": "photo-looks",
    "name": "Drone Top Down",
@@ -14072,8 +13699,8 @@
    "id": "photo-booth-print",
    "cat": "photo-looks",
    "name": "Photo Booth Print",
-   "style": "a vintage photo booth print, four small black and white photographs stacked vertically, direct flash, narrow white borders, the print photographed on a dark blurred backdrop",
-   "rev": 4,
+   "style": "a vintage photo booth print, a vertical row of three small black and white photographs, a different pose in each, direct flash, narrow white borders, the print lying on a dark table",
+   "rev": 5,
    "picture": "photo-booth-print.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14092,6 +13719,12 @@
     "krea2": {
      "t2i": "weak",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woman in her thirties with dark hair, laughing, winking and making a funny face"
     }
    }
   },
@@ -14455,34 +14088,6 @@
     },
     "flux2-klein": {
      "edit": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "straighten-photo",
-   "cat": "edit-prompts",
-   "name": "Straighten Photo",
-   "sub": "Camera and framing",
-   "style": "",
-   "text": {
-    "edit": "Straighten the horizon and correct tilted vertical lines in {area}. Keep the original subject proportions, perspective, colors and as much of the existing photograph as possible."
-   },
-   "rev": 1,
-   "fields": {
-    "area": {
-     "label": "Area",
-     "default": "the whole photo"
-    }
-   },
-   "picture": "straighten-photo.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "edit": "weak",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "edit": "fails",
      "date": "2026-12-15"
     }
    }
@@ -15308,34 +14913,6 @@
    }
   },
   {
-   "id": "collectible-figure",
-   "cat": "edit-prompts",
-   "name": "Collectible Figure",
-   "sub": "Fun",
-   "style": "",
-   "text": {
-    "edit": "Turn {person} into a small painted collectible figure standing on a display base beside a matching illustrated box. Preserve recognizable features, clothing colors and accessories."
-   },
-   "rev": 1,
-   "fields": {
-    "person": {
-     "label": "Person",
-     "default": "the woman"
-    }
-   },
-   "picture": "collectible-figure.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "edit": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "pet-costume",
    "cat": "edit-prompts",
    "name": "Pet Costume",
@@ -15359,34 +14936,6 @@
     },
     "flux2-klein": {
      "edit": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "pet-as-human",
-   "cat": "edit-prompts",
-   "name": "Pet as Human",
-   "sub": "Fun",
-   "style": "",
-   "text": {
-    "edit": "Reimagine this pet as an adult human in {outfit}. Translate the fur colors, distinctive markings, expression and personality into human features. Keep the original setting and pose where possible."
-   },
-   "rev": 2,
-   "fields": {
-    "outfit": {
-     "label": "Outfit",
-     "default": "a tweed jacket"
-    }
-   },
-   "picture": "pet-as-human.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "edit": "fails",
      "date": "2026-12-15"
     }
    }
