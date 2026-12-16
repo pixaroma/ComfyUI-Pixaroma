@@ -21051,6 +21051,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "neon-ukiyo-print",
+   "cat": "pixa-inventions",
+   "name": "Neon Ukiyo Print",
+   "style": "a Japanese woodblock print look, flat color areas, fine black outlines, visible wood grain, printed in neon magenta, electric cyan and deep black",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a heron standing in shallow water, the whole bird in view"
+    }
+   },
+   "picture": "neon-ukiyo-print.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "graphite-and-gold-leaf",
+   "cat": "pixa-inventions",
+   "name": "Graphite and Gold Leaf",
+   "style": "a fine graphite pencil drawing, soft gray tones on white paper, delicate shading, a few shining gold leaf accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old violin, the whole violin in view"
+    }
+   },
+   "picture": "graphite-and-gold-leaf.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gold-wire-enamel",
+   "cat": "pixa-inventions",
+   "name": "Gold Wire Enamel",
+   "style": "everything made of cloisonne enamel, thin gold wire outlines filled with glossy colored enamel, turquoise, coral and cobalt, a polished shine",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pangolin, full body"
+    }
+   },
+   "picture": "gold-wire-enamel.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
