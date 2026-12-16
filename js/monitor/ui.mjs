@@ -139,9 +139,14 @@ export function injectCSS() {
     // Click-through so dragging and right-clicking reach the canvas and the node
     // behaves like a node ... EXCEPT the buttons, which are the one thing on this
     // face you are meant to press. The button rule has one more class than the
-    // blanket rule, so it wins even though both are !important.
+    // blanket rule, so it wins even though both are !important. NOT while core
+    // has the node off (`.lg-node.pointer-events-none`: Space-to-pan, App builder
+    // select, placing): then the page-wide rule in shared/nodes2.mjs must win, and
+    // this one was equally specific AND later in the page, so it beat it (a
+    // Space+drag from a button did not pan, measured 2026-12-16). The :not() adds
+    // a class, so it still beats the blanket rule when the node is on.
     ".lg-node:has(.pix-mon-root) .lg-node-widgets,.lg-node:has(.pix-mon-root) .lg-node-widgets *{pointer-events:none!important;}",
-    ".lg-node:has(.pix-mon-root) .pix-mon-btn{pointer-events:auto!important;}",
+    ".lg-node:not(.pointer-events-none):has(.pix-mon-root) .pix-mon-btn{pointer-events:auto!important;}",
 
     // ── the settings panel ────────────────────────────────────────────────
     // Plain px, NOT scaled: a settings panel is a workbench beside the canvas,

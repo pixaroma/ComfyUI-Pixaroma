@@ -8,6 +8,36 @@
 
 import { app } from "../../../scripts/app.js";
 
+// ── Core's "widgets off" wins over our own pointer-events:auto ───────────────
+// Core turns a Nodes 2.0 node OFF with the class `pointer-events-none` on the
+// `.lg-node` element (it is `pointer-events-auto` otherwise): while Space is
+// held to pan (read-only canvas), in the App builder's "select inputs" mode and
+// while a new node is being placed. Children only INHERIT that none, so every
+// face that gives its controls an explicit auto (a none root / band with
+// `> * {pointer-events:auto}`, UI#45) or writes an inline auto on core's slot
+// column kept catching the pointer: a Space+drag starting there did not pan,
+// and a builder click did not reach core's input-select wrapper. Measured
+// 2026-12-16 (Reference Images, Video Tools, Longest Side; `_nodes2-migration.md`
+// (6), sweep `D:\Claude Tests\_li_lift_2026_12_16\space_pan_sweep.mjs`). ONE
+// page-wide rule: only our `pix-` elements and core's slots, only while core
+// has the node off; !important so it also beats an inline auto. Core's own
+// builder wrapper has no `pix-` class and keeps its click. Classic has no
+// `.lg-node`, so the rule is inert there. Injected once per page (a second copy
+// of this module finds the id).
+(function injectWidgetsOffCSS() {
+  try {
+    if (typeof document === "undefined" || document.getElementById("pix-n2-widgets-off")) return;
+    const s = document.createElement("style");
+    s.id = "pix-n2-widgets-off";
+    s.textContent =
+      ".lg-node.pointer-events-none [class*=\"pix-\"]," +
+      ".lg-node.pointer-events-none:has([class*=\"pix-\"]) :has(> .lg-slot)," +
+      ".lg-node.pointer-events-none:has([class*=\"pix-\"]) .lg-slot," +
+      ".lg-node.pointer-events-none:has([class*=\"pix-\"]) .lg-slot *{pointer-events:none !important;}";
+    document.head.appendChild(s);
+  } catch { /* no DOM: nothing to do */ }
+})();
+
 /**
  * Effective backing-store scale (device pixels per LAYOUT pixel) for a DOM
  * `<canvas>` widget in Nodes 2.0.
