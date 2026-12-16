@@ -22109,6 +22109,38 @@
    }
   },
   {
+   "id": "bauhaus-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Bauhaus Watercolor",
+   "style": "every subject itself simplified into flat circles, triangles and squares, Bauhaus style, painted in loose red, yellow and blue watercolor washes, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a puffin, the whole bird in view"
+    }
+   },
+   "picture": "bauhaus-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "neon-scratchboard",
    "cat": "pixa-inventions",
    "name": "Neon Scratchboard",
