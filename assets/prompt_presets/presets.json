@@ -16858,6 +16858,38 @@
    }
   },
   {
+   "id": "retro-future-chrome-3d",
+   "cat": "pixa-moodboard",
+   "name": "Retro-Future Chrome 3D",
+   "style": "a glossy retro-futuristic 3D cartoon render, everything simplified into smooth rounded toy-like shapes with exaggerated proportions, glossy lacquered paint and polished chrome details, soft white studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cute retro rocket ship with round portholes, on a plain white background"
+    }
+   },
+   "picture": "retro-future-chrome-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "sculpted-3d-cartoon",
    "cat": "pixa-moodboard",
    "name": "Sculpted 3D Cartoon",
@@ -17530,6 +17562,38 @@
    }
   },
   {
+   "id": "red-and-green-nouveau",
+   "cat": "pixa-moodboard",
+   "name": "Red and Green Nouveau",
+   "style": "an illustration of flowing curved organic lines, fine engraved hatching inside the shapes, thin golden brown outlines, a limited palette of deep red, leaf green and soft gold on warm cream paper, the picture filling the whole canvas edge to edge",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a swan gliding among water lilies"
+    }
+   },
+   "picture": "red-and-green-nouveau.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "glowing-night-character-art",
    "cat": "pixa-moodboard",
    "name": "Glowing Night Character Art",
@@ -17958,6 +18022,38 @@
     }
    },
    "picture": "glowing-3d-game-prop.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bright-surreal-painting",
+   "cat": "pixa-moodboard",
+   "name": "Bright Surreal Painting",
+   "style": "a dreamy surreal storybook painting, smooth stylized painterly brushwork, soft simplified rounded forms, a bright clear blue sky, crisp daylight, vivid saturated colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a giant seashell house resting on a calm sea"
+    }
+   },
+   "picture": "bright-surreal-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
