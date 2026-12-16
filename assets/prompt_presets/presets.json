@@ -15312,6 +15312,26 @@
    }
   },
   {
+   "id": "digital-sculpt",
+   "cat": "pixa-moodboard",
+   "name": "Digital Sculpt",
+   "style": "a stylized digital sculpture render, smooth matte gray clay material, chunky exaggerated forms, crisp beveled edges, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a fantasy treasure chest with horns and spikes, on a dark gray backdrop"
+    }
+   },
+   "picture": "digital-sculpt.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "vivid-paint-splash",
    "cat": "pixa-moodboard",
    "name": "Vivid Paint Splash",
@@ -15675,6 +15695,26 @@
    }
   },
   {
+   "id": "rusty-sci-fi-painting",
+   "cat": "pixa-moodboard",
+   "name": "Rusty Sci-Fi Painting",
+   "style": "a gritty painterly sci-fi illustration, rough visible brush strokes, worn chipped paint and scratches on every surface, sun-faded white, teal and rust orange colors, bright harsh sunlight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old robot wearing a red scarf, head and shoulders, against a clear blue sky"
+    }
+   },
+   "picture": "rusty-sci-fi-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "punk-ink-splash",
    "cat": "pixa-moodboard",
    "name": "Punk Ink Splash",
@@ -15687,6 +15727,26 @@
     }
    },
    "picture": "punk-ink-splash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "blue-concept-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Blue Concept Sketch",
+   "style": "a loose cartoon concept sketch, quick dark blue pencil lines, flat light teal marker shading in one color, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a whimsical mushroom cottage with round windows and a crooked chimney"
+    }
+   },
+   "picture": "blue-concept-sketch.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -15795,6 +15855,26 @@
    }
   },
   {
+   "id": "fantasy-game-prop",
+   "cat": "pixa-moodboard",
+   "name": "Fantasy Game Prop",
+   "style": "a stylized fantasy game art painting, the whole subject with chunky exaggerated whimsical proportions, soft painterly textures, teal and warm orange colors, soft even light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crooked little tavern with a curly roof, on a light gray backdrop"
+    }
+   },
+   "picture": "fantasy-game-prop.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "vintage-ornament",
    "cat": "pixa-moodboard",
    "name": "Vintage Ornament",
@@ -15807,6 +15887,46 @@
     }
    },
    "picture": "vintage-ornament.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "toned-paper-study",
+   "cat": "pixa-moodboard",
+   "name": "Toned Paper Study",
+   "style": "a fantasy character study in colored pencil and pastel, loose red-brown sketch lines, soft blended painterly shading, muted warm colors, tan toned paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grumpy dwarf warrior with a braided beard, head and shoulders"
+    }
+   },
+   "picture": "toned-paper-study.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "colored-scribble-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Colored Scribble Sketch",
+   "style": "a scribbly ballpoint pen sketch, loose tangled blue ink lines, bright colored pencil touches of pink, yellow, green and blue, a playful cartoon look, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a goofy moose with a big nose, head and shoulders"
+    }
+   },
+   "picture": "colored-scribble-sketch.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
