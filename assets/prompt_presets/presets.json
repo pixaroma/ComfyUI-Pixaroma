@@ -198,7 +198,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wolf's head, from the front"
+     "default": "a portrait of a man with a short beard, with the title \"WILD\" in simple bold letters"
     }
    }
   },
@@ -3526,7 +3526,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lighthouse on a rocky coast"
+     "default": "a lighthouse on a rocky coast, with the title \"NORTH COAST\" in bold letters"
     }
    }
   },
@@ -7529,40 +7529,6 @@
    }
   },
   {
-   "id": "3d-caricature",
-   "cat": "3d-toys-and-miniatures",
-   "name": "3D Caricature",
-   "style": "a 3D caricature render, the whole subject with playfully exaggerated proportions, oversized distinctive shapes, glossy stylized render",
-   "rev": 3,
-   "picture": "3d-caricature.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "best": "people and animals",
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a raccoon standing, full body, arms down, in a cozy living room"
-    }
-   }
-  },
-  {
    "id": "bobblehead",
    "cat": "3d-toys-and-miniatures",
    "name": "Bobblehead",
@@ -7659,33 +7625,6 @@
     "subject": {
      "label": "Subject",
      "default": "a raccoon standing, full body, arms down, on a soft blurred colored backdrop"
-    }
-   }
-  },
-  {
-   "id": "nesting-dolls",
-   "cat": "3d-toys-and-miniatures",
-   "name": "Nesting Dolls",
-   "style": "a set of painted wooden nesting dolls, rounded pear shaped forms, matching decorative painted patterns, progressively smaller versions in a row",
-   "rev": 2,
-   "picture": "nesting-dolls.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "fails",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
     }
    }
   },
@@ -8003,39 +7942,6 @@
    }
   },
   {
-   "id": "tilt-shift-miniature",
-   "cat": "3d-toys-and-miniatures",
-   "name": "Tilt-Shift Miniature",
-   "style": "a tilt-shift miniature photo, everything looking like a tiny toy model, blurred top and bottom, saturated colors",
-   "rev": 2,
-   "picture": "tilt-shift-miniature.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "fails",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a busy town square with a fountain"
-    }
-   }
-  },
-  {
    "id": "model-railway",
    "cat": "3d-toys-and-miniatures",
    "name": "Model Railway",
@@ -8099,8 +8005,8 @@
    "id": "paper-shadow-box",
    "cat": "3d-toys-and-miniatures",
    "name": "Paper Shadow Box",
-   "style": "a layered paper cut artwork, the whole subject built from stacked cut paper layers with depth, soft shadows between layers, a glowing backlight",
-   "rev": 3,
+   "style": "a layered cut paper artwork, the subject itself cut out of colored paper with visible paper edges, a few cut paper layers of scenery behind it, soft shadows between the layers",
+   "rev": 4,
    "picture": "paper-shadow-box.avif",
    "tested": {
     "ideogram-4.6": {
@@ -8179,39 +8085,6 @@
     "subject": {
      "label": "Subject",
      "default": "a cozy two-story house"
-    }
-   }
-  },
-  {
-   "id": "book-nook",
-   "cat": "3d-toys-and-miniatures",
-   "name": "Book Nook",
-   "style": "a miniature book nook between two real books, a deep narrow alley, tiny glowing windows, handcrafted details and warm hidden lights, a soft blurred colored backdrop",
-   "rev": 2,
-   "picture": "book-nook.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a narrow alley with lanterns"
     }
    }
   },
@@ -8949,33 +8822,6 @@
    }
   },
   {
-   "id": "cartoon-double",
-   "cat": "animation-and-cartoons",
-   "name": "Cartoon Double",
-   "style": "a mixed media cartoon photograph, a small hand drawn cartoon version of the main subject beside the original, matching colors and playful exaggerated features",
-   "rev": 2,
-   "picture": "cartoon-double.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "weak",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "doodle-overlay",
    "cat": "animation-and-cartoons",
    "name": "Doodle Overlay",
@@ -9151,33 +8997,6 @@
    "style": "a paper cutout animation, flat cut paper shapes with pinned joints, rough scissor edges, visible layers, soft shadows, a textured paper background",
    "rev": 2,
    "picture": "cutout-animation.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "shadow-puppets",
-   "cat": "animation-and-cartoons",
-   "name": "Shadow Puppets",
-   "style": "a shadow puppet animation frame, crisp black articulated silhouettes, delicate cutout details, visible hinged joints, a glowing amber backlight",
-   "rev": 2,
-   "picture": "shadow-puppets.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -9475,8 +9294,8 @@
    "id": "newspaper-comic",
    "cat": "comics-and-manga",
    "name": "Newspaper Comic",
-   "style": "a three-panel newspaper comic, simple rounded shapes, expressive black pen lines, sparse backgrounds, white gutters and slightly yellowed newsprint",
-   "rev": 2,
+   "style": "a newspaper comic of exactly three panels side by side, simple rounded shapes, expressive black pen lines, sparse backgrounds, white gutters and slightly yellowed newsprint",
+   "rev": 3,
    "picture": "newspaper-comic.avif",
    "tested": {
     "ideogram-4.6": {
@@ -9496,14 +9315,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cat jumps at a fish bowl, misses, and lands in a laundry basket"
+    }
    }
   },
   {
    "id": "four-panel-manga",
    "cat": "comics-and-manga",
    "name": "Four-Panel Manga",
-   "style": "a four-panel vertical comedy manga, simple expressive cartoon drawing, exaggerated reactions, small motion marks, pale screentone shadows and evenly spaced rectangular frames",
-   "rev": 2,
+   "style": "a four-panel comedy manga of exactly four panels stacked in one column, simple expressive cartoon drawing, exaggerated reactions, small motion marks, pale screentone shadows",
+   "rev": 3,
    "picture": "four-panel-manga.avif",
    "tested": {
     "ideogram-4.6": {
@@ -9522,6 +9347,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cat sees a fish bowl, jumps at it, misses, and lands in a laundry basket"
     }
    }
   },
@@ -9804,7 +9635,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small dragon, full body, sitting on a grassy hill under a blue sky"
+     "default": "a cozy cottage with a garden on a grassy hill under a blue sky"
     }
    }
   },
@@ -9842,60 +9673,6 @@
    "style": "an old monochrome handheld game look, only four shades of olive green, chunky square pixels, a faint LCD pixel grid",
    "rev": 2,
    "picture": "green-handheld.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "sprite-sheet",
-   "cat": "games-and-pixel",
-   "name": "Sprite Sheet",
-   "style": "a game sprite sheet, matching small pixel drawings of the subject in several animation frames, evenly spaced rows on a plain light background",
-   "rev": 2,
-   "picture": "sprite-sheet.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
-   "id": "top-down-rpg",
-   "cat": "games-and-pixel",
-   "name": "Top Down RPG",
-   "style": "a 16-bit top-down role-playing game look, chunky pixel art, square tile textures, a bright limited palette",
-   "rev": 3,
-   "picture": "top-down-rpg.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -9973,39 +9750,6 @@
     "subject": {
      "label": "Subject",
      "default": "a small farm with a red barn and a vegetable patch"
-    }
-   }
-  },
-  {
-   "id": "racing-arcade",
-   "cat": "games-and-pixel",
-   "name": "Racing Arcade",
-   "style": "a glossy arcade game render, motion-streaked colors, bright neon speed lines, high speed energy",
-   "rev": 4,
-   "picture": "racing-arcade.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a red sports car"
     }
    }
   },
@@ -10374,7 +10118,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mountain village by a lake"
+     "default": "a mountain village by a lake, with the title \"ALPINE LAKES\" in bold letters"
     }
    }
   },
@@ -10484,6 +10228,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"WILD\" in simple bold letters"
+    }
    }
   },
   {
@@ -10510,6 +10260,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a man walking alone across a snowy field, with the title \"WILD\" in simple letters"
     }
    }
   },
@@ -10784,33 +10540,6 @@
    }
   },
   {
-   "id": "grainy-gradient",
-   "cat": "graphic-design-and-posters",
-   "name": "Grainy Gradient",
-   "style": "a modern gradient poster style, smooth blurred color blobs, grainy noise texture, a soft glow",
-   "rev": 2,
-   "picture": "grainy-gradient.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "flat-vector",
    "cat": "graphic-design-and-posters",
    "name": "Flat Vector",
@@ -11064,7 +10793,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an elephant standing on a drum"
+     "default": "an elephant standing on a drum, with the title \"CIRCUS\" in bold letters"
     }
    }
   },
@@ -11097,7 +10826,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a basketball player jumping to the hoop"
+     "default": "a basketball player jumping to the hoop, with the title \"GAME DAY\" in bold letters"
     }
    }
   },
