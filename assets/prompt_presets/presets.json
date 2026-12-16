@@ -19869,6 +19869,102 @@
    }
   },
   {
+   "id": "moonlit-chalk-pastel",
+   "cat": "pixa-inventions",
+   "name": "Moonlit Chalk Pastel",
+   "style": "a soft chalk pastel drawing on dark blue paper, dusty powdery strokes, glowing moonlit highlights, lavender, mint and pale gold, a dreamy quiet mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a moth resting on a twig, the whole moth in view"
+    }
+   },
+   "picture": "moonlit-chalk-pastel.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "atomic-age-flat",
+   "cat": "pixa-inventions",
+   "name": "Atomic Age Flat",
+   "style": "a mid-century atomic age illustration, flat geometric shapes, small starburst accents, dry brush texture, turquoise, tangerine and cream colors, subtle grain",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage jukebox, the whole jukebox in view"
+    }
+   },
+   "picture": "atomic-age-flat.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-woodblock-print",
+   "cat": "pixa-inventions",
+   "name": "Pastel Woodblock Print",
+   "style": "a woodblock print look, flat colors with fine carved outlines, visible wood grain texture, pastel peach, sea green and deep indigo, calm balanced shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a flamingo standing on one leg, full body"
+    }
+   },
+   "picture": "pastel-woodblock-print.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "glowing-stained-glass",
    "cat": "pixa-inventions",
    "name": "Glowing Stained Glass",
