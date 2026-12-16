@@ -18057,6 +18057,230 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "vibrant-folk-botanical",
+   "cat": "pixa-moodboard",
+   "name": "Vibrant Folk Botanical",
+   "style": "a vibrant flat botanical illustration, bold stylized leaves and plants, fine dotted details and thin gold lines, hot pink, cobalt blue, coral and teal colors, rich deep purple tones, soft gouache texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a blooming lotus surrounded by big leaves and berries, on a deep purple background"
+    }
+   },
+   "picture": "vibrant-folk-botanical.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "moody-glow-game-art",
+   "cat": "pixa-moodboard",
+   "name": "Moody Glow Game Art",
+   "style": "a moody stylized game concept painting, soft blurred painterly shapes, deep plum, crimson and dark teal shadows, a vivid toxic green glow, misty atmospheric depth",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old stone well glowing with green light in a misty dark forest clearing"
+    }
+   },
+   "picture": "moody-glow-game-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cute-folk-flat-portrait",
+   "cat": "pixa-moodboard",
+   "name": "Cute Folk Flat Portrait",
+   "style": "a cute flat vector illustration, simple rounded shapes, rosy cheeks, little feathers, flowers and folk dot motifs, warm orange, coral, mustard and teal colors, soft grain texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a cheerful old gardener with a straw hat, on a white background"
+    }
+   },
+   "picture": "cute-folk-flat-portrait.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "speckled-grain-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Speckled Grain Illustration",
+   "style": "a playful flat illustration with heavy speckled grain texture, quirky simple shapes, chalky white, lavender, slate purple and bright orange colors, soft noisy shading",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a smiling sea monster rising out of a small lake, on a dark slate background"
+    }
+   },
+   "picture": "speckled-grain-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "misty-storybook-forest",
+   "cat": "pixa-moodboard",
+   "name": "Misty Storybook Forest",
+   "style": "a delicate storybook gouache illustration, fine slender linework, tiny glowing golden specks, muted teal, sage green and cream colors, soft layered brushwork, a quiet magical mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small wooden footbridge over a forest stream at dusk"
+    }
+   },
+   "picture": "misty-storybook-forest.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "blue-night-glow-painting",
+   "cat": "pixa-moodboard",
+   "name": "Blue Night Glow Painting",
+   "style": "a stylized digital painting at night, smooth flat painted shapes, deep cobalt and navy blues, glowing coral red and soft cyan light, luminous highlights, a magical calm mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red panda sitting on a mossy log in a dark forest, full body"
+    }
+   },
+   "picture": "blue-night-glow-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "round-vignette-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Round Vignette Illustration",
+   "style": "a vibrant digital illustration composed as a round vignette, the scene shaped into a circle on a plain white background, lush magenta, violet, red and orange colors, glowing warm light, soft painterly shading",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small cabin by a campfire under a starry night sky"
+    }
+   },
+   "picture": "round-vignette-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
