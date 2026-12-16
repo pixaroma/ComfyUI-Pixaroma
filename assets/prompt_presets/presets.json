@@ -21627,6 +21627,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "glitter-gel-pen",
+   "cat": "pixa-inventions",
+   "name": "Glitter Gel Pen",
+   "style": "a glittery gel pen drawing on black paper, sparkly pastel and metallic lines, playful hand-drawn doodle style",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a phoenix, the whole bird in view"
+    }
+   },
+   "picture": "glitter-gel-pen.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "mediterranean-gouache",
+   "cat": "pixa-inventions",
+   "name": "Mediterranean Gouache",
+   "style": "a gouache painting in sun-washed Mediterranean colors, chalky whites, cobalt blue, terracotta and olive green, bright midday light, flat crisp shadows",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lemon tree, the whole tree in view"
+    }
+   },
+   "picture": "mediterranean-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
