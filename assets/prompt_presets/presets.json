@@ -19995,6 +19995,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "ink-and-wash-sketch",
+   "cat": "pixa-inventions",
+   "name": "Ink and Wash Sketch",
+   "style": "a loose urban sketch, quick confident ink lines with transparent watercolor washes, a few drips, warm muted colors, on cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old water mill by a stream, the whole mill in view"
+    }
+   },
+   "picture": "ink-and-wash-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "iridescent-dream-3d",
+   "cat": "pixa-inventions",
+   "name": "Iridescent Dream 3D",
+   "style": "an iridescent 3D render, smooth glossy surfaces shifting pink, violet and teal, soft dreamy glow, a pastel haze",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a jellyfish drifting, the whole jellyfish in view"
+    }
+   },
+   "picture": "iridescent-dream-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sunset-grain-vector",
+   "cat": "pixa-inventions",
+   "name": "Sunset Grain Vector",
+   "style": "a flat vector illustration with soft gradient light, fine noise grain, warm sunset orange, coral and deep purple, simple layered shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a camel walking across sand dunes, full body"
+    }
+   },
+   "picture": "sunset-grain-vector.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "satin-thread-embroidery",
+   "cat": "pixa-inventions",
+   "name": "Satin Thread Embroidery",
+   "style": "an embroidery look, everything stitched in thick glossy satin thread, visible stitch texture, bold simple shapes, bright folk colors on natural linen",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bumblebee on a clover flower, the whole bee in view"
+    }
+   },
+   "picture": "satin-thread-embroidery.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
