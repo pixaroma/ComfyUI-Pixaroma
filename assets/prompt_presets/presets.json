@@ -15277,7 +15277,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a knight's helmet with a tall plume"
+     "default": "a steampunk airship with patched balloon sails"
     }
    },
    "picture": "game-concept-sketch.avif",
@@ -15309,7 +15309,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a jaguar warrior's face, seen from the front"
+     "default": "a large sea turtle"
     }
    },
    "text": {
@@ -15344,7 +15344,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fantasy treasure chest with horns and spikes, on a dark gray backdrop"
+     "default": "a rhino's head, on a dark gray backdrop"
     }
    },
    "picture": "digital-sculpt.avif",
@@ -15376,7 +15376,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tiger looking up, on a black background"
+     "default": "a howling wolf, on a black background"
     }
    },
    "picture": "vivid-paint-splash.avif",
@@ -15408,7 +15408,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small potted cactus, on a pale turquoise backdrop"
+     "default": "a little hot air balloon with a basket, on a pale turquoise backdrop"
     }
    },
    "picture": "glossy-candy-3d.avif",
@@ -15440,7 +15440,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a dancer with long flowing hair, full body"
+     "default": "a leaping dolphin"
     }
    },
    "text": {
@@ -15475,7 +15475,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small round monster with big eyes, full body, in a glowing night forest"
+     "default": "a chubby baby dragon hatching from a cracked egg, full body, on a mossy rock at night"
     }
    },
    "picture": "glossy-game-cartoon.avif",
@@ -15507,7 +15507,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a knight in armor, head and shoulders"
+     "default": "a roaring lion's head"
     }
    },
    "picture": "ornate-ink-emblem.avif",
@@ -15539,7 +15539,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a forest king with antlers and a long beard, waist up"
+     "default": "a winged unicorn rearing up, full body"
     }
    },
    "picture": "smooth-fantasy-line-art.avif",
@@ -15571,7 +15571,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grumpy old troll, full body"
+     "default": "a cranky pirate captain with a peg leg and a parrot on his shoulder, full body"
     }
    },
    "picture": "bold-ink-cartoon.avif",
@@ -15603,7 +15603,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young woman in a beanie and a hoodie, head and shoulders, on a light gray backdrop"
+     "default": "a smiling chef with a tall white hat, head and shoulders, on a light gray backdrop"
     }
    },
    "picture": "3d-avatar.avif",
@@ -15635,7 +15635,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small cute astronaut cat, full body"
+     "default": "a cheerful octopus wearing a tiny top hat, full body"
     }
    },
    "picture": "varied-line-art.avif",
@@ -15667,7 +15667,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an owl, seen from the front"
+     "default": "a hummingbird with spread wings, seen from the front"
     }
    },
    "picture": "layered-wood-mandala.avif",
@@ -15699,7 +15699,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man's face with closed eyes"
+     "default": "a whale floating through the clouds"
     }
    },
    "picture": "surreal-graphite.avif",
@@ -15731,7 +15731,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little fox, full body, on a white backdrop"
+     "default": "a baby panda eating bamboo, full body, on a white backdrop"
     }
    },
    "picture": "adorable-cartoon.avif",
@@ -15763,7 +15763,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an astronaut in a helmet, head and shoulders"
+     "default": "a raven perched on a branch"
     }
    },
    "picture": "sacred-geometry-sketch.avif",
@@ -15795,7 +15795,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a confident fox in a denim jacket, full body, on a white backdrop"
+     "default": "a cool penguin in a leather jacket, full body, on a white backdrop"
     }
    },
    "picture": "cel-cartoon-character.avif",
@@ -15827,7 +15827,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a friendly chicken holding an egg, close up"
+     "default": "a smiling pig in overalls holding a watering can, close up"
     }
    },
    "picture": "casual-game-art.avif",
@@ -15859,7 +15859,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a stag's head with large antlers"
+     "default": "a horse's head"
     }
    },
    "picture": "construction-sketch.avif",
@@ -15891,7 +15891,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grinning rabbit with sharp teeth, full body, on a dark charcoal background"
+     "default": "a snarling bulldog wearing a crown, full body, on a dark charcoal background"
     }
    },
    "picture": "pink-street-grunge.avif",
@@ -15923,7 +15923,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lone samurai with a straw hat and a sword, with a big red sun behind him"
+     "default": "a crane flying over a mountain pine, with a big red sun behind it"
     }
    },
    "picture": "red-ink-silhouette.avif",
@@ -15955,7 +15955,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old robot wearing a red scarf, head and shoulders, against a clear blue sky"
+     "default": "a battered cargo spaceship parked on a desert landing pad, under a clear blue sky"
     }
    },
    "picture": "rusty-sci-fi-painting.avif",
@@ -15987,7 +15987,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rock singer shouting into a microphone, side view"
+     "default": "a skateboarder in the middle of a jump, side view"
     }
    },
    "picture": "punk-ink-splash.avif",
@@ -16019,7 +16019,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a whimsical mushroom cottage with round windows and a crooked chimney"
+     "default": "a funny little steam train with a big smokestack"
     }
    },
    "picture": "blue-concept-sketch.avif",
@@ -16051,7 +16051,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an elf girl with butterfly wings holding a small bird, sitting on a rock, on a plain white background"
+     "default": "a peacock with a long jeweled tail, on a plain white background"
     }
    },
    "picture": "vivid-ink-fantasy.avif",
@@ -16083,7 +16083,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young woman in a space suit, head and shoulders, on a plain red background"
+     "default": "a young pilot in a flight jacket and goggles, head and shoulders, on a plain yellow background"
     }
    },
    "picture": "retro-anime.avif",
@@ -16115,7 +16115,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young woman with pink hair in a techwear jacket, waist up"
+     "default": "a fierce fox spirit with nine tails, full body"
     }
    },
    "picture": "orange-manga.avif",
@@ -16147,7 +16147,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a symmetrical robot mask with glowing eyes, front view, on a white background"
+     "default": "an eagle's head, front view, on a white background"
     }
    },
    "picture": "neon-vector-emblem.avif",
@@ -16179,7 +16179,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hooded cyborg with a gas mask, head and shoulders, on a white background"
+     "default": "a futuristic motorcycle, side view, on a white background"
     }
    },
    "picture": "cyber-ink-illustration.avif",
@@ -16211,7 +16211,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small flying robot drone with big round camera lenses, on a light warm gray backdrop"
+     "default": "a walking mech with two long legs, on a light warm gray backdrop"
     }
    },
    "picture": "sci-fi-concept-painting.avif",
@@ -16243,7 +16243,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a gothic rose window"
+     "default": "a domed observatory tower"
     }
    },
    "picture": "architectural-geometry.avif",
@@ -16275,7 +16275,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crooked little tavern with a curly roof, on a light gray backdrop"
+     "default": "a wooden treasure chest bound with iron, overflowing with gold coins, on a light gray backdrop"
     }
    },
    "picture": "fantasy-game-prop.avif",
@@ -16307,7 +16307,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rose wrapped in swirling acanthus leaves, on a white background"
+     "default": "a nautilus shell framed by curling leaves, on a white background"
     }
    },
    "picture": "vintage-ornament.avif",
@@ -16339,7 +16339,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grumpy dwarf warrior with a braided beard, head and shoulders"
+     "default": "a young elf ranger with a hood, head and shoulders"
     }
    },
    "picture": "toned-paper-study.avif",
@@ -16371,7 +16371,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a goofy moose with a big nose, head and shoulders"
+     "default": "a goofy giraffe chewing on a leaf, head and long neck"
     }
    },
    "picture": "colored-scribble-sketch.avif",
@@ -16403,7 +16403,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small adventurer girl with a big backpack and a wooden sword, full body, on a plain white background"
+     "default": "a tiny explorer frog with a backpack, full body, on a plain white background"
     }
    },
    "picture": "dusty-pastel-3d.avif",
@@ -16435,7 +16435,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grumpy old wizard with a crooked staff, full body, standing on a small rock"
+     "default": "an old sailing ship on rough waves"
     }
    },
    "picture": "ink-hatching-on-tan-paper.avif",
@@ -16467,7 +16467,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a burly orc warrior grinning with a big axe, full body, in a misty moonlit blue castle courtyard"
+     "default": "a tall elven sorceress casting a glowing spell, full body, in a misty enchanted forest"
     }
    },
    "picture": "hand-painted-fantasy.avif",
@@ -16499,7 +16499,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an enchanted potion bottle with a gold stopper, wrapped in swirling green magic smoke, on a dark background"
+     "default": "an enchanted spell book with a glowing rune on its cover, wrapped in swirling purple magic smoke, on a dark background"
     }
    },
    "picture": "magic-item-painting.avif",
@@ -16531,7 +16531,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a ripe red strawberry, on a smooth deep purple gradient background"
+     "default": "a golden key with a red gem, on a smooth deep purple gradient background"
     }
    },
    "picture": "glossy-game-icon.avif",
@@ -16563,7 +16563,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crooked fairy cottage with a curling roof, on a small grassy patch"
+     "default": "a curly-tailed chameleon on a twisting branch"
     }
    },
    "picture": "rainbow-watercolor-whimsy.avif",
@@ -16595,7 +16595,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "three cheerful potted plants with happy smiling faces, on a plain peach background"
+     "default": "a sleepy bear in a cozy knitted sweater holding a mug, on a plain peach background"
     }
    },
    "picture": "earthy-grain-illustration.avif",
@@ -16627,7 +16627,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crooked little yellow cottage with a red roof and a tall chimney, on a small grassy patch, on a plain white background"
+     "default": "a tall wobbly stack of pancakes with a cat sitting on top, on a plain white background"
     }
    },
    "picture": "whimsical-outline-cartoon.avif",
@@ -16659,7 +16659,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tall crooked stone tower house with a rusty tiled roof, on a plain grey background"
+     "default": "a rickety wooden windmill on a hill, on a plain grey background"
     }
    },
    "picture": "scratchy-ink-concept.avif",
@@ -16691,7 +16691,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an ornate double-bladed battle axe with a red wrapped handle, on a soft grey smoky background"
+     "default": "a round wooden knight's shield with a painted dragon, on a soft grey smoky background"
     }
    },
    "picture": "worn-painted-prop.avif",
@@ -16723,7 +16723,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cozy wooden cottage with a teal shingle roof and a little fence, on a small round patch of ground, on a plain white background"
+     "default": "a small wooden market stall with fruit crates and a red awning, on a small round patch of ground, on a plain white background"
     }
    },
    "picture": "cartoon-game-asset.avif",
@@ -16755,7 +16755,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a stylized face of a woman made of overlapping geometric shapes, on a cream textured paper background"
+     "default": "a proud rooster made of overlapping geometric shapes, on a cream textured paper background"
     }
    },
    "picture": "felted-paper-cubism.avif",
@@ -16787,10 +16787,42 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cat sitting and looking straight ahead"
+     "default": "an owl perched on a branch"
     }
    },
    "picture": "shard-geometric-abstract.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "worn-sci-fi-render",
+   "cat": "pixa-moodboard",
+   "name": "Worn Sci-Fi Render",
+   "style": "a realistic retro sci-fi concept design render, the whole subject finished in worn off-white paint with orange accents, dusty weathered surfaces, chunky rugged forms, soft even studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chunky exploration robot with a camera head, on a plain white background"
+    }
+   },
+   "picture": "worn-sci-fi-render.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -16819,7 +16851,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a strange little creature with huge round eyes and spiky hair raising both hands"
+     "default": "a wild-haired cat with a crooked grin, sitting"
     }
    },
    "picture": "raw-mixed-media.avif",
@@ -16851,7 +16883,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a stylized face of a woman made of geometric blocks"
+     "default": "a trumpet player, half-length"
     }
    },
    "picture": "geometric-abstract-on-black.avif",
@@ -16875,6 +16907,38 @@
    }
   },
   {
+   "id": "scratchy-charcoal-cubism",
+   "cat": "pixa-moodboard",
+   "name": "Scratchy Charcoal Cubism",
+   "style": "an expressive charcoal and ink drawing, scratchy hatched lines and loose construction strokes, angular distorted cubist shapes, smudged black tones, cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a violinist playing, half-length, on plain cream paper"
+    }
+   },
+   "picture": "scratchy-charcoal-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "coral-teal-cubism",
    "cat": "pixa-moodboard",
    "name": "Coral Teal Cubism",
@@ -16883,7 +16947,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man with a tall green top hat and a big black mustache, half-length, on a textured coral pink background"
+     "default": "a woman holding a parasol, half-length, on a textured coral pink background"
     }
    },
    "picture": "coral-teal-cubism.avif",
@@ -16915,7 +16979,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small bunny figure with long droopy ears and sleepy closed eyes, on a plain warm grey background"
+     "default": "a small elephant figure with a curled trunk, on a plain warm grey background"
     }
    },
    "picture": "worn-plaster-figure.avif",
@@ -16947,7 +17011,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a faceless girl in a red kimono with a short black bob, full body, on a textured red paper background"
+     "default": "a koi fish swimming among lotus leaves, on a textured red paper background"
     }
    },
    "picture": "textured-paper-cutout.avif",
