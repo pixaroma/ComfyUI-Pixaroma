@@ -23101,6 +23101,38 @@
    }
   },
   {
+   "id": "prism-light-dream",
+   "cat": "pixa-inventions",
+   "name": "Prism Light Dream",
+   "style": "soft rainbow light refractions falling across every form, spectral color fringes and glowing rainbow streaks, a bright airy dreamy mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an avocado cut in half"
+    }
+   },
+   "picture": "prism-light-dream.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "black-and-gold-ceramic",
    "cat": "pixa-inventions",
    "name": "Black and Gold Ceramic",
@@ -23128,6 +23160,38 @@
     },
     "krea2": {
      "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "washi-paper-collage",
+   "cat": "pixa-inventions",
+   "name": "Washi Paper Collage",
+   "style": "every form built from layered torn Japanese washi paper pieces, soft fibrous torn edges, delicate patterned papers in muted pink, indigo and cream, a handmade paper collage look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a swallow in flight, the whole bird in view"
+    }
+   },
+   "picture": "washi-paper-collage.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
      "date": "2026-12-16"
     }
    }
