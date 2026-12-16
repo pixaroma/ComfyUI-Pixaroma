@@ -16713,6 +16713,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "felted-paper-cubism",
+   "cat": "pixa-moodboard",
+   "name": "Felted Paper Cubism",
+   "style": "a layered handmade paper artwork, the whole subject built from cut shapes of thick fibrous felted paper, bold cubist geometric shapes, rich warm orange, mustard yellow, crimson and deep indigo blue colors, soft shadows between the layers",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a stylized face of a woman made of overlapping geometric shapes, on a cream textured paper background"
+    }
+   },
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   },
+   "picture": "felted-paper-cubism.avif"
+  },
+  {
+   "id": "shard-geometric-abstract",
+   "cat": "pixa-moodboard",
+   "name": "Shard Geometric Abstract",
+   "style": "a bold abstract geometric painting, everything broken into angular shards divided by thick rough black lines, flat red, orange, mustard yellow, teal and cream colors, scattered black dots and small circles, distressed worn paint texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cat sitting and looking straight ahead"
+    }
+   },
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   },
+   "picture": "shard-geometric-abstract.avif"
   }
  ]
 }
