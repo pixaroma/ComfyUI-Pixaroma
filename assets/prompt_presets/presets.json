@@ -2073,6 +2073,7 @@
    "name": "Photorealism",
    "style": "a hyperrealist painting that looks like a sharp photograph, precise lifelike detail and textures, clean reflections, invisible brushwork, bright even light",
    "rev": 3,
+   "picture": "photorealism.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -2091,8 +2092,7 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   },
-   "picture": "photorealism.avif"
+   }
   },
   {
    "id": "psychedelic-art",
@@ -3761,6 +3761,7 @@
    "name": "Illuminated Manuscript",
    "style": "an illuminated manuscript style painting, burnished gold leaf, small lapis blue and vermilion details, fine ink outlines, softly aged pigments, a gold leaf background with tiny tooled dots",
    "rev": 3,
+   "picture": "illuminated-manuscript.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -3782,8 +3783,7 @@
    },
    "aka": [
     "Medieval Manuscript"
-   ],
-   "picture": "illuminated-manuscript.avif"
+   ]
   },
   {
    "id": "recipe-illustration",
@@ -9753,7 +9753,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small dragon, full body, sitting on a small grassy hill"
+     "default": "a small dragon, full body, sitting on a grassy hill under a blue sky"
     }
    }
   },
@@ -9786,7 +9786,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small dragon, full body, sitting on a small grassy hill"
+     "default": "a small dragon, full body, sitting on a grassy hill under a blue sky"
     }
    }
   },
@@ -11089,6 +11089,7 @@
    "name": "Editorial Photo",
    "style": "a fashion editorial photograph look, refined studio lighting, crisp detail, natural textures, clean bold colors",
    "rev": 4,
+   "picture": "editorial-photo.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -11116,8 +11117,7 @@
      "label": "Subject",
      "default": "a woman in a black turtleneck, head and shoulders"
     }
-   },
-   "picture": "editorial-photo.avif"
+   }
   },
   {
    "id": "product-packaging",
@@ -12079,6 +12079,7 @@
    "name": "Ancient Alien",
    "style": "an epic ancient-astronaut sci-fi film look, warm sandstone and bronze tones, a faint mysterious alien glow, hazy golden light, dust in the air, cinematic film grain",
    "rev": 4,
+   "picture": "ancient-alien.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -12097,8 +12098,7 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   },
-   "picture": "ancient-alien.avif"
+   }
   },
   {
    "id": "alien-fashion",
@@ -12422,6 +12422,7 @@
    "name": "Frozen Fantasy",
    "style": "a winter fantasy painting, glittering frost and ice crystals, translucent blue ice, cold misty air and pale moonlit light",
    "rev": 2,
+   "picture": "frozen-fantasy.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -12440,8 +12441,7 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   },
-   "picture": "frozen-fantasy.avif"
+   }
   },
   {
    "id": "castlecore",
@@ -13759,6 +13759,7 @@
     }
    },
    "rev": 5,
+   "picture": "product-studio.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -13777,8 +13778,7 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   },
-   "picture": "product-studio.avif"
+   }
   },
   {
    "id": "luxury-product",
