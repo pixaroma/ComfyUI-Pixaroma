@@ -20571,6 +20571,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "ceramic-mosaic",
+   "cat": "pixa-inventions",
+   "name": "Ceramic Mosaic",
+   "style": "a mosaic made of small glossy ceramic tiles, visible grout lines, terracotta, cobalt blue, turquoise and gold",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gecko, the whole gecko in view"
+    }
+   },
+   "picture": "ceramic-mosaic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "crayon-resist-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Crayon Resist Watercolor",
+   "style": "wax crayon resist with watercolor washes, waxy lines showing through bright washes, primary colors on white paper, a playful handmade feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ladybug on a leaf, the whole bug in view"
+    }
+   },
+   "picture": "crayon-resist-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "charcoal-mood-sketch",
+   "cat": "pixa-inventions",
+   "name": "Charcoal Mood Sketch",
+   "style": "a dramatic charcoal drawing, smudged soft blacks, bold gestural strokes, warm gray toned paper, deep contrast",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gorilla sitting, full body"
+    }
+   },
+   "picture": "charcoal-mood-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "riso-duotone-print",
+   "cat": "pixa-inventions",
+   "name": "Riso Duotone Print",
+   "style": "a two-color risograph print, fluorescent orange and deep blue overlapping into a third tone, speckled ink grain, simple bold shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pufferfish, the whole fish in view"
+    }
+   },
+   "picture": "riso-duotone-print.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
