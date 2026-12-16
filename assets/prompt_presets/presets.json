@@ -15755,6 +15755,26 @@
    }
   },
   {
+   "id": "vivid-ink-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Vivid Ink Fantasy",
+   "style": "a detailed fantasy ink drawing, intricate black pen linework, vivid marker colors of pink, turquoise and lime yellow, fine cracked textures, off-white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an elf girl with butterfly wings holding a small bird, sitting on a rock, on a plain white background"
+    }
+   },
+   "picture": "vivid-ink-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "retro-anime",
    "cat": "pixa-moodboard",
    "name": "Retro Anime",
@@ -15827,6 +15847,26 @@
     }
    },
    "picture": "cyber-ink-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sci-fi-concept-painting",
+   "cat": "pixa-moodboard",
+   "name": "Sci-Fi Concept Painting",
+   "style": "a loose sci-fi concept painting, fast expressive digital brush strokes, rough painterly edges, bold orange and cream color blocks with dark accents, a few sketchy lines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small flying robot drone with big round camera lenses, on a light warm gray backdrop"
+    }
+   },
+   "picture": "sci-fi-concept-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
