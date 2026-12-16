@@ -23163,6 +23163,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "long-shadow-flat",
+   "cat": "pixa-inventions",
+   "name": "Long Shadow Flat",
+   "style": "flat vector shapes in bold solid colors with long diagonal shadows, crisp clean edges, a simple modern look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a compass, the whole compass in view, on a plain warm red backdrop"
+    }
+   },
+   "picture": "long-shadow-flat.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "etched-glass",
+   "cat": "pixa-inventions",
+   "name": "Etched Glass",
+   "style": "clear glass with the forms etched in frosted matte white, fine engraved details, soft light passing through the glass, elegant and cool",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an orca etched into a clear glass panel, the whole orca in view, on a plain dark blue backdrop"
+    }
+   },
+   "picture": "etched-glass.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
