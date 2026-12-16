@@ -21629,6 +21629,70 @@
    }
   },
   {
+   "id": "pastel-comic-dots",
+   "cat": "pixa-inventions",
+   "name": "Pastel Comic Dots",
+   "style": "a retro comic book illustration in soft pastel colors, clean black ink outlines, light halftone dot shading",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cupcake, the whole cupcake in view, on a plain pastel blue backdrop"
+    }
+   },
+   "picture": "pastel-comic-dots.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "mossy-miniature-world",
+   "cat": "pixa-inventions",
+   "name": "Mossy Miniature World",
+   "style": "everything covered in soft green moss and tiny pebbles, a miniature handmade world look, toy-like simplified forms, soft daylight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a rabbit made of soft green moss, sitting, full body"
+    }
+   },
+   "picture": "mossy-miniature-world.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "glitter-gel-pen",
    "cat": "pixa-inventions",
    "name": "Glitter Gel Pen",
@@ -21680,6 +21744,38 @@
     },
     "flux2-klein": {
      "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pencil-and-neon-highlighter",
+   "cat": "pixa-inventions",
+   "name": "Pencil and Neon Highlighter",
+   "style": "a graphite pencil sketch with bold neon highlighter marker strokes, bright yellow and pink highlights, white sketchbook paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage desk lamp, the whole lamp in view"
+    }
+   },
+   "picture": "pencil-and-neon-highlighter.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
      "date": "2026-12-16"
     },
     "ming-0.2": {
