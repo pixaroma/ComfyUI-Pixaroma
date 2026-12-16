@@ -19357,6 +19357,38 @@
    }
   },
   {
+   "id": "bold-logo-mark",
+   "cat": "pixa-moodboard",
+   "name": "Bold Logo Mark",
+   "style": "a bold minimal emblem, flat solid black shapes, clean geometric negative space, crisp smooth curves, centered on a plain white background with wide empty margins",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bear head, front view, filling the middle of the picture with white space around it"
+    }
+   },
+   "picture": "bold-logo-mark.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "elegant-character-painting",
    "cat": "pixa-moodboard",
    "name": "Elegant Character Painting",
