@@ -21083,6 +21083,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "neon-ink-doodle",
+   "cat": "pixa-inventions",
+   "name": "Neon Ink Doodle",
+   "style": "a quirky pen and ink doodle, wobbly black lines and cross-hatching, splashes of acid green and hot pink color, on white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a beetle, the whole beetle in view"
+    }
+   },
+   "picture": "neon-ink-doodle.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "retro-night-flat",
+   "cat": "pixa-inventions",
+   "name": "Retro Night Flat",
+   "style": "a retro flat illustration at night, simple geometric shapes, flat teal and deep blue planes, glowing warm orange lights, fine grain texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a roadside diner, the whole building in view"
+    }
+   },
+   "picture": "retro-night-flat.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
