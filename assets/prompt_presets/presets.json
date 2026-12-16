@@ -22203,6 +22203,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "charcoal-neon-accent",
+   "cat": "pixa-inventions",
+   "name": "Charcoal Neon Accent",
+   "style": "a smudged charcoal drawing in soft grays and blacks, with one glowing neon pink accent color, rough paper grain, bold expressive strokes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a magpie on a fence post, full body"
+    }
+   },
+   "picture": "charcoal-neon-accent.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-thread-embroidery",
+   "cat": "pixa-inventions",
+   "name": "Neon Thread Embroidery",
+   "style": "embroidery in glowing neon threads on black fabric, satin stitches in hot pink, electric blue and lime, visible thread texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an axolotl, the whole axolotl in view"
+    }
+   },
+   "picture": "neon-thread-embroidery.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "silhouette-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Silhouette Watercolor",
+   "style": "a solid black silhouette over a vivid watercolor gradient of orange, pink and violet, soft wet edges, white paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a stork standing on one leg, full body"
+    }
+   },
+   "picture": "silhouette-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "ink-and-coffee-sketch",
+   "cat": "pixa-inventions",
+   "name": "Ink and Coffee Sketch",
+   "style": "a loose black ink sketch with warm coffee washes, brown stains and splashes, quick confident lines, old sketchbook paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old radio, the whole radio in view"
+    }
+   },
+   "picture": "ink-and-coffee-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
