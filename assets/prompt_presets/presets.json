@@ -18665,6 +18665,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "flat-textured-character",
+   "cat": "pixa-moodboard",
+   "name": "Flat Textured Character",
+   "style": "a charming flat illustration, simple bold shapes, soft grainy texture, muted sage green, mustard yellow and warm grey colors, lots of plain off-white space",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a heron wearing a knitted sweater, full body, on a plain off-white background"
+    }
+   },
+   "picture": "flat-textured-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "fluffy-3d-creature-painting",
+   "cat": "pixa-moodboard",
+   "name": "Fluffy 3D Creature Painting",
+   "style": "a cute painterly 3D-look illustration, soft fluffy fur, smooth rounded shapes, gentle soft lighting, pastel turquoise, sunny yellow and lilac colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a fluffy little yeti holding a snowball, full body, on a white background"
+    }
+   },
+   "picture": "fluffy-3d-creature-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
