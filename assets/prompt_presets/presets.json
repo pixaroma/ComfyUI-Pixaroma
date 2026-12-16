@@ -15277,7 +15277,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a steampunk airship with patched balloon sails"
+     "default": "a small steampunk airship with patched balloon sails, the whole airship in view, seen from a distance"
     }
    },
    "picture": "game-concept-sketch.avif",
@@ -15344,7 +15344,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rhino's head, on a dark gray backdrop"
+     "default": "a standing rhino, full body, on a dark gray backdrop"
     }
    },
    "picture": "digital-sculpt.avif",
@@ -15955,7 +15955,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a battered cargo spaceship parked on a desert landing pad, under a clear blue sky"
+     "default": "a battered cargo spaceship parked on a desert landing pad, the whole ship in view, seen from a distance, under a clear blue sky"
     }
    },
    "picture": "rusty-sci-fi-painting.avif",
@@ -16147,7 +16147,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an eagle's head, front view, on a white background"
+     "default": "a perched eagle with folded wings, full body, front view, on a white background"
     }
    },
    "picture": "neon-vector-emblem.avif",
@@ -16179,7 +16179,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a futuristic motorcycle, side view, on a white background"
+     "default": "a futuristic motorcycle, side view, the whole bike in view, on a white background"
     }
    },
    "picture": "cyber-ink-illustration.avif",
@@ -16211,7 +16211,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a walking mech with two long legs, on a light warm gray backdrop"
+     "default": "a walking mech with two long legs, full body, on a light warm gray backdrop"
     }
    },
    "picture": "sci-fi-concept-painting.avif",
@@ -16275,7 +16275,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wooden treasure chest bound with iron, overflowing with gold coins, on a light gray backdrop"
+     "default": "a wooden treasure chest bound with iron, overflowing with gold coins, the whole chest in view, on a light gray backdrop"
     }
    },
    "picture": "fantasy-game-prop.avif",
@@ -16691,7 +16691,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a round wooden knight's shield with a painted dragon, on a soft grey smoky background"
+     "default": "a round wooden knight's shield with a painted dragon, the whole shield in view, on a soft grey smoky background"
     }
    },
    "picture": "worn-painted-prop.avif",
@@ -16755,7 +16755,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a proud rooster made of overlapping geometric shapes, on a cream textured paper background"
+     "default": "a proud rooster made of overlapping geometric shapes, full body, on a cream textured paper background"
     }
    },
    "picture": "felted-paper-cubism.avif",
@@ -16819,7 +16819,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chubby old fire truck, on a plain warm grey background"
+     "default": "a chubby old fire truck, the whole truck in view, on a plain warm grey background"
     }
    },
    "picture": "chunky-cartoon-painting.avif",
@@ -17843,7 +17843,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a carousel with prancing horses, in a sunny meadow"
+     "default": "a carousel with prancing horses, the whole carousel in view, in a sunny meadow"
     }
    },
    "picture": "made-of-candy-3d.avif",
@@ -17939,7 +17939,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an ornate hourglass with glowing sand"
+     "default": "an ornate hourglass with glowing sand, the whole hourglass in view"
     }
    },
    "picture": "glowing-3d-game-prop.avif",
