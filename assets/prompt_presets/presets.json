@@ -17033,6 +17033,198 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "magenta-teal-duotone",
+   "cat": "pixa-moodboard",
+   "name": "Magenta Teal Duotone",
+   "style": "a moody stylized digital painting, flat painterly shapes, deep shadows lit by hot magenta pink and teal green light, a limited palette of deep purple, magenta and teal",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a black panther crouching on a jungle ruin"
+    }
+   },
+   "picture": "magenta-teal-duotone.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "emerald-dark-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Emerald Dark Fantasy",
+   "style": "a dark stylized digital illustration, sharp angular painterly shapes, a near monochrome palette of black and deep emerald green, glowing bright green accents, misty layered depth",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hooded ranger holding a glowing green lantern, half-length"
+    }
+   },
+   "picture": "emerald-dark-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "coral-navy-flat-art",
+   "cat": "pixa-moodboard",
+   "name": "Coral Navy Flat Art",
+   "style": "a playful flat vector illustration, bold flat shapes with fine scale and line patterns, coral red, navy blue, warm yellow and white colors, small confetti dots and squiggles around the shapes, a subtle grainy print texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a fierce little tiger leaping, on a plain white background"
+    }
+   },
+   "picture": "coral-navy-flat-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "swirling-stroke-painting",
+   "cat": "pixa-moodboard",
+   "name": "Swirling Stroke Painting",
+   "style": "a whimsical digital painting made of rhythmic dashed line strokes, every surface filled with flowing curved stroke patterns, warm autumn orange, golden yellow, olive green and slate blue colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little red fox running through a wheat field at sunset"
+    }
+   },
+   "picture": "swirling-stroke-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "folk-floral-on-dark",
+   "cat": "pixa-moodboard",
+   "name": "Folk Floral on Dark",
+   "style": "a flat folk art illustration, simple stylized shapes with fine line details, a muted palette of coral pink, burnt orange, teal and olive green with cream accents, on a deep dark brown ground",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hedgehog among mushrooms and ferns"
+    }
+   },
+   "picture": "folk-floral-on-dark.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "textured-geometric-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Textured Geometric Fantasy",
+   "style": "a stylized flat textured illustration, angular simplified shapes, decorative geometric patterns of spirals and zigzags, grainy dry brush texture, deep teal blue, rust brown, olive and cream colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a knight on horseback holding a banner, under a starry night sky"
+    }
+   },
+   "picture": "textured-geometric-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
