@@ -21147,6 +21147,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "sugar-cookie-icing",
+   "cat": "pixa-inventions",
+   "name": "Sugar Cookie Icing",
+   "style": "a decorated sugar cookie look, smooth piped royal icing in soft pastel colors, tiny sugar sprinkles, a crisp baked edge",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a snowflake sugar cookie, the whole cookie in view, on a plain pastel backdrop"
+    }
+   },
+   "picture": "sugar-cookie-icing.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
