@@ -18281,6 +18281,326 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "fuzzy-pastel-cartoon-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Fuzzy Pastel Cartoon Sketch",
+   "style": "a loose expressive cartoon sketch, fuzzy soft pastel shading, thin scribbly pencil lines, the subject drawn with exaggerated goofy proportions, soft pink, peach and cream colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a goofy kangaroo, full body, on a plain cream background"
+    }
+   },
+   "picture": "fuzzy-pastel-cartoon-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "soft-autumn-storybook",
+   "cat": "pixa-moodboard",
+   "name": "Soft Autumn Storybook",
+   "style": "a cozy children's book illustration, soft textured gouache, simple stylized shapes, warm orange, mustard yellow and pale blue-grey colors, gentle dry brush texture, a calm sleepy mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sleepy badger curled up on a mossy log, full body"
+    }
+   },
+   "picture": "soft-autumn-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cute-hatched-character",
+   "cat": "pixa-moodboard",
+   "name": "Cute Hatched Character",
+   "style": "a cute flat illustration, simple rounded shapes, fine hatched line texture, tiny stars and dots sprinkled around, warm rust orange, deep teal and cream colors, soft grainy shading",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little squirrel wearing a knitted scarf, full body, on a white background"
+    }
+   },
+   "picture": "cute-hatched-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "splatter-paint-character",
+   "cat": "pixa-moodboard",
+   "name": "Splatter Paint Character",
+   "style": "an expressive mixed media painting, thick colorful paint splatters and drips, rough textured brushwork, vivid orange, teal and magenta colors, a playful energetic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little koala clinging to a branch"
+    }
+   },
+   "picture": "splatter-paint-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "snowy-storybook-painting",
+   "cat": "pixa-moodboard",
+   "name": "Snowy Storybook Painting",
+   "style": "a cozy textured storybook painting, soft dry brush and colored pencil texture, pale blue and white colors with warm rust accents, fine fluffy details, a calm cheerful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a smiling snowman with a red scarf in a snowy village"
+    }
+   },
+   "picture": "snowy-storybook-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "colored-pencil-storybook",
+   "cat": "pixa-moodboard",
+   "name": "Colored Pencil Storybook",
+   "style": "a whimsical storybook illustration, fine colored pencil and gouache texture, warm ochre, rust and mustard colors, playful hand-drawn details, a cozy cheerful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little mouse in a raincoat carrying an umbrella, full body"
+    }
+   },
+   "picture": "colored-pencil-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bright-fantasy-landscape",
+   "cat": "pixa-moodboard",
+   "name": "Bright Fantasy Landscape",
+   "style": "a lush anime-style fantasy landscape painting, bright clear daylight, a vivid blue sky with soft white clouds, rich saturated greens and turquoise, crisp clean painted details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wooden windmill on a green hill above a turquoise river"
+    }
+   },
+   "picture": "bright-fantasy-landscape.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sunny-cartoon-landscape",
+   "cat": "pixa-moodboard",
+   "name": "Sunny Cartoon Landscape",
+   "style": "a clean cartoon illustration, flat bright colors with soft shading, crisp dark outlines, sunny cheerful daylight, rich greens and warm terracotta",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cozy farm with a red barn and a hay cart, on a sunny day"
+    }
+   },
+   "picture": "sunny-cartoon-landscape.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "whimsical-watercolor-on-white",
+   "cat": "pixa-moodboard",
+   "name": "Whimsical Watercolor on White",
+   "style": "a whimsical watercolor and ink illustration, wobbly hand-drawn lines, crooked playful shapes, soft washes of ochre, teal and rust, isolated on a plain white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crooked little sailboat with a patched sail"
+    }
+   },
+   "picture": "whimsical-watercolor-on-white.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cute-soft-cartoon-character",
+   "cat": "pixa-moodboard",
+   "name": "Cute Soft Cartoon Character",
+   "style": "a cute stylized cartoon illustration, clean soft painterly rendering, the subject drawn with cute rounded stubby proportions, smooth soft shading, warm muted reds, gold and cream",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little Viking warrior with a horned helmet and a round shield, full body, on a plain cream background"
+    }
+   },
+   "picture": "cute-soft-cartoon-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
