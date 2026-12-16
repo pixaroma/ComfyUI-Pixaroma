@@ -16907,6 +16907,38 @@
    }
   },
   {
+   "id": "cubist-marker-doodle",
+   "cat": "pixa-moodboard",
+   "name": "Cubist Marker Doodle",
+   "style": "a bold black marker line drawing, thick even black outlines, flat white shapes, playful cubist geometric forms broken into blocks, simple decorative fills of parallel lines, dots and circles, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cat sitting and looking straight ahead"
+    }
+   },
+   "picture": "cubist-marker-doodle.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "scratchy-charcoal-cubism",
    "cat": "pixa-moodboard",
    "name": "Scratchy Charcoal Cubism",
@@ -17382,6 +17414,38 @@
     },
     "krea2": {
      "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glowing-night-character-art",
+   "cat": "pixa-moodboard",
+   "name": "Glowing Night Character Art",
+   "style": "a stylized 2D character design illustration, elegant simplified shapes, soft grainy digital brush texture, a deep indigo night palette with soft glowing cyan light, warm coral, orange and teal accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young witch on a flying broom, full body, in the dark night sky"
+    }
+   },
+   "picture": "glowing-night-character-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
      "date": "2026-12-16"
     }
    }
