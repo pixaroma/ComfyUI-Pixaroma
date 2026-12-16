@@ -16555,6 +16555,38 @@
    }
   },
   {
+   "id": "rainbow-watercolor-whimsy",
+   "cat": "pixa-moodboard",
+   "name": "Rainbow Watercolor Whimsy",
+   "style": "a whimsical watercolor and ink illustration, crooked wonky shapes, rich saturated multicolored washes, soft watercolor blooms and uneven edges, fine brown ink outlines, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crooked fairy cottage with a curling roof, on a small grassy patch"
+    }
+   },
+   "picture": "rainbow-watercolor-whimsy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "earthy-grain-illustration",
    "cat": "pixa-moodboard",
    "name": "Earthy Grain Illustration",
