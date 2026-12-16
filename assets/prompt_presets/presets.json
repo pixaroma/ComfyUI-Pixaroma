@@ -20987,6 +20987,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "embossed-paper-relief",
+   "cat": "pixa-inventions",
+   "name": "Embossed Paper Relief",
+   "style": "everything embossed in thick white paper, soft raised relief, gentle side light, subtle shadows, all white with no color",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a maple leaf, the whole leaf in view"
+    }
+   },
+   "picture": "embossed-paper-relief.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "smooth-gradient-vector",
+   "cat": "pixa-inventions",
+   "name": "Smooth Gradient Vector",
+   "style": "a smooth vector gradient illustration, soft glowing color gradients, round simple shapes, no outlines, violet, peach and teal",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ringed planet floating in space, the whole planet in view"
+    }
+   },
+   "picture": "smooth-gradient-vector.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
