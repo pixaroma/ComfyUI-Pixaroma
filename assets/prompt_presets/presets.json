@@ -23293,6 +23293,38 @@
    }
   },
   {
+   "id": "rainy-glass-dream",
+   "cat": "pixa-inventions",
+   "name": "Rainy Glass Dream",
+   "style": "soft dreamy colors seen through rain-streaked glass, water droplets and running streaks, gentle blur, cozy moody light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage street clock seen through a rain-streaked window pane, soft pastel blur"
+    }
+   },
+   "picture": "rainy-glass-dream.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "pebble-mosaic",
    "cat": "pixa-inventions",
    "name": "Pebble Mosaic",
