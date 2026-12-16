@@ -17513,6 +17513,262 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "golden-hills-gouache",
+   "cat": "pixa-moodboard",
+   "name": "Golden Hills Gouache",
+   "style": "a textured flat gouache illustration, simple stylized shapes, grainy dry brush and speckled textures, warm golden ochre, lavender purple and dark teal colors, a soft peach sky",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small train crossing a stone bridge over a green valley"
+    }
+   },
+   "picture": "golden-hills-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "layered-vector-landscape",
+   "cat": "pixa-moodboard",
+   "name": "Layered Vector Landscape",
+   "style": "a flat vector landscape illustration, layered simple shapes with smooth soft gradients, warm golden light, a palette of teal, sage green, peach and mustard yellow",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tiny camper van on a winding canyon road"
+    }
+   },
+   "picture": "layered-vector-landscape.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-clay-scene",
+   "cat": "pixa-moodboard",
+   "name": "Pastel Clay Scene",
+   "style": "a cute minimal 3D render, the whole subject made of smooth soft matte clay, simple rounded shapes, a pastel palette of blush pink, sage green and coral, soft diffuse light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a snail carrying a tiny greenhouse on its back, on a warm beige backdrop"
+    }
+   },
+   "picture": "pastel-clay-scene.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "quirky-watercolor-critter",
+   "cat": "pixa-moodboard",
+   "name": "Quirky Watercolor Critter",
+   "style": "a quirky whimsical watercolor illustration, scruffy loose pencil scribbles, soft watercolor stains of bright rainbow colors, funny exaggerated proportions, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a goofy ostrich with fluffy feathers, full body, standing on a little patch of grass"
+    }
+   },
+   "picture": "quirky-watercolor-critter.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "vibrant-painterly-scene",
+   "cat": "pixa-moodboard",
+   "name": "Vibrant Painterly Scene",
+   "style": "a vibrant painterly digital painting, loose visible brush strokes, rich saturated colors with violet shadows and warm sunlight, colorful reflections, soft painted details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old stone bridge over a calm river in a sunny park"
+    }
+   },
+   "picture": "vibrant-painterly-scene.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sunny-folk-pattern-art",
+   "cat": "pixa-moodboard",
+   "name": "Sunny Folk Pattern Art",
+   "style": "a bold African folk art illustration, flat shapes filled with zigzags, dots, spirals and line patterns, black outlines, a hot palette of saffron yellow, orange, red and teal",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crowned crane standing by a river at sunset"
+    }
+   },
+   "picture": "sunny-folk-pattern-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bright-summer-painterly",
+   "cat": "pixa-moodboard",
+   "name": "Bright Summer Painterly",
+   "style": "a bright flat painterly illustration, bold simple shapes with soft brushy edges, crisp summer light, vivid cobalt blue, turquoise, white and sunny yellow colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red seaplane landing on a turquoise bay"
+    }
+   },
+   "picture": "bright-summer-painterly.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cozy-autumn-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Cozy Autumn Illustration",
+   "style": "a cozy textured digital illustration, soft grainy brush texture, simple soft shapes, muted warm browns, rust and cream colors, a gentle warm glow",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old lantern-lit bookshop on a rainy street"
+    }
+   },
+   "picture": "cozy-autumn-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
