@@ -22715,6 +22715,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "galaxy-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Galaxy Watercolor",
+   "style": "a watercolor where every shape is filled with a starry galaxy, deep purple, blue and magenta washes, tiny white star speckles, soft glowing edges, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an antelope standing, full body"
+    }
+   },
+   "picture": "galaxy-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "tropical-punch-gouache",
+   "cat": "pixa-inventions",
+   "name": "Tropical Punch Gouache",
+   "style": "a bright gouache painting in hot pink, tangerine, lime green and turquoise, flat matte paint, simple bold shapes, a sunny playful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pineapple, the whole pineapple in view"
+    }
+   },
+   "picture": "tropical-punch-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "infrared-film-dream",
+   "cat": "pixa-inventions",
+   "name": "Infrared Film Dream",
+   "style": "a false-color infrared film look, every green turned hot pink and red, deep teal blues, a soft dreamy glow, fine film grain",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a weeping willow tree beside a still pond"
+    }
+   },
+   "picture": "infrared-film-dream.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
