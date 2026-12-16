@@ -20475,6 +20475,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "linocut-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Linocut Watercolor",
+   "style": "carved linocut ink lines with loose watercolor washes, indigo, rust, ochre and sage, cream paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hare running through a meadow, full body"
+    }
+   },
+   "picture": "linocut-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-ink-wash",
+   "cat": "pixa-inventions",
+   "name": "Neon Ink Wash",
+   "style": "black ink washes with bleeding edges lit by electric neon accents, charcoal, hot pink and electric blue on white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a snow leopard, full body"
+    }
+   },
+   "picture": "neon-ink-wash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gilded-gouache-night",
+   "cat": "pixa-inventions",
+   "name": "Gilded Gouache Night",
+   "style": "a gouache illustration with shimmering gold leaf accents, deep teal and navy night colors, soft painterly texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lynx sitting in the snow, full body"
+    }
+   },
+   "picture": "gilded-gouache-night.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
