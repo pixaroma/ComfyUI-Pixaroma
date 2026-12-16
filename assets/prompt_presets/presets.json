@@ -23357,6 +23357,38 @@
    }
   },
   {
+   "id": "enamelware",
+   "cat": "pixa-inventions",
+   "name": "Enamelware",
+   "style": "a speckled enamelware look, every form coated in glossy enamel with tiny white speckles and chipped dark edges, soft teal and cream colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a water jug, the whole jug in view"
+    }
+   },
+   "picture": "enamelware.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "rainy-glass-dream",
    "cat": "pixa-inventions",
    "name": "Rainy Glass Dream",
