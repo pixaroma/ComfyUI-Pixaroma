@@ -21883,6 +21883,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "art-deco-gouache",
+   "cat": "pixa-inventions",
+   "name": "Art Deco Gouache",
+   "style": "a matte gouache painting with streamlined Art Deco forms, elegant geometric shapes, emerald green, black and gold, crisp flat light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ocean liner, the whole ship in view"
+    }
+   },
+   "picture": "art-deco-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-scratchboard",
+   "cat": "pixa-inventions",
+   "name": "Neon Scratchboard",
+   "style": "a scratchboard drawing, fine scratched lines in white and neon colors on black, electric pink, cyan and lime, crisp engraved texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a scorpion, the whole scorpion in view"
+    }
+   },
+   "picture": "neon-scratchboard.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "ballpoint-watercolor-sketch",
+   "cat": "pixa-inventions",
+   "name": "Ballpoint Watercolor Sketch",
+   "style": "a blue ballpoint pen sketch with loose watercolor washes, quick hatching lines, soft blue, peach and sage, sketchbook paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old sewing machine, the whole machine in view"
+    }
+   },
+   "picture": "ballpoint-watercolor-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
