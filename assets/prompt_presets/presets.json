@@ -17769,6 +17769,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "made-of-candy-3d",
+   "cat": "pixa-moodboard",
+   "name": "Made of Candy 3D",
+   "style": "a whimsical colorful 3D render where everything is built from sweets, lollipops, red and white candy canes, gumdrops and sugar sprinkles, glossy sugary surfaces, bright pink, turquoise and lemon yellow colors, soft dreamy light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a carousel with prancing horses, in a sunny meadow"
+    }
+   },
+   "picture": "made-of-candy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glowing-3d-game-prop",
+   "cat": "pixa-moodboard",
+   "name": "Glowing 3D Game Prop",
+   "style": "a stylized 3D fantasy game prop render, ornate exaggerated shapes, glowing magical light inside, wisps of blue smoke, warm orange glow against cool blue, rich saturated colors, on a black background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ornate hourglass with glowing sand"
+    }
+   },
+   "picture": "glowing-3d-game-prop.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cute-painted-environment",
+   "cat": "pixa-moodboard",
+   "name": "Cute Painted Environment",
+   "style": "a cute painted fantasy environment illustration, soft painterly 2D, lush rounded trees and bushes, vivid greens with purple and pink flowers, bright soft daylight, cheerful saturated colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a treehouse in a big oak tree beside a winding path"
+    }
+   },
+   "picture": "cute-painted-environment.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "peach-monochrome-3d",
+   "cat": "pixa-moodboard",
+   "name": "Peach Monochrome 3D",
+   "style": "a minimal abstract 3D render, a monochrome peach and soft coral palette, smooth matte and glossy rose gold surfaces, elegant rounded sculptural shapes, soft diffuse studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a perfume bottle on a round pedestal, in a soft arched niche"
+    }
+   },
+   "picture": "peach-monochrome-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
