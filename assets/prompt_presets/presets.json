@@ -16811,6 +16811,70 @@
    }
   },
   {
+   "id": "chunky-cartoon-painting",
+   "cat": "pixa-moodboard",
+   "name": "Chunky Cartoon Painting",
+   "style": "a stylized cartoon caricature painting, everything drawn with simplified rounded exaggerated cartoon shapes, smooth soft digital brush shading, glossy painted highlights, bold saturated colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chubby old fire truck, on a plain warm grey background"
+    }
+   },
+   "picture": "chunky-cartoon-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sculpted-3d-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Sculpted 3D Cartoon",
+   "style": "a detailed stylized 3D cartoon render, everything sculpted with exaggerated cartoon proportions and crisp sculpted details, smooth painted matte materials with glossy accents, soft studio light with a gentle rim light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tiny robot gardener watering a potted flower, on a dark teal background"
+    }
+   },
+   "picture": "sculpted-3d-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "worn-sci-fi-render",
    "cat": "pixa-moodboard",
    "name": "Worn Sci-Fi Render",
