@@ -20317,38 +20317,6 @@
    }
   },
   {
-   "id": "bold-linocut",
-   "cat": "pixa-inventions",
-   "name": "Bold Linocut",
-   "style": "a bold linocut print, carved black lines with rough edges, one flat accent color, warm red and black on cream paper, visible ink texture",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a crow on a branch, full body"
-    }
-   },
-   "picture": "bold-linocut.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    }
-   }
-  },
-  {
    "id": "neon-watercolor-splash",
    "cat": "pixa-inventions",
    "name": "Neon Watercolor Splash",
@@ -20829,38 +20797,6 @@
    }
   },
   {
-   "id": "charcoal-mood-sketch",
-   "cat": "pixa-inventions",
-   "name": "Charcoal Mood Sketch",
-   "style": "a dramatic charcoal drawing, smudged soft blacks, bold gestural strokes, warm gray toned paper, deep contrast",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a gorilla sitting, full body"
-    }
-   },
-   "picture": "charcoal-mood-sketch.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    }
-   }
-  },
-  {
    "id": "riso-duotone-print",
    "cat": "pixa-inventions",
    "name": "Riso Duotone Print",
@@ -20905,38 +20841,6 @@
     }
    },
    "picture": "mid-century-toy-3d.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-16"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    }
-   }
-  },
-  {
-   "id": "papier-mache-craft",
-   "cat": "pixa-inventions",
-   "name": "Papier Mache Craft",
-   "style": "a papier-mache craft look, lumpy handmade forms, torn paper texture under bright gouache paint and glossy varnish, cheerful handmade colors",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a brightly painted papier-mache rhinoceros, full body, on a plain light backdrop"
-    }
-   },
-   "picture": "papier-mache-craft.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
@@ -21012,70 +20916,6 @@
     },
     "ming-0.2": {
      "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    }
-   }
-  },
-  {
-   "id": "embossed-paper-relief",
-   "cat": "pixa-inventions",
-   "name": "Embossed Paper Relief",
-   "style": "everything embossed in thick white paper, soft raised relief, gentle side light, subtle shadows, all white with no color",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a maple leaf, the whole leaf in view"
-    }
-   },
-   "picture": "embossed-paper-relief.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-16"
-    }
-   }
-  },
-  {
-   "id": "wood-marquetry-inlay",
-   "cat": "pixa-inventions",
-   "name": "Wood Marquetry Inlay",
-   "style": "an inlaid wood marquetry look, pieces of different natural wood tones fitted together, fine seams, a warm polished finish",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a pelican made of fitted wood inlay pieces, standing on a post, full body"
-    }
-   },
-   "picture": "wood-marquetry-inlay.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
      "date": "2026-12-16"
     },
     "krea2": {
