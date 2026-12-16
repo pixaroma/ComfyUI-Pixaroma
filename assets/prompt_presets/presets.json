@@ -18379,6 +18379,102 @@
    }
   },
   {
+   "id": "dreamy-pastel-brushwork",
+   "cat": "pixa-moodboard",
+   "name": "Dreamy Pastel Brushwork",
+   "style": "a soft painterly illustration, delicate airy brushstrokes, gentle feathered edges, pastel pink, lilac and warm grey colors, lots of soft white light, a tender dreamy mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a smiling lamb holding a daisy, full body, on a soft white background"
+    }
+   },
+   "picture": "dreamy-pastel-brushwork.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "rough-oil-pastel-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Rough Oil Pastel Cartoon",
+   "style": "a funny cartoon drawing with rough oil pastel texture and visible paper grain, bold loose black outlines, energetic scribbled strokes, chalky white highlights, warm brown, red and violet tones",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a jolly walrus with a big moustache, waving, full body"
+    }
+   },
+   "picture": "rough-oil-pastel-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "fluffy-painted-character",
+   "cat": "pixa-moodboard",
+   "name": "Fluffy Painted Character",
+   "style": "a charming painterly illustration, soft loose brushstrokes with fine pencil details, warm muted colors with soft lilac shadows, gentle soft light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a round fluffy hamster holding a sunflower seed, full body, on a white background"
+    }
+   },
+   "picture": "fluffy-painted-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "splatter-paint-character",
    "cat": "pixa-moodboard",
    "name": "Splatter Paint Character",
@@ -18443,6 +18539,38 @@
    }
   },
   {
+   "id": "glossy-cartoon-painting",
+   "cat": "pixa-moodboard",
+   "name": "Glossy Cartoon Painting",
+   "style": "a smooth glossy cartoon illustration, soft painted shading with colored pencil texture, clean bold outlines, bright saturated colors, playful exaggerated shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a goofy moose with a big grin, full body, on a white background"
+    }
+   },
+   "picture": "glossy-cartoon-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "colored-pencil-storybook",
    "cat": "pixa-moodboard",
    "name": "Colored Pencil Storybook",
@@ -18487,6 +18615,38 @@
     }
    },
    "picture": "bright-fantasy-landscape.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "clean-vector-whimsy",
+   "cat": "pixa-moodboard",
+   "name": "Clean Vector Whimsy",
+   "style": "a clean whimsical vector illustration, simple soft rounded shapes, smooth subtle gradients, a muted rose, berry and mauve palette, minimal elegant details, a plain soft background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a whimsical teapot with a curly spout, the whole teapot in view"
+    }
+   },
+   "picture": "clean-vector-whimsy.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
