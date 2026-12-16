@@ -21949,6 +21949,38 @@
    }
   },
   {
+   "id": "watercolor-on-black-paper",
+   "cat": "pixa-inventions",
+   "name": "Watercolor on Black Paper",
+   "style": "a loose watercolor painting on black paper, visible wet brush strokes with soft bleeding edges on every shape, luminous colors glowing against the dark paper, white gouache highlights",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an orchid, the whole flower in view"
+    }
+   },
+   "picture": "watercolor-on-black-paper.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "sun-faded-gouache",
    "cat": "pixa-inventions",
    "name": "Sun Faded Gouache",
