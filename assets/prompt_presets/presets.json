@@ -20893,6 +20893,38 @@
    }
   },
   {
+   "id": "papier-mache-craft",
+   "cat": "pixa-inventions",
+   "name": "Papier Mache Craft",
+   "style": "a papier-mache craft look, lumpy handmade forms, torn paper texture under bright gouache paint and glossy varnish, cheerful handmade colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a brightly painted papier-mache rhinoceros, full body, on a plain light backdrop"
+    }
+   },
+   "picture": "papier-mache-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "gothic-storybook-ink",
    "cat": "pixa-inventions",
    "name": "Gothic Storybook Ink",
