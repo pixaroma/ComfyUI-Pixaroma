@@ -19084,6 +19084,262 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "soft-detailed-storybook",
+   "cat": "pixa-moodboard",
+   "name": "Soft Detailed Storybook",
+   "style": "a charming detailed digital illustration, soft gentle shading, fine patterned details, muted sage green, warm cream and brick red colors, a calm peaceful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cozy wooden tea house on a misty hillside"
+    }
+   },
+   "picture": "soft-detailed-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "elegant-character-painting",
+   "cat": "pixa-moodboard",
+   "name": "Elegant Character Painting",
+   "style": "a stylized character illustration, elegant angular shapes, smooth painterly shading, rich dark tones with warm golden highlights",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a brooding young man in a long dark coat, half body, on a flat orange backdrop"
+    }
+   },
+   "picture": "elegant-character-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "warm-retro-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Warm Retro Cartoon",
+   "style": "a warm retro cartoon illustration, clean stylized shapes, soft grainy shading, muted mustard, rust and teal colors, a cozy nostalgic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a librarian pushing a cart of books, full body"
+    }
+   },
+   "picture": "warm-retro-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "flat-geometric-portrait",
+   "cat": "pixa-moodboard",
+   "name": "Flat Geometric Portrait",
+   "style": "a flat geometric vector illustration, simple bold shapes, minimal facial features, muted grey, plum and warm skin tones, clean crisp edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single portrait of a cheerful knight with a feathered helmet, on a white background"
+    }
+   },
+   "picture": "flat-geometric-portrait.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "muted-flat-portrait",
+   "cat": "pixa-moodboard",
+   "name": "Muted Flat Portrait",
+   "style": "a flat stylized vector illustration, simple geometric shapes, muted teal, mustard and coral colors, subtle grain texture, minimal clean details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single portrait of a smiling woman in a yellow raincoat hood"
+    }
+   },
+   "picture": "muted-flat-portrait.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cute-flat-cartoon-portrait",
+   "cat": "pixa-moodboard",
+   "name": "Cute Flat Cartoon Portrait",
+   "style": "a cute flat cartoon illustration, simple rounded shapes, soft warm pastel colors, clean thin outlines, a gentle cheerful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single portrait of a young farmer with a sun hat and freckles"
+    }
+   },
+   "picture": "cute-flat-cartoon-portrait.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "whimsical-painted-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Whimsical Painted Cartoon",
+   "style": "a whimsical cartoon illustration, soft painterly shading, playful exaggerated shapes, warm orange, sage green and cream colors, fine textured details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little boy explorer with a big backpack and binoculars, full body"
+    }
+   },
+   "picture": "whimsical-painted-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dreamy-teal-retro-flat",
+   "cat": "pixa-moodboard",
+   "name": "Dreamy Teal Retro Flat",
+   "style": "a stylized flat retro illustration, smooth elegant shapes, soft grain texture, teal, mint green, cream and soft yellow colors, a dreamy relaxed mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woman relaxing in a hammock between big leaves"
+    }
+   },
+   "picture": "dreamy-teal-retro-flat.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
