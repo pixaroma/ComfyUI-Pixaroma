@@ -7357,6 +7357,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, on a sunny village street with colorful houses"
+    }
    }
   },
   {
@@ -7492,8 +7498,8 @@
    "id": "action-figure-pack",
    "cat": "3d-toys-and-miniatures",
    "name": "Action Figure Pack",
-   "style": "a toy blister pack, the subject itself made as a small hard plastic toy with painted details, sealed in a clear plastic bubble on a printed cardboard backing card, photographed on a dark blurred backdrop",
-   "rev": 4,
+   "style": "a toy blister pack, the subject itself made as a small hard plastic toy with painted details, sealed in a clear plastic bubble on a printed cardboard backing card",
+   "rev": 5,
    "picture": "action-figure-pack.avif",
    "tested": {
     "ideogram-4.6": {
@@ -7514,7 +7520,13 @@
      "date": "2026-12-15"
     }
    },
-   "best": "people and animals"
+   "best": "people and animals",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, the pack hanging on a pegboard wall in a toy store"
+    }
+   }
   },
   {
    "id": "3d-caricature",
@@ -7542,7 +7554,13 @@
      "date": "2026-12-15"
     }
    },
-   "best": "people and animals"
+   "best": "people and animals",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raccoon standing, full body, arms down, in a cozy living room"
+    }
+   }
   },
   {
    "id": "bobblehead",
