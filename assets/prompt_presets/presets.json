@@ -21309,6 +21309,38 @@
    }
   },
   {
+   "id": "pastel-goth-gouache",
+   "cat": "pixa-inventions",
+   "name": "Pastel Goth Gouache",
+   "style": "a moody gouache painting, pastel pink, lilac and mint against charcoal black, soft matte paint, simplified shapes, a dreamy dark mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a carved pumpkin, the whole pumpkin in view, on a plain charcoal backdrop"
+    }
+   },
+   "picture": "pastel-goth-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "pop-fresco",
    "cat": "pixa-inventions",
    "name": "Pop Fresco",
