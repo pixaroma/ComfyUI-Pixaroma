@@ -22333,6 +22333,38 @@
    }
   },
   {
+   "id": "cardboard-craft",
+   "cat": "pixa-inventions",
+   "name": "Cardboard Craft",
+   "style": "everything built from brown corrugated cardboard, visible flutes on the cut edges, bits of tape, hand-cut shapes, soft daylight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small guitar, the whole guitar in view with space around it, on a plain light backdrop"
+    }
+   },
+   "picture": "cardboard-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "soft-soap-carving",
    "cat": "pixa-inventions",
    "name": "Soft Soap Carving",
