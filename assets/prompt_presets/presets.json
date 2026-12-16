@@ -19340,6 +19340,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "whimsical-painted-asset",
+   "cat": "pixa-moodboard",
+   "name": "Whimsical Painted Asset",
+   "style": "a stylized painted game asset illustration, whimsical simplified shapes, soft airbrushed shading, warm mustard, teal, coral and plum colors, isolated on a plain white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single whimsical fantasy tree with round puffy foliage, the whole tree in view"
+    }
+   },
+   "picture": "whimsical-painted-asset.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
