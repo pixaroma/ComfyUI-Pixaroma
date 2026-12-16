@@ -23291,6 +23291,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pebble-mosaic",
+   "cat": "pixa-inventions",
+   "name": "Pebble Mosaic",
+   "style": "made of smooth rounded river pebbles in natural grey, cream and rust tones, set tightly in pale mortar, a handmade pebble mosaic look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an anchor, the whole anchor in view"
+    }
+   },
+   "picture": "pebble-mosaic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "shadow-puppet",
+   "cat": "pixa-inventions",
+   "name": "Shadow Puppet",
+   "style": "a shadow puppet look, flat cut silhouettes with delicate punched holes, warm glowing backlight, translucent colored accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a goose in flight, the whole bird in view"
+    }
+   },
+   "picture": "shadow-puppet.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
