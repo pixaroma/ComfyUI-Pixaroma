@@ -23293,6 +23293,38 @@
    }
   },
   {
+   "id": "botanical-resin",
+   "cat": "pixa-inventions",
+   "name": "Botanical Resin",
+   "style": "cast in clear glossy epoxy resin with tiny dried flowers, petals and gold flakes suspended inside, glassy depth, soft reflections, a handmade resin art look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage brass key set in a clear block of epoxy resin with dried flowers, the whole block in view, on a plain light backdrop"
+    }
+   },
+   "picture": "botanical-resin.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "rainy-glass-dream",
    "cat": "pixa-inventions",
    "name": "Rainy Glass Dream",
