@@ -18601,6 +18601,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "clean-painted-animal",
+   "cat": "pixa-moodboard",
+   "name": "Clean Painted Animal",
+   "style": "a clean stylized digital painting, smooth simplified shapes, soft painterly shading, crisp clean edges, warm creamy whites, sunny yellows and bold red",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a perky meerkat standing on a rock, full body, on a flat bright red background"
+    }
+   },
+   "picture": "clean-painted-animal.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "textured-mid-century-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Textured Mid-Century Illustration",
+   "style": "a stylized mid-century style digital illustration, simple elegant shapes, soft grainy brush texture, teal, emerald, coral orange and deep maroon colors, light airy tones",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sloth hanging from a branch, full body"
+    }
+   },
+   "picture": "textured-mid-century-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
