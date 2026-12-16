@@ -16457,6 +16457,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "hand-painted-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Hand-Painted Fantasy",
+   "style": "a stylized hand-painted fantasy game illustration, chunky exaggerated proportions, bold painterly brushwork, warm saturated colors against cool blue and violet shadows, strong rim light, a lively cartoon feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a burly orc warrior grinning with a big axe, full body, in a misty moonlit blue castle courtyard"
+    }
+   },
+   "picture": "hand-painted-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "magic-item-painting",
+   "cat": "pixa-moodboard",
+   "name": "Magic Item Painting",
+   "style": "a hand-painted fantasy game item painting, chunky stylized shapes, painterly textures, a bright magical glow, rich saturated colors, crisp polished highlights",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an enchanted potion bottle with a gold stopper, wrapped in swirling green magic smoke, on a dark background"
+    }
+   },
+   "picture": "magic-item-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glossy-game-icon",
+   "cat": "pixa-moodboard",
+   "name": "Glossy Game Icon",
+   "style": "a glossy casual game icon painting, simple chunky rounded shapes, smooth soft gradients, bright saturated colors, glossy highlights and soft inner shading, a soft drop shadow, on a smooth soft gradient colored backdrop",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ripe red strawberry, on a smooth deep purple gradient background"
+    }
+   },
+   "picture": "glossy-game-icon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
