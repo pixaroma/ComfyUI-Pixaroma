@@ -4,7 +4,8 @@
  "groups": [
   "Art styles",
   "Photo looks",
-  "Edit prompts"
+  "Edit prompts",
+  "Pixaroma"
  ],
  "categories": [
   {
@@ -269,6 +270,21 @@
    "templates": {
     "t2i": null,
     "edit": null
+   }
+  },
+  {
+   "id": "pixa-moodboard",
+   "name": "Pixa Moodboard",
+   "group": "Pixaroma",
+   "templates": {
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cat sitting on a windowsill"
+    }
    }
   }
  ],
@@ -15249,6 +15265,552 @@
     "flux2-klein": {
      "edit": "works",
      "date": "2026-12-15"
+    }
+   }
+  },
+  {
+   "id": "game-concept-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Game Concept Sketch",
+   "style": "a stylized game concept art sketch on white paper, confident brown ink outlines, flat muted slate and tan colors with simple cel shading, loose rough pencil guide lines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a knight's helmet with a tall plume"
+    }
+   },
+   "picture": "game-concept-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "maya-stone-carving",
+   "cat": "pixa-moodboard",
+   "name": "Maya Stone Carving",
+   "style": "an ancient Maya stone carving, the whole subject carved in stone, deep chiseled geometric ornaments and spirals, weathered turquoise paint worn away to gray stone and rust brown, dramatic low light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a jaguar warrior's face, seen from the front"
+    }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. A photograph of the whole free-standing sculpture, with a softly blurred background."
+   },
+   "picture": "maya-stone-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "vivid-paint-splash",
+   "cat": "pixa-moodboard",
+   "name": "Vivid Paint Splash",
+   "style": "a vivid digital painting, bold angular brush strokes, explosive splashes of magenta, orange and teal paint, crisp white highlights, deep black shadows",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tiger looking up, on a black background"
+    }
+   },
+   "picture": "vivid-paint-splash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glossy-candy-3d",
+   "cat": "pixa-moodboard",
+   "name": "Glossy Candy 3D",
+   "style": "a glossy 3D render, the whole subject made of smooth glossy pastel plastic, soft rounded simplified shapes, gradients of peach, pink and orange, bright specular highlights, soft cool light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small potted cactus, on a pale turquoise backdrop"
+    }
+   },
+   "picture": "glossy-candy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "flowing-wood-sculpture",
+   "cat": "pixa-moodboard",
+   "name": "Flowing Wood Sculpture",
+   "style": "a wood sculpture, the whole subject carved from one piece of warm wood, flowing organic lines, pierced openings, swirling grain, dark moody light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a dancer with long flowing hair, full body"
+    }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. A photograph of the whole free-standing sculpture, with a softly blurred background."
+   },
+   "picture": "flowing-wood-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glossy-game-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Glossy Game Cartoon",
+   "style": "a cute stylized cartoon game painting, soft rounded chunky shapes, smooth glossy digital paint, rich blue and violet gradients with warm highlights, soft glowing light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small round monster with big eyes, full body, in a glowing night forest"
+    }
+   },
+   "picture": "glossy-game-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "ornate-ink-emblem",
+   "cat": "pixa-moodboard",
+   "name": "Ornate Ink Emblem",
+   "style": "a bold black and white ink illustration, thick and thin flowing lines, ornate swirling filigree, solid black areas, high contrast stencil look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a knight in armor, head and shoulders"
+    }
+   },
+   "picture": "ornate-ink-emblem.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "smooth-fantasy-line-art",
+   "cat": "pixa-moodboard",
+   "name": "Smooth Fantasy Line Art",
+   "style": "a detailed fantasy line art illustration, smooth clean ink outlines, soft gray shading, flowing ornamental details, black and white",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a forest king with antlers and a long beard, waist up"
+    }
+   },
+   "picture": "smooth-fantasy-line-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bold-ink-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Bold Ink Cartoon",
+   "style": "a bold black and white cartoon ink drawing, heavy solid black shadows, thick expressive brush outlines, dynamic energetic lines, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grumpy old troll, full body"
+    }
+   },
+   "picture": "bold-ink-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "3d-avatar",
+   "cat": "pixa-moodboard",
+   "name": "3D Avatar",
+   "style": "a 3D cartoon render, smooth matte vinyl toy materials in soft bright colors, simplified chunky rounded forms, soft studio light, a clean minimal look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young woman in a beanie and a hoodie, head and shoulders, on a light gray backdrop"
+    }
+   },
+   "picture": "3d-avatar.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "varied-line-art",
+   "cat": "pixa-moodboard",
+   "name": "Varied Line Art",
+   "style": "a black and white cartoon line drawing, bold outer contours and thin inner detail lines, varied line weight, small solid black accents, clean white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small cute astronaut cat, full body"
+    }
+   },
+   "picture": "varied-line-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "layered-wood-mandala",
+   "cat": "pixa-moodboard",
+   "name": "Layered Wood Mandala",
+   "style": "a layered laser-cut wood artwork, the subject and everything around it built from many stacked thin wooden layers, flowing swirling cut-out shapes, intricate symmetrical mandala patterns, warm natural wood tones, deep shadows between the layers",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an owl, seen from the front"
+    }
+   },
+   "picture": "layered-wood-mandala.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "surreal-graphite",
+   "cat": "pixa-moodboard",
+   "name": "Surreal Graphite",
+   "style": "a surreal black and white graphite pencil drawing, photorealistic shading, forms melting into twisting driftwood, cracked weathered wood textures, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a man's face with closed eyes"
+    }
+   },
+   "picture": "surreal-graphite.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "adorable-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Adorable Cartoon",
+   "style": "a cute cartoon illustration, soft rounded chubby shapes, smooth glossy digital painting, soft pastel colors, a playful adorable look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little fox, full body, on a white backdrop"
+    }
+   },
+   "picture": "adorable-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sacred-geometry-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Sacred Geometry Sketch",
+   "style": "a black ink sketch combined with sacred geometry, fine cross-hatching, thin ruler lines, circles, triangles and small measurement marks, a few ink splatters, a touch of gold, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an astronaut in a helmet, head and shoulders"
+    }
+   },
+   "picture": "sacred-geometry-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cel-cartoon-character",
+   "cat": "pixa-moodboard",
+   "name": "Cel Cartoon Character",
+   "style": "a modern 2D cartoon illustration, clean thin outlines, flat cel shading, warm muted colors, soft rosy blush",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a confident fox in a denim jacket, full body, on a white backdrop"
+    }
+   },
+   "picture": "cel-cartoon-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "casual-game-art",
+   "cat": "pixa-moodboard",
+   "name": "Casual Game Art",
+   "style": "a casual mobile game illustration, soft painted 3D look, rounded chunky shapes, glossy highlights, bright sky blue and fresh green gradients, warm friendly light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a friendly chicken holding an egg, close up"
+    }
+   },
+   "picture": "casual-game-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "construction-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Construction Sketch",
+   "style": "a pencil construction sketch, precise graphite lines, faint circular guide lines and small measurement marks, cross-hatched shading, warm cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a stag's head with large antlers"
+    }
+   },
+   "picture": "construction-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pink-street-grunge",
+   "cat": "pixa-moodboard",
+   "name": "Pink Street Grunge",
+   "style": "a grungy street art illustration, rough black brush outlines, hot pink spray paint splashes and drips, scratchy doodled stars and circles, distressed charcoal black texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grinning rabbit with sharp teeth, full body, on a dark charcoal background"
+    }
+   },
+   "picture": "pink-street-grunge.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "red-ink-silhouette",
+   "cat": "pixa-moodboard",
+   "name": "Red Ink Silhouette",
+   "style": "a Japanese ink wash illustration, bold black brush silhouettes, vivid red ink accents and splashes, smoky gray ink washes, white rice paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lone samurai with a straw hat and a sword, with a big red sun behind him"
+    }
+   },
+   "picture": "red-ink-silhouette.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "punk-ink-splash",
+   "cat": "pixa-moodboard",
+   "name": "Punk Ink Splash",
+   "style": "an expressive ink and paint sketch, rough scratchy black lines, gray washes, bold splashes of red and yellow paint, flying paint flecks, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a rock singer shouting into a microphone, side view"
+    }
+   },
+   "picture": "punk-ink-splash.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "retro-anime",
+   "cat": "pixa-moodboard",
+   "name": "Retro Anime",
+   "style": "a retro anime illustration, realistic smooth painted skin, crisp fine outlines, bold flat red, cream white and mint teal colors, a vintage print feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young woman in a space suit, head and shoulders, on a plain red background"
+    }
+   },
+   "picture": "retro-anime.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "orange-manga",
+   "cat": "pixa-moodboard",
+   "name": "Orange Manga",
+   "style": "a bold manga illustration, confident black ink lines, flat cel colors of bright orange, white and black, crisp screen-print look, cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young woman with pink hair in a techwear jacket, waist up"
+    }
+   },
+   "picture": "orange-manga.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-vector-emblem",
+   "cat": "pixa-moodboard",
+   "name": "Neon Vector Emblem",
+   "style": "a modern sci-fi vector illustration, bold flat shapes with crisp dark outlines, vivid emerald green, hot magenta and deep violet colors, small paint flecks",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a symmetrical robot mask with glowing eyes, front view, on a white background"
+    }
+   },
+   "picture": "neon-vector-emblem.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cyber-ink-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Cyber Ink Illustration",
+   "style": "a modern sci-fi ink illustration, bold black outlines, flat cel shading, dark navy shapes with cyan and glowing coral orange accents, soft pink and cyan smoke",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hooded cyborg with a gas mask, head and shoulders, on a white background"
+    }
+   },
+   "picture": "cyber-ink-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "architectural-geometry",
+   "cat": "pixa-moodboard",
+   "name": "Architectural Geometry",
+   "style": "an antique architectural drawing, part finished engraving with fine hatched shading, part bare geometric construction with compass arcs and dashed guide lines, aged paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gothic rose window"
+    }
+   },
+   "picture": "architectural-geometry.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "vintage-ornament",
+   "cat": "pixa-moodboard",
+   "name": "Vintage Ornament",
+   "style": "a vintage black and white engraving, fine line hatching and cross-hatching, ornate baroque acanthus leaf scrolls and curls, high contrast",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a rose wrapped in swirling acanthus leaves, on a white background"
+    }
+   },
+   "picture": "vintage-ornament.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
     }
    }
   }

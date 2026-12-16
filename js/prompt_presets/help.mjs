@@ -6,9 +6,10 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "What it does",
       body:
-        "About 560 ready prompts in 18 categories: art styles (painting, drawing, illustration, 3D, comics, "
-        + "posters and more), photo looks, and edit prompts (restore an old photo, change the season, remove "
-        + "an object, product shots). Pick one, type your subject, and the node outputs the finished prompt.\n\n"
+        "About 560 ready prompts in 19 categories: art styles (painting, drawing, illustration, 3D, comics, "
+        + "posters and more), photo looks, edit prompts (restore an old photo, change the season, remove "
+        + "an object, product shots), and Pixa Moodboard (looks we found and liked, each turned into a style "
+        + "that works on any subject). Pick one, type your subject, and the node outputs the finished prompt.\n\n"
         + "It only makes text, so it works with any model: wire the prompt output into CLIP Text Encode or "
         + "any text input.",
     },

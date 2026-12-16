@@ -103,7 +103,8 @@ function build() {
   return merged;
 }
 
-const GROUP_ORDER = ["Art styles", "Photo looks", "Edit prompts", "Mine"];
+// "Pixaroma" = our own picks (Pixa Moodboard, 12-16: looks the user found and liked), after Edit prompts, before Mine
+const GROUP_ORDER = ["Art styles", "Photo looks", "Edit prompts", "Pixaroma", "Mine"];
 export function orderMode() { return LIB?.user?.order?.mode || "ours"; }
 // Presets are A-Z unless the user picked "Our order" in the gallery (the user, 12-15: a name you know is found faster)
 export function presetOrder() { return LIB?.user?.order?.presets === "ours" ? "ours" : "az"; }
