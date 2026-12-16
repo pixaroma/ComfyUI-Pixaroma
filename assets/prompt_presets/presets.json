@@ -17225,6 +17225,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "blue-pencil-watercolor",
+   "cat": "pixa-moodboard",
+   "name": "Blue Pencil Watercolor",
+   "style": "a delicate colored pencil and watercolor illustration, fine graphite pencil texture, soft dusty blue and grey washes, small bright red accents, simple rounded shapes, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "two robins on a snowy branch with red berries"
+    }
+   },
+   "picture": "blue-pencil-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "patterned-folk-vector",
+   "cat": "pixa-moodboard",
+   "name": "Patterned Folk Vector",
+   "style": "a flat stylized vector illustration, bold curving shapes filled with decorative folk patterns of dots, spirals and triangles, a limited palette of forest green, bright orange, black and cream",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a toucan perched on a branch, on a plain white background"
+    }
+   },
+   "picture": "patterned-folk-vector.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "indigo-and-red-gouache",
+   "cat": "pixa-moodboard",
+   "name": "Indigo and Red Gouache",
+   "style": "a textured gouache style illustration, dry grainy brush texture, fine scratched white line details, a limited palette of indigo navy blue, vivid red orange and soft grey, lots of white space",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little red fishing boat on big blue waves under a pale moon"
+    }
+   },
+   "picture": "indigo-and-red-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-floral-on-black",
+   "cat": "pixa-moodboard",
+   "name": "Neon Floral on Black",
+   "style": "a vibrant flat digital illustration, smooth vector-like shapes with soft gradients, glowing hot pink, coral orange, sky blue and lavender colors on a deep black ground, decorative leaf and petal shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a deer with flowers growing from its antlers, side profile"
+    }
+   },
+   "picture": "neon-floral-on-black.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "soft-focus-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Soft Focus Cartoon",
+   "style": "a cute stylized cartoon game illustration, chunky simple shapes, soft flat shading, warm peach, teal and coral colors, dreamy blurred depth of field, floating soft particles",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tiny wizard with a huge hat casting sparkles on a mushroom hill"
+    }
+   },
+   "picture": "soft-focus-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
