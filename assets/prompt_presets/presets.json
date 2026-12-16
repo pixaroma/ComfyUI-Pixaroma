@@ -19709,6 +19709,38 @@
    }
   },
   {
+   "id": "painted-creature-concept",
+   "cat": "pixa-moodboard",
+   "name": "Painted Creature Concept",
+   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors, isolated on a plain white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single quirky round bird creature with a long curved beak and tiny legs, full body"
+    }
+   },
+   "picture": "painted-creature-concept.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "handmade-clay-creature",
    "cat": "pixa-moodboard",
    "name": "Handmade Clay Creature",
