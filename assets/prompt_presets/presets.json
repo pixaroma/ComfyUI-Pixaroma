@@ -20859,6 +20859,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "gothic-storybook-ink",
+   "cat": "pixa-inventions",
+   "name": "Gothic Storybook Ink",
+   "style": "a dark whimsical storybook drawing, spindly scratchy ink lines, muted gray-green and plum washes, long shadows, eerie but sweet",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crooked little house on a hill, the whole house in view"
+    }
+   },
+   "picture": "gothic-storybook-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
