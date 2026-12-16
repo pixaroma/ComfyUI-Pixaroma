@@ -16726,6 +16726,7 @@
      "default": "a stylized face of a woman made of overlapping geometric shapes, on a cream textured paper background"
     }
    },
+   "picture": "felted-paper-cubism.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -16743,8 +16744,7 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
-   },
-   "picture": "felted-paper-cubism.avif"
+   }
   },
   {
    "id": "shard-geometric-abstract",
@@ -16758,6 +16758,7 @@
      "default": "a cat sitting and looking straight ahead"
     }
    },
+   "picture": "shard-geometric-abstract.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -16775,8 +16776,135 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
+   }
+  },
+  {
+   "id": "raw-mixed-media",
+   "cat": "pixa-moodboard",
+   "name": "Raw Mixed Media",
+   "style": "an expressive mixed media acrylic painting, thick textured paint, scratchy black lines and scribbles, drips and splatters, orange, red and turquoise blue colors, naive childlike shapes, a distressed off-white canvas",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a strange little creature with huge round eyes and spiky hair raising both hands"
+    }
    },
-   "picture": "shard-geometric-abstract.avif"
+   "picture": "raw-mixed-media.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "geometric-abstract-on-black",
+   "cat": "pixa-moodboard",
+   "name": "Geometric Abstract on Black",
+   "style": "a modern abstract acrylic painting, bold geometric color blocks and thin sketchy lines, smooth glossy highlights, red, orange, ochre and pale blue colors on a deep black ground",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a stylized face of a woman made of geometric blocks"
+    }
+   },
+   "picture": "geometric-abstract-on-black.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "coral-teal-cubism",
+   "cat": "pixa-moodboard",
+   "name": "Coral Teal Cubism",
+   "style": "a modern cubist acrylic painting, elongated stylized geometric shapes, flat smooth color planes, visible palette knife strokes, coral pink, teal green and black colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a man with a tall green top hat and a big black mustache, half-length, on a textured coral pink background"
+    }
+   },
+   "picture": "coral-teal-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "worn-plaster-figure",
+   "cat": "pixa-moodboard",
+   "name": "Worn Plaster Figure",
+   "style": "a minimal soft 3D render, the whole subject made of smooth matte off-white plaster with worn dusty patches, simple rounded shapes, a calm muted beige palette, soft diffuse light, soft shadows",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small bunny figure with long droopy ears and sleepy closed eyes, on a plain warm grey background"
+    }
+   },
+   "picture": "worn-plaster-figure.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
