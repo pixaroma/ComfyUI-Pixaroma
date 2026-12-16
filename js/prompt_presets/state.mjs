@@ -1,6 +1,6 @@
 // Prompt Presets: what one node keeps (node.properties.pixPresets, VC#9 / VC#11) and what a Run sends.
 //
-// SNAPSHOT: picking a preset copies its texts into the node (`snap`), and Run: One uses the copy. So a
+// SNAPSHOT: picking a preset copies its texts into the node (`snap`), and Run: This one uses the copy. So a
 // saved workflow makes the same prompt years later even after we improve that preset; the face then shows
 // "updated, use the new one" (the user's answer to open question 2, DESIGN.md 11).
 // ONE Subject box for every category (improvement 3): `fields` holds only what the user typed, keyed by

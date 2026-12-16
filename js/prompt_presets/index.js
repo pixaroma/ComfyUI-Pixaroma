@@ -16,7 +16,7 @@ import {
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
-  allRunList, runItems,
+  allRunList, runItems, runMode,
 } from "./state.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
@@ -419,7 +419,7 @@ function openPresetMenu(node) {
 }
 
 // The search box in the slot band: the list drops down under it while you type in it; a pick jumps to the
-// preset's own category.
+// preset's own category (in All presets it stays there: every shown preset is in that list).
 function openBandSearch(node) {
   const P = node._pixPP;
   openPopup(P.q, {
@@ -631,6 +631,10 @@ app.graphToPrompt = async function (...args) {
         if (node.mode === 2 || node.mode === 4) continue;
         const st = readState(node);
         if (st.run !== "random") continue;
+        // The pick runs in the mode the face SHOWED (Quick rule 6): randomPick filters by it, so it must also be the
+        // stored mode, or a style picked while an Edit prompt showed Edit ran its Text to image text (review 12-16:
+        // All presets mixes edit prompts and styles, 29 of 30 Runs sent t2i)
+        st.mode = runMode(st);
         const p = randomPick(st, st.id);
         if (p) { st.id = p.id; st.snap = makeSnap(p); writeState(node, st); render(node); }
       }
