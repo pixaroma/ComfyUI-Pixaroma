@@ -286,6 +286,21 @@
      "default": "a cat sitting on a windowsill"
     }
    }
+  },
+  {
+   "id": "pixa-inventions",
+   "name": "Pixa Inventions",
+   "group": "Pixaroma",
+   "templates": {
+    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cat sitting on a windowsill"
+    }
+   }
   }
  ],
  "presets": [
@@ -19677,6 +19692,166 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "risograph-gouache-storybook",
+   "cat": "pixa-inventions",
+   "name": "Risograph Gouache Storybook",
+   "style": "a storybook gouache illustration printed in risograph, grainy two-tone ink texture, slightly offset color layers, fluorescent pink, teal and sunny yellow, soft paper grain",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hedgehog carrying a basket of mushrooms, full body"
+    }
+   },
+   "picture": "risograph-gouache-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "tiny-felt-diorama",
+   "cat": "pixa-inventions",
+   "name": "Tiny Felt Diorama",
+   "style": "a handmade miniature diorama look, soft felt, wool and clay textures, shallow tilt-shift depth of field, warm golden light, muted sage, terracotta and cream colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tiny treehouse with a rope ladder, the whole treehouse in view"
+    }
+   },
+   "picture": "tiny-felt-diorama.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-gouache-night",
+   "cat": "pixa-inventions",
+   "name": "Neon Gouache Night",
+   "style": "a gouache night illustration, deep indigo shadows, glowing magenta and cyan rim light, chunky painterly brushstrokes, soft grain, a calm moody glow",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a fox on a vintage scooter under a glowing streetlamp, full body"
+    }
+   },
+   "picture": "neon-gouache-night.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "layered-paper-cut",
+   "cat": "pixa-inventions",
+   "name": "Layered Paper Cut",
+   "style": "a layered paper cut illustration, stacked cut paper shapes with soft drop shadows, simplified folk-inspired forms, warm red, mustard, teal and cream, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a reindeer standing in a snowy meadow, full body"
+    }
+   },
+   "picture": "layered-paper-cut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glazed-porcelain-look",
+   "cat": "pixa-inventions",
+   "name": "Glazed Porcelain Look",
+   "style": "everything shaped like a smooth glazed porcelain figurine, glossy crackle glaze, hand-painted cobalt blue and white patterns, soft window light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a round little penguin, the whole penguin in view, on a pale blue backdrop"
+    }
+   },
+   "picture": "glazed-porcelain-look.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
      "date": "2026-12-16"
     },
     "flux2-klein": {
