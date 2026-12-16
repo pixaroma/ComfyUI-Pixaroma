@@ -16553,6 +16553,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "earthy-grain-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Earthy Grain Illustration",
+   "style": "a cute flat digital illustration, simple rounded shapes, soft grainy brush texture, a muted earthy palette of sage green, terracotta and peach, subtle soft shading",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "three cheerful potted plants with happy smiling faces, on a plain peach background"
+    }
+   },
+   "picture": "earthy-grain-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "whimsical-outline-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Whimsical Outline Cartoon",
+   "style": "a whimsical cartoon illustration, bold dark brown outlines, crooked wobbly hand-drawn shapes, bright flat colors with simple cel shading, small sketchy texture details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a crooked little yellow cottage with a red roof and a tall chimney, on a small grassy patch, on a plain white background"
+    }
+   },
+   "picture": "whimsical-outline-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "scratchy-ink-concept",
+   "cat": "pixa-moodboard",
+   "name": "Scratchy Ink Concept",
+   "style": "an ink and digital paint concept illustration, loose scratchy black ink lines, wonky exaggerated shapes, flat muted ochre, rust and warm grey colors, rough dry brush texture, small ink flecks",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tall crooked stone tower house with a rusty tiled roof, on a plain grey background"
+    }
+   },
+   "picture": "scratchy-ink-concept.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "worn-painted-prop",
+   "cat": "pixa-moodboard",
+   "name": "Worn Painted Prop",
+   "style": "a painterly stylized fantasy game painting, chunky exaggerated shapes, loose visible digital brush strokes, worn scratched hand-painted textures, muted desaturated grey and earthy colors with small vivid green accents, soft diffuse light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ornate double-bladed battle axe with a red wrapped handle, on a soft grey smoky background"
+    }
+   },
+   "picture": "worn-painted-prop.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cartoon-game-asset",
+   "cat": "pixa-moodboard",
+   "name": "Cartoon Game Asset",
+   "style": "a polished cartoon game asset illustration, clean smooth shapes, no outlines, soft cel shading with gentle highlights, warm wood brown, deep teal and fresh green colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cozy wooden cottage with a teal shingle roof and a little fence, on a small round patch of ground, on a plain white background"
+    }
+   },
+   "picture": "cartoon-game-asset.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
