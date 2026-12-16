@@ -19246,6 +19246,70 @@
    }
   },
   {
+   "id": "soft-pinup-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Soft Pinup Illustration",
+   "style": "a soft vintage 1950s illustration, smooth airbrushed shading, creamy pastel colors, soft warm light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pinup portrait of a smiling woman in a polka dot dress holding a bouquet of roses, half body"
+    }
+   },
+   "picture": "soft-pinup-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "classic-pinup-painting",
+   "cat": "pixa-moodboard",
+   "name": "Classic Pinup Painting",
+   "style": "a classic 1950s gouache painting, rich confident brushwork, a warm vintage look, teal and coral colors, a plain sage backdrop",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pinup of a smiling woman in a red raincoat holding an umbrella, half body"
+    }
+   },
+   "picture": "classic-pinup-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "soft-detailed-storybook",
    "cat": "pixa-moodboard",
    "name": "Soft Detailed Storybook",
@@ -19578,6 +19642,38 @@
     }
    },
    "picture": "neon-slime-punk-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "intricate-machine-drawing",
+   "cat": "pixa-moodboard",
+   "name": "Intricate Machine Drawing",
+   "style": "an intricate pen and ink drawing, everything built from detailed mechanical parts, pipes, gears and rivets, fine precise hatching, black and grey ink on white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a mechanical snail with a boiler for a shell, the whole machine in view"
+    }
+   },
+   "picture": "intricate-machine-drawing.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
