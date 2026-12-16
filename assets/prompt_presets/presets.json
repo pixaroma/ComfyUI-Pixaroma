@@ -18891,6 +18891,38 @@
    }
   },
   {
+   "id": "3d-caricature-render",
+   "cat": "pixa-moodboard",
+   "name": "3D Caricature Render",
+   "style": "a playful 3D cartoon render, exaggerated squashed proportions, oversized rounded shapes, smooth soft shading, realistic material detail, soft natural light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a 3D cartoon caricature of a laughing baker with flour on her cheeks, head and shoulders with space above her hat, on a plain warm backdrop"
+    }
+   },
+   "picture": "3d-caricature-render.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "clean-toy-3d-character",
    "cat": "pixa-moodboard",
    "name": "Clean Toy 3D Character",
@@ -18903,6 +18935,38 @@
     }
    },
    "picture": "clean-toy-3d-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cartoon-portrait-painting",
+   "cat": "pixa-moodboard",
+   "name": "Cartoon Portrait Painting",
+   "style": "a stylized cartoon painting, big bold simplified shapes, smooth painterly shading, bright clean colors, soft warm light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a laughing girl with freckles and braids, head and shoulders with space above her head, on a plain warm backdrop"
+    }
+   },
+   "picture": "cartoon-portrait-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
