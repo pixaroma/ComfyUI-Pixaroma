@@ -22269,6 +22269,38 @@
    }
   },
   {
+   "id": "woven-paper-craft",
+   "cat": "pixa-inventions",
+   "name": "Woven Paper Craft",
+   "style": "everything woven from interlaced colored paper ribbons, the forms themselves woven, a visible over-under weave inside every shape, crisp folded paper edges, bright cheerful colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a goldfish woven from paper ribbons, the whole fish in view, on a plain pale blue backdrop"
+    }
+   },
+   "picture": "woven-paper-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "baked-dough-sculpt",
    "cat": "pixa-inventions",
    "name": "Baked Dough Sculpt",
