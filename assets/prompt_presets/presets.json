@@ -18891,6 +18891,38 @@
    }
   },
   {
+   "id": "clean-toy-3d-character",
+   "cat": "pixa-moodboard",
+   "name": "Clean Toy 3D Character",
+   "style": "a clean modern 3D cartoon render, cute rounded toy-like shapes, smooth matte plastic surfaces, soft studio lighting, soft pastel colors with warm orange accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little astronaut with a round helmet, full body, on a soft peach background"
+    }
+   },
+   "picture": "clean-toy-3d-character.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "scratchy-watercolor-pet",
    "cat": "pixa-moodboard",
    "name": "Scratchy Watercolor Pet",
