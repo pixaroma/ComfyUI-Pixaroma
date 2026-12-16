@@ -22589,6 +22589,38 @@
    }
   },
   {
+   "id": "paper-lantern-glow",
+   "cat": "pixa-inventions",
+   "name": "Paper Lantern Glow",
+   "style": "everything made of thin translucent paper glowing from inside, warm golden light shining through, visible paper fibers, thin bamboo ribs following the forms",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tortoise-shaped paper lantern glowing warm from inside, the whole lantern in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "paper-lantern-glow.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "pastel-terrazzo-sculpt",
    "cat": "pixa-inventions",
    "name": "Pastel Terrazzo Sculpt",
@@ -22616,6 +22648,38 @@
     },
     "krea2": {
      "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "crumpled-foil-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Crumpled Foil Sculpture",
+   "style": "sculpted from crumpled aluminum foil, a crinkled shiny silver surface, sharp creases catching the light, handmade and playful",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a standing triceratops sculpted from crumpled foil, full body, on a plain dark backdrop"
+    }
+   },
+   "picture": "crumpled-foil-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
      "date": "2026-12-16"
     }
    }
