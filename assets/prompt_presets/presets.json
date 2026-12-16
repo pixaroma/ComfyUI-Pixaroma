@@ -22555,6 +22555,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "silver-ink-on-navy-paper",
+   "cat": "pixa-inventions",
+   "name": "Silver Ink on Navy Paper",
+   "style": "a delicate drawing in shimmering metallic silver ink on deep navy blue paper, fine flowing lines, soft silver highlights, a calm elegant mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a kingfisher on a branch, full body"
+    }
+   },
+   "picture": "silver-ink-on-navy-paper.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-terrazzo-sculpt",
+   "cat": "pixa-inventions",
+   "name": "Pastel Terrazzo Sculpt",
+   "style": "carved from smooth polished terrazzo stone, colorful speckled chips set in pastel pink, mint and cream, soft rounded forms, matte finish",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cockatoo sitting, full body"
+    }
+   },
+   "picture": "pastel-terrazzo-sculpt.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cellophane-color-layers",
+   "cat": "pixa-inventions",
+   "name": "Cellophane Color Layers",
+   "style": "built from overlapping sheets of translucent colored cellophane, light glowing through where the colors overlap, crisp cut edges, bright jewel colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tulip, the whole flower in view"
+    }
+   },
+   "picture": "cellophane-color-layers.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
