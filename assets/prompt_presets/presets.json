@@ -19468,6 +19468,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "handmade-clay-creature",
+   "cat": "pixa-moodboard",
+   "name": "Handmade Clay Creature",
+   "style": "a handmade plasticine clay look, everything sculpted from soft textured clay with visible tool marks, quirky simplified shapes, muted soft colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a quirky giraffe with a long wobbly neck, full body, on a warm peach backdrop"
+    }
+   },
+   "picture": "handmade-clay-creature.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
