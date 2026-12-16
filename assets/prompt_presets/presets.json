@@ -21147,6 +21147,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pop-fresco",
+   "cat": "pixa-inventions",
+   "name": "Pop Fresco",
+   "style": "a cracked plaster fresco look painted in bright pop colors, hot pink, lemon yellow and turquoise, flat bold shapes, a worn chalky surface",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a giant ice cream cone, the whole cone in view"
+    }
+   },
+   "picture": "pop-fresco.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "blueprint-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Blueprint Watercolor",
+   "style": "fine white technical drawing lines on deep blue paper with loose warm watercolor washes over them, precise and painterly at once",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a steam locomotive, the whole engine in view"
+    }
+   },
+   "picture": "blueprint-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sidewalk-chalk-neon",
+   "cat": "pixa-inventions",
+   "name": "Sidewalk Chalk Neon",
+   "style": "a sidewalk chalk drawing on dark asphalt, soft dusty chalk strokes, vivid neon pink, lime and sky blue, rough grainy texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ferris wheel, the whole wheel in view"
+    }
+   },
+   "picture": "sidewalk-chalk-neon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "plasticine-relief",
+   "cat": "pixa-inventions",
+   "name": "Plasticine Relief",
+   "style": "a flat plasticine relief picture, smooth pressed clay shapes layered on a flat board, visible fingerprints, bright cheerful colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an armadillo, full body"
+    }
+   },
+   "picture": "plasticine-relief.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
