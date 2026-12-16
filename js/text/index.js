@@ -290,7 +290,12 @@ function hideNativeTextWidget(node) {
   let textWidget = null;
   for (const w of (node.widgets || [])) {
     if (!w) continue;
-    if (w.name === "text") textWidget = w;
+    if (w.name === "text") {
+      textWidget = w;
+      // The hidden native still holds the real prompt text, so XY Plot may sweep it
+      // (its picker skips hidden widgets unless they carry this flag; xy-plot.md #7).
+      w.pixSweepable = true;
+    }
     w.hidden = true;
     w.computeSize = () => [0, -4];
     if (!w.options) w.options = {};
