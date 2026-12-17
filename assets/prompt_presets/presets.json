@@ -23613,6 +23613,38 @@
    }
   },
   {
+   "id": "sealing-wax-relief",
+   "cat": "pixa-inventions",
+   "name": "Sealing Wax Relief",
+   "style": "pressed into glossy deep red sealing wax, soft rounded embossed relief, melted wavy edges, a warm soft sheen",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an oak leaf with an acorn cap, the whole round seal in view with space around it, on a plain cream backdrop"
+    }
+   },
+   "picture": "sealing-wax-relief.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "pipe-cleaner-craft",
    "cat": "pixa-inventions",
    "name": "Pipe Cleaner Craft",
