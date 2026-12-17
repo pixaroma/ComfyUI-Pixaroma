@@ -23867,6 +23867,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "polaroid-transfer",
+   "cat": "pixa-inventions",
+   "name": "Polaroid Transfer",
+   "style": "a polaroid emulsion transfer, soft faded colors on textured watercolor paper, wrinkled lifted film edges, gentle dreamy imperfections",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old blue door with ivy"
+    }
+   },
+   "picture": "polaroid-transfer.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
