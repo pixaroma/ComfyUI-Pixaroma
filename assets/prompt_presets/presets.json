@@ -7724,8 +7724,8 @@
    "id": "stained-glass",
    "cat": "crafts-and-textiles",
    "name": "Stained Glass",
-   "style": "a stained glass window, bright colored glass pieces, thick black lead lines, light shining through",
-   "rev": 1,
+   "style": "a stained glass window, everything built from pieces of bright colored glass, thick black lead lines, daylight shining through",
+   "rev": 2,
    "picture": "stained-glass.avif",
    "tested": {
     "ideogram-4.6": {
@@ -9210,8 +9210,8 @@
    "id": "action-figure-pack",
    "cat": "3d-toys-and-miniatures",
    "name": "Action Figure Pack",
-   "style": "a toy blister pack, the subject itself made as a small hard plastic toy with painted details, sealed in a clear plastic bubble on a printed cardboard backing card",
-   "rev": 5,
+   "style": "a studio product photo of a store blister pack, a printed cardboard card with a clear plastic bubble, the subject is the hard plastic toy with painted details sealed inside the bubble",
+   "rev": 6,
    "picture": "action-figure-pack.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10692,8 +10692,8 @@
    "id": "sticker-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Sticker Cartoon",
-   "style": "a cartoon sticker, thick white die-cut border, bold outlines, flat bright colors, a glossy shine",
-   "rev": 3,
+   "style": "a photo of a real vinyl sticker with a cartoon drawing, thick white border, bold outlines, flat bright colors, a glossy shine, a slightly lifted edge, soft daylight",
+   "rev": 4,
    "picture": "sticker-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12583,6 +12583,7 @@
    "name": "Duotone",
    "style": "a duotone poster style, the whole image printed in only two ink colors, vivid coral pink and deep navy blue, bold high contrast, flat solid color areas",
    "rev": 3,
+   "picture": "duotone.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -12607,8 +12608,7 @@
      "label": "Subject",
      "default": "a portrait of a man with a short beard, with the title \"PIXA\" in huge bold condensed letters under his face, across the bottom"
     }
-   },
-   "picture": "duotone.avif"
+   }
   },
   {
    "id": "flat-vector",
@@ -13016,8 +13016,8 @@
    "id": "enamel-badge",
    "cat": "graphic-design-and-posters",
    "name": "Enamel Badge",
-   "style": "a collectible enamel pin badge, thick raised gold metal outlines, glossy flat colored enamel sections, a small polished metal rim",
-   "rev": 3,
+   "style": "a studio product photo of a hard enamel pin, thick raised gold metal outlines, glossy flat colored enamel sections, rich saturated colors, a small soft shadow under the metal",
+   "rev": 4,
    "picture": "enamel-badge.avif",
    "tested": {
     "ideogram-4.6": {
@@ -34471,8 +34471,8 @@
    "id": "shiny-treasure-game-icon",
    "cat": "pixa-3d-and-games",
    "name": "Shiny Treasure Game Icon",
-   "style": "a shiny casual game icon rendering, thick glossy highlights, bold dark outlines, honey gold, steel blue, turquoise and ruby red, cheerful treasure mood",
-   "rev": 1,
+   "style": "a shiny cartoon 3D render, thick glossy highlights, bold dark outlines, honey gold, steel blue, turquoise and ruby red, soft studio light, cheerful treasure mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34482,7 +34482,7 @@
    "picture": "shiny-treasure-game-icon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
