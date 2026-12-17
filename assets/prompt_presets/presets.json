@@ -24541,6 +24541,38 @@
    }
   },
   {
+   "id": "rosemaling",
+   "cat": "pixa-inventions",
+   "name": "Rosemaling",
+   "style": "Norwegian rosemaling, the subject itself painted in flowing C and S scroll brushstrokes and stylized flowers across its own surfaces, deep blue, red and ochre, warm aged wood tones",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a rocking chair, the whole chair in view"
+    }
+   },
+   "picture": "rosemaling.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "holographic-paper-cut",
    "cat": "pixa-inventions",
    "name": "Holographic Paper Cut",
