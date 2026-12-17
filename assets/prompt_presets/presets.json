@@ -25051,6 +25051,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "malachite-carving",
+   "cat": "pixa-inventions",
+   "name": "Malachite Carving",
+   "style": "every form carved from polished malachite stone, swirling bands of deep and bright green, a glossy smooth surface",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a snake coiled, full body"
+    }
+   },
+   "picture": "malachite-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "raku-pottery",
+   "cat": "pixa-inventions",
+   "name": "Raku Pottery",
+   "style": "raku fired pottery, every form glazed in crackled white glaze with smoky black crackle lines and iridescent copper flashes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a capybara sitting, full body"
+    }
+   },
+   "picture": "raku-pottery.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "obsidian-carving",
+   "cat": "pixa-inventions",
+   "name": "Obsidian Carving",
+   "style": "every form carved from glossy black obsidian volcanic glass, sharp fractured edges, mirror-like reflections",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a shiba inu sitting, full body"
+    }
+   },
+   "picture": "obsidian-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
