@@ -17,7 +17,7 @@ import {
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
-  allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, isMixOutdated,
+  allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, secondFits, isMixOutdated,
 } from "./state.mjs";
 import { mixPart } from "./build.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
@@ -78,7 +78,8 @@ function randomPick(st, avoidId) {
   const list = allRunList(st);
   if (!list.length) return null;
   let pool = list;
-  for (const id of [st.mix?.id, avoidId]) {   // never the second style itself, then not the last pick again
+  // never the second style itself (while mixing counts), then not the last pick again
+  for (const id of [runMode(st) === "t2i" && secondFits(st) ? st.mix.id : null, avoidId]) {
     const rest = pool.filter((p) => p.id !== id);
     if (rest.length) pool = rest;
   }
@@ -113,7 +114,7 @@ function render(node) {
   const { on: mix, why: noMix } = mixState(st, snap, em);
   const mixLive = mix && findPreset(mix.id);
   // Random / All: the second style counts for every preset of the list that takes it, also when the one shown does not
-  const runList = st.run !== "one" && em === "t2i" ? allRunList(st).slice(0, st.run === "all" ? MAX_RUN : undefined) : [];
+  const runList = st.run !== "one" && em === "t2i" && (!st.mix || secondFits(st)) ? allRunList(st).slice(0, st.run === "all" ? MAX_RUN : undefined) : [];
   const mixed = runList.filter((p) => p.id !== st.mix?.id && mixable(p)).length;
   renderMix(P, st, snap, mix, noMix, mixed);
 

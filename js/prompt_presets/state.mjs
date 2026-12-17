@@ -109,15 +109,18 @@ export function isMixOutdated(st) {
 // Both styles need the plain form "{style}, showing {subject}" in Text to image. A preset with its own sentence, an Edit
 // prompt or a changed template has no safe place for a second style, so it is not offered (never a guess).
 export const mixable = (p) => canMix(templateFor(p, "t2i"), p?.style);
+// The second style's own copy still fits (a preset of their own can get its own sentence, then Use the new one)
+export const secondFits = (st) => !!st.mix && canMix(st.mix.tpl.t2i, st.mix.style);
 // The second style for this text, or null: Edit mode, a text it does not fit in, the same style twice
 function mixFor(st, id, tpl, style, mode) {
-  return st.mix && st.mix.id !== id && mode === "t2i" && canMix(tpl, style) && canMix(st.mix.tpl.t2i, st.mix.style) ? st.mix : null;
+  return st.mix && st.mix.id !== id && mode === "t2i" && canMix(tpl, style) && secondFits(st) ? st.mix : null;
 }
 // For the face: { on: the second style or null, why: why the preset shown cannot be mixed ("" = it can) }
 export function mixState(st, snap, mode) {
   if (!snap) return { on: null, why: "" };
   const why = mode !== "t2i" ? (snap.tpl?.t2i ? "Mixing works in Text to image only" : "Edit prompts cannot be mixed")
-    : !canMix(snap.tpl?.t2i, snap.style) ? "This preset cannot be mixed" : st.mix?.id === snap.id ? "Both styles are the same" : "";
+    : !canMix(snap.tpl?.t2i, snap.style) ? "This preset cannot be mixed" : st.mix?.id === snap.id ? "Both styles are the same"
+    : st.mix && !secondFits(st) ? "The second style has its own sentence now" : "";
   return { on: mixFor(st, snap.id, snap.tpl?.[mode], snap.style, mode), why };
 }
 const pairName = (name, mix) => (mix ? name + " + " + mix.name : name);
