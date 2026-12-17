@@ -25307,6 +25307,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "folk-pattern-3d",
+   "cat": "pixa-inventions",
+   "name": "Folk Pattern 3D",
+   "style": "a cute rounded 3D render, every form painted with flat folk patterns of dots, spirals and leaves, glossy toy finish, forest green, orange and cream",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a round toy spinning top painted with folk patterns, the whole top in view, on a plain cream backdrop"
+    }
+   },
+   "picture": "folk-pattern-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dusk-glow-cute-3d",
+   "cat": "pixa-inventions",
+   "name": "Dusk Glow Cute 3D",
+   "style": "a cute rounded 3D render at dusk, soft pastel shapes lit by a warm orange glow with deep teal shadows, a cozy magical evening feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little round cottage with a glowing window, the whole cottage in view"
+    }
+   },
+   "picture": "dusk-glow-cute-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
