@@ -9,11 +9,15 @@ export const WIDGET_MIN_H = 130;
 const A = "var(--pix-acc,#f66744)";
 const CSS = `
 .pix-sbg-root{box-sizing:border-box;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;
-  padding:0 8px;font-family:inherit;font-size:11px;color:#ccc;overflow:hidden}
+  padding:0 8px;font-family:inherit;font-size:11px;color:#ccc;overflow:visible;clip-path:inset(-8px 0 0 0)}
 /* the free space under the last box: it gives way first on the smallest node */
 .pix-sbg-root::after{content:"";flex:0 1 8px;min-height:0}
 .pix-sbg-row{display:flex;align-items:center;gap:4px;height:22px;flex:0 0 auto;margin-bottom:3px}
 .pix-sbg-ta + .pix-sbg-row{margin-top:6px}
+/* Classic puts 10 px of margin above a widget: take 8 back, so the gap under the outputs looks like the one between the
+   two blocks (the user, 12-17). Nodes 2.0 is already that close. */
+.pix-sbg-row:first-child{margin-top:-8px}
+.lg-node .pix-sbg-row:first-child,[data-testid="app-mode-widget-item"] .pix-sbg-row:first-child{margin-top:0}
 .pix-sbg-name{flex:1 1 auto;min-width:0;color:#ccc;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-sbg-ta{display:block;flex:1 1 0;min-height:26px;width:100%;box-sizing:border-box;margin:0;padding:4px 7px;resize:none;
   background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#e0e0e0;font-family:inherit;font-size:${textSize(12)};
