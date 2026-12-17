@@ -26107,6 +26107,198 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "watercolor-low-poly",
+   "cat": "pixa-inventions",
+   "name": "Watercolor Low Poly",
+   "style": "a low poly look of flat angular facets washed in soft watercolor, bleeding pigment edges inside each facet, gentle pastel and teal palette, paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a manta ray gliding"
+    }
+   },
+   "picture": "watercolor-low-poly.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "paper-collage-3d",
+   "cat": "pixa-inventions",
+   "name": "Paper Collage 3D",
+   "style": "every form built from layered torn paper pieces as a cute rounded 3D render, visible paper fibers and soft torn edges, warm cheerful colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a rowboat made of layered torn paper, the whole rowboat in view, on a plain cream backdrop"
+    }
+   },
+   "picture": "paper-collage-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-ukiyo-e",
+   "cat": "pixa-inventions",
+   "name": "Pastel Ukiyo-e",
+   "style": "a Japanese woodblock print in soft pastel colors, flowing carved outlines, flat color areas with gentle gradation, peach, mint and lilac palette, washi paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an egret wading in shallow water"
+    }
+   },
+   "picture": "pastel-ukiyo-e.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gold-ink-cubism",
+   "cat": "pixa-inventions",
+   "name": "Gold Ink Cubism",
+   "style": "a cubist ink drawing in black and metallic gold on cream paper, bold angular facets, fine gold hatching, an elegant restrained palette",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a jay on a branch"
+    }
+   },
+   "picture": "gold-ink-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "stained-glass-3d",
+   "cat": "pixa-inventions",
+   "name": "Stained Glass 3D",
+   "style": "a cute rounded 3D render, every form made of glossy colored stained glass panels joined by dark lead lines, warm light shining through",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a birdhouse made of colored stained glass panels, the whole birdhouse in view, on a plain warm backdrop"
+    }
+   },
+   "picture": "stained-glass-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "felt-night-craft",
+   "cat": "pixa-inventions",
+   "name": "Felt Night Craft",
+   "style": "a soft felt craft look at night, fuzzy wool shapes in deep blues and purples, glowing yellow felt lights, cozy handmade texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a yurt with a glowing door"
+    }
+   },
+   "picture": "felt-night-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
