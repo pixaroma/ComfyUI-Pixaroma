@@ -24667,6 +24667,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "rinpa-gold-leaf",
+   "cat": "pixa-inventions",
+   "name": "Rinpa Gold Leaf",
+   "style": "Japanese Rinpa painting, bold flat malachite green and ultramarine shapes on a shimmering gold leaf ground, stylized simplified forms, elegant soft outlines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cluster of irises in bloom"
+    }
+   },
+   "picture": "rinpa-gold-leaf.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gond-art",
+   "cat": "pixa-inventions",
+   "name": "Gond Art",
+   "style": "Gond art, every form filled with fine repeating patterns of dots, dashes and lines in bright colors, decorative flat shapes on a plain light ground",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a calf, full body"
+    }
+   },
+   "picture": "gond-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "ndebele-geometric",
+   "cat": "pixa-inventions",
+   "name": "Ndebele Geometric",
+   "style": "Ndebele painting, every form built from bold flat geometric shapes edged in thick black lines, bright blue, red, yellow and green on white",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lizard, full body"
+    }
+   },
+   "picture": "ndebele-geometric.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "nabis-painting",
+   "cat": "pixa-inventions",
+   "name": "Nabis Painting",
+   "style": "a Nabis painting, flat decorative patterned areas, soft muted harmonious colors, forms merging with patterned fabric motifs, a quiet intimate feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cello, the whole cello in view"
+    }
+   },
+   "picture": "nabis-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "rayonism-light",
+   "cat": "pixa-inventions",
+   "name": "Rayonism Light",
+   "style": "a Rayonism painting, every form broken into crossing beams of colored light rays, dynamic diagonal strokes, vivid blue, red and yellow",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a saxophone, the whole saxophone in view"
+    }
+   },
+   "picture": "rayonism-light.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
