@@ -24891,6 +24891,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "ink-in-water",
+   "cat": "pixa-inventions",
+   "name": "Ink in Water",
+   "style": "every form drawn by billowing clouds of colored ink dissolving in clear water, soft swirling plumes of indigo, magenta and gold, smooth flowing gradients",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a magnolia blossom"
+    }
+   },
+   "picture": "ink-in-water.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "fluid-paint-pour",
+   "cat": "pixa-inventions",
+   "name": "Fluid Paint Pour",
+   "style": "every form shaped from glossy poured acrylic paint, marbled cells and swirling lacing of teal, coral, gold and white, a wet glossy surface",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an artichoke, the whole artichoke in view"
+    }
+   },
+   "picture": "fluid-paint-pour.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
