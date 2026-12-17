@@ -25179,6 +25179,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "cubist-storybook-gouache",
+   "cat": "pixa-inventions",
+   "name": "Cubist Storybook Gouache",
+   "style": "a storybook gouache painting built from soft cubist facets, warm coral, teal and cream, matte brush texture, a whimsical gentle feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gondola on a calm canal"
+    }
+   },
+   "picture": "cubist-storybook-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-folk-night",
+   "cat": "pixa-inventions",
+   "name": "Neon Folk Night",
+   "style": "a flat folk art illustration glowing in neon on a deep night blue ground, stylized patterned shapes traced in glowing pink, cyan and lime, a magical night feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hibiscus flower"
+    }
+   },
+   "picture": "neon-folk-night.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-clay-cubism",
+   "cat": "pixa-inventions",
+   "name": "Pastel Clay Cubism",
+   "style": "every form built from soft pastel clay in chunky cubist facets, matte handmade texture with fingerprint details, gentle studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a corgi sitting, full body"
+    }
+   },
+   "picture": "pastel-clay-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "hatched-gouache-whimsy",
+   "cat": "pixa-inventions",
+   "name": "Hatched Gouache Whimsy",
+   "style": "a whimsical gouache illustration with fine ink cross hatching over flat soft colors, cute rounded shapes, warm muted palette, textured paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a guinea pig, full body"
+    }
+   },
+   "picture": "hatched-gouache-whimsy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
