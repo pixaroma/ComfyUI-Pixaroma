@@ -25371,6 +25371,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pastel-sci-fi-concept",
+   "cat": "pixa-inventions",
+   "name": "Pastel Sci-Fi Concept",
+   "style": "a sci-fi concept painting in soft pastel colors, loose painterly brushwork, hazy pink and mint light, a dreamy calm atmosphere",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vintage satellite, the whole satellite in view"
+    }
+   },
+   "picture": "pastel-sci-fi-concept.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-cubism",
+   "cat": "pixa-inventions",
+   "name": "Neon Cubism",
+   "style": "a cubist painting of glowing neon facets on deep black, electric pink, cyan and violet planes, bold dark lines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a motorbike, the whole motorbike in view"
+    }
+   },
+   "picture": "neon-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "engraved-chrome-folk",
+   "cat": "pixa-inventions",
+   "name": "Engraved Chrome Folk",
+   "style": "every form in polished chrome engraved with folk floral patterns, reflective silver surfaces, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a helicopter, the whole helicopter in view"
+    }
+   },
+   "picture": "engraved-chrome-folk.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
