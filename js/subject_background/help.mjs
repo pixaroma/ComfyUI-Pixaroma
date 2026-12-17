@@ -20,7 +20,7 @@ export const SUBJECT_BACKGROUND_HELP = {
           + "style uses a plain background or a place that fits the mood, unless the Subject already says where it is."],
       ],
       bullets: [
-        "The green button pastes what you copied and replaces the text; the red x empties the box.",
+        "The three buttons above each box: copy its text, paste what you copied (it replaces the text), and the red x empties the box.",
         "Make the node bigger and both boxes grow.",
       ],
     },

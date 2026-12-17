@@ -18,7 +18,7 @@ const PROP = "pixSubjectBackground";
 const KEYS = ["subject", "background"];
 const MIN_W = 240;
 const DEFAULT_W = 340;
-const DEFAULT_H = 240;
+const DEFAULT_H = 260;
 
 registerNodeHelp(CLASS, SUBJECT_BACKGROUND_HELP);
 registerNodeAccent(CLASS, { title: "Subject and Background" });
@@ -48,19 +48,29 @@ function render(node) {
   if (!F) return;
   const st = readState(node);
   for (const k of KEYS) {
-    const { ta, clear } = F.boxes[k];
+    const { ta, copy, clear } = F.boxes[k];
     if (ta.value !== st[k]) ta.value = st[k];
-    clear.disabled = !ta.value;
+    copy.disabled = clear.disabled = !ta.value;
   }
 }
 
 function wireBox(node, key) {
-  const { ta, paste, clear } = node._pixSbg.boxes[key];
+  const { ta, copy, paste, clear } = node._pixSbg.boxes[key];
   followSpellcheck(ta);
   const set = (v) => { writeBox(node, key, v); render(node); notifyGraphChanged(); };
-  ta.addEventListener("input", () => { writeBox(node, key, ta.value); clear.disabled = !ta.value; });
+  ta.addEventListener("input", () => { writeBox(node, key, ta.value); copy.disabled = clear.disabled = !ta.value; });
   ta.addEventListener("change", () => notifyGraphChanged());
   ta.addEventListener("keydown", (e) => { if (passComfyShortcut(e, ta)) return; e.stopPropagation(); });
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(ta.value);
+      flash(copy);
+    } catch (_e) {
+      ta.focus();
+      ta.select();
+      toast("The browser did not allow copying. The text is selected: press Ctrl+C.", "warn");
+    }
+  });
   paste.addEventListener("click", async () => {
     try {
       if (!navigator.clipboard?.readText) throw new Error("no clipboard");
