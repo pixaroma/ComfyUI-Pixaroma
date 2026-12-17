@@ -13,7 +13,7 @@
    "name": "Painting",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -28,7 +28,7 @@
    "name": "Art movements",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -43,7 +43,7 @@
    "name": "Drawing",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -58,7 +58,7 @@
    "name": "Illustration",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -73,7 +73,7 @@
    "name": "Printmaking",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -88,7 +88,7 @@
    "name": "World and ancient art",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -118,7 +118,7 @@
    "name": "Crafts and textiles",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -133,7 +133,7 @@
    "name": "3D, toys and miniatures",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -148,7 +148,7 @@
    "name": "Animation and cartoons",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -163,7 +163,7 @@
    "name": "Comics and manga",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -178,7 +178,7 @@
    "name": "Games and pixel",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -193,7 +193,7 @@
    "name": "Graphic design and posters",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -208,7 +208,7 @@
    "name": "Retro eras",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -223,7 +223,7 @@
    "name": "Sci-fi, fantasy and cinema",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -238,7 +238,7 @@
    "name": "Special effects and materials",
    "group": "Art styles",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -253,7 +253,7 @@
    "name": "Photo looks",
    "group": "Photo looks",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Make this picture look like {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -277,7 +277,7 @@
    "name": "Pixa Paintings",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -292,7 +292,7 @@
    "name": "Pixa Drawings",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -307,7 +307,7 @@
    "name": "Pixa Storybook",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -322,7 +322,7 @@
    "name": "Pixa Cartoon",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -337,7 +337,7 @@
    "name": "Pixa Portraits",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -352,7 +352,7 @@
    "name": "Pixa 3D and Games",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -367,7 +367,7 @@
    "name": "Pixa Flat and Vector",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -382,7 +382,7 @@
    "name": "Pixa Prints and Crafts",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -397,7 +397,7 @@
    "name": "Pixa Fantasy",
    "group": "Pixaroma",
    "templates": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it.",
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it.",
     "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
    },
    "fields": {
@@ -7659,7 +7659,7 @@
    "cat": "sculpture-and-carving",
    "name": "Verdigris Copper Sculpt",
    "style": "everything sculpted in aged copper with a turquoise verdigris patina, polished copper highlights on the edges, soft museum light",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -7667,7 +7667,7 @@
     }
    },
    "text": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it."
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "verdigris-copper-sculpt.avif",
    "tested": {
@@ -7694,7 +7694,7 @@
    "cat": "sculpture-and-carving",
    "name": "Baked Dough Sculpt",
    "style": "everything sculpted from baked bread dough, golden brown crust, soft floury surface, little scored details, warm kitchen light",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -7702,7 +7702,7 @@
     }
    },
    "text": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it."
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "baked-dough-sculpt.avif",
    "tested": {
@@ -7729,7 +7729,7 @@
    "cat": "sculpture-and-carving",
    "name": "Soft Soap Carving",
    "style": "everything carved from smooth pastel soap, soft rounded edges, gentle knife marks, creamy matte surface, soft window light",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -7737,7 +7737,7 @@
     }
    },
    "text": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it."
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "soft-soap-carving.avif",
    "tested": {
@@ -7764,7 +7764,7 @@
    "cat": "sculpture-and-carving",
    "name": "Crumpled Foil Sculpture",
    "style": "sculpted from crumpled aluminum foil, a crinkled shiny silver surface, sharp creases catching the light, handmade and playful",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -7772,7 +7772,7 @@
     }
    },
    "text": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it."
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "crumpled-foil-sculpture.avif",
    "tested": {
@@ -7799,7 +7799,7 @@
    "cat": "sculpture-and-carving",
    "name": "Cork Carving",
    "style": "carved from natural cork, a porous speckled light brown texture, soft rounded cuts, a matte warm surface",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -7807,7 +7807,7 @@
     }
    },
    "text": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it."
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "cork-carving.avif",
    "tested": {
@@ -10135,12 +10135,15 @@
    "cat": "3d-toys-and-miniatures",
    "name": "Mossy Miniature World",
    "style": "everything covered in soft green moss and tiny pebbles, a miniature handmade world look, toy-like simplified forms, soft daylight",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a rabbit made of soft green moss, sitting, full body"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "mossy-miniature-world.avif",
    "tested": {
@@ -10199,12 +10202,15 @@
    "cat": "3d-toys-and-miniatures",
    "name": "Dusk Glow Cute 3D",
    "style": "a cute rounded 3D render at dusk, soft pastel shapes lit by a warm orange glow with deep teal shadows, a cozy magical evening feel",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a little round cottage with a glowing window, the whole cottage in view"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "dusk-glow-cute-3d.avif",
    "tested": {
@@ -13308,7 +13314,7 @@
    "cat": "retro-eras",
    "name": "1930s Rubber Hose",
    "style": "a 1930s rubber hose cartoon style, black and white, rounded bouncy forms, thick black outlines, film grain",
-   "rev": 3,
+   "rev": 6,
    "picture": "1930s-rubber-hose.avif",
    "tested": {
     "ideogram-4.6": {
@@ -13332,7 +13338,10 @@
    "aka": [
     "Rubber Hose",
     "1930s Cartoon"
-   ]
+   ],
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
+   }
   },
   {
    "id": "1940s-film-noir",
@@ -14696,7 +14705,7 @@
    "cat": "special-effects-and-materials",
    "name": "Jelly Candy",
    "style": "the whole subject made of translucent gummy candy, bright fruit colors, rounded soft edges, glossy sticky surfaces, tiny trapped bubbles",
-   "rev": 2,
+   "rev": 5,
    "picture": "jelly-candy.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14719,14 +14728,17 @@
    },
    "aka": [
     "Gummy Candy"
-   ]
+   ],
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
+   }
   },
   {
    "id": "inflatable-balloon",
    "cat": "special-effects-and-materials",
    "name": "Inflatable Balloon",
    "style": "the whole subject made of glossy inflatable balloon material, puffy rounded shapes, shiny wrinkles, soft reflections",
-   "rev": 2,
+   "rev": 5,
    "picture": "inflatable-balloon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14750,14 +14762,17 @@
    "aka": [
     "Inflated Balloon 3D",
     "Inflatable Toy"
-   ]
+   ],
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
+   }
   },
   {
    "id": "toy-brick-build",
    "cat": "special-effects-and-materials",
    "name": "Toy Brick Build",
    "style": "a toy brick build, the whole subject built from small interlocking plastic bricks, round studs, glossy plastic",
-   "rev": 3,
+   "rev": 6,
    "picture": "toy-brick-build.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14786,6 +14801,9 @@
      "label": "Subject",
      "default": "a sitting cat, seen from the side, full body, on a soft blurred colored backdrop"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    }
   },
   {
@@ -15037,7 +15055,7 @@
    "cat": "special-effects-and-materials",
    "name": "Wireframe",
    "style": "a glowing 3D wireframe render, fine connected mesh lines following every surface, visible polygon structure, a dark background",
-   "rev": 2,
+   "rev": 5,
    "picture": "wireframe.avif",
    "tested": {
     "ideogram-4.6": {
@@ -15057,6 +15075,9 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    }
   },
   {
@@ -15064,7 +15085,7 @@
    "cat": "special-effects-and-materials",
    "name": "Exploded View",
    "style": "a technical exploded view illustration, the whole subject split into its separate parts floating apart in order, thin leader lines, clean engineering illustration",
-   "rev": 3,
+   "rev": 6,
    "picture": "exploded-view.avif",
    "tested": {
     "ideogram-4.6": {
@@ -15090,6 +15111,9 @@
      "label": "Subject",
      "default": "a vintage film camera, on a soft blurred colored backdrop"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    }
   },
   {
@@ -15097,7 +15121,7 @@
    "cat": "special-effects-and-materials",
    "name": "X-Ray",
    "style": "an X-ray scan, glowing blue-white inner structure visible through translucent surfaces, a black background",
-   "rev": 2,
+   "rev": 5,
    "picture": "x-ray.avif",
    "tested": {
     "ideogram-4.6": {
@@ -15117,6 +15141,9 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    }
   },
   {
@@ -16248,43 +16275,11 @@
    }
   },
   {
-   "id": "faded-gothic-photograph",
-   "cat": "photo-looks",
-   "name": "Faded Gothic Photograph",
-   "style": "a faded gothic art photograph, almost monochrome, pale milky highlights and soft black shadows with a faint green sepia tint, misty diffused light, fine film grain, antique fragile melancholic mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a young widow in a black lace collar, half-length"
-    }
-   },
-   "picture": "faded-gothic-photograph.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "dusty-peach-film-photo",
    "cat": "photo-looks",
    "name": "Dusty Peach Film Photo",
-   "style": "a nostalgic analog film photograph, dusty peach, terracotta and soft sage green tones, gentle washed-out daylight, low contrast with milky shadows, fine film grain, shallow focus, tender everyday mood",
-   "rev": 1,
+   "style": "a nostalgic analog film photograph, bright airy daylight with clear crisp contrast, creamy highlights and dark olive shadows, terracotta, rust orange and dusty peach tones with soft sage green, pale hazy sky, fine film grain, shallow focus",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -18383,8 +18378,8 @@
    "id": "elegant-flat-painting",
    "cat": "pixa-paintings",
    "name": "Elegant Flat Painting",
-   "style": "an elegant stylized digital painting, large simple angular shapes, flat soft brushwork, strong black and white contrast, pale cream and powder blue colors",
-   "rev": 1,
+   "style": "an elegant stylized cartoon painting in a modern animated film manner, smooth flat shapes with sweeping graceful curves, soft painted shading without outlines, deep black against ivory white, pale aqua and warm peach tones, soft bright light",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -18395,38 +18390,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "fashion-watercolor-splash",
-   "cat": "pixa-paintings",
-   "name": "Fashion Watercolor Splash",
-   "style": "a stylish watercolor illustration, slim elegant shapes, very fine crisp line work, small areas filled with rich colorful textile-like patterns, loose wide watercolor brushstrokes of blue, turquoise, lilac and peach in the background, clean white paper, fresh and light",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a woman in a long patterned coat walking a tall greyhound, full body"
-    }
-   },
-   "picture": "fashion-watercolor-splash.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -18456,38 +18419,6 @@
     }
    },
    "picture": "pink-and-navy-gouache.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "dusty-eastern-painting",
-   "cat": "pixa-paintings",
-   "name": "Dusty Eastern Painting",
-   "style": "an elegant painting mixing realistic oil detail with loose eastern ink brushwork, soft misty empty space, dry brush marks and faint plaster texture, warm taupe, dusty beige and charcoal with muted red accents, gentle diffused light, refined poetic mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a water buffalo standing in shallow misty water, the whole animal in view"
-    }
-   },
-   "picture": "dusty-eastern-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -18768,12 +18699,15 @@
    "cat": "pixa-paintings",
    "name": "Porcelain Academic Realism",
    "style": "a nineteenth century academic realist oil painting, flawless smooth polished finish with invisible brush strokes, precise delicate detail, ivory white and deep scarlet red against soft greys and dark greens, calm cool daylight, graceful noble mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a young lace maker with a braided crown of hair, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "porcelain-academic-realism.avif",
    "tested": {
@@ -18832,12 +18766,15 @@
    "cat": "pixa-paintings",
    "name": "Golden Sunset Romantic Oil",
    "style": "a romantic decorative oil painting, velvety smooth brushwork, graceful flowing forms, soft peach, cream gold and olive green with muted rose, hazy warm sunset glow, gentle nostalgic old master mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a young woman tuning a lyre in draped silk, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "golden-sunset-romantic-oil.avif",
    "tested": {
@@ -18864,12 +18801,15 @@
    "cat": "pixa-paintings",
    "name": "Slate Blue Painterly Light",
    "style": "a modern painterly digital illustration, broad confident flat brush blocks with sharp edges, realistic proportions, slate blue, warm grey and cream white, strong clean sunlight with crisp shadows, calm honest mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a beekeeper with the veil lifted, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "slate-blue-painterly-light.avif",
    "tested": {
@@ -18928,12 +18868,15 @@
    "cat": "pixa-paintings",
    "name": "Crimson Murk Brush Painting",
    "style": "a moody painterly illustration, rough energetic brush strokes that dissolve into darkness, deep teal green and brown shadows with burning crimson red accents, dim glowing light, gritty dramatic mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a blind swordsman with a red blindfold, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "crimson-murk-brush-painting.avif",
    "tested": {
@@ -18960,12 +18903,15 @@
    "cat": "pixa-paintings",
    "name": "Honey Ivory Victorian Oil",
    "style": "a victorian era oil painting, precise natural detail with soft velvety brushwork, honey gold, ivory and warm ochre with moss green and small coral accents, mellow late afternoon light, quiet dignified nostalgic mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a young governess with a parasol, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "honey-ivory-victorian-oil.avif",
    "tested": {
@@ -19024,12 +18970,15 @@
    "cat": "pixa-paintings",
    "name": "Crimson Bravura Brushwork",
    "style": "a bold impressionist oil painting, fast loose bravura brush strokes with thick wet paint, brilliant crimson red and ivory white flashing out of rich black and deep emerald green, dramatic warm light, passionate elegant mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a flamenco guitarist bent over the guitar, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "crimson-bravura-brushwork.avif",
    "tested": {
@@ -19088,12 +19037,15 @@
    "cat": "pixa-paintings",
    "name": "Rose Pink Gouache Sunset",
    "style": "a painterly gouache illustration, sweeping loose brush strokes with dry grainy texture, dark accents painted in deep slate green, rose pink, coral and warm golden yellow, glowing sunset light, romantic lively mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a woman in a wide sun hat eating a slice of watermelon, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "rose-pink-gouache-sunset.avif",
    "tested": {
@@ -20464,12 +20416,15 @@
    "cat": "pixa-drawings",
    "name": "Charcoal Night Graphic Novel",
    "style": "a very dark graphic novel illustration, flat charcoal and black shapes with thin ink lines, muted grey green tones, small touches of pale warm yellow light, deep shadows swallowing the details, quiet lonely night mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a night watchman with a ring of keys, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "charcoal-night-graphic-novel.avif",
    "tested": {
@@ -21328,12 +21283,15 @@
    "cat": "pixa-storybook",
    "name": "Dusk Rose Dark Watercolor",
    "style": "a dark fairy tale watercolor illustration, velvety layered washes with fine pencil detail, soft grain, ink blue and charcoal shadows against dusty rose, peach and faint gold light, tender melancholic gothic mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a small bat reading a book by candlelight, full body"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "dusk-rose-dark-watercolor.avif",
    "tested": {
@@ -21392,12 +21350,15 @@
    "cat": "pixa-storybook",
    "name": "Blue to Gold Dream Gradient",
    "style": "a luminous digital illustration, silky smooth airbrushed color gradients with fine sparkling grain, glowing cyan and royal blue melting into lemon yellow and warm coral, soft light from within, clean refined details, bright dreamy uplifting mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a seahorse with a small crown, the whole body in view"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "blue-to-gold-dream-gradient.avif",
    "tested": {
@@ -21972,7 +21933,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a slimy zombie frog holding a skateboard, full body"
+     "default": "a slimy zombie frog playing an electric guitar, full body"
     }
    },
    "picture": "neon-slime-punk-art.avif",
@@ -22064,12 +22025,15 @@
    "cat": "pixa-cartoon",
    "name": "Vivid Rim Light Comic",
    "style": "a dramatic painted comic illustration, vivid orange, teal and purple rim light on deep black shadows, fine ink lines, smooth glossy painted shading",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a sly stage magician in a top hat fanning out playing cards, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "vivid-rim-light-comic.avif",
    "tested": {
@@ -22384,12 +22348,15 @@
    "cat": "pixa-cartoon",
    "name": "Polished Cartoon Realism",
    "style": "a polished digital painting that mixes cartoon shapes with realistic light, fine dark contour lines, rich detailed shading, glossy highlights, natural warm browns, soft greens and cool blue shadows, crisp volume, bright clear light",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a cheerful old cobbler with a huge moustache holding a leather boot, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "polished-cartoon-realism.avif",
    "tested": {
@@ -22512,12 +22479,15 @@
    "cat": "pixa-cartoon",
    "name": "Golden Hour Film Cartoon",
    "style": "a classic animated feature film look, expressive clean line drawing, cel shading with strong warm golden light and deep navy blue shadows, rich orange, cream and dark teal colors, softly painted scenery, romantic dramatic mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a young violin maker with rolled up sleeves and a worried look, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "golden-hour-film-cartoon.avif",
    "tested": {
@@ -22544,12 +22514,15 @@
    "cat": "pixa-cartoon",
    "name": "Coral Pink Street Ink",
    "style": "a gritty comic illustration, rough expressive ink lines with scratchy hatching and small ink specks, washes of coral red, hot pink and burnt orange with cream highlights, warm dusty light, raw rebellious mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "an old tattooed rocker with a grey mohawk, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "coral-pink-street-ink.avif",
    "tested": {
@@ -22576,12 +22549,15 @@
    "cat": "pixa-cartoon",
    "name": "Noir Teal Red Anime",
    "style": "a moody retro anime film still, flat cel shading with hard edged black shadows, muted grey teal and bone cream with one deep red accent, low evening light, fine film grain, quiet noir tension",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a tired taxi driver in a leather cap, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "noir-teal-red-anime.avif",
    "tested": {
@@ -22640,12 +22616,15 @@
    "cat": "pixa-cartoon",
    "name": "Rust Cream Cinematic Anime",
    "style": "a cinematic painted anime illustration, fine confident ink lines with hard edged painterly color blocks, rust orange and warm cream against deep teal and soft blue, strong midday sunlight, worn realistic detail, cool adventurous mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a young ship engineer with a wrench and a canvas overall, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "rust-cream-cinematic-anime.avif",
    "tested": {
@@ -22672,12 +22651,15 @@
    "cat": "pixa-cartoon",
    "name": "Grim Sepia Dark Anime",
    "style": "a grim dark fantasy anime illustration, dense scratchy ink lines with heavy brown black shadows, dull sepia and khaki tones with faded blood red accents, weathered rough detail, gloomy low light, cold desperate mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a one-eyed gravedigger with a shovel over the shoulder, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "grim-sepia-dark-anime.avif",
    "tested": {
@@ -22996,7 +22978,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a walrus in sneakers and a sports jacket, full body"
+     "default": "a basketball player leaping up with the ball held high, full body"
     }
    },
    "picture": "turquoise-red-pop-anime.avif",
@@ -23632,12 +23614,15 @@
    "cat": "pixa-portraits",
    "name": "Stylized Villain Painting",
    "style": "a stylized digital painting, exaggerated elegant shapes, smooth sculpted shading, cool teal and deep navy shadows, warm skin light and crimson accents",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a haughty baroness with a tall feathered collar, side view, head and shoulders"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "stylized-villain-painting.avif",
    "tested": {
@@ -24697,12 +24682,15 @@
    "cat": "pixa-3d-and-games",
    "name": "Chunky Fantasy Game Art",
    "style": "a stylized fantasy game painting, chunky exaggerated shapes, smooth hand-painted textures, broad soft brush planes, warm orange and olive green colors, soft daylight",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a stout dwarf blacksmith with a huge hammer and a leather apron, full body"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "chunky-fantasy-game-art.avif",
    "tested": {
@@ -24857,12 +24845,15 @@
    "cat": "pixa-3d-and-games",
    "name": "Cinematic Cel Shaded 3D",
    "style": "a cinematic cel shaded 3D render, hand-painted textures with dark ink contour lines, realistic lighting with strong sunlight and deep cool shadows, steel blue and forest green against warm rust red, gritty grown-up animated series mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a scavenger with a heavy backpack and goggles, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "cinematic-cel-shaded-3d.avif",
    "tested": {
@@ -25561,12 +25552,15 @@
    "cat": "pixa-flat-and-vector",
    "name": "Red Glow Black Silhouette",
    "style": "a stark graphic illustration, near black silhouettes against cold white and grey haze, one intense glowing red light accent, sharp edges with rough brush texture, very high contrast, ominous cinematic mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a lone motorcyclist standing beside a motorbike, full body"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "red-glow-black-silhouette.avif",
    "tested": {
@@ -26073,12 +26067,15 @@
    "cat": "pixa-prints-and-crafts",
    "name": "Vintage Night Woodblock",
    "style": "a vintage woodblock print illustration with detailed engraved ink lines, realistic drawing with flat printed tones, strong black shadows, deep indigo blue, faded tan and warm cream with muted rust orange accents, aged paper grain, cinematic seventies mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "an old clockmaker holding a pocket watch, half-length"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "vintage-night-woodblock.avif",
    "tested": {

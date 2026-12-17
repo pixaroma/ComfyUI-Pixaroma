@@ -148,7 +148,7 @@ export function joinBackground(subject, background) {
 // styles end in "The background fills the whole picture ...", photo looks and atmospheric styles in "The scene fills
 // the whole picture ...". Sculpture, edits and older texts have neither sentence: nothing is added there.
 export const EMPTY_BG = [
-  ["The background fills", "on a plain one-color background"],
+  ["The background fills", "large in the picture, on a plain one-color background"],
   ["The scene fills", "in an environment that fits the subject and the mood"],
 ];
 // -> those words, or "" when none are needed. No Latin letter at all (Chinese, Cyrillic): the place words cannot be read

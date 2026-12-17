@@ -187,7 +187,7 @@ def join_background(subject, background):
 # words). Graphic styles end in "The background fills ...", photo looks and atmospheric styles in "The scene fills ...";
 # sculpture, edits and older texts have neither sentence: nothing is added there.
 EMPTY_BG = (
-    ("The background fills", "on a plain one-color background"),
+    ("The background fills", "large in the picture, on a plain one-color background"),
     ("The scene fills", "in an environment that fits the subject and the mood"),
 )
 
