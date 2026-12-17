@@ -23773,6 +23773,38 @@
    }
   },
   {
+   "id": "millefiori-glass",
+   "cat": "pixa-inventions",
+   "name": "Millefiori Glass",
+   "style": "every form made of millefiori glass, many tiny flower-patterned glass cane slices fused together, glossy and colorful, light glowing through",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a round glass paperweight, the whole paperweight in view, on a plain white backdrop"
+    }
+   },
+   "picture": "millefiori-glass.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "shibori-indigo",
    "cat": "pixa-inventions",
    "name": "Shibori Indigo",
