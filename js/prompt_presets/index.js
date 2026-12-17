@@ -288,7 +288,7 @@ const BG_HINT = "optional: a place, or a plain color";
 // Empty is not always nothing: say what this preset adds for a subject that names no place
 const bgHint = (node, st) => {
   const words = emptyBgWords(st, isWired(node, "background"), isWired(node, "subject"));
-  return !words ? BG_HINT : words.startsWith("on a plain") ? "empty: a plain background" : "empty: a place that fits the mood";
+  return !words ? BG_HINT : words.includes("on a plain") ? "empty: a plain background" : "empty: a place that fits the mood";
 };
 
 // The preset's example background steps aside while your own subject says where it is ("a wolf on a snowy
