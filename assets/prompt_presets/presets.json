@@ -26813,6 +26813,38 @@
    }
   },
   {
+   "id": "glass-marble-3d",
+   "cat": "pixa-inventions",
+   "name": "Glass Marble 3D",
+   "style": "a cute rounded 3D render where everything, people and places included, is made of clear glass with swirling colored ribbons inside like a toy marble, glossy reflections, bright playful colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a shark made of swirled glass, the whole shark in view, on a plain pale blue backdrop"
+    }
+   },
+   "picture": "glass-marble-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "neon-mosaic",
    "cat": "pixa-inventions",
    "name": "Neon Mosaic",
