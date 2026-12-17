@@ -23899,6 +23899,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "glass-ornament",
+   "cat": "pixa-inventions",
+   "name": "Glass Ornament",
+   "style": "a hand-painted glass ornament look, glossy curved blown glass with glitter accents and painted details, soft festive glow and reflections",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hanging glass ornament painted with a little red sled, the whole ornament in view, on a plain warm backdrop"
+    }
+   },
+   "picture": "glass-ornament.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
