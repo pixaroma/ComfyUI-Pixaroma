@@ -44,7 +44,7 @@ export function openPopup(anchor, { items, current, onPick, filter = false, plac
     const list = items(q ? q.value.trim() : "");
     rows = [];
     listEl.innerHTML = list.length ? list.map((it, i) => {
-      if (it.header) return `<div class="pix-presets-pop-h">${esc(it.label)}</div>`;
+      if (it.header) return `<div class="pix-presets-pop-h${it.label === "Pixaroma" ? " is-own" : ""}">${esc(it.label)}</div>`;
       const cls = ["pix-presets-pop-i"];
       if (it.id === current) cls.push("is-current");
       if (it.disabled) cls.push("is-disabled");
@@ -107,6 +107,7 @@ export const POPUP_CSS = `
 .pix-presets-pop-q:focus{border-color:var(--pix-presets-acc,#f66744)}
 .pix-presets-pop-list{overflow-y:auto;flex:1 1 auto;min-height:0}
 .pix-presets-pop-h{padding:7px 10px 3px;font-size:.85em;color:#888;text-transform:uppercase;letter-spacing:.04em}
+.pix-presets-pop-h.is-own{color:var(--pix-presets-acc,#f66744);font-weight:600}
 .pix-presets-pop-i{display:flex;align-items:center;gap:7px;padding:5px 10px;border-top:1px solid #2a2a2a;cursor:pointer;
   white-space:nowrap}
 .pix-presets-pop-i:hover,.pix-presets-pop-i.is-active{background:#2a2a2a}

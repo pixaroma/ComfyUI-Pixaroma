@@ -33,6 +33,7 @@ export const GALLERY_CSS = `
 .pix-pgal-ord button{flex:1 1 0;height:24px;padding:0 4px;font-size:12px}
 .pix-pgal-pord span{color:#888;font-size:11px;margin-right:4px}
 .pix-pgal-grp{margin:10px 4px 4px;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em}
+.pix-pgal-grp-own{color:${A};font-weight:600}   /* our own picks stand out (the user, 2026-12-17) */
 .pix-pgal-cat{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:4px;cursor:pointer;min-height:24px}
 .pix-pgal-cat:hover{background:rgba(255,255,255,.06)}
 .pix-pgal-cat.is-sel{background:${A};color:#fff}

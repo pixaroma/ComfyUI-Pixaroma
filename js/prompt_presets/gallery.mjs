@@ -149,7 +149,7 @@ function renderSide(g) {
   let mineShown = false;
   for (const c of categories({ includeHidden: true })) {
     if (c.hidden && !showHiddenCats) continue;
-    if (c.group !== group) { group = c.group; html += `<div class="pix-pgal-grp">${esc(group)}</div>`; }
+    if (c.group !== group) { group = c.group; html += `<div class="pix-pgal-grp${group === "Pixaroma" ? " pix-pgal-grp-own" : ""}">${esc(group)}</div>`; }
     if (c.group === "Mine") mineShown = true;
     const arrows = mode === "mine" ? `<span class="pix-pgal-mv"><button data-mv="-1" data-id="${esc(c.id)}" title="Move up" aria-label="Move ${esc(c.name)} up">▲</button><button data-mv="1" data-id="${esc(c.id)}" title="Move down" aria-label="Move ${esc(c.name)} down">▼</button></span>` : "";
     // a hidden category counts ALL its presets, the cards it shows when opened (review 12-15: 33 left, 35 in it)
