@@ -23579,6 +23579,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "hand-tinted-photo",
+   "cat": "pixa-inventions",
+   "name": "Hand-Tinted Photo",
+   "style": "a hand-colored vintage photograph, the whole black and white photo washed with soft transparent pastel tints in every area, faded rose, sage and sky blue, gentle film grain, a nostalgic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old photograph of a vase of peonies on a lace tablecloth"
+    }
+   },
+   "picture": "hand-tinted-photo.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
