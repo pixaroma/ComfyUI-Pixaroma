@@ -25755,6 +25755,102 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "stitched-cubism",
+   "cat": "pixa-inventions",
+   "name": "Stitched Cubism",
+   "style": "a cubist composition stitched in embroidery thread on linen, bold faceted planes filled with satin stitches, warm earthy thread colors, visible stitch texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a banjo, the whole banjo in view"
+    }
+   },
+   "picture": "stitched-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "halftone-toy-3d",
+   "cat": "pixa-inventions",
+   "name": "Halftone Toy 3D",
+   "style": "a glossy toy-like 3D render printed with bold halftone dots and flat comic shading, punchy primary colors, crisp black outlines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cable car, the whole cable car in view"
+    }
+   },
+   "picture": "halftone-toy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-stipple",
+   "cat": "pixa-inventions",
+   "name": "Pastel Stipple",
+   "style": "a stippled dotwork illustration built from thousands of tiny pastel dots, soft pink, lilac and mint, gentle airy shading, clean white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pinecone"
+    }
+   },
+   "picture": "pastel-stipple.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
