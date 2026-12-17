@@ -19,7 +19,9 @@ const NEW_CAT = "__new_category";
 const newCatEntry = (id, name) => ({ id, name, group: "Mine", templates: { t2i: T2I_NEW, edit: EDIT_NEW },
   fields: { subject: { label: "Subject", default: SUBJ_NEW } } });
 
+// Returns a check: is THIS editor still the open one? A save that ends after Cancel must not close the next editor.
 function drawer(g, html) {
+  const no = g.drawerNo = (g.drawerNo || 0) + 1;
   g.drawer.oninput = null;   // the drawer element lives as long as the gallery: drop the last editor's listener
   g.drawer.hidden = false;
   g.drawer.innerHTML = html;
@@ -29,8 +31,9 @@ function drawer(g, html) {
   }
   const first = g.drawer.querySelector("input[type=text], textarea");
   setTimeout(() => first?.focus(), 0);
+  return () => g.drawerNo === no && !g.drawer.hidden && g.drawer.isConnected;   // Esc and closing the gallery count too
 }
-function closeDrawer(g) { g.drawer.hidden = true; g.drawer.textContent = ""; }
+function closeDrawer(g) { g.drawerNo = (g.drawerNo || 0) + 1; g.drawer.hidden = true; g.drawer.textContent = ""; }
 
 function sampleValues(g, p, mode) {
   const st = g.node ? readState(g.node) : { fields: {} };
@@ -89,7 +92,7 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
   };
   const title = isNew ? (duplicate ? `Duplicate "${esc(base.name)}"` : "New preset")
     : base.src === "ours" ? `Your copy of "${esc(base.name)}"` : `Edit "${esc(base.name)}"`;
-  drawer(g, `<h3>${title}</h3>
+  const mineOpen = drawer(g, `<h3>${title}</h3>
     ${!isNew && base.src === "ours" ? `<div class="pix-pgal-hint">Saving keeps your version in our preset's place. "Back to original" (its menu) brings ours back.</div>` : ""}
     <label>Name<input type="text" data-f="name" maxlength="80" value="${esc(f.name)}"></label>
     <label>Category<button class="pix-pgal-b" data-f="cat" type="button"></button></label>
@@ -180,7 +183,7 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
           if (r.ok) f.pic = await shrinkPicture(await r.blob());
         } catch (_e) { /* saved without a picture */ }
         e.target.disabled = false;
-        if (!e.target.isConnected) return;   // Cancel, or another editor, while the picture was read
+        if (!mineOpen()) return;   // Cancel, or another editor, while the picture was read
       }
       if (f.pic) entry.picture_data = f.pic;
       let newId = null, newCatId = null;
@@ -206,8 +209,9 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       });
       e.target.disabled = false;
       if (ok) {
-        closeDrawer(g);
         toast("Saved: " + name);
+        if (!mineOpen()) return;
+        closeDrawer(g);
         // a search still typed would keep showing its results instead of the new category (review 12-15)
         if (newCatId) { g.cat = newCatId; g.chip = "all"; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; }
         if (newId || newCatId) {
@@ -225,7 +229,7 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
 export function openTemplates(g, c) {
   if (!c) return;
   const mine = c.src === "mine";
-  drawer(g, `<h3>Templates: ${esc(c.name)}</h3>
+  const mineOpen = drawer(g, `<h3>Templates: ${esc(c.name)}</h3>
     ${mine ? `<label>Category name<input type="text" data-f="name" maxlength="80" value="${esc(c.name)}"></label>` : ""}
     <label>Text to image<textarea data-f="t2i" rows="3">${esc(c.templates?.t2i || "")}</textarea></label>
     <label>Edit<textarea data-f="edit" rows="3">${esc(c.templates?.edit || "")}</textarea></label>
@@ -237,28 +241,28 @@ export function openTemplates(g, c) {
   g.drawer.onclick = async (e) => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a === "cancel") closeDrawer(g);
-    else if (a === "orig") { if (await saveUser((u) => { delete u.template_overrides[c.id]; })) closeDrawer(g); }
+    else if (a === "orig") { if (await saveUser((u) => { delete u.template_overrides[c.id]; }) && mineOpen()) closeDrawer(g); }
     else if (a === "save") {
       const t = { t2i: $("[data-f=t2i]").value.trim() || null, edit: $("[data-f=edit]").value.trim() || null };
+      const n = $("[data-f=name]")?.value.trim();   // read now: the form can be gone when a queued save starts
       const ok = await saveUser((u) => {
         if (mine) {
           const x = u.categories.find((k) => k.id === c.id);
           if (!x) return false;
           x.templates = t;
-          const n = $("[data-f=name]")?.value.trim();
           if (n) x.name = n;
         } else {
           u.template_overrides = u.template_overrides || {};
           u.template_overrides[c.id] = t;
         }
       });
-      if (ok) closeDrawer(g);
+      if (ok && mineOpen()) closeDrawer(g);
     }
   };
 }
 
 export function newCategory(g) {
-  drawer(g, `<h3>New category</h3>
+  const mineOpen = drawer(g, `<h3>New category</h3>
     <label>Name<input type="text" data-f="name" maxlength="80" placeholder="My styles"></label>
     <label>Text to image template<textarea data-f="t2i" rows="2">${esc(T2I_NEW)}</textarea></label>
     <label>Edit template<textarea data-f="edit" rows="2">${esc(EDIT_NEW)}</textarea></label>
@@ -272,12 +276,13 @@ export function newCategory(g) {
       const name = $("[data-f=name]").value.trim();
       if (!name) { toast("Give the category a name.", "warn"); return; }
       const id = newUserId();
-      const ok = await saveUser((u) => {
-        u.categories.push({ id, name, group: "Mine",
-          templates: { t2i: $("[data-f=t2i]").value.trim() || null, edit: $("[data-f=edit]").value.trim() || null },
-          fields: { subject: { label: "Subject", default: $("[data-f=subj]").value.trim() } } });   // newCatEntry's shape
-      });
-      if (ok) { closeDrawer(g); g.cat = id; g.chip = "all"; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; g.render?.(); }
+      const entry = { id, name, group: "Mine",   // newCatEntry's shape; read now, the form can be gone when the save starts
+        templates: { t2i: $("[data-f=t2i]").value.trim() || null, edit: $("[data-f=edit]").value.trim() || null },
+        fields: { subject: { label: "Subject", default: $("[data-f=subj]").value.trim() } } };
+      e.target.disabled = true;   // one click, one category
+      const ok = await saveUser((u) => { u.categories.push(entry); });
+      e.target.disabled = false;
+      if (ok && mineOpen()) { closeDrawer(g); g.cat = id; g.chip = "all"; g.q = ""; g.back.querySelector(".pix-pgal-q").value = ""; g.render?.(); }
     }
   };
 }
@@ -339,7 +344,7 @@ export async function importFile(g) {
     .filter(([id, t]) => category(id)?.src === "ours" && t && typeof t === "object");
   const extras = [["fav", "Favorites", ids("favorites").length], ["hid", "Hidden presets and categories", ids("hidden").length],
     ["tpl", "Changed Templates of our categories", tpls.length]].filter((x) => x[2]);
-  drawer(g, `<h3>Import: ${esc(file.name)}</h3>
+  const mineOpen = drawer(g, `<h3>Import: ${esc(file.name)}</h3>
     <div class="pix-pgal-hint">Tick what to add. Imported presets become yours; ours never change.</div>
     <div class="pix-pgal-row"><button class="pix-pgal-b" data-a="all">All</button><button class="pix-pgal-b" data-a="none">None</button></div>
     <div class="pix-pgal-imp">${rows.map((r, i) => `<label><input type="checkbox" data-i="${i}" checked> ${esc(r.name)} <span class="pix-pgal-hint">(${r.n})</span></label>`).join("")}</div>
@@ -412,7 +417,7 @@ export async function importFile(g) {
       if (take.tpl) for (const [id, t] of tpls) if (!u.template_overrides[id]) { u.template_overrides[id] = t; more++; }
       if (!added && !replaced && !more) { nothingNew = true; return false; }
     });
-    closeDrawer(g);
+    if (mineOpen()) closeDrawer(g);
     // a refused save (another tab, an unreadable file, no network) already showed its own reason: keep it
     if (ok) {
       toast(`Imported: ${added} added, ${replaced} replaced, ${skipped} skipped${more ? `, ${more} more (Favorites, Hidden, Templates)` : ""}.`);
