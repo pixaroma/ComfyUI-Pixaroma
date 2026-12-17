@@ -26299,6 +26299,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "glowing-botanical-ink",
+   "cat": "pixa-inventions",
+   "name": "Glowing Botanical Ink",
+   "style": "a fine botanical ink drawing on deep navy paper, delicate pen lines with softly glowing teal and gold veins, a quiet magical night feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sweet pea vine in bloom"
+    }
+   },
+   "picture": "glowing-botanical-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "terracotta-toy-3d",
+   "cat": "pixa-inventions",
+   "name": "Terracotta Toy 3D",
+   "style": "a cute rounded 3D render, every form made of matte terracotta clay with hand-painted white dots and lines, warm sunbaked colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a teacup made of terracotta clay, the whole teacup in view, on a plain sand-colored backdrop"
+    }
+   },
+   "picture": "terracotta-toy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "patchwork-storybook",
+   "cat": "pixa-inventions",
+   "name": "Patchwork Storybook",
+   "style": "a storybook illustration made of sewn patchwork fabric pieces, mismatched floral and gingham prints, visible stitches, warm cozy colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wheelbarrow, the whole wheelbarrow in view"
+    }
+   },
+   "picture": "patchwork-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "riso-cubism",
+   "cat": "pixa-inventions",
+   "name": "Riso Cubism",
+   "style": "a cubist composition printed as a risograph, overlapping fluorescent pink, teal and yellow inks, grainy misregistered layers, bold faceted shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a finch on a branch"
+    }
+   },
+   "picture": "riso-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "folk-clay-relief",
+   "cat": "pixa-inventions",
+   "name": "Folk Clay Relief",
+   "style": "every form pressed as a soft pastel clay relief, folk patterns stamped across its surfaces, gentle raking side light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pitcher with stamped folk patterns, the whole pitcher in view, on a plain pastel backdrop"
+    }
+   },
+   "picture": "folk-clay-relief.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
