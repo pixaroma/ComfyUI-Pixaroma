@@ -39,7 +39,7 @@ function closeDrawer(g) { g.drawer.hidden = true; g.drawer.textContent = ""; }
 function sampleValues(g, p, mode) {
   const st = g.node ? readState(g.node) : { fields: {} };
   const tpl = templateFor(p, mode);
-  return tpl ? finalText(st, tpl, presetDefs(p), p.style, mode) : "";
+  return tpl ? finalText(st, tpl, presetDefs(p, mode), p.style, mode) : "";
 }
 
 export async function copyPresetText(g, p) {

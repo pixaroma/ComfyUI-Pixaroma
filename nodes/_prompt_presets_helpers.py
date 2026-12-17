@@ -164,9 +164,10 @@ def build_prompt(template, values, bg=False, bg_auto=False):
     """One item of a Run -> its final text. bg = this text takes a background (Text to image); bg_auto = the
     background is the preset's example AND the subject is the user's own (typed or wired)."""
     v = dict(values) if isinstance(values, dict) else {}
-    if bg_auto and _example_steps_aside(v.get("subject")):
+    has_subject = isinstance(template, str) and "{subject}" in template
+    if bg_auto and has_subject and _example_steps_aside(v.get("subject")):
         v["background"] = ""
-    if bg and isinstance(template, str) and "{subject}" in template and "{background}" not in template:
+    if bg and has_subject and "{background}" not in template:
         if clean_value(v.get("background")):
             v["subject"] = join_background(v.get("subject"), v.get("background"))
     return build_text(template, v)

@@ -72,7 +72,8 @@ export function boxDefs(fdefs, editTpl) {
     ? { ...fdefs, subject: { ...s, default: subject }, background: { label: "Background", default: background } } : fdefs;
 }
 
-export const presetDefs = (p) => boxDefs(fieldDefsFor(p), templateFor(p, "edit"));
+// mode = the one that runs: in Text to image the backdrop always has its own box
+export const presetDefs = (p, mode = "edit") => boxDefs(fieldDefsFor(p), mode === "edit" ? templateFor(p, "edit") : "");
 
 // The snapshot this node runs with: its own copy, or (no copy yet, e.g. a node from an API file) the live preset.
 // A copy from before the Background box still has the backdrop inside its example subject. It stays so (the same
@@ -80,7 +81,7 @@ export const presetDefs = (p) => boxDefs(fieldDefsFor(p), templateFor(p, "edit")
 export function currentSnap(st, bgWired = false) {
   const s = st.snap;
   if (!s || s.id !== st.id) return makeSnap(findPreset(st.id));
-  return bgWired || typed(st, "background") ? { ...s, fdefs: boxDefs(s.fdefs, s.tpl.edit) } : s;
+  return bgWired || typed(st, "background") ? { ...s, fdefs: boxDefs(s.fdefs, effectiveMode(s, st.mode) === "edit" ? s.tpl.edit : "") } : s;
 }
 
 // True when the library's version of the picked preset now makes a different text than the node's copy.
@@ -169,7 +170,7 @@ export function runItems(st, bgWired = false) {
   if (st.run === "all") {
     const mode = runMode(st);
     return allRunList(st).slice(0, MAX_RUN).map((p) =>
-      item(p.name, templateFor(p, mode), presetDefs(p), p.style, mode));
+      item(p.name, templateFor(p, mode), presetDefs(p, mode), p.style, mode));
   }
   const snap = currentSnap(st, bgWired);
   if (!snap) return [];

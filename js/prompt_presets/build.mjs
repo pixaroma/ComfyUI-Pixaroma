@@ -125,8 +125,9 @@ export function joinBackground(subject, background) {
 // subject and the example background always belong together.
 export function buildPrompt(template, values, bg, bgAuto) {
   const v = { ...(values && typeof values === "object" ? values : {}) };
-  if (bgAuto && exampleStepsAside(v.subject)) v.background = "";
-  if (bg && typeof template === "string" && template.includes("{subject}") && !template.includes("{background}")) {
+  const hasSubject = typeof template === "string" && template.includes("{subject}");
+  if (bgAuto && hasSubject && exampleStepsAside(v.subject)) v.background = "";
+  if (bg && hasSubject && !template.includes("{background}")) {
     if (cleanValue(v.background)) v.subject = joinBackground(v.subject, v.background);
   }
   return buildText(template, v);

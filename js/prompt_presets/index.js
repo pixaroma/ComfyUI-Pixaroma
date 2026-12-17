@@ -292,7 +292,7 @@ function showBackground(node, st) {
   const P = node._pixPP;
   const ref = P?.inputs?.get("background");
   if (!ref || !ref.def || ref.inp.disabled || document.activeElement === ref.inp || typeof st.fields.background === "string") return;
-  const down = !isWired(node, "subject") && bgStandsDown(st, currentSnap(st, isWired(node, "background"))?.fdefs);
+  const down = P.inputs.has("subject") && !isWired(node, "subject") && bgStandsDown(st, currentSnap(st, isWired(node, "background"))?.fdefs);
   const val = down ? "" : ref.def;
   if (ref.inp.value !== val) ref.inp.value = val;
   ref.inp.placeholder = !down ? ref.def : st.fields.subject.trim() ? "not needed: your subject says where it is" : BG_HINT;
