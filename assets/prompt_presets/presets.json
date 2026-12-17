@@ -24507,6 +24507,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "wycinanki-paper-cut",
+   "cat": "pixa-inventions",
+   "name": "Wycinanki Paper Cut",
+   "style": "Polish wycinanki paper cutting, every form made of flat layered symmetrical paper cutouts in bright red, green, yellow and blue on white, crisp scissor edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting puppy cut from layered bright colored paper, the whole puppy in view, on a plain white backdrop"
+    }
+   },
+   "picture": "wycinanki-paper-cut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
