@@ -23995,6 +23995,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "bismuth-crystal",
+   "cat": "pixa-inventions",
+   "name": "Bismuth Crystal",
+   "style": "every form made of bismuth crystal, stepped hopper crystal terraces, iridescent metallic pink, gold, teal and blue",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a trophy cup grown from bismuth crystal, the whole trophy in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "bismuth-crystal.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "ferrofluid-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Ferrofluid Sculpture",
+   "style": "every form made of glossy black ferrofluid, spiky magnetic peaks and smooth liquid curves, a mirror-like oily sheen",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a porcupine shaped from glossy black ferrofluid, the whole porcupine in view, on a plain light grey backdrop"
+    }
+   },
+   "picture": "ferrofluid-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
