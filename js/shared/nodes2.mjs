@@ -38,6 +38,23 @@ import { app } from "../../../scripts/app.js";
   } catch { /* no DOM: nothing to do */ }
 })();
 
+// ── Classic: our faces keep the line height they were built with ─────────────
+// Frontend 1.61 gives <html> line-height 1.5 (it was `normal` up to 1.58), and
+// a Classic DOM widget inherits it: every text row of our faces grew 2-3 px, so
+// 13 node types needed 4-20 px more than older workflows saved (content past
+// the frame, or the node grown = opened "modified"). Measured 2026-12-17,
+// VC#38. Nodes 2.0 is untouched: core sets its own line height on .lg-node.
+// :where() = zero specificity, so any line-height of ours still wins.
+(function injectClassicLineHeightCSS() {
+  try {
+    if (typeof document === "undefined" || document.getElementById("pix-classic-line-height")) return;
+    const s = document.createElement("style");
+    s.id = "pix-classic-line-height";
+    s.textContent = ":where(.dom-widget > [class*=\"pix-\"]){line-height:normal;}";
+    document.head.appendChild(s);
+  } catch { /* no DOM: nothing to do */ }
+})();
+
 /**
  * Effective backing-store scale (device pixels per LAYOUT pixel) for a DOM
  * `<canvas>` widget in Nodes 2.0.
