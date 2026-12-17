@@ -22461,6 +22461,38 @@
    }
   },
   {
+   "id": "quirky-monster-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Quirky Monster Cartoon",
+   "style": "a stylized cartoon painting, chunky exaggerated shapes, clean dark outlines, soft cel shading with small bright highlights, slightly muted teal, orange and purple colors, textured warm tan paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single grumpy orange swamp monster with one big yellow eye, spikes on its back and a wide toothy mouth, full body"
+    }
+   },
+   "picture": "quirky-monster-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "emerald-comic-fantasy",
    "cat": "pixa-moodboard",
    "name": "Emerald Comic Fantasy",
@@ -22589,6 +22621,38 @@
    }
   },
   {
+   "id": "dark-steel-sculpt",
+   "cat": "pixa-moodboard",
+   "name": "Dark Steel Sculpt",
+   "style": "a digital painting where every form is sculpted from smooth dark steel, broad polished planes, softly worn edges, cool blue grey reflections, muted slate grey tones",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gorilla's head sculpted from dark steel, the whole head in view with empty space around it, on a plain slate grey backdrop"
+    }
+   },
+   "picture": "dark-steel-sculpt.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "confident-pencil-hatching",
    "cat": "pixa-moodboard",
    "name": "Confident Pencil Hatching",
@@ -22653,6 +22717,134 @@
    }
   },
   {
+   "id": "painted-pencil-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Painted Pencil Sketch",
+   "style": "a refined painted sketch, fine dark pencil outlines, smooth rich color painting on the main subject, warm natural tones with denim blue accents, loose unfinished pencil lines at the edges, cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young archer in a blue hooded cloak with the hood up, a bow on her shoulder, head and shoulders"
+    }
+   },
+   "picture": "painted-pencil-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bold-pattern-geometry",
+   "cat": "pixa-moodboard",
+   "name": "Bold Pattern Geometry",
+   "style": "a bold graphic illustration, flat layered geometric shapes covered with intricate woven textile patterns, burnt orange, deep navy, red and cream colors, subtle grainy print texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a man in a richly patterned robe playing a tall hand drum, side profile, half-length"
+    }
+   },
+   "picture": "bold-pattern-geometry.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "teal-orange-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Teal Orange Sketch",
+   "style": "an elegant sketch illustration, fine loose pencil lines, bold angular washes of teal and orange paint, soft pale shading, quick dynamic strokes, clean off-white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a confident samurai woman in a teal and orange robe holding a sword, half-length"
+    }
+   },
+   "picture": "teal-orange-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gothic-hatched-ink",
+   "cat": "pixa-moodboard",
+   "name": "Gothic Hatched Ink",
+   "style": "a dark gothic ink illustration, thick black tapered lines, dense curved hatching, black ink only on plain aged cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sea serpent rising out of curling waves, the whole serpent in view with empty paper around it"
+    }
+   },
+   "picture": "gothic-hatched-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "funny-brushstroke-cartoon",
    "cat": "pixa-moodboard",
    "name": "Funny Brushstroke Cartoon",
@@ -22665,6 +22857,198 @@
     }
    },
    "picture": "funny-brushstroke-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "vivid-rim-light-comic",
+   "cat": "pixa-moodboard",
+   "name": "Vivid Rim Light Comic",
+   "style": "a dramatic painted comic illustration, vivid orange, teal and purple rim light on deep black shadows, fine ink lines, smooth glossy painted shading",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sly stage magician in a top hat fanning out playing cards, half-length"
+    }
+   },
+   "picture": "vivid-rim-light-comic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "plum-caricature-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Plum Caricature Sketch",
+   "style": "an exaggerated caricature sketch, loose plum purple pencil lines, flowing confident strokes, light lilac smudge shading, clean white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pompous orchestra conductor with a huge nose and wild hair raising his baton, half-length"
+    }
+   },
+   "picture": "plum-caricature-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "soft-retro-caricature",
+   "cat": "pixa-moodboard",
+   "name": "Soft Retro Caricature",
+   "style": "a charming exaggerated cartoon caricature, thin sketchy brown outlines, soft airbrushed shading, muted dusty blue, cream and peach colors, dry brush paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cheerful pilot with a giant toothy grin and an aviator cap, half-length"
+    }
+   },
+   "picture": "soft-retro-caricature.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "crimson-glamour-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Crimson Glamour Sketch",
+   "style": "an elegant cartoon sketch, smooth flowing crimson red pencil lines, soft pink tone shading, stylized simplified features, clean white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a glamorous 1940s film actress with wavy hair and a fur collar coat, head and shoulders"
+    }
+   },
+   "picture": "crimson-glamour-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dark-fantasy-brushwork",
+   "cat": "pixa-moodboard",
+   "name": "Dark Fantasy Brushwork",
+   "style": "a dark fantasy digital painting, visible angular brushstrokes, chalky pale lights against murky olive green shadows, muted colors with rust red accents, soft diffused light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old orc shaman with bone beads and blue face paint, head and shoulders"
+    }
+   },
+   "picture": "dark-fantasy-brushwork.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "stylized-villain-painting",
+   "cat": "pixa-moodboard",
+   "name": "Stylized Villain Painting",
+   "style": "a stylized digital painting, exaggerated elegant shapes, smooth sculpted shading, cool teal and deep navy shadows, warm skin light and crimson accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a haughty baroness with a tall feathered collar, side view, head and shoulders"
+    }
+   },
+   "picture": "stylized-villain-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
