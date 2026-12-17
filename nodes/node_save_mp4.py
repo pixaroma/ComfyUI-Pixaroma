@@ -473,6 +473,10 @@ class PixaromaSaveMp4:
             # Read from a file, ffmpeg would carry the file's OWN tags over: a
             # phone clip's GPS place among them, and another workflow's graph.
             cmd += ["-map_metadata", "-1", "-movflags", "+faststart"]
+        if source is not None:
+            # ... and the same for the tags on each TRACK (a title, the phone's
+            # name, a timecode): the line above only covers the file's own.
+            cmd += ["-map_metadata:s", "-1"]
         cmd += [out_path]
 
         if source is not None:

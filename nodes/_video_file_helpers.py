@@ -12,7 +12,7 @@ Save Mp4's `video` input used to have one road: get_components() decodes the
 whole clip into a float32 batch (a 2.5 minute 1080p phone clip peaks near
 140 GB, load-video.md #18) and the encoder then makes every frame again. When
 the wire carries an untouched file, neither step is needed. The idea came from a
-Discord user's own version of the node (DmytroChubai, 2026-11).
+Discord user's own version of the node (2026-11).
 
 Two things can happen instead, both done by the bundled encoder reading the file:
 
@@ -45,6 +45,11 @@ from __future__ import annotations
 import os
 
 from ._comfy_api_compat import api_attrs
+
+try:
+    import comfy.model_management as _mm
+except Exception:
+    _mm = None
 
 # The two older routes to the same class (a backwards-compat module, then the
 # private one), tried after the pinned API and `latest`.
@@ -142,12 +147,47 @@ _READ_FROM = _COPY_FROM | {"mpegts", "gif"}
 
 # What the node itself writes: plays in every browser and on every phone.
 _PLAIN_H264 = {"yuv420p", "yuvj420p"}
+# Lossless H.264 is yuv420p too, but its own profile ("High 4:4:4 Predictive"),
+# which few players know. An unknown profile is converted.
+_PLAIN_PROFILES = {"Baseline", "Constrained Baseline", "Main", "High"}
 
 
 def _codec_name(stream):
     ctx = stream.codec_context
     codec = getattr(ctx, "codec", None)
     return str(getattr(codec, "canonical_name", "") or getattr(ctx, "name", "") or "")
+
+
+def _copies_whole(container, stream):
+    """Can this video stream go into a new mp4 exactly as it is?
+
+    Three things say no, and all are only seen on the packets:
+    * new codec settings in the middle (a file joined without converting): the
+      copy keeps the FIRST settings only, so the rest cannot be decoded - and
+      ffmpeg reports success.
+    * hidden packets: a clip that was cut without converting still carries the
+      removed part, marked as not shown. Converting leaves it out, a copy would
+      hand it on.
+    * a start that cannot be decoded: a clip cut in the middle of a group of
+      pictures begins with frames that need the removed part (they show BEFORE
+      its first packet). A copy would start with a moment of nothing.
+    """
+    first = None
+    for number, packet in enumerate(container.demux(stream), 1):
+        if packet.size == 0:
+            continue
+        if packet.is_discard or (number == 1 and not packet.is_keyframe):
+            return False
+        if number == 1:
+            first = packet.pts
+        elif first is not None and packet.pts is not None and packet.pts < first:
+            return False
+        has = getattr(packet, "has_sidedata", None)
+        if has is not None and has("new_extradata"):
+            return False
+        if number % 500 == 0 and _mm is not None:
+            _mm.throw_exception_if_processing_interrupted()
+    return True
 
 
 def file_source(path):
@@ -159,7 +199,8 @@ def file_source(path):
      "audio" (the sound track's number, or None), "audio_codec"}
 
     Reads the header and ONE frame: the pixel format and the rotation are only
-    certain on a decoded frame. Single-threaded like Load Video, because stopping
+    certain on a decoded frame. A video that could be copied is then read once
+    more, without decoding, see _copies_whole. Single-threaded like Load Video, because stopping
     a threaded decoder early can freeze the whole server (load-video.md #19).
     """
     try:
@@ -186,18 +227,25 @@ def file_source(path):
             tracks = list(container.streams.audio)
             number = next((i for i in reversed(range(len(tracks)))
                            if tracks[i].codec_context is not None), None)
+            copy = (bool(kinds & _COPY_FROM) and _codec_name(video) == "h264"
+                    and pix in _PLAIN_H264
+                    and str(video.codec_context.profile) in _PLAIN_PROFILES)
+            if copy:
+                with av.open(path) as again:
+                    copy = _copies_whole(again, again.streams.video[0])
             return {
                 "path": os.path.abspath(path),
                 "format": str(container.format.name).split(",")[0],
                 "width": w,
                 "height": h,
                 "fps": float(video.average_rate or 0),
-                "copy": bool(kinds & _COPY_FROM) and _codec_name(video) == "h264"
-                        and pix in _PLAIN_H264,
+                "copy": copy,
                 "audio": number,
                 "audio_codec": "" if number is None else _codec_name(tracks[number]),
             }
     except Exception as e:
+        if _mm is not None and isinstance(e, _mm.InterruptProcessingException):
+            raise       # an Exception on older ComfyUI: a Cancel must stay a Cancel
         print(f"[Pixaroma] Save Mp4 - reading the video frame by frame ({type(e).__name__}: {e})")
         return None
 

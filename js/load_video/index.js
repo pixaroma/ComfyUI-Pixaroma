@@ -1,4 +1,5 @@
 import { app } from "../../../scripts/app.js";
+import { api } from "../../../scripts/api.js";
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
 import { attachVideoSnapshot } from "../shared/video_snapshot.mjs";
 import { applyAdaptiveCanvasOnly,
@@ -650,12 +651,19 @@ registerNodeAccent("PixaromaLoadVideo", { title: "Load Video" });
 // Python cannot see which outputs are wired before it decides what to load, and
 // its cache key does not know either. So every Run carries it: "all" = the frames
 // are used, "audio" = the sound but no frames, "info" = neither. With the last
-// two and untouched settings the node loads no frames at all (_frames_wanted in
-// nodes/node_load_video.py). Read from the FINISHED prompt, so bypassed nodes,
-// subgraphs and Get / Set wires are already resolved.
-function injectNeeds(result) {
-  const out = result?.output;
-  if (!out) return;
+// two the node loads no frames at all (_what_is_used in nodes/node_load_video.py).
+//
+// Written when a prompt is SUBMITTED (api.queuePrompt), not in graphToPrompt:
+// * the prompt is finished by then (bypassed nodes, subgraphs, Get / Set wires and
+//   every other change to the wires are already in it);
+// * a file exported for the API carries none, so it always loads everything. A
+//   value frozen in such a file would be wrong as soon as somebody re-wired it.
+//
+// With a loading control set (or wired) the frames are needed for the video output
+// too, so it says "all": a changing value would only run the nodes after it again.
+const LOADING_CONTROLS = ["max_frames", "force_fps", "skip_first_frames", "custom_width", "custom_height"];
+
+function injectNeeds(out) {
   const used = new Map();
   for (const id in out) {
     if (out[id]?.class_type === "PixaromaLoadVideo") used.set(id, new Set());
@@ -668,21 +676,24 @@ function injectNeeds(result) {
   }
   for (const [id, slots] of used) {
     if (!out[id].inputs) out[id].inputs = {};
-    out[id].inputs.PixNeeds = slots.has(0) ? "all" : slots.has(1) ? "audio" : "info";
+    const inputs = out[id].inputs;
+    const changed = LOADING_CONTROLS.some((k) => Array.isArray(inputs[k]) || Number(inputs[k]) > 0);
+    inputs.PixNeeds = changed || slots.has(0) ? "all" : slots.has(1) ? "audio" : "info";
   }
 }
 
-if (!app._pixLoadVideoNeedsPatched) {
-  app._pixLoadVideoNeedsPatched = true;
-  const _orig_fn = app.graphToPrompt;
-  const orig = (...a) => _orig_fn.apply(app, a);
-  app.graphToPrompt = async function (...args) {
-    const result = await orig(...args);
+// ...args is forwarded untouched, so any option of the submit survives.
+if (api && !api._pixLoadVideoNeedsWrapped) {
+  api._pixLoadVideoNeedsWrapped = true;
+  const _origQueuePrompt_fn = api.queuePrompt;
+  const _origQueuePrompt = (...a) => _origQueuePrompt_fn.apply(api, a);
+  api.queuePrompt = async function (...args) {
     try {
-      injectNeeds(result);
+      if (args[1]?.output) injectNeeds(args[1].output);
     } catch (e) {
+      // Without PixNeeds the node loads everything, so a Run never depends on this.
       console.warn("[Load Video] could not read which outputs are wired", e);
     }
-    return result;
+    return _origQueuePrompt(...args);
   };
 }

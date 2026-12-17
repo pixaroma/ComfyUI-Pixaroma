@@ -500,6 +500,12 @@ def decode(path, *, max_frames=0, force_fps=0.0, skip_first=0,
     }
 
 
+# One packet = one shown frame, measured on each of these. Not VP8: it can store
+# extra frames that are never shown (189 packets for 180 frames).
+_COUNTABLE = {"h264", "hevc", "vp9", "av1", "mpeg4", "mpeg2video", "prores",
+              "mjpeg", "gif", "theora", "wmv2", "flv1"}
+
+
 def whole_clip_info(path):
     """What decode(path) answers for an UNTOUCHED clip, all of it but the frames:
     {fps, width, height, duration, frame_count}. None when that cannot be said
@@ -521,16 +527,30 @@ def whole_clip_info(path):
                 v.thread_type = "NONE"      # #19
             except Exception:
                 pass
+            codec = getattr(v.codec_context, "codec", None)
+            if getattr(codec, "canonical_name", "") not in _COUNTABLE:
+                return None
             fps = _av_video_meta(v, container)[0]
             frame = next(iter(container.decode(v)), None)
             if frame is None:
                 return None
             height, width = _upright(frame, frame.to_ndarray(format="rgb24")).shape[:2]
-        count = 0
+        count, first, seen = 0, None, False
         with av.open(path) as container:
             for packet in container.demux(container.streams.video[0]):
-                if packet.size == 0 or packet.is_discard:
+                if packet.size == 0:
                     continue
+                # A clip cut without converting can start with frames that need
+                # the removed part. The decoder drops them, so they cannot be
+                # counted here; they are the ones shown BEFORE the first packet.
+                if not seen:
+                    seen, first = True, packet.pts
+                    if not packet.is_keyframe:
+                        return None
+                if packet.is_discard:
+                    continue
+                if first is not None and packet.pts is not None and packet.pts < first:
+                    return None
                 count += 1
                 if count % 500 == 0:
                     _interrupt_check()
@@ -539,6 +559,8 @@ def whole_clip_info(path):
         return {"fps": float(fps), "width": int(width), "height": int(height),
                 "duration": float(count / fps), "frame_count": count}
     except Exception as e:
+        if _mm is not None and isinstance(e, _mm.InterruptProcessingException):
+            raise       # an Exception on older ComfyUI: a Cancel must stay a Cancel
         print(f"[Pixaroma] Load Video - reading every frame ({type(e).__name__}: {e})")
         return None
 

@@ -4,7 +4,7 @@ audio and metadata, with a built-in <video> preview on the node body.
 The `video` output (2026-12-17, an idea from a Discord user's own version of the
 node) is ComfyUI's VIDEO type: the untouched file itself, or the loaded frames
 when any setting changed them. With only that output wired there is nothing to
-decode, so a long clip loads at once and takes no memory - see _frames_wanted.
+decode, so a long clip loads at once and takes no memory - see _what_is_used.
 
 The partner to Save Mp4 Pixaroma: Load Video's `frames`/`audio` outputs wire
 straight into Save Mp4's `video_frames`/`audio` inputs. Decode + audio logic
@@ -43,26 +43,30 @@ def _blocked(message):
     return ExecutionBlocker(message)
 
 
-def _frames_wanted(needs, prompt, video):
-    """Does anything in this run use the frames? True whenever it is not certain.
+def _what_is_used(needs, prompt, video):
+    """What this run uses: "all" (the frames), "audio" (the sound, no frames) or
+    "info" (neither). "all" whenever it is not certain.
 
     `needs` comes from the browser (js/load_video) with every Run and is part of
     the node's cache key, so wiring the frames later makes the node run again. A
-    prompt without it (an older export, another tool) says "all". The prompt is
-    then read as well, because an exported one can be re-wired by hand while its
-    old `needs` stays in it.
+    prompt without it (an exported file, another tool) says "all". The prompt is
+    then read as well and can only ADD: a prompt taken out of a saved picture can
+    be re-wired by hand while its old `needs` stays in it.
     """
     if needs not in ("audio", "info"):
-        return True
+        return "all"
     try:
         mine = {str(i) for i, node in prompt.items()
                 if node.get("class_type") == "PixaromaLoadVideo"
                 and (isinstance(node["inputs"].get("video"), list)
                      or node["inputs"].get("video") == video)}
-        return any(isinstance(v, list) and len(v) == 2 and str(v[0]) in mine and v[1] == 0
-                   for node in prompt.values() for v in node.get("inputs", {}).values())
+        used = {v[1] for node in prompt.values() for v in node.get("inputs", {}).values()
+                if isinstance(v, list) and len(v) == 2 and str(v[0]) in mine}
     except Exception:
-        return True
+        return "all"
+    if 0 in used:
+        return "all"
+    return "audio" if 1 in used else needs
 
 
 def _sound_of(path, skip_first, result):
@@ -163,7 +167,7 @@ class PixaromaLoadVideo:
                     "label_on": "on", "label_off": "off",
                     "tooltip": "On: Max frames is how many frames you get AFTER the skip, so Max 100 with Skip 5 gives exactly 100 (handy when Max frames comes from a node that gives the frame count a video model needs). Off: Max frames counts from the start of the video, so Max 100 with Skip 5 gives 95 (how workflows saved before this switch keep working). Max frames 0 loads everything either way."}),
             },
-            # PixNeeds: what the wires on the outputs ask for, see _frames_wanted.
+            # PixNeeds: what the wires on the outputs ask for, see _what_is_used.
             # No UNIQUE_ID here on purpose: it would give every copy of this node
             # its own cache, and a loop would load the same clip on every turn.
             "hidden": {"PixNeeds": "STRING", "prompt": "PROMPT"},
@@ -199,10 +203,11 @@ class PixaromaLoadVideo:
 
         untouched = not (max_frames or force_fps or skip_first_frames
                          or custom_width or custom_height)
-        if untouched and not _frames_wanted(PixNeeds, prompt, video):
+        used = _what_is_used(PixNeeds, prompt, video)
+        if untouched and used != "all":
             info = whole_clip_info(path)
             if info is not None:
-                audio = (_sound_of(path, 0, info) if PixNeeds == "audio"
+                audio = (_sound_of(path, 0, info) if used == "audio"
                          else _blocked(_NOT_LOADED))
                 print(f"[Pixaroma] Load Video - {os.path.basename(path)}: "
                       f"{info['frame_count']} frames @ {info['fps']:.3f}fps, "

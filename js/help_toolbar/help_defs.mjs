@@ -1232,7 +1232,7 @@ const HELP = {
       },
       {
         heading: "How a video wired into video is saved",
-        body: "A whole video file is saved straight from the file. Its frames are not loaded into memory, so a long or 4K phone clip is quick. An H.264 video, which is what most mp4 files are, keeps its picture exactly as it is, with no quality loss; only a new mp4 is written around it, with your workflow inside. Any other kind, such as HEVC from a phone or a webm, is converted on the way. With `trim_to_audio` on, the picture is always encoded again, because it has to end at an exact moment.\n\nA video that was trimmed, cropped or made inside the workflow is unpacked into frames first and then encoded. That is slower and a long clip needs a lot of memory.\n\nIf you connect both inputs, `video_frames` is the one used, and the node prints a line saying so rather than quietly picking for you. A trimmed video (from ComfyUI's Video Slice) saves the trimmed part, not the whole file.",
+        body: "A whole video file is saved straight from the file. Its frames are not loaded into memory, so a long or 4K phone clip is quick. An H.264 video, which is what most mp4 files are, keeps its picture exactly as it is, with no quality loss; only a new mp4 is written around it, with your workflow inside. Anything else is converted on the way: HEVC from a phone, a webm, and a few special H.264 files, such as lossless ones or clips that were cut without converting. With `trim_to_audio` on, the picture is always encoded again, because it has to end at an exact moment.\n\nA video that was trimmed, cropped or made inside the workflow is unpacked into frames first and then encoded. That is slower and a long clip needs a lot of memory.\n\nIf you connect both inputs, `video_frames` is the one used, and the node prints a line saying so rather than quietly picking for you. A trimmed video (from ComfyUI's Video Slice) saves the trimmed part, not the whole file.",
       },
       {
         heading: "How to use",
@@ -1413,7 +1413,7 @@ const HELP = {
       },
       {
         heading: "When the frames are not loaded",
-        body: "Loading every frame is what takes the time and the memory. So when nothing is wired to `video_frames` and the loading controls are left as they are, the node skips it: it reads the size, the frame rate and the number of frames, and passes the file on through `video`. Wire `video_frames` later and the next run loads them. Nothing to switch on.",
+        body: "Loading every frame is what takes the time and the memory. So when nothing is wired to `video_frames` and the loading controls are left as they are, the node skips it: it reads the size, the frame rate and the number of frames, and passes the file on through `video`. Wire `video_frames` later and the next run loads them. Nothing to switch on. A few unusual files are loaded anyway, because their frames can only be counted that way.",
       },
       {
         heading: "Requirements",
