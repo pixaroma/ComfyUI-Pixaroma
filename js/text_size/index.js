@@ -19,7 +19,7 @@ const TYPES = new Map([
   ["PixaromaTextJoinFour", true], ["PixaromaFindReplace", true], ["PixaromaShowText", true], ["PixaromaSaveText", true],
   ["PixaromaAIPrompt", true], ["PixaromaMusicPrompt", true], ["PixaromaVideoPrompt", true], ["PixaromaPauseText", true],
   ["PixaromaPromptReader", true], ["PixaromaTextMatch", false], ["PixaromaReferenceImages", true],
-  ["PixaromaSubjectBackground", true],
+  ["PixaromaSubjectBackground", true], ["PixaromaPalette", true],
 ]);
 
 // ComfyUI's slider is 8-24, default 10. One step = 20% of a box's normal size, for the setting and the node level alike.
@@ -44,8 +44,9 @@ const HELP_CORE_BOX = {
 const HELP_WORDS = "font size text size bigger smaller larger zoom small text hard to read";
 
 // The boxes you write in follow ComfyUI's spell check setting (js/shared/spellcheck.mjs); few people know it is
-// there, so it gets a help section too. Not on Show Text / Prompt Reader (their box is read only).
-const NO_SPELL = new Set(["PixaromaShowText", "PixaromaPromptReader", "PixaromaTextMatch"]);
+// there, so it gets a help section too. Not on Show Text / Prompt Reader (their box is read only)
+// or Palette (hex codes).
+const NO_SPELL = new Set(["PixaromaShowText", "PixaromaPromptReader", "PixaromaTextMatch", "PixaromaPalette"]);
 const HELP_SPELL = {
   heading: "Spell check",
   body: "Turn it on in Settings > Comfy > Node Widget > Textarea widget spellcheck (or search the settings for "

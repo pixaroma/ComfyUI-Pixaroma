@@ -150,6 +150,8 @@ from .nodes.node_krea2_enhancer import NODE_CLASS_MAPPINGS as _MAPS_KREA2_ENHANC
 from .nodes.node_krea2_enhancer import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_KREA2_ENHANCER
 from .nodes.node_seamless_tile import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_TILE
 from .nodes.node_seamless_tile import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SEAMLESS_TILE
+from .nodes.node_palette import NODE_CLASS_MAPPINGS as _MAPS_PALETTE
+from .nodes.node_palette import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PALETTE
 from .nodes.node_seamless_preview import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_PREVIEW
 from .nodes.node_seamless_preview import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SEAMLESS_PREVIEW
 from .nodes.node_seamless_material import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_MATERIAL
@@ -284,6 +286,7 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_KREA_LORA_CONVERT,
     **_MAPS_KREA2_ENHANCER,
     **_MAPS_SEAMLESS_TILE,
+    **_MAPS_PALETTE,
     **_MAPS_SEAMLESS_PREVIEW,
     **_MAPS_SEAMLESS_MATERIAL,
     **_MAPS_SEAMLESS_BORDER,
@@ -387,6 +390,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_KREA_LORA_CONVERT,
     **_NAMES_KREA2_ENHANCER,
     **_NAMES_SEAMLESS_TILE,
+    **_NAMES_PALETTE,
     **_NAMES_SEAMLESS_PREVIEW,
     **_NAMES_SEAMLESS_MATERIAL,
     **_NAMES_SEAMLESS_BORDER,

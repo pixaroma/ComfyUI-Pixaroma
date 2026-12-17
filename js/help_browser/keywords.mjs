@@ -144,6 +144,9 @@ export const KEYWORDS = {
     + "wallpaper fabric textile print on demand spoonflower etsy game texture material pbr wrap around circular "
     + "torus no seam seams edge edges join make it tile tiles krea krea2 z-image zimage sdxl sd15 rope flux flux2 "
     + "flux 2 klein flux3 flux 3",
+  PixaromaPalette: "palette color colors colour colours main colors dominant colors color picker eyedropper hex hex code "
+    + "hex codes rgb swatch swatches color name color names brand colors brand palette lock snap recolor recolour "
+    + "replace colors match colors limit reduce colors quantize posterize flat colors spot colors separation copy palette",
   SeamlessPreviewPixaroma: "seamless preview tile check seam checker test repeat 2x2 3x3 offset half drop half-drop "
     + "half brick half-brick mockup mock-up pattern repeat preview does it tile edge check pass fail",
   SeamlessMaterialPixaroma: "seamless material pbr 3d material blender texture maps normal map normalmap bump bump map "
