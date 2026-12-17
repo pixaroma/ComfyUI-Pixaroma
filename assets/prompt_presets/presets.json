@@ -25053,6 +25053,38 @@
    }
   },
   {
+   "id": "rose-quartz-carving",
+   "cat": "pixa-inventions",
+   "name": "Rose Quartz Carving",
+   "style": "every form carved from translucent rose quartz, soft milky pink crystal with a gentle inner glow, polished smooth surfaces",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a dormouse curled up, carved from one piece of pink rose quartz, the whole dormouse in view, on a plain grey backdrop"
+    }
+   },
+   "picture": "rose-quartz-carving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "malachite-carving",
    "cat": "pixa-inventions",
    "name": "Malachite Carving",
