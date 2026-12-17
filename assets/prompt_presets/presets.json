@@ -2810,6 +2810,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a colorful parrot on a branch"
+    }
    }
   },
   {
@@ -4203,14 +4209,20 @@
      "date": "2026-12-15"
     }
    },
-   "best": "people and animals"
+   "best": "people and animals",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young knight, full body"
+    }
+   }
   },
   {
    "id": "clear-line-comic",
    "cat": "illustration",
    "name": "Clear Line Comic",
-   "style": "a clear line comic illustration, uniform thin black outlines, flat natural colors, precisely drawn details and an equally detailed foreground and background",
-   "rev": 2,
+   "style": "a full color clear line comic illustration, uniform thin black outlines, every area filled with flat bright color, no shading, precisely drawn details",
+   "rev": 3,
    "picture": "clear-line-comic.avif",
    "tested": {
     "ideogram-4.6": {
@@ -4229,6 +4241,15 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "aka": [
+    "Clear Line Album"
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red sailing boat in a small harbor with colorful houses"
     }
    }
   },
@@ -4370,6 +4391,12 @@
     "krea2": {
      "t2i": "weak",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tiny man pushing a huge clock up a hill"
     }
    }
   },
@@ -4566,7 +4593,13 @@
    },
    "aka": [
     "Medieval Manuscript"
-   ]
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a queen riding a white horse"
+    }
+   }
   },
   {
    "id": "recipe-illustration",
@@ -4803,6 +4836,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a girl with a lantern walking through a forest"
+    }
    }
   },
   {
@@ -4844,6 +4883,7 @@
      "default": "a reindeer standing in a snowy meadow, full body"
     }
    },
+   "picture": "folk-layered-paper.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -4862,7 +4902,9 @@
      "date": "2026-12-17"
     }
    },
-   "picture": "folk-layered-paper.avif"
+   "aka": [
+    "Layered Paper Cut"
+   ]
   },
   {
    "id": "sunset-grain-vector",
@@ -6806,33 +6848,6 @@
    ]
   },
   {
-   "id": "bronze-statue",
-   "cat": "sculpture-and-carving",
-   "name": "Bronze Statue",
-   "style": "a cast bronze sculpture, the subject cast in dark green-brown metal, shiny worn highlights, heavy solid forms",
-   "rev": 3,
-   "picture": "bronze-statue.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "aged-bronze",
    "cat": "sculpture-and-carving",
    "name": "Aged Bronze",
@@ -6857,7 +6872,10 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "aka": [
+    "Bronze Statue"
+   ]
   },
   {
    "id": "wood-carving",
@@ -8427,8 +8445,8 @@
    "id": "scrapbook",
    "cat": "crafts-and-textiles",
    "name": "Scrapbook",
-   "style": "a scrapbook collage style, the whole subject built from torn paper pieces, bits of washi tape, small stickers and pressed petals",
-   "rev": 3,
+   "style": "a handmade scrapbook collage, the subject cut out of patterned and printed papers with rough torn edges, pieces of colorful washi tape, buttons and small paper stickers glued around it, real paper layers with small shadows",
+   "rev": 4,
    "picture": "scrapbook.avif",
    "tested": {
     "ideogram-4.6": {
@@ -8448,14 +8466,20 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red fox"
+    }
    }
   },
   {
    "id": "pressed-flowers",
    "cat": "crafts-and-textiles",
    "name": "Pressed Flowers",
-   "style": "a pressed flower collage, the whole subject made entirely of flat dried petals, leaves and stems laid side by side, delicate veins, faded soft colors",
-   "rev": 4,
+   "style": "pressed flower art, the whole subject assembled from many real dried flowers, whole pansies, daisies, fern fronds and colorful petals glued flat on paper, each flower clearly visible, muted natural colors",
+   "rev": 5,
    "picture": "pressed-flowers.avif",
    "tested": {
     "ideogram-4.6": {
@@ -8474,6 +8498,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a butterfly with open wings"
     }
    }
   },
@@ -8985,7 +9015,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a waterfall made of folded colored card standing up from an open book, the whole book in view, on a plain warm backdrop"
+     "default": "a castle on a hill with pine trees"
     }
    },
    "picture": "pop-up-book.avif",
@@ -9065,6 +9095,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cheerful baker holding a loaf of bread"
     }
    }
   },
@@ -9675,6 +9711,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cottage by a small river with a bridge"
+    }
    }
   },
   {
@@ -9701,6 +9743,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a deer in a pine forest"
     }
    }
   },
@@ -11124,33 +11172,6 @@
    }
   },
   {
-   "id": "clear-line-album",
-   "cat": "comics-and-manga",
-   "name": "Clear Line Album",
-   "style": "a clear line comic drawing, even thin black outlines, flat bright unshaded colors, a tidy detailed adventure background",
-   "rev": 1,
-   "picture": "clear-line-album.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   }
-  },
-  {
    "id": "painted-graphic-novel",
    "cat": "comics-and-manga",
    "name": "Painted Graphic Novel",
@@ -11613,6 +11634,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a knight standing in front of a castle"
+    }
    }
   },
   {
@@ -11797,7 +11824,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small dragon, full body, sitting, on a soft blurred colored backdrop"
+     "default": "a small village on a green hill, with trees and a windmill"
     }
    }
   },
@@ -12554,9 +12581,8 @@
    "id": "duotone",
    "cat": "graphic-design-and-posters",
    "name": "Duotone",
-   "style": "a duotone poster style, the image in two flat ink colors, bold high contrast, flat solid color areas",
-   "rev": 2,
-   "picture": "duotone.avif",
+   "style": "a duotone poster style, the whole image printed in only two ink colors, vivid coral pink and deep navy blue, bold high contrast, flat solid color areas",
+   "rev": 3,
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -12581,7 +12607,8 @@
      "label": "Subject",
      "default": "a portrait of a man with a short beard, with the title \"PIXA\" in huge bold condensed letters under his face, across the bottom"
     }
-   }
+   },
+   "picture": "duotone.avif"
   },
   {
    "id": "flat-vector",
@@ -12645,7 +12672,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wolf's head, from the front, on a soft blurred colored backdrop"
+     "default": "a small solar powered house with a garden"
     }
    }
   },
@@ -13195,33 +13222,6 @@
    ],
    "text": {
     "t2i": "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
-   }
-  },
-  {
-   "id": "1940s-film-noir",
-   "cat": "retro-eras",
-   "name": "1940s Film Noir",
-   "style": "a 1940s film noir photograph, hard side lighting, venetian blind shadows, deep black backgrounds, silver highlights and cigarette-free atmospheric haze",
-   "rev": 2,
-   "picture": "1940s-film-noir.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
    }
   },
   {
@@ -13922,6 +13922,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a traveler in a hooded cloak in front of a huge crashed spaceship"
+    }
    }
   },
   {
@@ -13949,6 +13955,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an explorer in front of a giant stone door with glowing signs"
+    }
    }
   },
   {
@@ -13975,6 +13987,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an astronaut in a white space suit, full body"
     }
    }
   },
@@ -14315,7 +14333,10 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
-   }
+   },
+   "aka": [
+    "1940s Film Noir"
+   ]
   },
   {
    "id": "western-film",
@@ -14848,7 +14869,13 @@
      "date": "2026-12-15"
     }
    },
-   "best": "people and animals"
+   "best": "people and animals",
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a man in profile and a pine forest"
+    }
+   }
   },
   {
    "id": "glitch-art",
@@ -15651,7 +15678,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small red boat on blue water"
+     "default": "a village by a winding river with green fields"
     }
    },
    "rev": 3,
@@ -17686,9 +17713,9 @@
    "sub": "Fix and restore",
    "style": "",
    "text": {
-    "edit": "Remove the unwanted reflection from {glass}. Reveal the scene behind the glass naturally. Preserve the frame, perspective, surrounding objects and remaining light reflections."
+    "edit": "Remove everything that is reflected in {glass}: no reflected sky, trees, buildings, cars or people. Show only what is really behind the glass, dim and natural. Keep the frame, the objects and the perspective the same."
    },
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "glass": {
      "label": "Glass",
@@ -29678,9 +29705,9 @@
    }
   },
   {
-   "id": "warm-white-character-painting",
+   "id": "creamy-character-painting",
    "cat": "pixa-cartoon",
-   "name": "Warm White Character Painting",
+   "name": "Creamy Character Painting",
    "style": "a refined painterly character design illustration, soft brush edges over realistic light and shadow, slightly stylized features, in the whimsical stylized animated film cartoon manner, warm terracotta, umber and olive green on clean white, gentle thoughtful mood",
    "rev": 1,
    "fields": {
@@ -29689,7 +29716,7 @@
      "default": "a young shepherd boy with a lamb in the arms, full body"
     }
    },
-   "picture": "warm-white-character-painting.avif",
+   "picture": "creamy-character-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -38607,9 +38634,9 @@
    }
   },
   {
-   "id": "opulent-dark-orient",
+   "id": "opulent-dark-palace",
    "cat": "pixa-fantasy",
-   "name": "Opulent Dark Orient",
+   "name": "Opulent Dark Palace",
    "style": "a richly detailed dark digital illustration, realistic fine rendering, surfaces glinting with delicate aged gold detail, deep charcoal black and dark bronze with muted coral red accents, soft dramatic light, solemn luxurious mood",
    "rev": 1,
    "fields": {
@@ -38618,7 +38645,7 @@
      "default": "an elderly emperor in embroidered robes with a golden headdress, half-length"
     }
    },
-   "picture": "opulent-dark-orient.avif",
+   "picture": "opulent-dark-palace.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
