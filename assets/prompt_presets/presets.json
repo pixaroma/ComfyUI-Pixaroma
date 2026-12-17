@@ -24123,6 +24123,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "kintsugi-ceramic",
+   "cat": "pixa-inventions",
+   "name": "Kintsugi Ceramic",
+   "style": "every form made of matte cream ceramic, its cracks mended with shining gold seams, kintsugi repair lines, soft calm light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a quail, the whole quail in view"
+    }
+   },
+   "picture": "kintsugi-ceramic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "scrimshaw-engraving",
+   "cat": "pixa-inventions",
+   "name": "Scrimshaw Engraving",
+   "style": "a scrimshaw engraving, fine dark ink-filled scratched lines and cross hatching on a polished aged bone surface, warm yellowed cream tones",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a mandolin, the whole mandolin in view"
+    }
+   },
+   "picture": "scrimshaw-engraving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "latte-art",
+   "cat": "pixa-inventions",
+   "name": "Latte Art",
+   "style": "every form drawn in latte art, smooth white milk foam lines poured into golden brown coffee crema, soft rounded swirls",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sleeping kitten"
+    }
+   },
+   "picture": "latte-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "lustreware-glaze",
+   "cat": "pixa-inventions",
+   "name": "Lustreware Glaze",
+   "style": "an iridescent lustreware glaze, every form glazed in shimmering metallic copper, gold and violet sheen over deep cobalt blue, glossy pottery surface",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ibis standing, the whole bird in view"
+    }
+   },
+   "picture": "lustreware-glaze.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pinata-craft",
+   "cat": "pixa-inventions",
+   "name": "Pinata Craft",
+   "style": "every form built as a colorful paper pinata, layers of fringed crepe paper in bright pink, turquoise, yellow and orange, a playful handmade look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a donkey, full body"
+    }
+   },
+   "picture": "pinata-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
