@@ -25563,6 +25563,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "mid-century-night-grain",
+   "cat": "pixa-inventions",
+   "name": "Mid-Century Night Grain",
+   "style": "a textured mid-century illustration at night, deep navy and teal shapes with warm glowing yellow accents, fine grain and dry brush texture, simple stylized forms",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a canoe on a still lake"
+    }
+   },
+   "picture": "mid-century-night-grain.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "chalk-pastel-sci-fi",
+   "cat": "pixa-inventions",
+   "name": "Chalk Pastel Sci-Fi",
+   "style": "a sci-fi illustration drawn in soft chalk pastel on dark paper, dusty glowing cyan and magenta strokes, smudged soft edges",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a moon rover, the whole rover in view"
+    }
+   },
+   "picture": "chalk-pastel-sci-fi.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gilded-cartoon",
+   "cat": "pixa-inventions",
+   "name": "Gilded Cartoon",
+   "style": "a cute cartoon painting with gold leaf accents on a deep dark ground, soft rounded shapes, rich jewel colors, gilded outlines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a quokka, full body"
+    }
+   },
+   "picture": "gilded-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "metallic-gouache",
+   "cat": "pixa-inventions",
+   "name": "Metallic Gouache",
+   "style": "a gouache illustration with metallic gold and copper paint accents, flat matte colors with shimmering metallic highlights, deep teal and plum palette",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an accordion, the whole accordion in view"
+    }
+   },
+   "picture": "metallic-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
