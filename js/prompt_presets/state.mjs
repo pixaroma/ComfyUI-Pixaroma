@@ -23,7 +23,10 @@ export function readState(node) {
   const d = defaultState();
   if (!raw || typeof raw !== "object") return d;
   const st = JSON.parse(JSON.stringify(raw));   // node.properties is a Vue proxy (VC#31): copy in the page
-  const cat = typeof st.cat === "string" ? st.cat : d.cat;
+  let cat = typeof st.cat === "string" ? st.cat : d.cat;
+  // a category that is gone (renamed, split, deleted): the one its preset lives in now, so the arrows and Random work
+  const home = catLabel(cat) ? null : findPreset(st.id)?.cat;
+  if (home) cat = home;
   const run = RUNS.includes(st.run) ? st.run : "one";
   return {
     v: 1,
