@@ -25885,6 +25885,38 @@
    }
   },
   {
+   "id": "speckled-grain-3d",
+   "cat": "pixa-inventions",
+   "name": "Speckled Grain 3D",
+   "style": "a cute rounded 3D render with a speckled risograph grain over flat matte pastel colors, soft shadows, simple chunky shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little round igloo with speckled grain, the whole igloo in view, on a plain soft blue backdrop"
+    }
+   },
+   "picture": "speckled-grain-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "duotone-linocut",
    "cat": "pixa-inventions",
    "name": "Duotone Linocut",
