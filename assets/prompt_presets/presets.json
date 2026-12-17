@@ -26459,6 +26459,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "seashell-mosaic",
+   "cat": "pixa-inventions",
+   "name": "Seashell Mosaic",
+   "style": "every form covered in tiny seashells and pearly shell pieces that follow its shapes, soft cream, coral and pearl tones, gentle seaside light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a shrimp made of tiny seashells, the whole shrimp in view, on a plain sand-colored backdrop"
+    }
+   },
+   "picture": "seashell-mosaic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "colored-pencil-cubism",
+   "cat": "pixa-inventions",
+   "name": "Colored Pencil Cubism",
+   "style": "a cubist drawing in layered colored pencil, bold faceted planes built from visible pencil strokes, warm and cool colors side by side, textured paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chandelier, the whole chandelier in view"
+    }
+   },
+   "picture": "colored-pencil-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "aura-gradient-glow",
+   "cat": "pixa-inventions",
+   "name": "Aura Gradient Glow",
+   "style": "soft blurred aura gradients glowing around simple shapes, dreamy peach, lilac and lime color fields, smooth grainy airbrush texture, a calm feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a comet streaking across the sky"
+    }
+   },
+   "picture": "aura-gradient-glow.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pasta-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Pasta Sculpture",
+   "style": "every form built from dry pasta shapes glued together, golden wheat tones, playful crafty texture, soft daylight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a volcano made of dry pasta shapes, the whole volcano in view, on a plain blue backdrop"
+    }
+   },
+   "picture": "pasta-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
