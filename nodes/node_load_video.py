@@ -52,19 +52,24 @@ def _what_is_used(needs, prompt, video):
     prompt without it (an exported file, another tool) says "all". The prompt is
     then read as well and can only ADD: a prompt taken out of a saved picture can
     be re-wired by hand while its old `needs` stays in it.
+
+    The node has no id of its own here (see INPUT_TYPES), so it looks for nodes
+    on the same video with the same `needs`: without the second half, a Load
+    Video whose frames are used made every other one on that clip load them too.
     """
     if needs not in ("audio", "info"):
         return "all"
     try:
         mine = {str(i) for i, node in prompt.items()
                 if node.get("class_type") == "PixaromaLoadVideo"
+                and node["inputs"].get("PixNeeds") == needs
                 and (isinstance(node["inputs"].get("video"), list)
                      or node["inputs"].get("video") == video)}
         used = {v[1] for node in prompt.values() for v in node.get("inputs", {}).values()
                 if isinstance(v, list) and len(v) == 2 and str(v[0]) in mine}
     except Exception:
         return "all"
-    if 0 in used:
+    if not mine or 0 in used:
         return "all"
     return "audio" if 1 in used else needs
 
