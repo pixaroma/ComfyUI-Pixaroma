@@ -25851,6 +25851,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "mosaic-toy-3d",
+   "cat": "pixa-inventions",
+   "name": "Mosaic Toy 3D",
+   "style": "a cute rounded 3D render, every form covered in tiny glossy mosaic tiles, bright jewel colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a toy drum covered in tiny glossy mosaic tiles, the whole drum in view, on a plain warm grey backdrop"
+    }
+   },
+   "picture": "mosaic-toy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
