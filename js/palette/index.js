@@ -1,4 +1,4 @@
-// Palette Pixaroma: finds the main colors of a picture, or moves a picture to given colors.
+// Palette Pixaroma: finds the main colors of a picture, changes single ones, or moves a picture to given colors.
 // Patterns: .claude/patterns/palette.md. The maths is in nodes/_palette_helpers.py.
 import { app } from "../../../scripts/app.js";
 import {
@@ -11,8 +11,9 @@ import { installResizeFloor } from "../shared/resize_floor.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { labelFromNodeTitle } from "../shared/widget_label.mjs";
-import { FACE_MIN_H, buildFace, flash, flashRow, injectCSS, paintColors } from "./face.mjs";
-import { MIN_COLORS, MAX_COLORS, parseHexList, readState, resultOf, shownColors, storeResult, writeState } from "./state.mjs";
+import { openPixaromaColorPickerPopup } from "../shared/color_picker.mjs";
+import { FACE_MIN_H, buildFace, flash, flashRow, injectCSS, paintChanges, paintColors } from "./face.mjs";
+import { MIN_COLORS, MAX_COLORS, changeRows, parseHexList, readState, resultOf, shownColors, storeResult, writeState } from "./state.mjs";
 import { PALETTE_HELP } from "./help.mjs";
 
 const CLASS = "PixaromaPalette";
@@ -49,19 +50,24 @@ function render(node) {
   const st = readState(node);
   const wired = locksByWire(node);
   const mode = wired ? "lock" : st.mode;   // derived, never written: Python decides the same way
-  const isLock = mode === "lock";
+  const isLock = mode === "lock", isChange = mode === "change";
   const show = (e, on) => { e.style.display = on ? "" : "none"; };
   const press = (b, on) => { b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); };
-  press(ui.find, !isLock);
+  press(ui.find, mode === "find");
+  press(ui.change, isChange);
   press(ui.lock, isLock);
-  ui.find.disabled = wired;
+  ui.find.disabled = ui.change.disabled = wired;
   ui.find.title = wired ? "Unplug the colors input to find colors" : "Find the main colors of the picture";
+  ui.change.title = wired ? "Unplug the colors input to change single colors" : "Change single colors of the picture, the rest stays as it is";
   show(ui.count.row, !isLock);
   show(ui.ta, isLock);
   show(ui.looks, isLock);
   show(ui.strength.row, isLock);
-  show(ui.btns, !isLock);
-  for (const [s, v] of [[ui.count, st.count], [ui.strength, st.strength]]) {
+  show(ui.reach.row, isChange);
+  show(ui.btns, mode === "find");
+  show(ui.clearRow, isChange);
+  ui.clear.disabled = st.changes.length === 0;
+  for (const [s, v] of [[ui.count, st.count], [ui.strength, st.strength], [ui.reach, st.reach]]) {
     s.range.value = v;
     if (document.activeElement !== s.num) s.num.value = v;
   }
@@ -72,12 +78,14 @@ function render(node) {
   ui.ta.placeholder = "Your colors, for example:\n#f66744 #1d2d50 #fff4e6";
   ui.ta.title = wired ? "The colors come from the wire. Unplug it to type your own." : "Hex codes, with any text around them";
 
-  const { colors, stale } = shownColors(node, mode, wired);
-  paintColors(ui, colors, stale);
+  const { colors, stale } = shownColors(node, isChange ? "find" : mode, wired);
+  const rows = isChange ? changeRows(node) : colors;
+  if (isChange) paintChanges(ui, rows, stale);
+  else paintColors(ui, colors, stale);
   show(ui.bar, colors.length > 0);
-  show(ui.list, colors.length > 0);
-  show(ui.empty, colors.length === 0);
-  ui.empty.textContent = !isLock ? "Run to see the colors of the picture."
+  show(ui.list, rows.length > 0);
+  show(ui.empty, rows.length === 0);
+  ui.empty.textContent = isChange ? "Run to see the colors of the picture, then click the one to change." : !isLock ? "Run to see the colors of the picture."
     : wired ? "Run to see the colors from the wire." : "Type or paste your hex codes above.";
   ui.copyHex.disabled = ui.copyNames.disabled = ui.use.disabled = colors.length === 0;
 }
@@ -102,10 +110,45 @@ function wireSlider(node, s, key, lo, hi) {
   });
 }
 
+// One color picker for all Palette nodes. It also closes when a workflow loads: Ctrl+Z rebuilds the nodes without
+// onRemoved, and a picker left open would write to a node that is gone.
+let picker = null;   // { node, close }
+function closePicker(node) {
+  if (!picker || (node && picker.node !== node)) return;
+  try { picker.close(); } catch (_e) { /* already gone */ }
+  picker = null;
+}
+
+// Picking the old color again (or Reset) takes the change away.
+function setChange(node, from, to) {
+  const list = readState(node).changes.map((c) => [...c]);
+  const at = list.findIndex((c) => c[0] === from);
+  const hex = parseHexList(to || "")[0];
+  if (!hex || hex === from) { if (at >= 0) list.splice(at, 1); }
+  else if (at >= 0) list[at][1] = hex;
+  else list.push([from, hex]);
+  writeState(node, { changes: list });
+  render(node);
+}
+
+function openPicker(node, anchor, from) {
+  closePicker();
+  const pop = openPixaromaColorPickerPopup(anchor, {
+    initialColor: readState(node).changes.find((c) => c[0] === from)?.[1] || from,
+    wide: true,
+    resetColor: from,
+    onPick: (c) => setChange(node, from, c),
+  });
+  picker = { node, close: pop.close };
+}
+
 function wireFace(node) {
   const ui = node._pixPlt;
-  const set = (patch) => { writeState(node, patch); render(node); };
+  const set = (patch) => { closePicker(node); writeState(node, patch); render(node); };
   ui.find.addEventListener("click", () => set({ mode: "find" }));
+  ui.change.addEventListener("click", () => set({ mode: "change" }));
+  ui.clear.addEventListener("click", () => set({ changes: [] }));
+  wireSlider(node, ui.reach, "reach", 0, 100);
   // a click on Lock while a wire already holds it changes nothing: unplugging goes back to how it was
   ui.lock.addEventListener("click", () => { if (!locksByWire(node)) set({ mode: "lock" }); });
   ui.shade.addEventListener("click", () => set({ look: "shade" }));
@@ -115,6 +158,9 @@ function wireFace(node) {
   ui.ta.addEventListener("input", () => set({ text: ui.ta.value }));
   ui.ta.addEventListener("keydown", (e) => { if (passComfyShortcut(e, ui.ta)) return; e.stopPropagation(); });
   ui.list.addEventListener("click", (e) => {
+    const x = e.target.closest(".pix-plt-x"), open = e.target.closest(".pix-plt-open");
+    if (x) { closePicker(node); setChange(node, x.dataset.drop, null); return; }
+    if (open) { openPicker(node, open, open.dataset.from); return; }
     const row = e.target.closest(".pix-plt-row");
     if (row) copyText(row.dataset.hex, () => flashRow(row));
   });
@@ -128,7 +174,7 @@ function wireFace(node) {
     if (now && parseHexList(now).join(", ") !== next) toast("Your typed colors were replaced. Ctrl+Z brings them back.");
   });
   // a drag on a slider or a text selection must not move the node (Nodes 2.0)
-  for (const e of [ui.count.range, ui.strength.range, ui.count.num, ui.strength.num, ui.ta]) {
+  for (const e of [ui.count.range, ui.strength.range, ui.reach.range, ui.count.num, ui.strength.num, ui.reach.num, ui.ta]) {
     e.addEventListener("pointerdown", (ev) => ev.stopPropagation());
   }
 }
@@ -195,6 +241,7 @@ app.registerExtension({
     const origConfigure = proto.onConfigure;
     proto.onConfigure = function () {
       const r = origConfigure?.apply(this, arguments);
+      if (isGraphLoading()) closePicker();
       queueMicrotask(() => render(this));
       return r;
     };
@@ -229,6 +276,7 @@ app.registerExtension({
 
     const origRemoved = proto.onRemoved;
     proto.onRemoved = function () {
+      closePicker(this);
       this._pixPltFloorOff?.();
       this._pixPltFloorOff = null;
       return origRemoved?.apply(this, arguments);
@@ -252,8 +300,9 @@ function nodeIndex() {
 
 // Only what this mode uses: a setting of the other mode must not make an unchanged Run work again.
 function promptState(node) {
-  const { mode, count, text, look, strength } = readState(node);
-  if (isWired(node)) return { mode, count, text: parseHexList(text).join(" "), look, strength };
+  const { mode, count, text, look, strength, changes, reach } = readState(node);
+  if (isWired(node)) return { mode, count, text: parseHexList(text).join(" "), look, strength, changes, reach };
+  if (mode === "change") return changes.length ? { mode, count, changes, reach } : { mode, count };
   return mode === "lock" ? { mode, text: parseHexList(text).join(" "), look, strength } : { mode, count };
 }
 

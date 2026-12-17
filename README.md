@@ -96,7 +96,7 @@ The groups are in order of how much they are used in real workflows, and inside 
 | [Save&nbsp;Video&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/save-video/) | Saves an mp4 to any folder with your own file name, and plays it on the&nbsp;node. |
 | [Reference&nbsp;Images&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/reference-images/) | Up to 12 reference pictures, each with a job, and a prompt that names them the way your model&nbsp;expects. |
 | [Video&nbsp;Tools&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/video-tools/) | Joins, trims, loops and fades up to 8 video clips with their sound, and can put one song under&nbsp;them. |
-| [Palette&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/palette/) | Finds the main colors of a picture with hex codes and names, or moves a picture to your brand&nbsp;colors. |
+| [Palette&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/palette/) | Finds the main colors of a picture with hex codes and names, changes single colors, or moves a picture to your brand&nbsp;colors. |
 | [Seamless&nbsp;Tile&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/seamless-tile/) | Makes Krea 2, Z-Image, FLUX.2 Klein, FLUX 3 Klein, SDXL or SD 1.5 draw patterns and textures that repeat with no edge, every&nbsp;time. |
 | [Seamless&nbsp;Preview&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/seamless-preview/) | Shows a picture repeated (2x2, offset, half-drop) and checks that its edges really&nbsp;join. |
 | [Seamless&nbsp;Material&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/seamless-material/) | Turns a seamless tile into a 3D material for Blender (color, roughness, normal, height, AO), every map seamless,&nbsp;no&nbsp;model. |

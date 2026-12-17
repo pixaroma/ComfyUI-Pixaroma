@@ -409,14 +409,7 @@ def lock_shaded(rgb, plan):
         w /= w.sum(1, keepdims=True)
         home_lab = w @ dst
         lab = home_lab + (own - w @ anchor) * np.array([1.0, TINT_KEPT, TINT_KEPT], dtype=np.float32)
-        lin = (lab @ _M2I.T) ** 3 @ _M1I.T
-        # out of range: pull back towards the given colour, so its hue stays
-        home = np.clip((home_lab @ _M2I.T) ** 3 @ _M1I.T, 0.0, 1.0)
-        d = lin - home
-        room = np.where(d > 1e-6, (1.0 - home) / np.maximum(d, 1e-6),
-                        np.where(d < -1e-6, home / np.maximum(-d, 1e-6), 1.0))
-        s = np.clip(room.min(1, keepdims=True), 0.0, 1.0)
-        return linear_to_srgb(home + s * d)
+        return _to_srgb(lab, home_lab)
 
     flat = _by_blocks(np.concatenate([rgb, _calm(rgb)], 2).reshape(-1, 6), fn, (3,))
     idx, a, b, t = _blends(rgb)
@@ -431,6 +424,169 @@ def lock_shares(rgb8, hexes):
     px = _sample(rgb8)
     who = _nearest(rgb_to_oklab(px / 255.0), rgb_to_oklab(_targets(hexes)))
     return (np.bincount(who, minlength=len(hexes)) / max(1, len(who))).tolist()
+
+
+# ---- changing single colours -------------------------------------------------
+
+CHANGE_GROUPS = 16
+CHANGE_IS_NEAR = 0.05     # OKLab: a change belongs to a listed colour this near (state.mjs changeRows uses the same number)
+SHADE_ANGLE = 0.45    # radians: how far a hue may turn in light and shade and still be the same material
+
+
+def _same_material(a, b):
+    """A lighter or darker shade of the same colour. Light scales a and b of
+    OKLab together with L, so (a, b) / L stays put from shadow to sun."""
+    ua, ub = a[1:] / max(a[0], 0.05), b[1:] / max(b[0], 0.05)
+    ca, cb = float(np.hypot(*ua)), float(np.hypot(*ub))
+    if min(ca, cb) < 0.05 or max(ca, cb) > 2.2 * min(ca, cb):
+        return False      # grays have no shades to follow; cream is not a pale orange
+    return float(ua @ ub) / (ca * cb) >= np.cos(SHADE_ANGLE)
+
+
+def change_plan(rgb8, changes, count, reach=0.3):
+    """changes = [(from_hex, to_hex)]. One plan per batch. Which of the
+    picture's groups move, and with which change; the others stay as they are.
+
+    reach 0..1: 0 = only the chosen colour, 0.3 = its light and dark shades too,
+    1 = also pale reflections. A red car wants more, a red dress beside red
+    lips less, so it is the user's slider and not a constant.
+    """
+    frm = rgb_to_oklab(_targets([c[0] for c in changes]))
+    dst = rgb_to_oklab(_targets([c[1] for c in changes]))
+    def labs(n):
+        return rgb_to_oklab(np.array([c["rgb"] for c in find_palette(rgb8, n)]) / 255.0)
+    # the colours on the face decide what belongs to a changed colour
+    # (each change IS its nearest listed colour; a second one as near, white beside off-white, is a colour to keep)
+    listed = labs(count)
+    gap = np.sqrt(((frm[:, None] - listed[None]) ** 2).sum(2))
+    own = {int(g.argmin()) for g in gap if g.min() <= CHANGE_IS_NEAR}
+    rest = [c for i, c in enumerate(listed) if i not in own]
+    far = min((float(gap[:, i].min()) for i in range(len(listed)) if i not in own), default=1.0)
+    homes = np.array(list(frm) + rest, dtype=np.float32)
+    src = np.concatenate([frm, labs(max(CHANGE_GROUPS, count))]).astype(np.float32)
+    who = _nearest(src, homes, HUE_WEIGHT)
+    who = np.where(who < len(frm), who, -1)
+    if reach > 0:
+        for g in np.flatnonzero(who < 0):
+            kin = [i for i in range(len(frm)) if _same_material(frm[i], src[g])]
+            if kin:
+                who[g] = min(kin, key=lambda i: ((frm[i] - src[g]) ** 2).sum())
+    return {"src": src, "who": who, "frm": frm, "dst": dst, "reach": float(reach),
+            "soft": min(0.03, max(0.004, far / 4))}      # a narrower blend only when a kept colour is very near
+
+
+def _repaint(lab, a, b):
+    """lab moved from colour a to colour b: a lands on b exactly, darker stays
+    darker, a white shine stays white."""
+    la, lb = max(float(a[0]), 0.02), float(b[0])
+    down = min(lb / la, 3.0)
+    up = min((1.0 - lb) / max(1.0 - la, 0.02), 3.0)
+    d = lab[:, :1] - float(a[0])      # not la: a pure black must land on b exactly
+    light = np.clip(lb + d * np.where(d < 0, down, up), 0.0, 1.0)
+    home = a[1:] / la * lab[:, :1]
+    size = float(a[1:] @ a[1:])
+    # how much of the old colour is in the pixel (0 = a white shine); a gray has none to measure
+    much = np.clip((lab[:, 1:] @ a[1:])[:, None] / max(size, 1e-9) * la / np.maximum(lab[:, :1], 0.05), 0.0, 1.5)
+    much = 1.0 + (much - 1.0) * min(1.0, np.sqrt(size) / 0.05)
+    tint = lab[:, 1:] - home * much
+    return np.concatenate([light, b[1:] / max(lb, 0.05) * light * much + tint * TINT_KEPT], 1)
+
+
+def _to_srgb(lab, home_lab):
+    """OKLab -> sRGB; out of range is pulled back towards home_lab, so its hue stays."""
+    lin = (lab @ _M2I.T) ** 3 @ _M1I.T
+    home = np.clip((home_lab @ _M2I.T) ** 3 @ _M1I.T, 0.0, 1.0)
+    d = lin - home
+    room = np.where(d > 1e-6, (1.0 - home) / np.maximum(d, 1e-6),
+                    np.where(d < -1e-6, home / np.maximum(-d, 1e-6), 1.0))
+    return linear_to_srgb(home + np.clip(room.min(1, keepdims=True), 0.0, 1.0) * d)
+
+
+def _ease(x, lo, hi):
+    t = np.clip((x - lo) / (hi - lo), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def _strength_of(lab, a, strict=False):
+    """How much of colour a's strength each pixel has, whatever its light.
+    1 = as strong, 0 = gray. A gray `a` has no strength to compare."""
+    ua = a[1:] / max(float(a[0]), 0.05)
+    full = float(ua @ ua)
+    if full < 0.08 ** 2:
+        return np.ones((len(lab), 1), dtype=np.float32)
+    part = (lab[:, 1:] @ ua)[:, None] / np.maximum(lab[:, :1], 0.05) / full
+    if strict:
+        return part
+    # a weak colour (brown leather) is uneven by nature: the same small step is a big share of it
+    return np.where(part < 1, 1 - (1 - part) * min(1.0, full ** 0.5 / 0.25), part)
+
+
+def _same_hue(lab, a):
+    """0..1 per pixel: its hue is the hue of `a`. Never for a gray `a`."""
+    size = float(np.hypot(*a[1:]))
+    if size / max(float(a[0]), 0.05) < 0.08:
+        return np.zeros((len(lab), 1), dtype=np.float32)
+    own = np.hypot(lab[:, 1], lab[:, 2])
+    cos = (lab[:, 1:] @ a[1:]) / np.maximum(own * size, 1e-6)
+    return _ease(cos, np.cos(0.5), np.cos(0.3))[:, None]
+
+
+def change_colors(rgb, plan):
+    """The picture with the planned colours moved; every other pixel unchanged.
+
+    A pale pixel of the same hue moves only NEXT TO the changed area: the
+    reflections on a red car belong to the car, the lips above a red dress do
+    not belong to the dress.
+    """
+    src, who, reach = plan["src"], plan["who"], plan["reach"]
+    h, w = rgb.shape[:2]
+    sure_at, beside_at = 0.8 - 0.6 * reach, 0.28 - 0.26 * reach
+
+    def fn(both):
+        own, calm = rgb_to_oklab(both[:, :3]), rgb_to_oklab(both[:, 3:])
+        d2 = ((calm[:, None] - src[None]) ** 2).sum(2)
+        near = np.exp(-(d2 - d2.min(1, keepdims=True)) / (2 * plan["soft"] ** 2))
+        near /= near.sum(1, keepdims=True)
+        out = np.zeros((len(own), 7), dtype=np.float32)   # sure move, all move, how sure
+        claims = np.zeros((len(own), 1), dtype=np.float32)
+        for i in range(len(plan["frm"])):
+            k = near[:, who == i].sum(1, keepdims=True)
+            part = _strength_of(calm, plan["frm"][i])
+            wide = k * _ease(part, 0.1, 0.25)
+            if reach > 0:
+                # beside the area the pixel's own hue decides, not its group: a dark reflection sits in a gray group
+                # (the strict strength: a warm white wall has the hue of brown leather too)
+                strict = _strength_of(calm, plan["frm"][i], strict=True)
+                wide = np.maximum(wide, _ease(strict, 0.2, 0.4) * _same_hue(calm, plan["frm"][i]))
+                for j in range(len(plan["frm"])):
+                    if j != i:
+                        wide = wide * (1 - near[:, who == j].sum(1, keepdims=True))
+            on = np.flatnonzero(np.maximum(k, wide)[:, 0] > 0.004)
+            if not len(on):
+                continue
+            lab = _repaint(own[on], plan["frm"][i], plan["dst"][i]).astype(np.float32)
+            gray = np.concatenate([lab[:, :1], np.zeros((len(on), 2), np.float32)], 1)
+            step = _to_srgb(lab, gray) - both[on, :3]
+            sure = k[on] * _ease(part[on], sure_at, sure_at + 0.3)
+            out[on, :3] += sure * step
+            out[on, 3:6] += wide[on] * step
+            claims[on] += wide[on]
+            out[on, 6:] += sure
+        out[:, 3:6] /= np.maximum(claims, 1.0)   # two changed shades of one hue share a pale pixel, not move it twice
+        return out
+
+    res = _by_blocks(np.concatenate([rgb, _calm(rgb)], 2).reshape(-1, 6), fn, (7,))
+    sure = Image.fromarray(np.rint(np.clip(res[:, 6], 0, 1) * 255).astype(np.uint8).reshape(h, w))
+    sure = sure.filter(ImageFilter.BoxBlur(max(2, round(min(h, w) * 0.015))))
+    # a big changed area reaches its neighbours; a small spot (lips) does not
+    beside = _ease(np.asarray(sure, dtype=np.float32).reshape(-1, 1) / 255, beside_at, beside_at + 0.4 - 0.2 * reach)
+    move = res[:, :3] + beside * (res[:, 3:6] - res[:, :3])
+    idx, a, b, t = _blends(rgb)
+    base = move.copy()
+    move[idx] = base[a] + t[:, None] * (base[b] - base[a])
+    touched = np.abs(move).max(1, keepdims=True) > 1e-4
+    flat = rgb.reshape(-1, 3)
+    return np.where(touched, np.clip(flat + move + 2e-5, 0.0, 1.0), flat).astype(np.float32).reshape(rgb.shape)
 
 
 # ---- the swatches picture --------------------------------------------------
