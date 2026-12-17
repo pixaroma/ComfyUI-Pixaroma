@@ -22043,6 +22043,646 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "mint-shadow-ink",
+   "cat": "pixa-moodboard",
+   "name": "Mint Shadow Ink",
+   "style": "a clean black ink line drawing, bold smooth outlines, flat light grey shading, thin mint green accent shadows along one side of the forms, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a forest fairy in a long leaf dress with big butterfly wings, full body, on a plain white background"
+    }
+   },
+   "picture": "mint-shadow-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sepia-line-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Sepia Line Fantasy",
+   "style": "a fluid line drawing in dark reddish brown ink, expressive thick and thin lines, flat warm beige grey shadow shapes, no other colors, clean white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a mischievous little jester playing a flute while sitting on a crescent moon, full body, on a plain white background"
+    }
+   },
+   "picture": "sepia-line-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "fine-line-elegance",
+   "cat": "pixa-moodboard",
+   "name": "Fine Line Elegance",
+   "style": "a crisp fine line drawing in dark charcoal ink, thin precise outlines, delicate flowing details, almost no shading, a light touch of warm grey, off-white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hummingbird hovering beside large peonies, the whole bird in view"
+    }
+   },
+   "picture": "fine-line-elegance.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "product-marker-sketch",
+   "cat": "pixa-moodboard",
+   "name": "Product Marker Sketch",
+   "style": "a product design marker sketch, bold streaky alcohol marker strokes in vivid orange and cool grey, crisp dark outlines, small white highlights, rough blocks of marker color behind the subject, white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pair of big headphones, the whole headphones in view"
+    }
+   },
+   "picture": "product-marker-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "soft-grey-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Soft Grey Illustration",
+   "style": "a polished dark charcoal line illustration, bold tapered outlines, smooth airbrushed grey shading with light highlights, only grey tones, light cream recycled paper with tiny specks",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grumpy toad wearing a crown of leaves, full body"
+    }
+   },
+   "picture": "soft-grey-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "white-highlight-sketch",
+   "cat": "pixa-moodboard",
+   "name": "White Highlight Sketch",
+   "style": "a dark purple brown pen sketch, fine hatching lines, bright white gouache highlights on the lit edges, on tan kraft paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an artichoke on its stem with two leaves, the whole artichoke in view"
+    }
+   },
+   "picture": "white-highlight-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dark-engraved-ink",
+   "cat": "pixa-moodboard",
+   "name": "Dark Engraved Ink",
+   "style": "a dark detailed engraved illustration on pure black, dense fine hatching lines, muted bone green and rust red colors, splashes of mustard yellow",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a big scorpion with a curled tail, seen from above, the whole scorpion in view with black space around it"
+    }
+   },
+   "picture": "dark-engraved-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "black-and-gold-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Black and Gold Fantasy",
+   "style": "a dark fantasy illustration drawn entirely in metallic gold on pure black, fine engraved lines, glowing golden highlights, deep black shadows",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ornate elven warrior mask with short horns, front view, the whole mask in view with black space around it"
+    }
+   },
+   "picture": "black-and-gold-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cobalt-tech-illustration",
+   "cat": "pixa-moodboard",
+   "name": "Cobalt Tech Illustration",
+   "style": "a polished sci-fi illustration, crisp hard-surface panels, cobalt blue, white and copper orange colors, thin technical line graphics behind the subject, clean white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a robotic lynx, front view, head and shoulders, both ears in view with space above them"
+    }
+   },
+   "picture": "cobalt-tech-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "orange-sci-fi-painting",
+   "cat": "pixa-moodboard",
+   "name": "Orange Sci-Fi Painting",
+   "style": "a bold sci-fi digital painting, glossy hard-surface details, vivid orange, black and white colors, sharp graphic shapes, high contrast light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a deep-sea diver in a futuristic suit and sealed helmet, half-length, on a flat orange background"
+    }
+   },
+   "picture": "orange-sci-fi-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "clean-sci-fi-concept",
+   "cat": "pixa-moodboard",
+   "name": "Clean Sci-Fi Concept",
+   "style": "a detailed sci-fi concept painting, layered hard-surface panels, crisp thin dark lines, smooth matte cel shading, pale grey, charcoal and burnt orange colors, clean uncluttered look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a futuristic flying bike with no wheels, floating above the ground, side view, the whole bike in view, on a plain white background"
+    }
+   },
+   "picture": "clean-sci-fi-concept.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "eerie-ink-fairy-tale",
+   "cat": "pixa-moodboard",
+   "name": "Eerie Ink Fairy Tale",
+   "style": "a dark eerie ink illustration, dense flowing engraved lines, heavy black shadows, muted cream, olive and ochre colors, a quiet haunted fairy tale mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hunched old witch carrying a lantern, full body"
+    }
+   },
+   "picture": "eerie-ink-fairy-tale.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "crimson-slate-on-black",
+   "cat": "pixa-moodboard",
+   "name": "Crimson Slate on Black",
+   "style": "a bold illustration on deep black, carved woodcut shading lines, flat crimson red, slate grey and cream colors, crisp clean outlines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cobra rearing up among red flowers, the whole cobra in view"
+    }
+   },
+   "picture": "crimson-slate-on-black.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "emerald-comic-fantasy",
+   "cat": "pixa-moodboard",
+   "name": "Emerald Comic Fantasy",
+   "style": "a stylized fantasy comic illustration, bold dark outlines, crisp cel shading, chunky simplified shapes, deep emerald green light, warm ochre colors and glowing cyan accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a big mossy stone golem holding a glowing crystal, full body"
+    }
+   },
+   "picture": "emerald-comic-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "antique-colored-engraving",
+   "cat": "pixa-moodboard",
+   "name": "Antique Colored Engraving",
+   "style": "an antique colored engraving, fine brown ink outlines, delicate stippled and hatched shading, soft washes of cream, golden brown and sage green",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a winged lion standing proudly, full body, on a plain white background"
+    }
+   },
+   "picture": "antique-colored-engraving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "black-and-coral-folk",
+   "cat": "pixa-moodboard",
+   "name": "Black and Coral Folk",
+   "style": "a quirky flat folk illustration, solid black shapes decorated with fine cream line patterns, coral red accents, plain cream paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a curious anteater with a long curly tail, full body"
+    }
+   },
+   "picture": "black-and-coral-folk.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cut-out-silhouette",
+   "cat": "pixa-moodboard",
+   "name": "Cut-Out Silhouette",
+   "style": "a solid black silhouette illustration, inner details carved out with clean white lines, simplified geometric curls and angular shapes, pure black and white only",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a monkey warrior holding a long staff, full body, on a plain white background"
+    }
+   },
+   "picture": "cut-out-silhouette.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "confident-pencil-hatching",
+   "cat": "pixa-moodboard",
+   "name": "Confident Pencil Hatching",
+   "style": "a confident graphite pencil drawing, loose construction lines, bold parallel hatching in the shadows, untouched bright paper in the lights, cream sketchbook paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a rugged mountain climber with goggles pushed up on her forehead, head and shoulders"
+    }
+   },
+   "picture": "confident-pencil-hatching.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sepia-charcoal-sweep",
+   "cat": "pixa-moodboard",
+   "name": "Sepia Charcoal Sweep",
+   "style": "an expressive sepia charcoal drawing, sweeping dark diagonal strokes, loose flowing contour lines, strong light and shadow, warm aged paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old jazz musician in a flat cap playing a saxophone, half-length"
+    }
+   },
+   "picture": "sepia-charcoal-sweep.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "funny-brushstroke-cartoon",
+   "cat": "pixa-moodboard",
+   "name": "Funny Brushstroke Cartoon",
+   "style": "a humorous expressive digital painting, loose visible brushstrokes, scratchy dry brush texture, vivid warm colors against muted green, small paint flecks",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a shocked llama with a wide open mouth, long neck, head and shoulders"
+    }
+   },
+   "picture": "funny-brushstroke-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
