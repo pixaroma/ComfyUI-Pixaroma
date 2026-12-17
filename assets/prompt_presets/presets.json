@@ -199,7 +199,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a portrait of a man with a short beard, with the title \"WILD\" in simple bold letters"
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in expressive lettering designed in the same style"
     }
    }
   },
@@ -12292,6 +12292,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in tall elegant gold Art Deco capitals with thin parallel lines"
+    }
    }
   },
   {
@@ -12323,7 +12329,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mountain village by a lake, with the title \"ALPINE LAKES\" in bold letters"
+     "default": "a mountain village by a lake, with the title \"ALPINE LAKES\" in large elegant 1930s capitals along the bottom"
     }
    }
   },
@@ -12352,6 +12358,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in huge tightly spaced black sans serif letters"
+    }
    }
   },
   {
@@ -12379,6 +12391,12 @@
      "t2i": "weak",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in geometric letters built from circles, squares and bars"
+    }
    }
   },
   {
@@ -12405,6 +12423,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in heavy slanted block letters running along the diagonal"
     }
    }
   },
@@ -12437,7 +12461,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a portrait of a man with a short beard, with the title \"WILD\" in simple bold letters"
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in wide worn metal capitals with a warm glow behind them, across the bottom"
     }
    }
   },
@@ -12470,7 +12494,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man walking alone across a snowy field, with the title \"WILD\" in simple letters"
+     "default": "a man walking alone across a snowy field, with the title \"PIXA\" in large thin elegant widely spaced letters across the sky"
     }
    }
   },
@@ -12499,6 +12523,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in flowing wavy hand drawn concert lettering that fills the top"
+    }
    }
   },
   {
@@ -12525,6 +12555,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in chunky hand cut letters with rough ink edges, across the bottom"
     }
    }
   },
@@ -12553,6 +12589,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in ransom note letters cut out of newspapers"
+    }
    }
   },
   {
@@ -12579,6 +12621,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in very large mismatched letters cut out of colorful magazines"
     }
    }
   },
@@ -12607,6 +12655,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in thick smudged black marker handwriting"
+    }
    }
   },
   {
@@ -12633,6 +12687,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in gigantic stretched heavy black letters above his head"
     }
    }
   },
@@ -12661,6 +12721,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in huge patterned letters, each one a different color"
+    }
    }
   },
   {
@@ -12687,6 +12753,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in chunky playful letters filled with dots and zigzags"
     }
    }
   },
@@ -12715,6 +12787,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in glossy chrome 1980s letters with a pink glow"
+    }
    }
   },
   {
@@ -12742,6 +12820,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in huge bold condensed letters under his face, across the bottom"
+    }
    }
   },
   {
@@ -12768,6 +12852,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in big rounded friendly flat letters"
     }
    }
   },
@@ -12829,6 +12919,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in thin elegant widely spaced letters under the figure"
+    }
    }
   },
   {
@@ -12855,6 +12951,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in solid geometric letters with cleverly cut out white spaces"
     }
    }
   },
@@ -12886,7 +12988,13 @@
    },
    "aka": [
     "Paper Cut Layers"
-   ]
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in letters cut out of colored paper with soft shadows"
+    }
+   }
   },
   {
    "id": "woodblock-print",
@@ -12912,6 +13020,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in chunky hand carved wooden letters"
     }
    }
   },
@@ -12940,6 +13054,12 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in old school tattoo lettering on a curling ribbon banner"
+    }
    }
   },
   {
@@ -12966,6 +13086,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a man with a short beard, with the title \"PIXA\" in ornate gothic letters on a small gold banner at the bottom of the card"
     }
    }
   },
@@ -12998,7 +13124,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an elephant standing on a drum, with the title \"CIRCUS\" in bold letters"
+     "default": "an elephant standing on a drum, with the title \"CIRCUS\" in ornate red and gold circus letters with thick shadows, on an arched banner"
     }
    }
   },
@@ -13031,7 +13157,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a basketball player jumping to the hoop, with the title \"GAME DAY\" in bold letters"
+     "default": "a basketball player jumping to the hoop, with the title \"GAME DAY\" in slanted heavy athletic letters with speed lines"
     }
    }
   },
