@@ -3,7 +3,7 @@
 Two jobs:
 
 1. build_text(template, values): the final prompt. A template like
-   "{subject}, as {style}. The artwork fills the whole picture from edge to edge."
+   "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
    gets its {words} filled. An EMPTY word is dropped together with the comma or
    the small word glued to it ("to", "of", "as"...), so the output never shows a
    literal "{subject}" or a dangling ", as ." (DESIGN.md section 3). The browser
@@ -116,11 +116,11 @@ def build_text(template, values):
 
 # ---- the Background box (12-17). A mirror of build.mjs (namesPlace / joinBackground / buildPrompt): the value is
 # JOINED to the subject instead of being a word of every template, so the user's own presets and older snapshots take
-# it too, and an empty background gives exactly the prompt of before. A template with its own {background} word gets
+# it too. An empty background adds nothing, except EMPTY_BG below. A template with its own {background} word gets
 # the value there. parity.py covers all three.
 _WSP = "[ \\t\\n\\r]+"
 _PREPS = ("in|on|at|under|inside|against|near|by|beside|through|across|over|above|outside|behind|along|around|among"
-          "|into|within|beneath|between|before")
+          "|into|within|beneath|between|before|crossing|amid|amidst")
 _PLACES = (
     "background|backdrop|paper|street|highway|road|alley|sidewalk|city|town|village|market|square|park|garden|yard"
     "|courtyard|field|meadow|lawn|grass|forest|clearing|prairie|savanna|bamboo|woods|wood|jungle|swamp|desert|dunes?|sand|beach|shore|coast|sea|ocean|water"
@@ -128,13 +128,35 @@ _PLACES = (
     "|cave|snow|ice|rain|fog|mist|storm|sky|clouds?|outer space|deep space|moon|stars|sunset|sunrise|dusk|dawn|night|room|bedroom|kitchen"
     "|bathroom|office|studio|workshop|garage|library|school|classroom|cafe|bar|restaurant|shop|store|museum|gallery|church"
     "|temple|castle|palace|house|home|barn|farm|tower|station|train|stage|stadium|arena|gym|rooftop|balcony|porch|window|ballroom|hallway|airport|mars|arctic"
-    "|windowsill|doorway|wall|floor|table|desk|shelf|bench|pedestal|ruins|battlefield|landscape|scene")
+    "|windowsill|doorway|wall|floor|table|desk|shelf|bench|pedestal|ruins|battlefield|landscape|scene|environment|setting|surroundings"
+    "|countryside|orchard|vineyard|greenhouse|pool|bay|lagoon|reef|tunnel|corridor|lobby|hotel|hospital"
+    "|factory|warehouse|laboratory|lab|theat(?:er|re)|circus|carnival|diner|pub|bakery|attic|basement"
+    "|cellar|cabin|cottage|tent|campsite|playground|zoo|aquarium|spaceship|planet|crater|volcano|glacier"
+    "|iceberg|trail|path|railway|subway|platform|dock|deck|horizon|wilderness|marsh|moor|plaza|avenue"
+    "|lane|downtown|suburbs?|waves|canal|doorstep|stairway|trees?|flowers|mushrooms|bushes|ferns|reeds"
+    "|cathedral|monastery|chapel|dungeon|cockpit|bathtub|cage|treehouse|fireplace|campfire|car|boat|nature|wild|slope"
+    "|mountaintop|wild west|old west|waters|concert|party|bus stop|sofa|couch|bed|armchair|chair|throne|café|cafÉ"
+    "|new york|london|paris|rome|venice|tokyo|berlin|barcelona|amsterdam")
 _SCENES = ("landscape|cityscape|seascape|skyline|scenery|coastline|village|city|town|street|forest|jungle|valley|beach"
-           "|harbou?r|meadow|garden|mountain|mountains|waterfall|canyon|desert|river|lake|island")
+           "|harbou?r|meadow|garden|mountain|mountains|waterfall|canyon|desert|river|lake|island"
+           "|living room|room|bedroom|kitchen|bathroom|cafe|library|classroom|office|workshop|interior|market"
+           "|square|park|field|road|highway|alley|courtyard|farm|swamp|cave|ruins|battlefield|sunset|sunrise"
+           "|panorama|sea|ocean|coast|shore|bay|pond|glacier|volcano|dunes|countryside|scene|hallway|corridor|pool")
 _WORDS = "(?:[^ \\t\\n\\r,.;:!?]+" + _WSP + "){0,4}"
+# "in a forest green coat" is clothes, not a place
+_COLORS = ("green|blue|white|black|red|yellow|orange|pink|purple|violet|brown|grey|gray|gold|silver|beige|cream"
+           "|teal|turquoise|dark|light|pale|deep|bright|style|styled|wool|leather|denim|silk|cotton|linen|knit"
+           "|knitted|velvet")
+_CLOTHES = ("coat|raincoat|jacket|dress|suit|tuxedo|hat|shirt|t-shirt|blouse|hoodie|sweater|pullover|cardigan"
+            "|vest|boots|shoes|sneakers|trousers|pants|jeans|skirt|gown|robe|cloak|scarf|gloves|uniform|outfit"
+            "|costume|overalls|pajamas|pyjamas|shorts|armou?r|helmet|apron")
+_WORN = "(?!" + _WSP + "(?:(?:" + _COLORS + ")" + _WSP + "){0,3}(?:" + _CLOTHES + ")s?(?![a-z]))"
 # "in space" on its own only: "in view with space around it" is not a place
 _PLACE_RE = re.compile("(?:^|[^a-z])(?:(?:" + _PREPS + ")" + _WSP + _WORDS + "(?:" + _PLACES + ")s?|in" + _WSP
-                       + "space)(?![a-z])", re.IGNORECASE | re.ASCII)
+                       + "space|(?:white|black|empty) space|underwater|outdoors|indoors)(?![a-z])" + _WORN, re.IGNORECASE | re.ASCII)
+# A name with a capital letter after in / at / near: "in Paris" (not "in Victorian dress")
+_NAMED_RE = re.compile("(?:^|[^A-Za-z])(?:[Ii]n|[Aa]t|[Nn]ear)" + _WSP + "(?:the" + _WSP + ")?[A-Z][a-z]+(?![A-Za-z])(?!" + _WSP
+                       + "(?:[a-z]+" + _WSP + "){0,2}(?:" + _CLOTHES + "|style|fashion)s?(?![a-z]))")
 # \Z, not $: Python's $ also matches before a trailing newline, JavaScript's does not
 _SCENE_RE = re.compile("^" + _WORDS + "(?:" + _SCENES + ")s?(?:\\Z|[,.;]|" + _WSP
                        + "(?:with|at|in|under|by|on|of|and|from|during|near|after|before|covered|full|seen)(?![a-z]))",
@@ -142,9 +164,10 @@ _SCENE_RE = re.compile("^" + _WORDS + "(?:" + _SCENES + ")s?(?:\\Z|[,.;]|" + _WS
 
 
 def names_place(subject):
-    """True when the subject already says where it is: a preset's EXAMPLE background then stands down."""
+    """True when the subject already says where it is: a preset's EXAMPLE background then
+    stands down and no words are added for an empty box. When in doubt it is a place (= nothing is added)."""
     s = clean_value(subject)
-    return bool(_PLACE_RE.search(s) or _SCENE_RE.search(s))
+    return bool(_PLACE_RE.search(s) or _SCENE_RE.search(s) or _NAMED_RE.search(s))
 
 
 def _example_steps_aside(subject):
@@ -160,6 +183,24 @@ def join_background(subject, background):
     return s + ", " + b if s else b
 
 
+# An EMPTY box and a subject that names no place: the template says which words come in (build.mjs EMPTY_BG, the same
+# words). Graphic styles end in "The background fills ...", photo looks and atmospheric styles in "The scene fills ...";
+# sculpture, edits and older texts have neither sentence: nothing is added there.
+EMPTY_BG = (
+    ("The background fills", "on a plain one-color background"),
+    ("The scene fills", "in an environment that fits the subject and the mood"),
+)
+
+
+def empty_background(template, subject, background):
+    """Those words, or "" when none are needed."""
+    if not isinstance(template, str) or "{subject}" not in template or clean_value(background):
+        return ""
+    if not re.search("[A-Za-z]", clean_value(subject)) or names_place(subject):
+        return ""
+    return next((words for sentence, words in EMPTY_BG if sentence in template), "")
+
+
 def build_prompt(template, values, bg=False, bg_auto=False):
     """One item of a Run -> its final text. bg = this text takes a background (Text to image); bg_auto = the
     background is the preset's example AND the subject is the user's own (typed or wired)."""
@@ -167,6 +208,8 @@ def build_prompt(template, values, bg=False, bg_auto=False):
     has_subject = isinstance(template, str) and "{subject}" in template
     if bg_auto and has_subject and _example_steps_aside(v.get("subject")):
         v["background"] = ""
+    if bg:
+        v["background"] = clean_value(v.get("background")) or empty_background(template, v.get("subject"), v.get("background"))
     if bg and has_subject and "{background}" not in template:
         if clean_value(v.get("background")):
             v["subject"] = join_background(v.get("subject"), v.get("background"))

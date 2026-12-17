@@ -6,7 +6,7 @@
 // ONE Subject box for every category (improvement 3): `fields` holds only what the user typed, keyed by
 // the {word}; a word never typed shows the preset's or the category's default.
 import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel, ALL } from "./store.mjs";
-import { buildPrompt, templateKeys, exampleStepsAside, splitBackdrop } from "./build.mjs";
+import { buildPrompt, templateKeys, exampleStepsAside, splitBackdrop, emptyBackground } from "./build.mjs";
 
 export const PROP = "pixPresets";
 const typed = (st, key) => typeof st.fields[key] === "string";
@@ -137,7 +137,17 @@ export function finalText(st, tpl, fdefs, style, mode, wired = null) {
   const auto = !wired?.background && !wired?.subject && bgStandsDown(st, fdefs);
   if (wired?.subject) vals.subject = wired.subject;
   if (wired?.background) vals.background = wired.background;
-  return buildPrompt(tpl, vals, takesBg(tpl, mode), auto);
+  return buildPrompt(tpl, vals, takesBg(tpl, mode), auto, !!wired?.subject);
+}
+
+// The words this node's empty Background box brings in, or "" (the box says so in grey).
+export function emptyBgWords(st, bgWired, subjWired) {
+  const snap = subjWired || bgWired ? null : currentSnap(st);
+  const mode = snap && effectiveMode(snap, st.mode);
+  const tpl = snap?.tpl?.[mode];
+  if (!takesBg(tpl, mode)) return "";
+  const v = valuesFor(st, tpl, snap.fdefs, snap.style, mode);
+  return emptyBackground(tpl, v.subject, bgStandsDown(st, snap.fdefs) ? "" : v.background);
 }
 
 export function previewText(st, wired) {

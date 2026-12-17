@@ -17,7 +17,7 @@ import {
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
-  allRunList, runItems, runMode, bgStandsDown,
+  allRunList, runItems, runMode, bgStandsDown, emptyBgWords,
 } from "./state.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
@@ -218,7 +218,7 @@ function renderFields(node, st, snap, mode, wired) {
         writeState(node, s);
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
-        if (b.key === "subject") showBackground(node, s);
+        if (b.key === "subject" || b.key === "background") showBackground(node, s);
         if (s.run === "one") setPreview(P.pv, previewText(s, wiredBoxes(node)));
         fitOpen(inp);
       });
@@ -277,7 +277,7 @@ function renderFields(node, st, snap, mode, wired) {
     const val = wired?.[b.key] || (own ? st.fields[b.key] : b.def);
     if (document.activeElement !== ref.inp && ref.inp.value !== val) ref.inp.value = val;
     // an emptied Background never shows the example in grey: it looked as if it were still used
-    ref.inp.placeholder = b.key === "background" ? (own || !b.def ? BG_HINT : b.def) : b.def || b.label;
+    ref.inp.placeholder = b.key === "background" ? (own || !b.def ? bgHint(node, st) : b.def) : b.def || b.label;
     ref.rst.disabled = !!wired?.[b.key] || !own || st.fields[b.key] === b.def;
   }
   showBackground(node, st);
@@ -285,13 +285,20 @@ function renderFields(node, st, snap, mode, wired) {
 }
 
 const BG_HINT = "optional: a place, or a plain color";
+// Empty is not always nothing: say what this preset adds for a subject that names no place
+const bgHint = (node, st) => {
+  const words = emptyBgWords(st, isWired(node, "background"), isWired(node, "subject"));
+  return !words ? BG_HINT : words.startsWith("on a plain") ? "empty: a plain background" : "empty: a place that fits the mood";
+};
 
 // The preset's example background steps aside while your own subject says where it is ("a wolf on a snowy
 // mountain"): the box shows empty and says why, and the prompt goes without it. Anything YOU put in the box stays.
 function showBackground(node, st) {
   const P = node._pixPP;
   const ref = P?.inputs?.get("background");
-  if (!ref || !ref.def || ref.inp.disabled || document.activeElement === ref.inp || typeof st.fields.background === "string") return;
+  if (!ref || ref.inp.disabled) return;
+  if (!ref.def || typeof st.fields.background === "string") { ref.inp.placeholder = bgHint(node, st); return; }
+  if (document.activeElement === ref.inp) return;
   const down = P.inputs.has("subject") && !isWired(node, "subject") && bgStandsDown(st, currentSnap(st, isWired(node, "background"))?.fdefs);
   const val = down ? "" : ref.def;
   if (ref.inp.value !== val) ref.inp.value = val;

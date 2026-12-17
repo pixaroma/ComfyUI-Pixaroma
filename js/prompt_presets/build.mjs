@@ -80,32 +80,55 @@ export function templateKeys(template) {
 
 // ---- the Background box (12-17): a second value, put right behind the subject --------------------------------
 // It is JOINED to the subject instead of being a word of every template, so the user's own presets, edited copies
-// and snapshots saved before the box existed all take it, and an EMPTY background gives exactly the old prompt.
+// and snapshots saved before the box existed all take it. EMPTY adds nothing, except EMPTY_BG below.
 // A template that has its own {background} word gets the value there instead.
 const WS = "[ \\t\\n\\r]+";
 const PREPS = "in|on|at|under|inside|against|near|by|beside|through|across|over|above|outside|behind|along|around|among"
-  + "|into|within|beneath|between|before";
+  + "|into|within|beneath|between|before|crossing|amid|amidst";
 const PLACES = "background|backdrop|paper|street|highway|road|alley|sidewalk|city|town|village|market|square|park|garden|yard"
   + "|courtyard|field|meadow|lawn|grass|forest|clearing|prairie|savanna|bamboo|woods|wood|jungle|swamp|desert|dunes?|sand|beach|shore|coast|sea|ocean|water"
   + "|lake|pond|river|stream|waterfall|harbou?r|pier|bridge|island|cliff|mountain|mountainside|hill|hillside|valley|canyon"
   + "|cave|snow|ice|rain|fog|mist|storm|sky|clouds?|outer space|deep space|moon|stars|sunset|sunrise|dusk|dawn|night|room|bedroom|kitchen"
   + "|bathroom|office|studio|workshop|garage|library|school|classroom|cafe|bar|restaurant|shop|store|museum|gallery|church"
   + "|temple|castle|palace|house|home|barn|farm|tower|station|train|stage|stadium|arena|gym|rooftop|balcony|porch|window|ballroom|hallway|airport|mars|arctic"
-  + "|windowsill|doorway|wall|floor|table|desk|shelf|bench|pedestal|ruins|battlefield|landscape|scene";
+  + "|windowsill|doorway|wall|floor|table|desk|shelf|bench|pedestal|ruins|battlefield|landscape|scene|environment|setting|surroundings"
+  + "|countryside|orchard|vineyard|greenhouse|pool|bay|lagoon|reef|tunnel|corridor|lobby|hotel|hospital"
+  + "|factory|warehouse|laboratory|lab|theat(?:er|re)|circus|carnival|diner|pub|bakery|attic|basement"
+  + "|cellar|cabin|cottage|tent|campsite|playground|zoo|aquarium|spaceship|planet|crater|volcano|glacier"
+  + "|iceberg|trail|path|railway|subway|platform|dock|deck|horizon|wilderness|marsh|moor|plaza|avenue"
+  + "|lane|downtown|suburbs?|waves|canal|doorstep|stairway|trees?|flowers|mushrooms|bushes|ferns|reeds"
+  + "|cathedral|monastery|chapel|dungeon|cockpit|bathtub|cage|treehouse|fireplace|campfire|car|boat|nature|wild|slope"
+  + "|mountaintop|wild west|old west|waters|concert|party|bus stop|sofa|couch|bed|armchair|chair|throne|café|cafÉ"
+  + "|new york|london|paris|rome|venice|tokyo|berlin|barcelona|amsterdam";
 const SCENES = "landscape|cityscape|seascape|skyline|scenery|coastline|village|city|town|street|forest|jungle|valley|beach"
-  + "|harbou?r|meadow|garden|mountain|mountains|waterfall|canyon|desert|river|lake|island";
+  + "|harbou?r|meadow|garden|mountain|mountains|waterfall|canyon|desert|river|lake|island"
+  + "|living room|room|bedroom|kitchen|bathroom|cafe|library|classroom|office|workshop|interior|market"
+  + "|square|park|field|road|highway|alley|courtyard|farm|swamp|cave|ruins|battlefield|sunset|sunrise"
+  + "|panorama|sea|ocean|coast|shore|bay|pond|glacier|volcano|dunes|countryside|scene|hallway|corridor|pool";
 const WORDS = "(?:[^ \\t\\n\\r,.;:!?]+" + WS + "){0,4}";
+// "in a forest green coat" is clothes, not a place
+const COLORS = "green|blue|white|black|red|yellow|orange|pink|purple|violet|brown|grey|gray|gold|silver|beige|cream"
+  + "|teal|turquoise|dark|light|pale|deep|bright|style|styled|wool|leather|denim|silk|cotton|linen|knit"
+  + "|knitted|velvet";
+const CLOTHES = "coat|raincoat|jacket|dress|suit|tuxedo|hat|shirt|t-shirt|blouse|hoodie|sweater|pullover|cardigan"
+  + "|vest|boots|shoes|sneakers|trousers|pants|jeans|skirt|gown|robe|cloak|scarf|gloves|uniform|outfit"
+  + "|costume|overalls|pajamas|pyjamas|shorts|armou?r|helmet|apron";
+const WORN = "(?!" + WS + "(?:(?:" + COLORS + ")" + WS + "){0,3}(?:" + CLOTHES + ")s?(?![a-z]))";
 // "in space" on its own only: "in view with space around it" is not a place
 const PLACE_RE = new RegExp("(?:^|[^a-z])(?:(?:" + PREPS + ")" + WS + WORDS + "(?:" + PLACES + ")s?|in" + WS
-  + "space)(?![a-z])", "i");
+  + "space|(?:white|black|empty) space|underwater|outdoors|indoors)(?![a-z])" + WORN, "i");
+// A name with a capital letter after in / at / near: "in Paris", "at the Eiffel Tower" (not "in Victorian dress")
+const NAMED_RE = new RegExp("(?:^|[^A-Za-z])(?:[Ii]n|[Aa]t|[Nn]ear)" + WS + "(?:the" + WS + ")?[A-Z][a-z]+(?![A-Za-z])(?!" + WS
+  + "(?:[a-z]+" + WS + "){0,2}(?:" + CLOTHES + "|style|fashion)s?(?![a-z]))");
 const SCENE_RE = new RegExp("^" + WORDS + "(?:" + SCENES + ")s?(?:$|[,.;]|" + WS
   + "(?:with|at|in|under|by|on|of|and|from|during|near|after|before|covered|full|seen)(?![a-z]))", "i");
 
 // True when the subject already says where it is ("a wolf on a snowy mountain", "a village by the sea"): the
-// EXAMPLE background of a preset then stands down. A background the user typed or wired is always used.
+// EXAMPLE background of a preset then stands down and no words are added for an empty box. A background the user typed or wired is
+// always used. When in doubt it is a place (= nothing is added).
 export function namesPlace(subject) {
   const s = cleanValue(subject);
-  return PLACE_RE.test(s) || SCENE_RE.test(s);
+  return PLACE_RE.test(s) || SCENE_RE.test(s) || NAMED_RE.test(s);
 }
 
 // The example background goes when the user's own subject is empty (nothing to put behind it: "showing on a plain dark
@@ -120,13 +143,31 @@ export function joinBackground(subject, background) {
   return s ? s + ", " + b : b;
 }
 
+// An EMPTY box and a subject that names no place: the template says which words come in (the user + tests on Ideogram
+// and Klein, 12-17). Without any, the models paint strokes or a fake transparency pattern to fill the picture. Graphic
+// styles end in "The background fills the whole picture ...", photo looks and atmospheric styles in "The scene fills
+// the whole picture ...". Sculpture, edits and older texts have neither sentence: nothing is added there.
+export const EMPTY_BG = [
+  ["The background fills", "on a plain one-color background"],
+  ["The scene fills", "in an environment that fits the subject and the mood"],
+];
+// -> those words, or "" when none are needed. No Latin letter at all (Chinese, Cyrillic): the place words cannot be read
+// there, so nothing is added.
+export function emptyBackground(template, subject, background) {
+  if (typeof template !== "string" || !template.includes("{subject}") || cleanValue(background)) return "";
+  if (!/[A-Za-z]/.test(cleanValue(subject)) || namesPlace(subject)) return "";
+  return EMPTY_BG.find(([sentence]) => template.includes(sentence))?.[1] || "";
+}
+
 // What a Run sends for one preset -> its final text. `bg` = this text takes a background (Text to image);
 // `bgAuto` = the background is the preset's example AND the subject is the user's own (typed or wired): the example
-// subject and the example background always belong together.
-export function buildPrompt(template, values, bg, bgAuto) {
+// subject and the example background always belong together. `noFill` = the face with a WIRED subject: it cannot know
+// if that text names a place, so it adds nothing.
+export function buildPrompt(template, values, bg, bgAuto, noFill = false) {
   const v = { ...(values && typeof values === "object" ? values : {}) };
   const hasSubject = typeof template === "string" && template.includes("{subject}");
   if (bgAuto && hasSubject && exampleStepsAside(v.subject)) v.background = "";
+  if (bg && !noFill) v.background = cleanValue(v.background) || emptyBackground(template, v.subject, v.background);
   if (bg && hasSubject && !template.includes("{background}")) {
     if (cleanValue(v.background)) v.subject = joinBackground(v.subject, v.background);
   }

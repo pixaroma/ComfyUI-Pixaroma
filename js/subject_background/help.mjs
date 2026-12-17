@@ -16,8 +16,8 @@ export const SUBJECT_BACKGROUND_HELP = {
       defs: [
         ["Subject", "What the picture shows: a red fox, an old lighthouse keeper in a yellow raincoat."],
         ["Background", "Where it is, or a plain color: in a snowy forest, on a plain blue background. Start with a "
-          + "small word like in, on or at and it reads naturally in the prompt. Optional: leave it empty and the "
-          + "style chooses."],
+          + "small word like in, on or at and it reads naturally in the prompt. Optional: leave it empty and each "
+          + "style uses a plain background or a place that fits the mood, unless the Subject already says where it is."],
       ],
       bullets: [
         "The green button pastes what you copied and replaces the text; the red x empties the box.",

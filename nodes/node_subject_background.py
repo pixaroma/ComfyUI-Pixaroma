@@ -27,7 +27,8 @@ class PixaromaSubjectBackground:
         "Write what the picture shows in Subject and where it is in Background, then wire both outputs into two "
         "or more Prompt Presets nodes: every style gets the same subject and the same background, and you "
         "change them in one place.\n\n"
-        "Leave Background empty when the styles should choose it themselves."
+        "Background is optional: left empty, each style uses a plain background or a place that fits the mood, unless the Subject "
+        "already says where it is."
     )
 
     @classmethod

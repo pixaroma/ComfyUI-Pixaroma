@@ -73,7 +73,10 @@ export const PROMPT_PRESETS_HELP = {
       body:
         "Says where the subject is, or gives it a plain color: in a snowy forest, at a night market, on a plain blue "
         + "background. It goes into the prompt right after your Subject, so start it with a small word like in, on, at "
-        + "or with. Leave it empty and nothing is added: the style chooses.\n\n"
+        + "or with. Leave it empty and the style decides: drawn and graphic styles (drawing, print, comics, 3D, "
+        + "pixel art) use a plain one-color background; paintings, photo looks, film and fantasy use a place that fits the "
+        + "subject and the mood. The box says which one in grey. Nothing is added when your Subject already says where it is. "
+        + "The node knows place words in English only; in another language, write the place in the Background box.\n\n"
         + "Some presets start with a background of their own, because they look best on a plain one (stickers, "
         + "figurines, icons). Change it or empty it with the red x. When you type a Subject that already says where it "
         + "is (a wolf on a snowy mountain), that example steps aside by itself; a background you typed always stays.\n\n"
