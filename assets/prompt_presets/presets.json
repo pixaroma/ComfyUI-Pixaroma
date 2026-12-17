@@ -27131,6 +27131,38 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "paper-lantern-3d",
+   "cat": "pixa-inventions",
+   "name": "Paper Lantern 3D",
+   "style": "a cute rounded 3D render where everything, people and places included, is made of thin glowing paper stretched over fine bamboo ribs, warm light shining from inside, a soft dark night background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an onion made of glowing paper over bamboo ribs, the whole onion in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "paper-lantern-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
