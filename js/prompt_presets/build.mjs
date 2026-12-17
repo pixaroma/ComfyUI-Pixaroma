@@ -174,6 +174,23 @@ export function buildPrompt(template, values, bg, bgAuto, noFill = false) {
   return buildText(template, v);
 }
 
+// ---- Mix with (12-17): a second style in the same prompt ---------------------------------------------------------
+// THE ONE PLACE FOR THE WORDING. The browser puts MIX_TO into the first style's template and sends the second style as
+// the value of {style_b}; Python only fills the words, so it needs no copy. The subject, the ending and the rule for an
+// empty Background box stay the first style's.
+export const MIX_FROM = "{style}, showing {subject}";
+export const MIX_TO = "{style}, with the colors and mood of {style_b}, showing {subject}";
+export const canMix = (template, style) => typeof template === "string" && template.includes(MIX_FROM)
+  && !template.includes("{style_b}") && !!cleanValue(style);
+export const mixTemplate = (template) => template.replace(MIX_FROM, () => MIX_TO);
+// The second style sits in the middle of the sentence: "A linocut ..." -> "a linocut ..."
+export const secondStyle = (style) => cleanValue(style).replace(/^(?:A|An|The) /, (m) => m.toLowerCase());
+// The second style's words exactly as they stand in the finished prompt (the preview shows them in orange)
+export function mixPart(style) {
+  const seg = MIX_TO.split(/\{style\}|,? ?showing \{subject\}/).find((s) => s.includes("{style_b}")) || "{style_b}";
+  return buildText("x " + seg.replace(/^[ ,.;]+/, ""), { style_b: secondStyle(style) }).slice(2);
+}
+
 // An example subject that ends in its own backdrop ("a brass key, on a plain dark backdrop") is two values: the
 // subject and the background. Joined again they are the same text, so the tested words and the cards stay valid.
 // Only that exact ending: a place inside the subject ("on a rock, full body") is never cut.

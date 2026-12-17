@@ -221,7 +221,9 @@ def parse_state(raw):
 
     The browser decides WHAT runs (one preset, a random one picked at Run, or every
     visible one of a category) and sends each item's template and box values. Python
-    only builds the text, because only Python sees a WIRED subject."""
+    only builds the text, because only Python sees a WIRED subject. Mix with (a second style): the browser sends the
+    template with the mix words in it and the second style as the value of {style_b}, so nothing is special here; the
+    name is "First + Second"."""
     try:
         data = json.loads(raw) if isinstance(raw, str) else raw
     except Exception:
@@ -239,7 +241,7 @@ def parse_state(raw):
         vals = it.get("values") if isinstance(it.get("values"), dict) else {}
         vals = {str(k)[:40]: (v if isinstance(v, str) else "") for k, v in list(vals.items())[:60]}
         name = it.get("name") if isinstance(it.get("name"), str) else ""
-        out.append({"name": name[:MAX_NAME], "template": tpl[:MAX_TEXT], "values": vals,
+        out.append({"name": name[:2 * MAX_NAME + 3], "template": tpl[:MAX_TEXT], "values": vals,
                     "bg": it.get("bg") is True, "bgEx": it.get("bgEx") is True, "subjEx": it.get("subjEx") is True})
     return out
 

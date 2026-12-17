@@ -61,11 +61,21 @@ const FACE_CSS = `
 .pix-presets-btn.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
 .pix-presets-btn:disabled{opacity:.4;cursor:default;border-color:#444;color:#aaa}
 .pix-presets-icon{padding:0;width:24px;font-size:13px}
+/* Mix with: a quiet dashed button, then the second style's own row (12-17, the user's mock-up) */
+.pix-presets-mix[hidden],.pix-presets-mixadd[hidden]{display:none}
+.pix-presets-mixadd{flex:1 1 auto;min-width:0;border-style:dashed;overflow:hidden;text-overflow:ellipsis}
+.pix-presets-mixlab{flex:0 0 auto;color:${A};font-weight:600;white-space:nowrap}
+.pix-presets-mix{display:flex;gap:4px;align-items:center;flex:1 1 auto;min-width:0}
+.pix-presets-mix.is-off .pix-presets-mixlab{color:#999}
+.pix-presets-mix.is-off .pix-presets-combo-l{color:#999;font-style:italic}
 .pix-presets-mid{display:flex;gap:8px;min-width:0}
 .pix-presets-pic{flex:0 0 auto;width:96px;height:96px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.25);
   border:1px solid rgba(255,255,255,.12);cursor:zoom-in;display:flex;align-items:center;justify-content:center;
   color:#777;font-size:10px;text-align:center;line-height:1.3;box-sizing:border-box}
+.pix-presets-pic,.pix-presets-big-two{position:relative}
 .pix-presets-pic img{width:100%;height:100%;object-fit:cover;display:block}
+/* two styles: the picture is cut on the diagonal, the first one left, the second right */
+.pix-presets-pic img.is-second,.pix-presets-big-two img.is-second{position:absolute;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
 .pix-presets-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
 .pix-presets-seg{display:flex;background:rgba(0,0,0,.25);border-radius:4px;padding:1px;gap:1px;height:22px;box-sizing:border-box}
 .pix-presets-seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:#aaa;border-radius:3px;font:inherit;
@@ -145,7 +155,7 @@ const FACE_CSS = `
    so a long subject grew the node (343 px, before 12-15) or, with the full-width box, ran past its frame. App mode
    lays the face out in flow, so there it keeps its full text height. */
 [data-testid="app-mode-widget-item"] .pix-presets-root .pix-presets-prev{flex:1 1 auto !important}
-.pix-presets-prev{flex:1 1 0 !important;min-height:42px;box-sizing:border-box;padding:5px 7px;background:#2d2d2d;
+.pix-presets-prev{flex:1 1 0 !important;min-height:28px;box-sizing:border-box;padding:5px 7px;background:#2d2d2d;
   border:1px solid #3a3a3a;border-radius:4px;color:#d8d8d8;font-family:monospace;font-size:${textSize(11)};
   line-height:1.35;overflow-y:auto;white-space:pre-wrap;word-break:break-word;user-select:text;cursor:text}
 .pix-presets-prev.is-warn{color:#e0a060}
@@ -168,6 +178,7 @@ const FACE_CSS = `
 `;
 
 export const PASTE_SVG = `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.8" y="3" width="10.4" height="11.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="5.3" y="1.4" width="5.4" height="3.2" rx="1" fill="currentColor"/></svg>`;
+const SWAP_SVG = `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 14V2.5M1.8 5.7 5 2.5l3.2 3.2M11 2v11.5M7.8 10.3l3.2 3.2 3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const DICE_SVG =`<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="5" r="1.3" fill="currentColor"/><circle cx="11" cy="5" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="5" cy="11" r="1.3" fill="currentColor"/><circle cx="11" cy="11" r="1.3" fill="currentColor"/></svg>`;
 
 const h = (tag, cls, attrs = {}) => {
@@ -203,6 +214,18 @@ export function buildFace() {
   const next = h("button", "pix-presets-btn pix-presets-icon", { title: "Next preset", "aria-label": "Next preset", text: "▶" });
   r2.append(prev, preset, next);
 
+  const r3 = h("div", "pix-presets-row pix-presets-r3");
+  const mixAdd = h("button", "pix-presets-btn pix-presets-mixadd", { text: "+ Mix with a second style" });
+  const mix = h("div", "pix-presets-mix");
+  const mixSel = h("div", "pix-presets-combo", { role: "button", tabindex: "0", "aria-label": "Second style" });
+  mixSel.append(h("span", "pix-presets-dot"), h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
+  const mixSwap = h("button", "pix-presets-btn pix-presets-icon", { title: "Swap the two styles: the first one draws, the second gives colors and mood", "aria-label": "Swap the two styles" });
+  mixSwap.innerHTML = SWAP_SVG;
+  const mixX = h("button", "pix-presets-btn pix-presets-icon", { title: "Take the second style out", "aria-label": "Take the second style out", text: "×" });
+  mix.append(h("span", "pix-presets-mixlab", { text: "Mix with" }), mixSel, mixSwap, mixX);
+  mix.hidden = true;
+  r3.append(mixAdd, mix);
+
   const mid = h("div", "pix-presets-mid");
   const pic = h("div", "pix-presets-pic", { title: "Click for a big view with the full text", role: "button", "aria-label": "Big view" });
   const side = h("div", "pix-presets-side");
@@ -235,12 +258,13 @@ export function buildFace() {
 
   const upd = h("div", "pix-presets-upd");
   upd.hidden = true;
+  const updT = h("span", "", { text: "This preset has a newer version." });
   const updUse = h("button", "pix-presets-btn", { text: "Use the new one", title: "Take the improved text of this preset" });
-  upd.append(h("span", "", { text: "This preset has a newer version." }), updUse);
+  upd.append(updT, updUse);
 
   const pv = h("div", "pix-presets-prev", { title: "The finished prompt" });
-  root.append(band, r1, r2, mid, fields, upd, pv);
-  return { root, q, qi, cat, prev, preset, next, pic, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updUse, pv };
+  root.append(band, r1, r2, r3, mid, fields, upd, pv);
+  return { root, q, qi, cat, prev, preset, next, pic, mixAdd, mix, mixSel, mixSwap, mixX, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updT, updUse, pv };
 }
 
 // The label comes back as the same NODES (Copy keeps its "prompt" part, which a narrow node hides). A second click

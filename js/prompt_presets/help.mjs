@@ -65,7 +65,7 @@ export const PROMPT_PRESETS_HELP = {
         + "To keep your person as they are, describe them in the Subject, for example: a fair-skinned Scottish "
         + "fisherman with a red beard.\n\n"
         + "Wire text into the subject input to use another node's text as the subject (for example a Prompt "
-        + "node, or a second Prompt Presets node to mix two styles). The box then says (subject from the wire) "
+        + "node, or Subject and Background Pixaroma). The box then says (subject from the wire) "
         + "in orange, and so does the prompt text below it.",
     },
     {
@@ -83,6 +83,23 @@ export const PROMPT_PRESETS_HELP = {
         + "Wire text into the background input to use another node's text. Your Background stays when you change "
         + "preset, like your Subject.\n\n"
         + "Edit prompts have no Background box: they change the picture you give them.",
+    },
+    {
+      heading: "Mix two styles",
+      body:
+        "Click + Mix with a second style, under the preset, and pick another style from the list (type to search, or "
+        + "take Browse with pictures at the top). The first style is how the picture is drawn, the second one "
+        + "gives the colors and the mood. Your Subject and Background stay the same, and the words that come from the "
+        + "second style are orange in the prompt text.\n\n"
+        + "The arrows button swaps the two styles, which can give a very different picture. The x takes the second "
+        + "one out. Click its name to try another.\n\n"
+        + "Works on then shows the models that draw both styles well, each tested on its own; the mix itself is "
+        + "not tested, so try a few.\n\n"
+        + "Random and All change the first style and keep the second. The name output gives both names, like "
+        + "Linocut + Synthwave.\n\n"
+        + "Mixing works in Text to image, with the styles. Edit prompts, and a preset of your own that has its own "
+        + "sentence, cannot be mixed: the button is then grey and says why. A second style that cannot be used "
+        + "right now stays on the node, marked (not used).",
     },
     {
       heading: "The same picture in several styles",
@@ -132,7 +149,7 @@ export const PROMPT_PRESETS_HELP = {
       heading: "When we improve a preset",
       body:
         "A workflow keeps the text it was made with, so it makes the same picture later. When our version of "
-        + "that preset has changed since, the node shows a small note with Use the new one.",
+        + "that preset has changed since, the node shows a small note with Use the new one. The same goes for the second style of a mix.",
     },
   ],
 };

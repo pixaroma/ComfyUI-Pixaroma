@@ -19,6 +19,8 @@ class PixaromaPromptPresets:
         "Pick a Category and a Preset (or step with the arrows, or open Browse for the gallery with search), "
         "choose Text to image or Edit, and type your Subject and, if you like, a Background. The node outputs the finished prompt. It only "
         "makes text, so it works with any model.\n\n"
+        "Mix with a second style puts two styles in one picture: the first one draws, the second gives the "
+        "colors and the mood.\n\n"
         "Run: This one runs the preset shown. Random picks one preset of the chosen list each Run (a "
         "category, or All presets for every category) and keeps it on the node, so you can see which one "
         "made the picture. All runs every preset of the category in one Run, one picture each: wire the name "
@@ -36,7 +38,7 @@ class PixaromaPromptPresets:
                     "forceInput": True,
                     "tooltip": (
                         "Optional. Text from another node used as the Subject, instead of the box on the "
-                        "node. Wire another Prompt Presets node here to combine two styles. If both nodes run "
+                        "node. To combine two styles use Mix with on the node. If two chained Prompt Presets nodes both run "
                         "All, you get every pair (40 x 40 = 1,600 pictures), named by this node's presets only."
                     ),
                 }),
@@ -58,7 +60,7 @@ class PixaromaPromptPresets:
     OUTPUT_TOOLTIPS = (
         "The finished prompt. Wire it to CLIP Text Encode or any text input. With Run: All it is one prompt "
         "per preset, and the rest of the workflow runs once for each.",
-        "The preset's name, for Image Grid labels or Save Image file names.",
+        "The preset's name (two styles: First + Second), for Image Grid labels or Save Image file names.",
     )
     FUNCTION = "build"
     CATEGORY = "👑 Pixaroma/💬 Prompt & Text"

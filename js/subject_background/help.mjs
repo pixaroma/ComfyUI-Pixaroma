@@ -29,9 +29,8 @@ export const SUBJECT_BACKGROUND_HELP = {
       body:
         "Compare: wire this node into several Prompt Presets nodes, each with its own style and its own picture at the "
         + "end.\n\n"
-        + "Mix two styles in one picture: wire this node into the first Prompt Presets node, then the first one's "
-        + "prompt output into the subject input of the second. The second node's own example background steps aside "
-        + "when that text says where the subject is; if it does not, empty that box with the red x.",
+        + "Mix two styles in one picture: that needs only one Prompt Presets node. Click + Mix with a second style "
+        + "on it.",
     },
   ],
 };

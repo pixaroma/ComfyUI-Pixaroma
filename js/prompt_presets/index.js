@@ -12,13 +12,14 @@ import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { labelFromNodeTitle } from "../shared/widget_label.mjs";
 import {
-  loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn, testedTip,
+  loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn, testedTip, worksOnBoth,
   toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, ALL, favorites, recent, MAX_RUN, lib, foldText,
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
-  allRunList, runItems, runMode, bgStandsDown, emptyBgWords,
+  allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, isMixOutdated,
 } from "./state.mjs";
+import { mixPart } from "./build.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
 import { openGallery } from "./gallery.mjs";
@@ -27,9 +28,10 @@ import { PROMPT_PRESETS_HELP } from "./help.mjs";
 const CLASS = "PixaromaPromptPresets";
 const MIN_W = 360;
 const DEFAULT_W = 400;
-// A fresh node is taller than the smallest one by the Background box (12-17), so it still shows the whole prompt.
+// A fresh node is taller than the smallest one by the Background box and the Mix row (12-17), so it still shows the
+// whole prompt.
 // WIDGET_MIN_H stayed as it was: a workflow saved before the box opens at its own size.
-const DEFAULT_H = 430;
+const DEFAULT_H = 458;
 
 registerNodeHelp(CLASS, PROMPT_PRESETS_HELP);
 registerNodeAccent(CLASS, { title: "Prompt Presets" });
@@ -75,7 +77,9 @@ function step(node, dir) {
 function randomPick(st, avoidId) {
   const list = allRunList(st);
   if (!list.length) return null;
-  const pool = list.length > 1 ? list.filter((p) => p.id !== avoidId) : list;
+  let pool = list.length > 1 ? list.filter((p) => p.id !== avoidId) : list;
+  const other = pool.filter((p) => p.id !== st.mix?.id);   // never the second style itself
+  if (other.length) pool = other;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -104,8 +108,13 @@ function render(node) {
   P.bT2i.classList.toggle("is-sel", em === "t2i" && !!snap?.tpl?.t2i);
   P.bEdit.classList.toggle("is-sel", em === "edit" && !!snap?.tpl?.edit);
 
+  const { on: mix, why: noMix } = mixState(st, snap, em);
+  const mixLive = mix && findPreset(mix.id);
+  renderMix(P, st, snap, mix, noMix);
+
   const url = pictureUrl(live);
-  const picKey = url || (live ? "none" : "");
+  const url2 = url && mixLive ? pictureUrl(mixLive) : "";
+  const picKey = url ? url + (url2 ? "\n" + url2 : "") : (live ? "none" : "");
   if (P.picUrl !== picKey) {
     P.picUrl = picKey;
     P.pic.textContent = "";
@@ -114,18 +123,23 @@ function render(node) {
       img.alt = "";
       img.decoding = "async";
       img.src = url;
-      img.onerror = () => { if (P.picUrl === url) { P.pic.textContent = "No picture yet"; } };
+      img.onerror = () => { if (P.picUrl === picKey) { P.pic.textContent = "No picture yet"; } };
       P.pic.append(img);
+      if (url2) P.pic.append(secondPic(url2));
     } else {
       P.pic.textContent = live ? "No picture yet" : "";
     }
   }
 
-  const w = worksOn(live, em);
-  const weak = w ? "" : weakOn(live, em);
-  P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : (live ? "Not tested yet" : "");
+  const both = mix ? worksOnBoth(live, mixLive, em) : null;
+  const w = mix ? both : worksOn(live, em);
+  const weak = w || mix ? "" : weakOn(live, em);
+  P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : both === "" ? "No model does both well" : (live ? "Not tested yet" : "");
   // One line with an ellipsis; the tooltip has the full model names and the models where it came out weak.
-  P.works.title = testedTip(live, em) || P.works.textContent;
+  P.works.title = mix
+    ? "The models that draw both styles well, each tested on its own.\n"
+      + [[snap.name, live], [mix.name, mixLive]].map(([n, p]) => n + ": " + (testedTip(p, em).replace("\n", ". ") || "not tested yet")).join("\n")
+    : testedTip(live, em) || P.works.textContent;
   P.works.classList.toggle("is-ok", !!w);
   P.best.hidden = !live?.best;
   P.best.textContent = live?.best ? "Best for " + live.best : "";
@@ -150,7 +164,10 @@ function render(node) {
   P.rRnd.classList.toggle("is-sel", st.run === "random");
   P.rAll.classList.toggle("is-sel", st.run === "all");
 
-  P.upd.hidden = !(st.run === "one" && isOutdated(st));
+  const old1 = st.run === "one" && isOutdated(st);
+  const old2 = !!mix && isMixOutdated(st);
+  P.upd.hidden = !old1 && !old2;
+  P.updT.textContent = old1 && old2 ? "Both styles have a newer version." : old2 ? "The second style has a newer version." : "This preset has a newer version.";
 
   // after the lines above it ("Best for", the update bar): the boxes grow into the room that is left
   renderFields(node, st, snap, em, wired);
@@ -159,14 +176,52 @@ function render(node) {
   P.pv.classList.remove("is-warn");
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
-    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, one picture each.`
+    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, ${st.mix && mix ? `each mixed with ${mix.name}, ` : ""}one picture each.`
       + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + "\nFirst one:\n" + (text || "");
   } else if (st.run === "random") {
-    text = "Each Run picks a random preset from " + where + ".\nLast pick:\n" + (text || "");
+    text = "Each Run picks a random preset from " + where + (mix ? ", mixed with " + mix.name : "") + ".\nLast pick:\n" + (text || "");
   }
   if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
-  setPreview(P.pv, text);
+  setPreview(P.pv, text, mix);
 }
+
+// The second style's row. A second style that does not count right now (Edit mode, a preset that cannot be mixed) stays
+// on the node, greyed, with the reason in words.
+function renderMix(P, st, snap, mix, why) {
+  const has = !!st.mix;
+  P.mixAdd.hidden = has;
+  P.mix.hidden = !has;
+  if (!has) {
+    P.mixAdd.disabled = !snap || !!why;
+    P.mixAdd.textContent = why || "+ Mix with a second style";
+    P.mixAdd.title = !why ? "Mix two styles in one picture: this one draws, the second gives the colors and the mood"
+      : why === "This preset cannot be mixed" ? "Its text has its own sentence around the style, with no place for a second one" : why;
+    return;
+  }
+  P.mix.classList.toggle("is-off", !mix);
+  P.mixSel.querySelector(".pix-presets-combo-l").textContent = st.mix.name + (mix ? "" : " (not used)");
+  const src = findPreset(st.mix.id)?.src;
+  P.mixSel.querySelector(".pix-presets-dot").className = "pix-presets-dot is-" + (src === "mine" || src === "edited" ? src : "ours");
+  P.mixSel.title = (mix ? `${st.mix.name} (${st.mix.catName}) gives the colors and the mood` : `${why}, so ${st.mix.name} is not used now`)
+    + "\nClick to pick another";
+  P.mixSwap.disabled = !mix;
+}
+
+function secondPic(url) {
+  const img = document.createElement("img");
+  img.className = "is-second";
+  img.alt = "";
+  img.decoding = "async";
+  img.src = url;
+  img.onerror = () => img.remove();   // the first style's picture is whole again
+  return img;
+}
+
+// The second style in the text a node shows now, or null
+const mixNow = (node, st) => {
+  const snap = currentSnap(st, isWired(node, "background"));
+  return mixState(st, snap, effectiveMode(snap, st.mode)).on;
+};
 
 function renderFields(node, st, snap, mode, wired) {
   const P = node._pixPP;
@@ -219,7 +274,7 @@ function renderFields(node, st, snap, mode, wired) {
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
         if (b.key === "subject" || b.key === "background") showBackground(node, s);
-        if (s.run === "one") setPreview(P.pv, previewText(s, wiredBoxes(node)));
+        if (s.run === "one") setPreview(P.pv, previewText(s, wiredBoxes(node)), mixNow(node, s));
         fitOpen(inp);
       });
       inp.addEventListener("focus", () => { inp.classList.add("is-open"); fitOpen(inp); });
@@ -366,13 +421,25 @@ function fitRest(node) {
   }
 }
 
-// The prompt text, with what a wire brings ("(subject from the wire)") in the accent colour. Text nodes only, never
+// The prompt text, with what a wire brings ("(subject from the wire)") and the second style in the accent colour. Text nodes only, never
 // HTML.
 const WIRE_SPLIT = new RegExp("(" + Object.values(WIRE_LABELS).map((s) => s.replace(/[()]/g, "\\$&")).join("|") + ")");
-function setPreview(el, text) {
-  if (el._pixKey === text) return;
-  el._pixKey = text;
+function setPreview(el, text, mix = null) {
+  const part = mix ? mixPart(mix.style) : "";
+  const at = part ? text.indexOf(part) : -1;
+  const key = text + "\n" + (at < 0 ? "" : at + ":" + part.length);
+  if (el._pixKey === key) return;
+  el._pixKey = key;
   el.textContent = "";
+  if (at < 0) { addWords(el, text); return; }
+  addWords(el, text.slice(0, at));
+  const s = document.createElement("span");
+  s.className = "pix-presets-wired";
+  s.textContent = part;
+  el.append(s);
+  addWords(el, text.slice(at + part.length));
+}
+function addWords(el, text) {
   text.split(WIRE_SPLIT).forEach((p, i) => {
     if (!p) return;
     if (i % 2) {
@@ -466,6 +533,55 @@ function openPresetMenu(node) {
   });
 }
 
+// ---- Mix with ---------------------------------------------------------------------------------------------------
+function setMix(node, p) {
+  if (!mixable(p)) { toast(`${p.name} cannot be mixed. Pick a style.`, "info"); return false; }
+  const s = readState(node);
+  if (p.id === s.id) { toast("That is already the first style. Pick another one.", "info"); return false; }
+  s.mix = makeSnap(p);
+  pushRecent(p.id);
+  commit(node, s);
+  return true;
+}
+
+// The same list as the preset's, every category, only what can be mixed
+const BROWSE = "__browse";
+function openMixMenu(node) {
+  const P = node._pixPP;
+  const st = readState(node);
+  const ok = (it) => it.header || (it.p.id !== st.id && mixable(it.p));
+  openPopup(st.mix ? P.mixSel : P.mixAdd, {
+    current: st.mix?.id || null,
+    filter: true,
+    placeholder: "Search the second style",
+    items: (q) => {
+      if (q) return searchHits(q).filter(ok);
+      const list = presetItems(ALL).filter(ok).filter((it, i, a) => !it.header || (a[i + 1] && !a[i + 1].header));
+      return [{ id: BROWSE, label: "Browse with pictures..." }, ...list];
+    },
+    onPick: (it) => {
+      if (it.id !== BROWSE) { setMix(node, it.p); return; }
+      const first = currentSnap(st);
+      openGallery(node, {
+        select: (p) => setMix(node, p), cat: st.mix?.cat || ALL, focusId: st.mix?.id || st.id,
+        note: `Pick the second style, to mix with ${first?.name || "the first one"}`,
+      });
+    },
+  });
+}
+
+function swapMix(node) {
+  const s = readState(node);
+  const first = s.snap?.id === s.id ? s.snap : makeSnap(findPreset(s.id));
+  if (!s.mix || !first) return;
+  const p = s.mix;
+  if (!presetsOf(s.cat).some((x) => x.id === p.id)) s.cat = p.cat;
+  s.id = p.id;
+  s.snap = p;
+  s.mix = first;
+  commit(node, s);
+}
+
 // The search box in the slot band: the list drops down under it while you type in it; a pick jumps to the
 // preset's own category (in All presets it stays there: every shown preset is in that list).
 function openBandSearch(node) {
@@ -486,23 +602,33 @@ function openBig(node) {
   const snap = currentSnap(st, isWired(node, "background"));
   if (!snap) return;
   const url = pictureUrl(findPreset(st.id));
+  const mix = mixNow(node, st);
+  const url2 = url && mix ? pictureUrl(findPreset(mix.id)) : "";
+  const name = snap.name + (mix ? " + " + mix.name : "");
   const ov = document.createElement("div");
   ov.className = "pix-presets-big";
   const box = document.createElement("div");
   box.className = "pix-presets-big-in";
   box.setAttribute("role", "dialog");
-  box.setAttribute("aria-label", snap.name);
+  box.setAttribute("aria-label", name);
   if (url) {
     const img = document.createElement("img");
     img.className = "pix-presets-big-pic";
-    img.alt = snap.name;
+    img.alt = name;
     img.src = url;
-    box.append(img);
+    if (url2) {
+      const two = document.createElement("div");
+      two.className = "pix-presets-big-two";
+      const b2 = secondPic(url2);
+      b2.classList.add("pix-presets-big-pic");
+      two.append(img, b2);
+      box.append(two);
+    } else box.append(img);
   }
-  const t = document.createElement("div"); t.className = "pix-presets-big-t"; t.textContent = snap.name;
-  const c = document.createElement("div"); c.className = "pix-presets-big-c"; c.textContent = snap.catName;
+  const t = document.createElement("div"); t.className = "pix-presets-big-t"; t.textContent = name;
+  const c = document.createElement("div"); c.className = "pix-presets-big-c"; c.textContent = snap.catName + (mix && mix.catName !== snap.catName ? " + " + mix.catName : "");
   const x = document.createElement("div"); x.className = "pix-presets-big-x";
-  setPreview(x, previewText(st, wiredBoxes(node)));
+  setPreview(x, previewText(st, wiredBoxes(node)), mix);
   const b = document.createElement("div"); b.className = "pix-presets-big-b";
   const bc = document.createElement("button"); bc.textContent = "Copy";
   const bx = document.createElement("button"); bx.textContent = "Close"; bx.className = "is-primary";
@@ -542,6 +668,11 @@ function wire(node) {
   });
   P.qi.addEventListener("focus", () => { if (P.qi.value.trim() && !isPopupOpenFor(P.q)) openBandSearch(node); });
   P.qi.addEventListener("keydown", (e) => { if (passComfyShortcut(e, P.qi)) return; e.stopPropagation(); });
+  P.mixAdd.addEventListener("click", () => openMixMenu(node));
+  P.mixSel.addEventListener("click", () => openMixMenu(node));
+  key(P.mixSel, () => openMixMenu(node));
+  P.mixSwap.addEventListener("click", () => swapMix(node));
+  P.mixX.addEventListener("click", () => { const s = readState(node); delete s.mix; commit(node, s); });
   P.prev.addEventListener("click", () => step(node, -1));
   P.next.addEventListener("click", () => step(node, 1));
   P.pic.addEventListener("click", () => openBig(node));
@@ -558,7 +689,10 @@ function wire(node) {
   P.updUse.addEventListener("click", () => {
     const s = readState(node);
     const p = findPreset(s.id);
-    if (p) { s.snap = makeSnap(p); commit(node, s); }
+    const p2 = s.mix && findPreset(s.mix.id);
+    if (p) s.snap = makeSnap(p);
+    if (p2) s.mix = makeSnap(p2);
+    if (p || p2) commit(node, s);
   });
 }
 

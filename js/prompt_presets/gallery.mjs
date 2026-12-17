@@ -18,7 +18,9 @@ let G = null;   // the one open gallery
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let cssDone = false;
 
-export function openGallery(node, { select } = {}) {
+// `note` says what a pick is for (the second style); `cat` / `focusId` = where it opens. select() answering false keeps
+// the gallery open (that card cannot be used here).
+export function openGallery(node, { select, note = "", cat = "", focusId = "" } = {}) {
   if (G) { G.close(); }
   if (!cssDone) {
     cssDone = true;
@@ -28,8 +30,8 @@ export function openGallery(node, { select } = {}) {
   }
   const st = node?.properties?.pixPresets || {};
   const g = {
-    node, select, cat: typeof st.cat === "string" ? st.cat : "all", q: "", chip: "all",
-    size: Number(localStorage.getItem("pixaroma.promptPresets.cardSize")) || 150, focusId: st.id,
+    node, select, cat: cat || (typeof st.cat === "string" ? st.cat : "all"), q: "", chip: "all",
+    size: Number(localStorage.getItem("pixaroma.promptPresets.cardSize")) || 150, focusId: focusId || st.id,
   };
   G = g;
   const back = document.createElement("div");
@@ -37,7 +39,7 @@ export function openGallery(node, { select } = {}) {
   back.innerHTML = `
   <div class="pix-pgal-win" role="dialog" aria-label="Prompt Presets gallery">
     <div class="pix-pgal-top">
-      <div class="pix-pgal-title"><b>Prompt Presets</b> <span>Pixaroma</span></div>
+      <div class="pix-pgal-title"><b>Prompt Presets</b> <span>Pixaroma</span>${note ? `<div class="pix-pgal-note">${esc(note)}</div>` : ""}</div>
       <input class="pix-pgal-q" type="search" placeholder="Search every category (name, style words)" aria-label="Search">
       <div class="pix-pgal-chips"></div>
       <label class="pix-pgal-size" title="Picture size"><span>Size</span><input type="range" min="96" max="260" step="2" aria-label="Picture size"></label>
@@ -314,7 +316,7 @@ export function renderGrid(g) {
 function use(g, p) {
   if (p.hidden) { toast("This preset is hidden. Show it again first (right-click it).", "info"); return; }
   if (category(p.cat)?.hidden) { toast(`Its category "${p.catName}" is hidden. Show the category first (right-click it).`, "info"); return; }
-  g.select?.(p);
+  if (g.select?.(p) === false) return;
   g.close();
 }
 

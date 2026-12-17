@@ -9,6 +9,7 @@ export const GALLERY_CSS = `
 .pix-pgal-top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #333;flex-wrap:wrap}
 .pix-pgal-title{font-size:15px;white-space:nowrap;margin-right:6px}
 .pix-pgal-title span{color:${A};font-weight:600}
+.pix-pgal-note{font-size:12px;color:${A};margin-top:2px}
 .pix-pgal-q{flex:1 1 220px;min-width:160px;height:28px;box-sizing:border-box;padding:0 10px;background:#1d1d1d;
   border:1px solid #444;border-radius:4px;color:#e0e0e0;font:inherit;outline:none}
 .pix-pgal-q:focus{border-color:${A}}

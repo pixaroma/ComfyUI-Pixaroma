@@ -224,6 +224,13 @@ export function testedTip(p, mode) {
   return [w && "Works on: " + w, weak && "Weak on: " + weak].filter(Boolean).join("\n");
 }
 
+// Two styles mixed: the models where BOTH came out well. "" = none; null = one of them was never tested.
+export function worksOnBoth(a, b, mode, full = false) {
+  const ta = a?.tested || {}, tb = b?.tested || {};
+  if (!Object.values(ta).some((t) => t?.[mode]) || !Object.values(tb).some((t) => t?.[mode])) return null;
+  return Object.keys(ta).filter((k) => ta[k]?.[mode] === "works" && tb[k]?.[mode] === "works").map((k) => modelName(k, full)).join(", ");
+}
+
 // ---- saving the user file ------------------------------------------------------------------
 let saving = Promise.resolve();
 // mutate(copy) changes a deep copy of the user file; returns false to cancel. Saves are queued, so

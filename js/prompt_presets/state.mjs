@@ -6,7 +6,7 @@
 // ONE Subject box for every category (improvement 3): `fields` holds only what the user typed, keyed by
 // the {word}; a word never typed shows the preset's or the category's default.
 import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel, ALL } from "./store.mjs";
-import { buildPrompt, templateKeys, exampleStepsAside, splitBackdrop, emptyBackground } from "./build.mjs";
+import { buildPrompt, templateKeys, exampleStepsAside, splitBackdrop, emptyBackground, canMix, mixTemplate, secondStyle } from "./build.mjs";
 
 export const PROP = "pixPresets";
 const typed = (st, key) => typeof st.fields[key] === "string";
@@ -29,7 +29,7 @@ export function readState(node) {
   const home = catLabel(cat) ? null : findPreset(st.id)?.cat;
   if (home) cat = home;
   const run = RUNS.includes(st.run) ? st.run : "one";
-  return {
+  const out = {
     v: 1,
     cat,
     id: typeof st.id === "string" ? st.id : d.id,
@@ -40,6 +40,10 @@ export function readState(node) {
       Object.entries(st.fields).filter(([k, v]) => /^[a-z0-9_]{1,40}$/.test(k) && typeof v === "string")) : {},
     snap: validSnap(st.snap) ? st.snap : null,
   };
+  // The second style (Mix with): its own copy, like `snap`. The key exists only while one is picked, so a node
+  // without it is saved exactly as before.
+  if (validSnap(st.mix) && typeof st.mix.style === "string") out.mix = st.mix;
+  return out;
 }
 
 export function writeState(node, st) {
@@ -95,6 +99,29 @@ export function isOutdated(st) {
   return a !== b;
 }
 
+// The second style's copy differs from the library: only its style words are used
+export function isMixOutdated(st) {
+  const live = st.mix && findPreset(st.mix.id);
+  return !!live && (live.style || "") !== st.mix.style;
+}
+
+// ---- Mix with -------------------------------------------------------------------------------------------------
+// Both styles need the plain form "{style}, showing {subject}" in Text to image. A preset with its own sentence, an Edit
+// prompt or a changed template has no safe place for a second style, so it is not offered (never a guess).
+export const mixable = (p) => canMix(templateFor(p, "t2i"), p?.style);
+// The second style for this text, or null: Edit mode, a text it does not fit in, the same style twice
+function mixFor(st, id, tpl, style, mode) {
+  return st.mix && st.mix.id !== id && mode === "t2i" && canMix(tpl, style) && canMix(st.mix.tpl.t2i, st.mix.style) ? st.mix : null;
+}
+// For the face: { on: the second style or null, why: why the preset shown cannot be mixed ("" = it can) }
+export function mixState(st, snap, mode) {
+  if (!snap) return { on: null, why: "" };
+  const why = mode !== "t2i" ? (snap.tpl?.t2i ? "Mixing works in Text to image only" : "Edit prompts cannot be mixed")
+    : !canMix(snap.tpl?.t2i, snap.style) ? "This preset cannot be mixed" : st.mix?.id === snap.id ? "Both styles are the same" : "";
+  return { on: mixFor(st, snap.id, snap.tpl?.[mode], snap.style, mode), why };
+}
+const pairName = (name, mix) => (mix ? name + " + " + mix.name : name);
+
 // The mode that really runs: the chosen one if this preset has it, else the other one.
 export function effectiveMode(snap, mode) {
   if (!snap) return mode;
@@ -132,12 +159,13 @@ export function bgStandsDown(st, fdefs) {
 }
 
 // One preset's text for the face, Copy and the gallery. wired = { subject, background } stand-ins for the wires.
-export function finalText(st, tpl, fdefs, style, mode, wired = null) {
+export function finalText(st, tpl, fdefs, style, mode, wired = null, mix = null) {
   const vals = valuesFor(st, tpl, fdefs, style, mode);
   const auto = !wired?.background && !wired?.subject && bgStandsDown(st, fdefs);
   if (wired?.subject) vals.subject = wired.subject;
   if (wired?.background) vals.background = wired.background;
-  return buildPrompt(tpl, vals, takesBg(tpl, mode), auto, !!wired?.subject);
+  if (mix) vals.style_b = secondStyle(mix.style);
+  return buildPrompt(mix ? mixTemplate(tpl) : tpl, vals, takesBg(tpl, mode), auto, !!wired?.subject);
 }
 
 // The words this node's empty Background box brings in, or "" (the box says so in grey).
@@ -155,7 +183,7 @@ export function previewText(st, wired) {
   if (!snap) return "";
   const mode = effectiveMode(snap, st.mode);
   const tpl = snap.tpl?.[mode];
-  return tpl ? finalText(st, tpl, snap.fdefs, snap.style, mode, wired) : "";
+  return tpl ? finalText(st, tpl, snap.fdefs, snap.style, mode, wired, mixState(st, snap, mode).on) : "";
 }
 
 // The mode All / Random run in = the mode the face SHOWS (effectiveMode of the picked preset): Edit prompts
@@ -173,18 +201,23 @@ export function allRunList(st) {
 // What graphToPrompt injects: [{name, template, values, bg, bgEx, subjEx}]. Python joins the Background, because only
 // Python sees the wires: bg = this text takes one, bgEx / subjEx = the box still holds its example.
 export function runItems(st, bgWired = false) {
-  const item = (name, tpl, fdefs, style, mode) => ({
-    name, template: tpl, values: valuesFor(st, tpl, fdefs, style, mode), bg: takesBg(tpl, mode),
-    bgEx: !typed(st, "background"), subjEx: !typed(st, "subject") || st.fields.subject === (fdefs?.subject?.default || ""),
-  });
+  const item = (id, name, tpl, fdefs, style, mode) => {
+    const mix = mixFor(st, id, tpl, style, mode);
+    const values = valuesFor(st, tpl, fdefs, style, mode);
+    if (mix) values.style_b = secondStyle(mix.style);
+    return {
+      name: pairName(name, mix), template: mix ? mixTemplate(tpl) : tpl, values, bg: takesBg(tpl, mode),
+      bgEx: !typed(st, "background"), subjEx: !typed(st, "subject") || st.fields.subject === (fdefs?.subject?.default || ""),
+    };
+  };
   if (st.run === "all") {
     const mode = runMode(st);
     return allRunList(st).slice(0, MAX_RUN).map((p) =>
-      item(p.name, templateFor(p, mode), presetDefs(p, mode), p.style, mode));
+      item(p.id, p.name, templateFor(p, mode), presetDefs(p, mode), p.style, mode));
   }
   const snap = currentSnap(st, bgWired);
   if (!snap) return [];
   const mode = effectiveMode(snap, st.mode);
   const tpl = snap.tpl?.[mode];
-  return tpl ? [item(snap.name, tpl, snap.fdefs, snap.style, mode)] : [];
+  return tpl ? [item(snap.id, snap.name, tpl, snap.fdefs, snap.style, mode)] : [];
 }
