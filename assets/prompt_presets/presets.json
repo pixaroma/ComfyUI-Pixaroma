@@ -25883,6 +25883,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "duotone-linocut",
+   "cat": "pixa-inventions",
+   "name": "Duotone Linocut",
+   "style": "a bold linocut print in just two inks, hot magenta and deep teal, carved gouge marks and crisp cut lines, paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woodpecker on a tree trunk"
+    }
+   },
+   "picture": "duotone-linocut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "retro-chrome-gouache",
+   "cat": "pixa-inventions",
+   "name": "Retro Chrome Gouache",
+   "style": "a gouache painting of gleaming retro-futuristic chrome, flat matte brushwork with crisp painted reflections, mint, cream and coral palette",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a toaster, the whole toaster in view"
+    }
+   },
+   "picture": "retro-chrome-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "spray-paint-storybook",
+   "cat": "pixa-inventions",
+   "name": "Spray Paint Storybook",
+   "style": "a cozy storybook illustration painted with spray paint, soft sprayed gradients, fine overspray speckles and a few drips, bright warm colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hoopoe, full body"
+    }
+   },
+   "picture": "spray-paint-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-goth-fantasy",
+   "cat": "pixa-inventions",
+   "name": "Pastel Goth Fantasy",
+   "style": "a dark fantasy painting in pastel goth colors, lilac, mint and baby pink against deep black, soft glowing highlights, whimsical gothic shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a grandfather clock, the whole clock in view"
+    }
+   },
+   "picture": "pastel-goth-fantasy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
