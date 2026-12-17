@@ -24221,6 +24221,38 @@
    }
   },
   {
+   "id": "guilloche-enamel",
+   "cat": "pixa-inventions",
+   "name": "Guilloche Enamel",
+   "style": "every form covered in translucent jewel-toned guilloche enamel over fine engraved wave patterns, thin gold rims and tiny seed pearls, a precious jeweler's look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small bell covered in jewel-toned guilloche enamel with thin gold rims, the whole bell in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "guilloche-enamel.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "lustreware-glaze",
    "cat": "pixa-inventions",
    "name": "Lustreware Glaze",
@@ -24280,6 +24312,38 @@
     },
     "krea2": {
      "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "lithophane-glow",
+   "cat": "pixa-inventions",
+   "name": "Lithophane Glow",
+   "style": "a lithophane, every form carved into thin white porcelain lit from behind, warm light glowing through, soft gradations of thickness",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gazebo carved into a glowing white porcelain panel lit from behind, the whole gazebo in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "lithophane-glow.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
      "date": "2026-12-16"
     }
    }
