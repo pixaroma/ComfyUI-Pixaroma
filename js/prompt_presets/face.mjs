@@ -26,8 +26,9 @@ const FACE_CSS = `
 .pix-presets-root > *{flex-shrink:0}
 /* The search box floats up into the empty slot band, level with the name output (UI#39): its centre is 22 px
    above the face in Classic, 14 px in Nodes 2.0 (measured 12-15). The root clips only BELOW and at the sides
-   (clip-path, not overflow) so the band can stick out above it. App mode lays it out in flow at the top. */
-.pix-presets-band{position:absolute;left:8px;right:64px;top:-33px;z-index:3;display:flex}
+   (clip-path, not overflow) so the band can stick out above it. It starts right of the background input's name
+   (12-17; the box sits on that row). App mode lays it out in flow at the top. */
+.pix-presets-band{position:absolute;left:92px;right:64px;top:-33px;z-index:3;display:flex}
 .lg-node .pix-presets-band{top:-25px}
 [data-testid="app-mode-widget-item"] .pix-presets-band{position:static}
 /* The Category row moves up under the search box so the gap between them is the normal 6 px row gap (measured 12-15:
@@ -96,23 +97,25 @@ const FACE_CSS = `
 .pix-presets-freset:disabled{opacity:.4;cursor:default;border-color:#444;color:#aaa}
 .pix-presets-freset.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
 .pix-presets-freset[hidden]{display:none}
-/* ONE box (the styles' Subject, the user 12-15): it runs the full width under the picture and shows 2 lines; its
-   name sits on top of the left column with the three buttons under it, so that column is exactly the box's height
-   and no width is lost on the right. Two or more boxes keep one line each with the buttons on the right. */
+/* The BIG boxes (the styles' Subject, 12-15, and Background, 12-17): each runs the full width under the picture and
+   shows 2 lines; its name sits on top of the left column with the three buttons under it, so that column is exactly
+   the box's height and no width is lost on the right. Other boxes keep one line each with the buttons on the right. */
 /* Name and buttons share ONE cell (buttons 14 px down, under the name): with two grid rows a box taller than 36 px
    was spread over both rows and the grid grew 12 px past it (measured 12-15). */
-.pix-presets-fields.is-one{grid-template-columns:max-content minmax(0,1fr);grid-template-areas:"l b";align-items:start}
-.pix-presets-fields.is-one .pix-presets-flabel{grid-area:l;line-height:12px;max-width:none}
-.pix-presets-fields.is-one .pix-presets-fcell{grid-area:b;height:36px}
-.pix-presets-fields.is-one .pix-presets-fbtns{grid-area:l;margin-top:14px}
-.pix-presets-fields.is-one .pix-presets-finput{height:36px;white-space:pre-wrap;word-break:break-word}
+.pix-presets-fields.is-big{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.pix-presets-fields.is-big .pix-presets-field{display:grid;grid-template-columns:74px minmax(0,1fr);
+  grid-template-areas:"l b";column-gap:6px;align-items:start}
+.pix-presets-fields.is-big .pix-presets-flabel{grid-area:l;line-height:12px;max-width:none}
+.pix-presets-fields.is-big .pix-presets-fcell{grid-area:b;height:36px}
+.pix-presets-fields.is-big .pix-presets-fbtns{grid-area:l;margin-top:14px}
+.pix-presets-fields.is-big .pix-presets-finput{height:36px;white-space:pre-wrap;word-break:break-word}
 /* A box holding more than it shows says so with a "..." at its end (the user 12-15: a longer subject did not
-   show at all). The one Subject box first grows with its text, 2 to 4 lines (fitRest), then gets the mark;
+   show at all). A big box first grows with its text, 2 to 4 lines (fitRest), then gets the mark;
    the mark's bottom 3 px also hide the next line peeking into the padding. Under the open box (z-index 6). */
 .pix-presets-fcell.is-more::after{content:"…";position:absolute;right:1px;top:1px;bottom:1px;width:34px;box-sizing:border-box;
   padding-right:6px;text-align:right;line-height:18px;color:${A};font-weight:700;pointer-events:none;border-radius:0 3px 3px 0;
   background:linear-gradient(90deg,rgba(29,29,29,0),#1d1d1d 60%)}
-.pix-presets-fields.is-one .pix-presets-fcell.is-more::after{left:1px;top:auto;width:auto;height:17px;line-height:14px;
+.pix-presets-fields.is-big .pix-presets-fcell.is-more::after{left:1px;top:auto;width:auto;height:17px;line-height:14px;
   padding:0 6px 3px 0;border-radius:0 0 3px 3px;background:linear-gradient(#1d1d1d,#1d1d1d) bottom/100% 3px no-repeat,
   linear-gradient(90deg,rgba(29,29,29,0) calc(100% - 46px),#1d1d1d calc(100% - 26px)) top/100% 14px no-repeat}
 /* Paste green, clear red (the user 12-15: easier to tell apart); the example arrow stays grey. */
@@ -180,7 +183,7 @@ export function buildFace() {
   const root = h("div", "pix-presets-root");
   const band = h("div", "pix-presets-band");
   const q = h("label", "pix-presets-q", { title: "Search every preset of every category by name or look (pencil, neon, film...)" });
-  const qi = h("input", "", { type: "search", placeholder: "Search all presets: pencil, neon, film ...",
+  const qi = h("input", "", { type: "search", placeholder: "Search all: pencil, neon, film ...",
     "aria-label": "Search all presets", spellcheck: "false", autocomplete: "off" });
   q.append(h("span", "pix-presets-q-ic", { text: "⌕", "aria-hidden": "true" }), qi);
   band.append(q);

@@ -8,7 +8,7 @@ ComfyUI caches correctly, and a NaN would re-run everything downstream
 (free-vram.md). Outputs are lists (OUTPUT_IS_LIST), Prompt Each's way: "Run them
 all" makes one picture per preset in ONE queue entry (prompt-each.md).
 """
-from ._prompt_presets_helpers import build_text, parse_state
+from ._prompt_presets_helpers import build_prompt, parse_state
 
 
 class PixaromaPromptPresets:
@@ -17,7 +17,7 @@ class PixaromaPromptPresets:
         "looks and edit prompts in 27 categories (the Pixa ones hold looks we found and liked), each with a "
         "small picture of what it makes.\n\n"
         "Pick a Category and a Preset (or step with the arrows, or open Browse for the gallery with search), "
-        "choose Text to image or Edit, and type your subject. The node outputs the finished prompt. It only "
+        "choose Text to image or Edit, and type your Subject and, if you like, a Background. The node outputs the finished prompt. It only "
         "makes text, so it works with any model.\n\n"
         "Run: This one runs the preset shown. Random picks one preset of the chosen list each Run (a "
         "category, or All presets for every category) and keeps it on the node, so you can see which one "
@@ -40,6 +40,14 @@ class PixaromaPromptPresets:
                         "All, you get every pair (40 x 40 = 1,600 pictures), named by this node's presets only."
                     ),
                 }),
+                "background": ("STRING", {
+                    "forceInput": True,
+                    "tooltip": (
+                        "Optional. Text from another node used as the Background, instead of the box on the "
+                        "node: a plain backdrop or a place. Subject and Background Pixaroma feeds several "
+                        "Prompt Presets nodes with the same two texts. Used in Text to image only."
+                    ),
+                }),
             },
             "hidden": {"PromptPresetsState": ("STRING", {"default": "{}"})},
         }
@@ -55,7 +63,7 @@ class PixaromaPromptPresets:
     FUNCTION = "build"
     CATEGORY = "👑 Pixaroma/💬 Prompt & Text"
 
-    def build(self, subject=None, PromptPresetsState="{}"):
+    def build(self, subject=None, background=None, PromptPresetsState="{}"):
         items = parse_state(PromptPresetsState)
         if not items:
             # An empty output list skips the whole downstream graph without a word (prompt-each.md #2).
@@ -64,12 +72,18 @@ class PixaromaPromptPresets:
                 "text for the chosen mode, Text to image or Edit, is skipped)."
             )
         wired = subject if isinstance(subject, str) else None
+        wired_bg = background if isinstance(background, str) else None
         prompts, names = [], []
         for it in items:
             values = dict(it["values"])
             if wired is not None:
                 values["subject"] = wired
-            text = build_text(it["template"], values)
+            # The example background stands down when the user's own subject names a place. A wired background is
+            # the user's own choice, so it never does.
+            auto = wired_bg is None and it["bgEx"] and (wired is not None or not it["subjEx"])
+            if wired_bg is not None:
+                values["background"] = wired_bg
+            text = build_prompt(it["template"], values, it["bg"], auto)
             if text:
                 prompts.append(text)
                 names.append(it["name"])

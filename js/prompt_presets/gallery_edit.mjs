@@ -7,8 +7,7 @@ import {
   categories, category, presetsOf, findPreset, pictureUrl, saveUser, newUserId, lib, toast, templateFor, fieldDefsFor,
   loadLibrary,
 } from "./store.mjs";
-import { readState, valuesFor } from "./state.mjs";
-import { buildText } from "./build.mjs";
+import { readState, finalText, presetDefs } from "./state.mjs";
 import { openPopup } from "./popup.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -40,7 +39,7 @@ function closeDrawer(g) { g.drawer.hidden = true; g.drawer.textContent = ""; }
 function sampleValues(g, p, mode) {
   const st = g.node ? readState(g.node) : { fields: {} };
   const tpl = templateFor(p, mode);
-  return tpl ? buildText(tpl, valuesFor(st, tpl, fieldDefsFor(p), p.style)) : "";
+  return tpl ? finalText(st, tpl, presetDefs(p), p.style, mode) : "";
 }
 
 export async function copyPresetText(g, p) {
@@ -106,7 +105,7 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
     <div class="pix-pgal-hint">They go where {style} is in the category's template. Name what you SEE: marks, colors, the material, a background.</div>
     <label>Own Text to image text (optional)<textarea data-f="t2i" rows="2">${esc(f.t2i)}</textarea></label>
     <label>Own Edit text (optional)<textarea data-f="edit" rows="2">${esc(f.edit)}</textarea></label>
-    <div class="pix-pgal-hint">Empty = the category's template. Use {subject} and {style}; any other {word} becomes a box on the node.</div>
+    <div class="pix-pgal-hint">Empty = the category's template. Use {subject} and {style}; any other {word} becomes a box on the node. In Text to image the Background box goes right after {subject}; write {background} to put it somewhere else.</div>
     <div class="pix-pgal-hint">Preview with the node's boxes:</div>
     <div class="pix-pgal-prev" data-prev></div>
     <div class="pix-pgal-row"><div class="pix-pgal-picbox" data-pic></div>
@@ -222,7 +221,7 @@ export function openTemplates(g, c) {
     ${mine ? `<label>Category name<input type="text" data-f="name" maxlength="80" value="${esc(c.name)}"></label>` : ""}
     <label>Text to image<textarea data-f="t2i" rows="3">${esc(c.templates?.t2i || "")}</textarea></label>
     <label>Edit<textarea data-f="edit" rows="3">${esc(c.templates?.edit || "")}</textarea></label>
-    <div class="pix-pgal-hint">Every preset of this category follows these words. {style} is the preset's style words, {subject} the Subject box; any other {word} becomes a box on the node. A preset with its own text keeps it.</div>
+    <div class="pix-pgal-hint">Every preset of this category follows these words. {style} is the preset's style words, {subject} the Subject box; any other {word} becomes a box on the node. In Text to image the Background box goes right after {subject}; write {background} to put it somewhere else. A preset with its own text keeps it.</div>
     ${!mine && c.edited ? `<div class="pix-pgal-hint">You changed ours. "Back to original" brings our words back.</div>` : ""}
     <div class="pix-pgal-foot">${!mine && c.edited ? `<button class="pix-pgal-b" data-a="orig">Back to original</button>` : ""}
       <button class="pix-pgal-b" data-a="cancel">Cancel</button><button class="pix-pgal-b is-primary" data-a="save">Save</button></div>`);

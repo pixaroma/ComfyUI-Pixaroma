@@ -6,9 +6,10 @@
 // ONE Subject box for every category (improvement 3): `fields` holds only what the user typed, keyed by
 // the {word}; a word never typed shows the preset's or the category's default.
 import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel, ALL } from "./store.mjs";
-import { buildText, templateKeys } from "./build.mjs";
+import { buildPrompt, templateKeys, exampleStepsAside, splitBackdrop } from "./build.mjs";
 
 export const PROP = "pixPresets";
+const typed = (st, key) => typeof st.fields[key] === "string";
 const MODES = ["t2i", "edit"];
 const RUNS = ["one", "random", "all"];
 
@@ -56,14 +57,30 @@ export function makeSnap(p) {
     id: p.id, rev: p.rev || 1, name: p.name, cat: p.cat, catName: p.catName || catLabel(p.cat),
     src: p.src, style: p.style || "",
     tpl: { t2i: templateFor(p, "t2i"), edit: templateFor(p, "edit") },
-    fdefs: fieldDefsFor(p),
+    fdefs: presetDefs(p),
   };
 }
 
+// The boxes' examples, with the backdrop an example subject ends in moved to the Background box (splitBackdrop). Not
+// for a preset whose Edit text shows the subject: that mode has no Background box, so the backdrop would be lost.
+export function boxDefs(fdefs, editTpl) {
+  const s = fdefs?.subject;
+  if (!s || fdefs.background) return fdefs || {};
+  if (editTpl?.includes("{subject}") && !editTpl.includes("{background}")) return fdefs;
+  const [subject, background] = splitBackdrop(s.default);
+  return background
+    ? { ...fdefs, subject: { ...s, default: subject }, background: { label: "Background", default: background } } : fdefs;
+}
+
+export const presetDefs = (p) => boxDefs(fieldDefsFor(p), templateFor(p, "edit"));
+
 // The snapshot this node runs with: its own copy, or (no copy yet, e.g. a node from an API file) the live preset.
-export function currentSnap(st) {
-  if (st.snap && st.snap.id === st.id) return st.snap;
-  return makeSnap(findPreset(st.id));
+// A copy from before the Background box still has the backdrop inside its example subject. It stays so (the same
+// prompt as ever) until a background is typed or wired: then that one takes its place, never both.
+export function currentSnap(st, bgWired = false) {
+  const s = st.snap;
+  if (!s || s.id !== st.id) return makeSnap(findPreset(st.id));
+  return bgWired || typed(st, "background") ? { ...s, fdefs: boxDefs(s.fdefs, s.tpl.edit) } : s;
 }
 
 // True when the library's version of the picked preset now makes a different text than the node's copy.
@@ -71,7 +88,8 @@ export function isOutdated(st) {
   if (!st.snap) return false;
   const live = makeSnap(findPreset(st.snap.id));
   if (!live) return false;
-  const a = JSON.stringify([st.snap.style, st.snap.tpl, st.snap.fdefs]);
+  // boxDefs: a copy made before the Background box (its backdrop still inside the subject) is the same text
+  const a = JSON.stringify([st.snap.style, st.snap.tpl, boxDefs(st.snap.fdefs, st.snap.tpl.edit)]);
   const b = JSON.stringify([live.style, live.tpl, live.fdefs]);
   return a !== b;
 }
@@ -84,30 +102,49 @@ export function effectiveMode(snap, mode) {
   return snap.tpl?.[other] ? other : mode;
 }
 
-// The boxes a template asks for, in order: [{key, label, def}] ("style" is never a box).
-export function boxesFor(tpl, fdefs) {
-  return templateKeys(tpl).filter((k) => k !== "style").map((k) => ({
+// Text to image puts the Background behind the subject. An Edit text keeps the picture's own background, so it has
+// the box only when its own words ask for {background}.
+const takesBg = (tpl, mode) => mode === "t2i" && typeof tpl === "string" && tpl.includes("{subject}");
+
+// The boxes a text asks for, in order: [{key, label, def}] ("style" is never a box). Background comes right
+// after Subject.
+export function boxesFor(tpl, fdefs, mode) {
+  const keys = templateKeys(tpl).filter((k) => k !== "style");
+  if (takesBg(tpl, mode) && !keys.includes("background")) keys.splice(keys.indexOf("subject") + 1, 0, "background");
+  return keys.map((k) => ({
     key: k,
     label: fdefs?.[k]?.label || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")),
     def: fdefs?.[k]?.default || "",
   }));
 }
 
-export function valuesFor(st, tpl, fdefs, style) {
+export function valuesFor(st, tpl, fdefs, style, mode) {
   const vals = { style: style || "" };
-  for (const b of boxesFor(tpl, fdefs)) vals[b.key] = typeof st.fields[b.key] === "string" ? st.fields[b.key] : b.def;
+  for (const b of boxesFor(tpl, fdefs, mode)) vals[b.key] = typeof st.fields[b.key] === "string" ? st.fields[b.key] : b.def;
   return vals;
 }
 
-export function previewText(st, wiredLabel) {
-  const snap = currentSnap(st);
+// The example background steps aside: the subject is the user's own, and it is empty or says where it is.
+export function bgStandsDown(st, fdefs) {
+  return !typed(st, "background") && typed(st, "subject") && st.fields.subject !== (fdefs?.subject?.default || "")
+    && exampleStepsAside(st.fields.subject);
+}
+
+// One preset's text for the face, Copy and the gallery. wired = { subject, background } stand-ins for the wires.
+export function finalText(st, tpl, fdefs, style, mode, wired = null) {
+  const vals = valuesFor(st, tpl, fdefs, style, mode);
+  const auto = !wired?.background && !wired?.subject && bgStandsDown(st, fdefs);
+  if (wired?.subject) vals.subject = wired.subject;
+  if (wired?.background) vals.background = wired.background;
+  return buildPrompt(tpl, vals, takesBg(tpl, mode), auto);
+}
+
+export function previewText(st, wired) {
+  const snap = currentSnap(st, !!wired?.background);
   if (!snap) return "";
   const mode = effectiveMode(snap, st.mode);
   const tpl = snap.tpl?.[mode];
-  if (!tpl) return "";
-  const vals = valuesFor(st, tpl, snap.fdefs, snap.style);
-  if (wiredLabel) vals.subject = wiredLabel;
-  return buildText(tpl, vals);
+  return tpl ? finalText(st, tpl, snap.fdefs, snap.style, mode, wired) : "";
 }
 
 // The mode All / Random run in = the mode the face SHOWS (effectiveMode of the picked preset): Edit prompts
@@ -122,19 +159,21 @@ export function allRunList(st) {
   return presetsOf(st.cat).filter((p) => templateFor(p, mode));
 }
 
-// What graphToPrompt injects: [{name, template, values}].
-export function runItems(st) {
+// What graphToPrompt injects: [{name, template, values, bg, bgEx, subjEx}]. Python joins the Background, because only
+// Python sees the wires: bg = this text takes one, bgEx / subjEx = the box still holds its example.
+export function runItems(st, bgWired = false) {
+  const item = (name, tpl, fdefs, style, mode) => ({
+    name, template: tpl, values: valuesFor(st, tpl, fdefs, style, mode), bg: takesBg(tpl, mode),
+    bgEx: !typed(st, "background"), subjEx: !typed(st, "subject") || st.fields.subject === (fdefs?.subject?.default || ""),
+  });
   if (st.run === "all") {
     const mode = runMode(st);
-    return allRunList(st).slice(0, MAX_RUN).map((p) => {
-      const tpl = templateFor(p, mode);
-      return { name: p.name, template: tpl, values: valuesFor(st, tpl, fieldDefsFor(p), p.style) };
-    });
+    return allRunList(st).slice(0, MAX_RUN).map((p) =>
+      item(p.name, templateFor(p, mode), presetDefs(p), p.style, mode));
   }
-  const snap = currentSnap(st);
+  const snap = currentSnap(st, bgWired);
   if (!snap) return [];
   const mode = effectiveMode(snap, st.mode);
   const tpl = snap.tpl?.[mode];
-  if (!tpl) return [];
-  return [{ name: snap.name, template: tpl, values: valuesFor(st, tpl, snap.fdefs, snap.style) }];
+  return tpl ? [item(snap.name, tpl, snap.fdefs, snap.style, mode)] : [];
 }

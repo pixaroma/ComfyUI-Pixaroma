@@ -108,6 +108,7 @@ The groups are in order of how much they are used in real workflows, and inside 
 |---|---|
 | [Prompt&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/prompt/) | A prompt box with saved shortcuts (`@tags`), random picks and&nbsp;lists. |
 | [Prompt&nbsp;Presets&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/prompt-presets/) | Over 700 ready prompts (art styles, photo looks, edit prompts), each with a picture. Pick one, type your&nbsp;subject. |
+| [Subject&nbsp;and&nbsp;Background&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/subject-and-background/) | Two text boxes that feed several Prompt Presets nodes, so you see the same scene in different&nbsp;styles. |
 | [Show&nbsp;Text&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/show-text/) | Shows any text or value going through a wire, in a box you can copy&nbsp;from. |
 | [Text&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/text/) | A big text box with one text output. Type once, wire it into many&nbsp;nodes. |
 | [Text&nbsp;Join&nbsp;Two,&nbsp;Three&nbsp;and&nbsp;Four&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/text-join-two/) | Joins two, three or four pieces of text into one. Type or wire each&nbsp;one. |

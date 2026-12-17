@@ -10,13 +10,14 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { capComputeSizeInNodes2, growToCoreMinHeight } from "../shared/core_min_size.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+import { labelFromNodeTitle } from "../shared/widget_label.mjs";
 import {
   loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn, testedTip,
   toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, ALL, favorites, recent, MAX_RUN, lib, foldText,
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
-  allRunList, runItems, runMode,
+  allRunList, runItems, runMode, bgStandsDown,
 } from "./state.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
@@ -26,12 +27,22 @@ import { PROMPT_PRESETS_HELP } from "./help.mjs";
 const CLASS = "PixaromaPromptPresets";
 const MIN_W = 360;
 const DEFAULT_W = 400;
+// A fresh node is taller than the smallest one by the Background box (12-17), so it still shows the whole prompt.
+// WIDGET_MIN_H stayed as it was: a workflow saved before the box opens at its own size.
+const DEFAULT_H = 430;
 
 registerNodeHelp(CLASS, PROMPT_PRESETS_HELP);
 registerNodeAccent(CLASS, { title: "Prompt Presets" });
 
-const isWired = (node) => !!node?.inputs?.find((i) => i?.name === "subject" && i.link != null);
-const WIRED_LABEL = "(subject from the wire)";
+// The two boxes a wire can fill, and what the face says in their place
+const WIRE_LABELS = { subject: "(subject from the wire)", background: "(background from the wire)" };
+const isWired = (node, name) => !!node?.inputs?.find((i) => i?.name === name && i.link != null);
+// { subject: "(subject from the wire)" } for the wired ones; null when nothing is wired
+function wiredBoxes(node) {
+  const out = {};
+  for (const k of Object.keys(WIRE_LABELS)) if (isWired(node, k)) out[k] = WIRE_LABELS[k];
+  return Object.keys(out).length ? out : null;
+}
 
 function commit(node, st, { notify = true } = {}) {
   writeState(node, st);
@@ -73,9 +84,9 @@ function render(node) {
   const P = node._pixPP;
   if (!P) return;
   const st = readState(node);
-  const snap = currentSnap(st);
+  const wired = wiredBoxes(node);
+  const snap = currentSnap(st, !!wired?.background);
   const live = findPreset(st.id);
-  const wired = isWired(node);
 
   P.cat.querySelector(".pix-presets-combo-l").textContent = catLabel(st.cat) || snap?.catName || "Pick a category";
   P.preset.querySelector(".pix-presets-combo-l").textContent = snap?.name || (lib() ? "Pick a preset" : "Loading...");
@@ -110,8 +121,6 @@ function render(node) {
     }
   }
 
-  renderFields(node, st, snap, em, wired);
-
   const w = worksOn(live, em);
   const weak = w ? "" : weakOn(live, em);
   P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : (live ? "Not tested yet" : "");
@@ -143,7 +152,10 @@ function render(node) {
 
   P.upd.hidden = !(st.run === "one" && isOutdated(st));
 
-  let text = previewText(st, wired ? WIRED_LABEL : "");
+  // after the lines above it ("Best for", the update bar): the boxes grow into the room that is left
+  renderFields(node, st, snap, em, wired);
+
+  let text = previewText(st, wired);
   P.pv.classList.remove("is-warn");
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
@@ -153,18 +165,19 @@ function render(node) {
     text = "Each Run picks a random preset from " + where + ".\nLast pick:\n" + (text || "");
   }
   if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
-  setPreview(P.pv, text, wired && !!snap);
+  setPreview(P.pv, text);
 }
 
 function renderFields(node, st, snap, mode, wired) {
   const P = node._pixPP;
   const tpl = snap?.tpl?.[mode] || "";
-  const boxes = boxesFor(tpl, snap?.fdefs);
-  const sig = boxes.map((b) => b.key + ":" + b.label).join("|") + "|" + wired;
+  const boxes = boxesFor(tpl, snap?.fdefs, mode);
+  const sig = boxes.map((b) => b.key + ":" + b.label + (wired?.[b.key] ? ":wired" : "")).join("|");
   if (P.fieldSig !== sig) {
     P.fieldSig = sig;
     P.fields.textContent = "";
-    P.fields.classList.toggle("is-one", boxes.length === 1);   // one box: 2 lines, its buttons under its name
+    // Subject + Background (or one box): 2 lines each, the buttons under the name
+    P.fields.classList.toggle("is-big", boxes.length === 1 || (boxes.length === 2 && boxes.every((b) => WIRE_LABELS[b.key])));
     P.inputs = new Map();
     for (const b of boxes) {
       const row = document.createElement("div");
@@ -186,7 +199,7 @@ function renderFields(node, st, snap, mode, wired) {
       const btns = document.createElement("div");
       btns.className = "pix-presets-fbtns";
       const paste = fieldBtn(PASTE_SVG, "Replace the text with what you copied", "Paste into " + b.label, true, "is-paste");
-      const clear = fieldBtn("×", "Empty the box and type your own", "Clear " + b.label, false, "is-clear");
+      const clear = fieldBtn("×", b.key === "background" ? "Empty the box: no background in the prompt" : "Empty the box and type your own", "Clear " + b.label, false, "is-clear");
       const rst = fieldBtn("↺", "Back to the example text", "Back to the example text for " + b.label);
       btns.append(paste, clear, rst);
       row.append(lab, cell, btns);
@@ -205,8 +218,8 @@ function renderFields(node, st, snap, mode, wired) {
         writeState(node, s);
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
-        const t = previewText(s, isWired(node) ? WIRED_LABEL : "");
-        if (s.run === "one") setPreview(P.pv, t, isWired(node));
+        if (b.key === "subject") showBackground(node, s);
+        if (s.run === "one") setPreview(P.pv, previewText(s, wiredBoxes(node)));
         fitOpen(inp);
       });
       inp.addEventListener("focus", () => { inp.classList.add("is-open"); fitOpen(inp); });
@@ -215,7 +228,7 @@ function renderFields(node, st, snap, mode, wired) {
         inp.style.height = inp.style.left = inp.style.width = "";
         inp.scrollTop = 0;
         inp.scrollLeft = 0;
-        fitRest(inp);
+        fitRest(node);
       });
       inp.addEventListener("change", () => { notifyGraphChanged(); render(node); });
       inp.addEventListener("keydown", (e) => {
@@ -249,10 +262,10 @@ function renderFields(node, st, snap, mode, wired) {
         delete s.fields[b.key];
         commit(node, s);
       });
-      if (b.key === "subject" && wired) {
+      if (wired?.[b.key]) {
         inp.disabled = paste.disabled = clear.disabled = true;
         inp.classList.add("is-wired");
-        lab.title = inp.title = "The subject comes from the wire";
+        lab.title = inp.title = `The ${b.key} comes from the wire`;
       }
     }
   }
@@ -260,13 +273,29 @@ function renderFields(node, st, snap, mode, wired) {
     const ref = P.inputs.get(b.key);
     if (!ref) continue;
     ref.def = b.def;
-    const val = b.key === "subject" && wired ? WIRED_LABEL
-      : (typeof st.fields[b.key] === "string" ? st.fields[b.key] : b.def);
+    const own = typeof st.fields[b.key] === "string";
+    const val = wired?.[b.key] || (own ? st.fields[b.key] : b.def);
     if (document.activeElement !== ref.inp && ref.inp.value !== val) ref.inp.value = val;
-    ref.inp.placeholder = b.def || b.label;
-    ref.rst.disabled = (b.key === "subject" && wired) || typeof st.fields[b.key] !== "string" || st.fields[b.key] === b.def;
-    fitRest(ref.inp);
+    // an emptied Background never shows the example in grey: it looked as if it were still used
+    ref.inp.placeholder = b.key === "background" ? (own || !b.def ? BG_HINT : b.def) : b.def || b.label;
+    ref.rst.disabled = !!wired?.[b.key] || !own || st.fields[b.key] === b.def;
   }
+  showBackground(node, st);
+  fitRest(node);
+}
+
+const BG_HINT = "optional: a place, or a plain color";
+
+// The preset's example background steps aside while your own subject says where it is ("a wolf on a snowy
+// mountain"): the box shows empty and says why, and the prompt goes without it. Anything YOU put in the box stays.
+function showBackground(node, st) {
+  const P = node._pixPP;
+  const ref = P?.inputs?.get("background");
+  if (!ref || !ref.def || ref.inp.disabled || document.activeElement === ref.inp || typeof st.fields.background === "string") return;
+  const down = !isWired(node, "subject") && bgStandsDown(st, currentSnap(st, isWired(node, "background"))?.fdefs);
+  const val = down ? "" : ref.def;
+  if (ref.inp.value !== val) ref.inp.value = val;
+  ref.inp.placeholder = !down ? ref.def : st.fields.subject.trim() ? "not needed: your subject says where it is" : BG_HINT;
 }
 
 function fieldBtn(content, title, aria, svg = false, cls = "") {
@@ -280,59 +309,71 @@ function fieldBtn(content, title, aria, svg = false, cls = "") {
 }
 
 // The open box shows all its lines, up to 5 (then it scrolls); one read, one write.
-// Several boxes: it also widens to the LEFT over its label (layout px: offsets are not touched by the canvas
-// zoom), so the buttons on its right stay usable while you type. ONE box is already full width and its buttons
+// Small boxes: it also widens to the LEFT over its label (layout px: offsets are not touched by the canvas
+// zoom), so the buttons on its right stay usable while you type. A big box is already full width and its buttons
 // sit under its name on the left, so it only grows down (widening would cover them).
 function fitOpen(inp) {
   if (!inp.classList.contains("is-open")) return;
   const cell = inp.parentElement;
   const grid = inp.closest(".pix-presets-fields");
-  const one = !!grid?.classList.contains("is-one");
+  const one = !!grid?.classList.contains("is-big");
   const dx = !one && grid && cell ? cell.offsetLeft - grid.offsetLeft : 0;
   inp.style.left = dx ? -dx + "px" : "";
   inp.style.width = dx ? `calc(100% + ${dx}px)` : "";
   const base = one ? Math.max(36, cell?.offsetHeight || 0) : 22;   // never smaller than it was at rest
-  const lines = one ? 8 : 5;   // the one box opens over the preview, which has room for 8 lines
+  const lines = one ? 8 : 5;   // a big box opens over what is below it, which has room for 8 lines
   inp.style.height = base + "px";
   inp.style.height = Math.max(base, Math.min(inp.scrollHeight + 2, lines * 14 + 8)) + "px";
 }
 
-// At rest: the ONE box grows with its text, 2 to 4 lines (14 px each + 8), and the preview below gives up the
-// room (the face never grows, UI#39); any box holding more than it shows gets the "..." mark (is-more). DOM
-// style only, nothing saved. Not laid out yet (a fresh face, a zoomed-out Nodes 2.0 canvas) = leave it: the
-// root's ResizeObserver runs it again once it has a width.
+// At rest: a BIG box (Subject, Background) grows with its text, 2 to 4 lines (14 px each + 8), and the preview below
+// gives up the room, down to PREV_MIN (the face never grows, UI#39); Subject takes the room first. Any box holding
+// more than it shows gets the "..." mark (is-more). DOM style only, nothing saved. Not laid out yet (a fresh face, a
+// zoomed-out Nodes 2.0 canvas) = leave it: the root's ResizeObserver runs it again once it has a size.
+const REST_MIN = 2 * 14 + 8;
 const REST_MAX = 4 * 14 + 8;
-function fitRest(inp) {
-  const cell = inp?.parentElement;
-  const grid = inp?.closest(".pix-presets-fields");
-  if (!cell || !grid || inp.classList.contains("is-open") || grid.offsetWidth < 100) return;
-  if (grid.classList.contains("is-one")) {
-    inp.style.height = "36px";
+const PREV_MIN = 57;   // 3 lines of the finished prompt
+function fitRest(node) {
+  const P = node?._pixPP;
+  const grid = P?.fields;
+  if (!grid || !P.inputs || grid.offsetWidth < 100) return;
+  const big = grid.classList.contains("is-big");
+  const refs = [...P.inputs.values()].filter((r) => !r.inp.classList.contains("is-open"));
+  if (!big) {
+    for (const { inp } of refs) {
+      inp.parentElement.style.height = "";
+      inp.parentElement.classList.toggle("is-more", inp.value.includes("\n") || inp.scrollWidth > inp.clientWidth + 1);
+    }
+    return;
+  }
+  for (const { inp } of refs) inp.style.height = inp.parentElement.style.height = REST_MIN + "px";
+  // App mode lays the face out in flow (the preview shows all its text), so there is always room there
+  let room = P.root.closest('[data-testid="app-mode-widget-item"]') ? 1e6 : Math.max(0, P.pv.offsetHeight - PREV_MIN);
+  for (const { inp } of refs) {
     const need = inp.scrollHeight + 2;
-    const h = Math.max(36, Math.min(need, REST_MAX));
-    inp.style.height = cell.style.height = h + "px";
-    cell.classList.toggle("is-more", need > h + 1);
-  } else {
-    cell.style.height = "";
-    cell.classList.toggle("is-more", inp.value.includes("\n") || inp.scrollWidth > inp.clientWidth + 1);
+    // whole lines only (14 px each): a short node showed half a line under the last one
+    const h = REST_MIN + 14 * Math.max(0, Math.floor((Math.min(need, REST_MAX, REST_MIN + room) - REST_MIN) / 14));
+    room -= h - REST_MIN;
+    inp.style.height = inp.parentElement.style.height = h + "px";
+    inp.parentElement.classList.toggle("is-more", need > h + 1);
   }
 }
 
-// The prompt text, with a wired subject's stand-in in the accent colour. Text nodes only, never HTML.
-function setPreview(el, text, wired) {
-  const key = (wired ? "w|" : "|") + text;
-  if (el._pixKey === key) return;
-  el._pixKey = key;
+// The prompt text, with what a wire brings ("(subject from the wire)") in the accent colour. Text nodes only, never
+// HTML.
+const WIRE_SPLIT = new RegExp("(" + Object.values(WIRE_LABELS).map((s) => s.replace(/[()]/g, "\\$&")).join("|") + ")");
+function setPreview(el, text) {
+  if (el._pixKey === text) return;
+  el._pixKey = text;
   el.textContent = "";
-  const parts = wired ? text.split(WIRED_LABEL) : [text];
-  parts.forEach((p, i) => {
-    if (i) {
+  text.split(WIRE_SPLIT).forEach((p, i) => {
+    if (!p) return;
+    if (i % 2) {
       const s = document.createElement("span");
       s.className = "pix-presets-wired";
-      s.textContent = WIRED_LABEL;
+      s.textContent = p;
       el.append(s);
-    }
-    if (p) el.append(p);
+    } else el.append(p);
   });
 }
 
@@ -435,7 +476,7 @@ function openBandSearch(node) {
 // ---- big view (improvement 7) ---------------------------------------------------------------
 function openBig(node) {
   const st = readState(node);
-  const snap = currentSnap(st);
+  const snap = currentSnap(st, isWired(node, "background"));
   if (!snap) return;
   const url = pictureUrl(findPreset(st.id));
   const ov = document.createElement("div");
@@ -454,7 +495,7 @@ function openBig(node) {
   const t = document.createElement("div"); t.className = "pix-presets-big-t"; t.textContent = snap.name;
   const c = document.createElement("div"); c.className = "pix-presets-big-c"; c.textContent = snap.catName;
   const x = document.createElement("div"); x.className = "pix-presets-big-x";
-  setPreview(x, previewText(st, isWired(node) ? WIRED_LABEL : ""), isWired(node));
+  setPreview(x, previewText(st, wiredBoxes(node)));
   const b = document.createElement("div"); b.className = "pix-presets-big-b";
   const bc = document.createElement("button"); bc.textContent = "Copy";
   const bx = document.createElement("button"); bx.textContent = "Close"; bx.className = "is-primary";
@@ -505,7 +546,7 @@ function wire(node) {
   P.rRnd.addEventListener("click", () => setRun("random"));
   P.rAll.addEventListener("click", () => setRun("all"));
   P.fav.addEventListener("click", () => { const s = readState(node); if (findPreset(s.id)) toggleFavorite(s.id); });
-  P.copy.addEventListener("click", () => copyText(previewText(readState(node), isWired(node) ? WIRED_LABEL : ""), P.copy));
+  P.copy.addEventListener("click", () => copyText(previewText(readState(node), wiredBoxes(node)), P.copy));
   P.browse.addEventListener("click", () => openGallery(node, { select: (p) => selectPreset(node, p, { keepCat: false }) }));
   P.updUse.addEventListener("click", () => {
     const s = readState(node);
@@ -531,6 +572,7 @@ app.registerExtension({
       const r = origCreated?.apply(this, arguments);
       const node = this;
       if (node.size[0] < DEFAULT_W) node.size[0] = DEFAULT_W;
+      if (node.size[1] < DEFAULT_H) node.size[1] = DEFAULT_H;   // a saved node gets its own size back in configure()
       const bornInLoad = isGraphLoading();
       queueMicrotask(() => {
         injectCSS();
@@ -543,15 +585,17 @@ app.registerExtension({
           getMinHeight: () => WIDGET_MIN_H,   // a CONSTANT (VC#18): never the live content
         });
         applyAdaptiveCanvasOnly(widget);
+        labelFromNodeTitle(node, widget);   // App mode shows the node's title, not the widget's name
         wire(node);
-        // A new width re-wraps the boxes: fit them again (fitRest). Also the first real layout of the face.
-        let lastW = 0;
+        // A new size re-wraps the boxes or changes their room: fit them again (fitRest). Also the first real layout.
+        let last = "";
         P.ro = new ResizeObserver(() => {
           const PP = node._pixPP;
           const w = PP?.root.offsetWidth || 0;
-          if (w < 100 || w === lastW) return;
-          lastW = w;
-          for (const ref of PP.inputs?.values() || []) fitRest(ref.inp);
+          const key = w + "x" + (PP?.root.offsetHeight || 0);
+          if (w < 100 || key === last) return;
+          last = key;
+          fitRest(node);
         });
         P.ro.observe(P.root);
         // A fresh drop (never on the load path): core's own height so the first Ctrl+Z cannot grow it (VC#28).
@@ -652,7 +696,7 @@ app.graphToPrompt = async function (...args) {
         const node = findNode(index, key);
         if (!node) continue;
         entry.inputs = entry.inputs || {};
-        entry.inputs.PromptPresetsState = JSON.stringify({ v: 1, items: runItems(readState(node)) });
+        entry.inputs.PromptPresetsState = JSON.stringify({ v: 1, items: runItems(readState(node), isWired(node, "background")) });
       }
     }
   } catch (e) {

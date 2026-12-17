@@ -45,12 +45,13 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "The boxes",
       body:
-        "Each word in curly brackets in a preset becomes a box: Subject for the styles, and things like Season, "
+        "Each word in curly brackets in a preset becomes a box: Subject for the styles (plus a Background box, see "
+        + "below), and things like Season, "
         + "Person or Product for the edit prompts. A box starts with an example that suits the preset (a slice "
         + "of cake for Recipe Illustration, a lighthouse for Cutaway View); type your own.\n\n"
         + "The Subject box runs the whole width of the node under the picture and grows with your text, from two "
         + "lines up to four; an orange ... at its end means there is more, click in it to see all of it. Its "
-        + "three buttons sit under the word Subject. When a preset has several boxes, each is one line with its "
+        + "three buttons sit under the word Subject. The boxes of an edit prompt are one line each, with their "
         + "buttons on the right. The buttons: paste (green) puts in what you copied and replaces the text, x "
         + "(red) empties the box, and the round arrow brings the example back.\n\n"
         + "Enter finishes typing. Alt+Enter or Shift+Enter starts a new line (handy for a person, then the "
@@ -66,6 +67,26 @@ export const PROMPT_PRESETS_HELP = {
         + "Wire text into the subject input to use another node's text as the subject (for example a Prompt "
         + "node, or a second Prompt Presets node to mix two styles). The box then says (subject from the wire) "
         + "in orange, and so does the prompt text below it.",
+    },
+    {
+      heading: "Background",
+      body:
+        "Says where the subject is, or gives it a plain color: in a snowy forest, at a night market, on a plain blue "
+        + "background. It goes into the prompt right after your Subject, so start it with a small word like in, on, at "
+        + "or with. Leave it empty and nothing is added: the style chooses.\n\n"
+        + "Some presets start with a background of their own, because they look best on a plain one (stickers, "
+        + "figurines, icons). Change it or empty it with the red x. When you type a Subject that already says where it "
+        + "is (a wolf on a snowy mountain), that example steps aside by itself; a background you typed always stays.\n\n"
+        + "Wire text into the background input to use another node's text. Your Background stays when you change "
+        + "preset, like your Subject.\n\n"
+        + "Edit prompts have no Background box: they change the picture you give them.",
+    },
+    {
+      heading: "The same picture in several styles",
+      body:
+        "Add a Subject and Background Pixaroma node and wire its two outputs into the subject and background inputs "
+        + "of two or more Prompt Presets nodes. Each one makes the same scene in its own style, and you change the text "
+        + "in one place.",
     },
     {
       heading: "Run: This one, Random, All",

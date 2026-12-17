@@ -114,8 +114,66 @@ def build_text(template, values):
     return tidy(out + tail)
 
 
+# ---- the Background box (12-17). A mirror of build.mjs (namesPlace / joinBackground / buildPrompt): the value is
+# JOINED to the subject instead of being a word of every template, so the user's own presets and older snapshots take
+# it too, and an empty background gives exactly the prompt of before. A template with its own {background} word gets
+# the value there. parity.py covers all three.
+_WSP = "[ \\t\\n\\r]+"
+_PREPS = ("in|on|at|under|inside|against|near|by|beside|through|across|over|above|outside|behind|along|around|among"
+          "|into|within|beneath|between|before")
+_PLACES = (
+    "background|backdrop|paper|street|highway|road|alley|sidewalk|city|town|village|market|square|park|garden|yard"
+    "|courtyard|field|meadow|lawn|grass|forest|clearing|prairie|savanna|bamboo|woods|wood|jungle|swamp|desert|dunes?|sand|beach|shore|coast|sea|ocean|water"
+    "|lake|pond|river|stream|waterfall|harbou?r|pier|bridge|island|cliff|mountain|mountainside|hill|hillside|valley|canyon"
+    "|cave|snow|ice|rain|fog|mist|storm|sky|clouds?|outer space|deep space|moon|stars|sunset|sunrise|dusk|dawn|night|room|bedroom|kitchen"
+    "|bathroom|office|studio|workshop|garage|library|school|classroom|cafe|bar|restaurant|shop|store|museum|gallery|church"
+    "|temple|castle|palace|house|home|barn|farm|tower|station|train|stage|stadium|arena|gym|rooftop|balcony|porch|window|ballroom|hallway|airport|mars|arctic"
+    "|windowsill|doorway|wall|floor|table|desk|shelf|bench|pedestal|ruins|battlefield|landscape|scene")
+_SCENES = ("landscape|cityscape|seascape|skyline|scenery|coastline|village|city|town|street|forest|jungle|valley|beach"
+           "|harbou?r|meadow|garden|mountain|mountains|waterfall|canyon|desert|river|lake|island")
+_WORDS = "(?:[^ \\t\\n\\r,.;:!?]+" + _WSP + "){0,4}"
+# "in space" on its own only: "in view with space around it" is not a place
+_PLACE_RE = re.compile("(?:^|[^a-z])(?:(?:" + _PREPS + ")" + _WSP + _WORDS + "(?:" + _PLACES + ")s?|in" + _WSP
+                       + "space)(?![a-z])", re.IGNORECASE | re.ASCII)
+# \Z, not $: Python's $ also matches before a trailing newline, JavaScript's does not
+_SCENE_RE = re.compile("^" + _WORDS + "(?:" + _SCENES + ")s?(?:\\Z|[,.;]|" + _WSP
+                       + "(?:with|at|in|under|by|on|of|and|from|during|near|after|before|covered|full|seen)(?![a-z]))",
+                       re.IGNORECASE | re.ASCII)
+
+
+def names_place(subject):
+    """True when the subject already says where it is: a preset's EXAMPLE background then stands down."""
+    s = clean_value(subject)
+    return bool(_PLACE_RE.search(s) or _SCENE_RE.search(s))
+
+
+def _example_steps_aside(subject):
+    """The example background goes when the user's own subject is empty (nothing to put behind it: "showing on a plain
+    dark backdrop") or says where it is."""
+    return not clean_value(subject) or names_place(subject)
+
+
+def join_background(subject, background):
+    s, b = clean_value(subject), clean_value(background)
+    if not b:
+        return s
+    return s + ", " + b if s else b
+
+
+def build_prompt(template, values, bg=False, bg_auto=False):
+    """One item of a Run -> its final text. bg = this text takes a background (Text to image); bg_auto = the
+    background is the preset's example AND the subject is the user's own (typed or wired)."""
+    v = dict(values) if isinstance(values, dict) else {}
+    if bg_auto and _example_steps_aside(v.get("subject")):
+        v["background"] = ""
+    if bg and isinstance(template, str) and "{subject}" in template and "{background}" not in template:
+        if clean_value(v.get("background")):
+            v["subject"] = join_background(v.get("subject"), v.get("background"))
+    return build_text(template, v)
+
+
 def parse_state(raw):
-    """The injected run state -> [{"name", "template", "values"}] (at most MAX_ITEMS).
+    """The injected run state -> [{"name", "template", "values", "bg", "bgEx", "subjEx"}] (at most MAX_ITEMS).
 
     The browser decides WHAT runs (one preset, a random one picked at Run, or every
     visible one of a category) and sends each item's template and box values. Python
@@ -137,7 +195,8 @@ def parse_state(raw):
         vals = it.get("values") if isinstance(it.get("values"), dict) else {}
         vals = {str(k)[:40]: (v if isinstance(v, str) else "") for k, v in list(vals.items())[:60]}
         name = it.get("name") if isinstance(it.get("name"), str) else ""
-        out.append({"name": name[:MAX_NAME], "template": tpl[:MAX_TEXT], "values": vals})
+        out.append({"name": name[:MAX_NAME], "template": tpl[:MAX_TEXT], "values": vals,
+                    "bg": it.get("bg") is True, "bgEx": it.get("bgEx") is True, "subjEx": it.get("subjEx") is True})
     return out
 
 
