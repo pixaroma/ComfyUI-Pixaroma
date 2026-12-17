@@ -27163,6 +27163,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "comic-watercolor",
+   "cat": "pixa-inventions",
+   "name": "Comic Watercolor",
+   "style": "a comic book drawing with bold ink outlines and lively hatching, colored with loose transparent watercolor washes, warm daylight colors on white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small harp standing on a wooden floor, the whole harp in view with space around it"
+    }
+   },
+   "picture": "comic-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "prism-light-glow",
+   "cat": "pixa-inventions",
+   "name": "Prism Light Glow",
+   "style": "rainbow light refracted through glass, soft spectral flares and colored light streaks across every form, a dreamy bright pastel glow",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small glass prism on a white table with bright rainbow light streaks across the scene, the whole prism in view with space around it"
+    }
+   },
+   "picture": "prism-light-glow.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "solarized-silver",
+   "cat": "pixa-inventions",
+   "name": "Solarized Silver",
+   "style": "a solarized darkroom print, partly reversed tones, glowing silver edges, surreal metallic contrast in black and white",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an oyster shell, the whole shell in view"
+    }
+   },
+   "picture": "solarized-silver.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "anaglyph-pop",
+   "cat": "pixa-inventions",
+   "name": "Anaglyph Pop",
+   "style": "a red and cyan anaglyph look, offset color layers, bold retro stereoscopic glow, punchy contrast",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a gyroscope, the whole gyroscope in view"
+    }
+   },
+   "picture": "anaglyph-pop.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
