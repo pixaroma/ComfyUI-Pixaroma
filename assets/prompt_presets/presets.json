@@ -24541,6 +24541,70 @@
    }
   },
   {
+   "id": "holographic-paper-cut",
+   "cat": "pixa-inventions",
+   "name": "Holographic Paper Cut",
+   "style": "every form cut from iridescent holographic paper in layered pieces, soft drop shadows, a pastel rainbow sheen across the paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ballet shoe cut from layered iridescent holographic paper, the whole shoe in view, on a plain white backdrop"
+    }
+   },
+   "picture": "holographic-paper-cut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "snow-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Snow Sculpture",
+   "style": "every form sculpted from packed white snow, soft carved edges, cold blue shadows and sparkling frost, crisp winter daylight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a husky sculpted from packed white snow, the whole snow sculpture in view, on a plain pale blue backdrop"
+    }
+   },
+   "picture": "snow-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "birch-bark-craft",
    "cat": "pixa-inventions",
    "name": "Birch Bark Craft",
