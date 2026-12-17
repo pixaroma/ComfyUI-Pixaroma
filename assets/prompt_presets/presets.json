@@ -25437,6 +25437,38 @@
    }
   },
   {
+   "id": "ink-splash-storybook",
+   "cat": "pixa-inventions",
+   "name": "Ink Splash Storybook",
+   "style": "a cozy storybook gouache illustration with bold black ink splashes and drips, warm muted colors, lively loose marks",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tricycle, the whole tricycle in view"
+    }
+   },
+   "picture": "ink-splash-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "engraved-chrome-folk",
    "cat": "pixa-inventions",
    "name": "Engraved Chrome Folk",
@@ -25460,6 +25492,70 @@
     },
     "ming-0.2": {
      "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "watercolor-game-icon",
+   "cat": "pixa-inventions",
+   "name": "Watercolor Game Icon",
+   "style": "a game item icon painted in loose watercolor, glossy highlights over soft washes, bold readable shapes, bright saturated colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a jeweled tiara painted in loose watercolor, the whole tiara in view, on a plain white backdrop"
+    }
+   },
+   "picture": "watercolor-game-icon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "felt-game-art",
+   "cat": "pixa-inventions",
+   "name": "Felt Game Art",
+   "style": "a cute game art look built from fuzzy felt, soft fibers, bright saturated colors, simple chunky rounded shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little bus made of fuzzy felt, the whole bus in view, on a plain light blue backdrop"
+    }
+   },
+   "picture": "felt-game-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
      "date": "2026-12-16"
     },
     "krea2": {
