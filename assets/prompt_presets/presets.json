@@ -23611,6 +23611,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pipe-cleaner-craft",
+   "cat": "pixa-inventions",
+   "name": "Pipe Cleaner Craft",
+   "style": "every form made of fuzzy pipe cleaners twisted and bent into shape, bright chenille colors, soft fuzzy texture, a playful handmade craft look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a palm tree, the whole tree in view"
+    }
+   },
+   "picture": "pipe-cleaner-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "celadon-relief-tile",
+   "cat": "pixa-inventions",
+   "name": "Celadon Relief Tile",
+   "style": "a glazed ceramic relief in soft celadon green, raised carved forms, glossy glaze pooling darker in the recesses, fine crackle",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a carp swimming"
+    }
+   },
+   "picture": "celadon-relief-tile.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "silk-ribbon-embroidery",
+   "cat": "pixa-inventions",
+   "name": "Silk Ribbon Embroidery",
+   "style": "silk ribbon embroidery, raised loops and folds of soft silk ribbon forming every shape, pastel colors, small french knots, natural linen",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pansy flower"
+    }
+   },
+   "picture": "silk-ribbon-embroidery.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "majolica-painted",
+   "cat": "pixa-inventions",
+   "name": "Majolica Painted",
+   "style": "Italian majolica pottery painting, bright tin-glazed white with cobalt blue, lemon yellow and copper green brushwork, a glossy glaze",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pomegranate"
+    }
+   },
+   "picture": "majolica-painted.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
