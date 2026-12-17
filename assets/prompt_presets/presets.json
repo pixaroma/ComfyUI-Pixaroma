@@ -25661,6 +25661,70 @@
    }
   },
   {
+   "id": "marble-swirl-3d",
+   "cat": "pixa-inventions",
+   "name": "Marble Swirl 3D",
+   "style": "a cute rounded 3D render, every form made of polished swirled marble in pastel pink, mint and cream, glossy smooth finish, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an alpaca made of swirled pastel marble, the whole alpaca in view, on a plain soft pink backdrop"
+    }
+   },
+   "picture": "marble-swirl-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pastel-linocut",
+   "cat": "pixa-inventions",
+   "name": "Pastel Linocut",
+   "style": "a linocut print in soft pastel inks, bold carved lines and gouge marks, two or three overlapping pastel colors, paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a marmot sitting on a rock, the pastel linocut print filling the whole picture edge to edge"
+    }
+   },
+   "picture": "pastel-linocut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "metallic-gouache",
    "cat": "pixa-inventions",
    "name": "Metallic Gouache",
