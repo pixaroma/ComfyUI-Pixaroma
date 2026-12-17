@@ -24347,6 +24347,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "khokhloma-lacquer",
+   "cat": "pixa-inventions",
+   "name": "Khokhloma Lacquer",
+   "style": "Russian Khokhloma painting, every form lacquered in glossy gold with bold red and black curling leaves, berries and grass strokes, a rich warm folk look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a samovar, the whole samovar in view"
+    }
+   },
+   "picture": "khokhloma-lacquer.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "alebrije-painted-wood",
+   "cat": "pixa-inventions",
+   "name": "Alebrije Painted Wood",
+   "style": "a Mexican alebrije look, every form carved from wood and painted in vivid pink, turquoise, orange and lime with dense dots, zigzags and painted bands",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wombat, full body"
+    }
+   },
+   "picture": "alebrije-painted-wood.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "otomi-embroidery",
+   "cat": "pixa-inventions",
+   "name": "Otomi Embroidery",
+   "style": "Otomi embroidery, every form stitched in bold flat satin-stitch shapes of bright colors on plain white cotton cloth",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a yak, full body"
+    }
+   },
+   "picture": "otomi-embroidery.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "mola-applique",
+   "cat": "pixa-inventions",
+   "name": "Mola Applique",
+   "style": "a Panamanian mola, layered reverse applique of bright cut cloth, every form traced by many parallel colorful channels of red, orange, black and green fabric",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lemur, full body"
+    }
+   },
+   "picture": "mola-applique.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "sashiko-stitch",
+   "cat": "pixa-inventions",
+   "name": "Sashiko Stitch",
+   "style": "sashiko stitching, every form drawn in small even white running stitches on deep indigo cotton, crisp geometric stitch patterns",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a pagoda, the whole pagoda in view"
+    }
+   },
+   "picture": "sashiko-stitch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
