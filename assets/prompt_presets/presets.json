@@ -24539,6 +24539,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "birch-bark-craft",
+   "cat": "pixa-inventions",
+   "name": "Birch Bark Craft",
+   "style": "every form crafted from curled white birch bark with dark natural marks, simple craft stitching, warm rustic light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an ermine, full body"
+    }
+   },
+   "picture": "birch-bark-craft.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "photogram-glow",
+   "cat": "pixa-inventions",
+   "name": "Photogram Glow",
+   "style": "a photogram, every form appearing as glowing white and soft grey translucent shapes on deep black photographic paper, a cameraless darkroom look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ginkgo leaf"
+    }
+   },
+   "picture": "photogram-glow.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
