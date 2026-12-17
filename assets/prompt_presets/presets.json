@@ -18231,6 +18231,7 @@
      "default": "a stylish woman in a wide-brimmed hat and a long white coat, half-length"
     }
    },
+   "picture": "elegant-flat-painting.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -18248,8 +18249,167 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
+   }
+  },
+  {
+   "id": "pink-and-navy-gouache",
+   "cat": "pixa-paintings",
+   "name": "Pink and Navy Gouache",
+   "style": "a charming modern gouache illustration, flat matte brushstrokes with visible streaks, simple naive shapes, small playful decorative details, candy pink, deep navy blue, golden yellow and soft coral colors, clean white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an okapi with a little golden crown among tall flowers, the whole animal in view"
+    }
    },
-   "picture": "elegant-flat-painting.avif"
+   "picture": "pink-and-navy-gouache.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dusty-eastern-painting",
+   "cat": "pixa-paintings",
+   "name": "Dusty Eastern Painting",
+   "style": "an elegant painting mixing realistic oil detail with loose eastern ink brushwork, soft misty empty space, dry brush marks and faint plaster texture, warm taupe, dusty beige and charcoal with muted brick red accents, gentle diffused light, refined poetic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a water buffalo standing in shallow misty water, the whole animal in view"
+    }
+   },
+   "picture": "dusty-eastern-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bold-brush-primary",
+   "cat": "pixa-paintings",
+   "name": "Bold Brush Primary",
+   "style": "a bold contemporary painted illustration, big rough dry brush strokes, paint streaks and speckles, simple flat cut shapes with no outlines, bright red, sky blue, sunny yellow, soft pink and black on white, fresh joyful energy",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cassowary in colorful socks, full body"
+    }
+   },
+   "picture": "bold-brush-primary.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "misty-jade-painting",
+   "cat": "pixa-paintings",
+   "name": "Misty Jade Painting",
+   "style": "a dreamy digital painting with loose visible brush strokes and splashes, soft hazy edges that dissolve into pale mist, a few sharp precise details, cool jade green, pale turquoise and soft ivory with tiny accents of coral red, bright diffused light, quiet poetic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a kneeling archer in a long robe drawing a bow, full body"
+    }
+   },
+   "picture": "misty-jade-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "scratchy-naive-painting",
+   "cat": "pixa-paintings",
+   "name": "Scratchy Naive Painting",
+   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, periwinkle blue, ochre yellow, dusty pink, warm grey and solid black, uneven handmade edges, quiet quirky mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sleepy yak in a blue sweater, the whole animal in view"
+    }
+   },
+   "picture": "scratchy-naive-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   },
   {
    "id": "game-concept-sketch",
@@ -19084,6 +19244,38 @@
    }
   },
   {
+   "id": "gunmetal-illustration",
+   "cat": "pixa-drawings",
+   "name": "Gunmetal Illustration",
+   "style": "a sleek stylized illustration with the whole subject made of smooth polished gunmetal, sharply sculpted flowing edges, strong silver highlights, black to silver tones only, white background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a leaping black panther sculpted from polished metal, the whole animal in view with white space around it"
+    }
+   },
+   "picture": "gunmetal-illustration.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "antique-colored-engraving",
    "cat": "pixa-drawings",
    "name": "Antique Colored Engraving",
@@ -19256,6 +19448,70 @@
     }
    },
    "picture": "gothic-hatched-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "rough-concept-pencil",
+   "cat": "pixa-drawings",
+   "name": "Rough Concept Pencil",
+   "style": "a rough concept art drawing, loose searching charcoal pencil lines with visible construction strokes, quick hatching, expressive crooked shapes full of small invented details, a light sepia wash with soft pale highlights, textured warm tan paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a giant tortoise carrying a small wooden village on its shell, the whole tortoise in view"
+    }
+   },
+   "picture": "rough-concept-pencil.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "red-and-blue-crayon-pencil",
+   "cat": "pixa-drawings",
+   "name": "Red and Blue Crayon Pencil",
+   "style": "a colored pencil illustration with dense visible strokes and rough paper grain, simple calm shapes without outlines, strong warm red against deep dusty blue with soft cream yellow light, quiet nostalgic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a hoopoe sitting on a wooden post, the whole bird in view"
+    }
+   },
+   "picture": "red-and-blue-crayon-pencil.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -19736,6 +19992,166 @@
     }
    },
    "picture": "whimsical-painted-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "autumn-mint-cartoon",
+   "cat": "pixa-storybook",
+   "name": "Autumn Mint Cartoon",
+   "style": "a whimsical cartoon illustration, thin reddish brown outlines, soft flat shading, warm orange and red colors against pale mint, distance fading to pale mint",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little badger mailman with a big letter bag, full body, standing between orange autumn bushes"
+    }
+   },
+   "picture": "autumn-mint-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "cozy-picture-cartoon",
+   "cat": "pixa-storybook",
+   "name": "Cozy Picture Cartoon",
+   "style": "a cozy painted cartoon illustration, soft rounded slightly stretched shapes, smooth digital gouache with light dry brush texture, fine loose line accents, fresh leafy greens, creamy whites and warm red accents, gentle sunny daylight, friendly peaceful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a mole in round glasses watering tomatoes in front of a cozy cottage, full body"
+    }
+   },
+   "picture": "cozy-picture-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "rosy-ink-watercolor",
+   "cat": "pixa-storybook",
+   "name": "Rosy Ink Watercolor",
+   "style": "a tender hand-painted watercolor illustration, fine reddish brown ink lines, soft transparent washes that bloom into the paper, lots of small natural details, muted sage green, coral red and warm cream colors, light rosy tints, airy white cloudy background fading to bare paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a baby stoat in a knitted bonnet holding a wild strawberry, half-length"
+    }
+   },
+   "picture": "rosy-ink-watercolor.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "vintage-meadow-pencil",
+   "cat": "pixa-storybook",
+   "name": "Vintage Meadow Pencil",
+   "style": "a charming retro colored pencil and gouache illustration, scratchy layered pencil strokes on every surface, slightly crooked playful shapes, grainy paper texture, muted mint green, tomato red, mustard yellow and soft pink, warm nostalgic mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a porcupine in colorful trousers carrying a bunch of wild flowers, full body"
+    }
+   },
+   "picture": "vintage-meadow-pencil.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "blue-and-honey-pastel",
+   "cat": "pixa-storybook",
+   "name": "Blue and Honey Pastel",
+   "style": "a warm hand-painted illustration, thin dark pencil outlines, visible pastel and dry brush strokes, soft rounded shapes, only two color families, dusty teal blue and golden honey yellow, gentle glowing light, cozy wistful mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wombat in a yellow raincoat holding a small lantern, full body"
+    }
+   },
+   "picture": "blue-and-honey-pastel.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -20428,17 +20844,18 @@
    }
   },
   {
-   "id": "neon-glow-toon",
+   "id": "bold-ink-animal-cartoon",
    "cat": "pixa-cartoon",
-   "name": "Neon Glow Toon",
-   "style": "a stylized cartoon illustration, smooth simplified shapes with soft airbrushed volume, glowing hot pink light against deep purple shadows, crisp light edges, pure black background",
+   "name": "Bold Ink Animal Cartoon",
+   "style": "a funny expressive cartoon illustration, simple exaggerated shapes, rough black ink outlines, light scratchy hatching, flat burnt orange and brown colors with soft shading, cream paper with faint beige paint patches",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cool young DJ with headphones around his neck, arms crossed, half-length"
+     "default": "a grumpy cartoon warthog with big white eyes and a messy mane, the whole head in view with space around it"
     }
    },
+   "picture": "bold-ink-animal-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -20456,8 +20873,263 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
+   }
+  },
+  {
+   "id": "neon-glow-toon",
+   "cat": "pixa-cartoon",
+   "name": "Neon Glow Toon",
+   "style": "a stylized cartoon illustration, smooth simplified shapes with soft airbrushed volume, glowing hot pink light against deep purple shadows, crisp light edges, pure black background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cool young DJ with headphones around his neck, arms crossed, half-length"
+    }
    },
-   "picture": "neon-glow-toon.avif"
+   "picture": "neon-glow-toon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "weathered-comic-grotesque",
+   "cat": "pixa-cartoon",
+   "name": "Weathered Comic Grotesque",
+   "style": "a detailed European comic illustration, fine dark ink lines, weathered painted textures, bone cream, dusty blue and coral red colors, hard directional shadows, plain pale cream background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old wrinkled traveling merchant with a huge backpack full of pots, crouching, full body"
+    }
+   },
+   "picture": "weathered-comic-grotesque.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "crisp-blue-anime",
+   "cat": "pixa-cartoon",
+   "name": "Crisp Blue Anime",
+   "style": "a crisp anime illustration, confident dark brown outlines with varied thickness, clean cel shading with two flat tones, sharp cream highlights, bright cobalt blue and violet shadows, warm cream and orange accents, lively hand-drawn details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young mechanic with goggles on her head holding a big wrench, half-length"
+    }
+   },
+   "picture": "crisp-blue-anime.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "gloomy-ink-cartoon",
+   "cat": "pixa-cartoon",
+   "name": "Gloomy Ink Cartoon",
+   "style": "a gloomy dry-humor cartoon illustration, rough loose black ink outlines, heavy solid black shadows, scratchy hatching, crooked stretched shapes, flat muted slate grey, dusty mauve and pale bone colors with small wine red accents",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tired pelican with droopy eyes standing on a wooden post, the whole bird in view"
+    }
+   },
+   "picture": "gloomy-ink-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "red-and-teal-street-ink",
+   "cat": "pixa-cartoon",
+   "name": "Red and Teal Street Ink",
+   "style": "an energetic street art illustration, bold brushy black ink lines, rough splashes and drips, dynamic distorted shapes, strict palette of bright red, teal, black and off-white, flat screen print color with gritty texture, loud rebellious mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a shouting drummer with wild hair hitting a drum, half-length"
+    }
+   },
+   "picture": "red-and-teal-street-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "classic-cel-anime-film",
+   "cat": "pixa-cartoon",
+   "name": "Classic Cel Anime Film",
+   "style": "a classic hand-drawn anime film look, thin clean outlines, flat cel colors with one simple shadow tone, richly painted gouache scenery, big soft white clouds, natural greens, sky blue and warm brick red, calm nostalgic daylight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old paddle steamer boat crossing a calm lake under big clouds"
+    }
+   },
+   "picture": "classic-cel-anime-film.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "polished-cartoon-realism",
+   "cat": "pixa-cartoon",
+   "name": "Polished Cartoon Realism",
+   "style": "a polished digital painting that mixes cartoon shapes with realistic light, fine dark contour lines, rich detailed shading, glossy highlights, natural warm browns, soft greens and cool blue shadows, crisp volume, bright clear light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a cheerful old cobbler with a huge moustache holding a leather boot, half-length"
+    }
+   },
+   "picture": "polished-cartoon-realism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "bold-blue-red-mascot-ink",
+   "cat": "pixa-cartoon",
+   "name": "Bold Blue Red Mascot Ink",
+   "style": "a bold cartoon illustration with thick confident black outlines, crisp cel shading with sharp shiny highlights, energetic curves, saturated royal blue and deep red with clean white, plain white background, powerful polished look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a roaring hippo, the whole animal in view"
+    }
+   },
+   "picture": "bold-blue-red-mascot-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   },
   {
    "id": "cute-folk-flat-portrait",
@@ -21047,6 +21719,7 @@
      "default": "a confident singer with curly hair and big round sunglasses, head and shoulders"
     }
    },
+   "picture": "hot-magenta-night.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -21064,8 +21737,7 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
-   },
-   "picture": "hot-magenta-night.avif"
+   }
   },
   {
    "id": "clean-teal-portrait",
@@ -21079,6 +21751,7 @@
      "default": "a young man with red curly hair in a navy sweater holding a white cat, half-length"
     }
    },
+   "picture": "clean-teal-portrait.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -21096,8 +21769,7 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
-   },
-   "picture": "clean-teal-portrait.avif"
+   }
   },
   {
    "id": "maya-stone-carving",
@@ -22048,6 +22720,7 @@
      "default": "a stout dwarf blacksmith with a huge hammer and a leather apron, full body"
     }
    },
+   "picture": "chunky-fantasy-game-art.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -22065,8 +22738,7 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
-   },
-   "picture": "chunky-fantasy-game-art.avif"
+   }
   },
   {
    "id": "low-poly-game-prop",
@@ -22080,6 +22752,7 @@
      "default": "a fantasy war hammer with a leather wrapped handle, the whole hammer in view"
     }
    },
+   "picture": "low-poly-game-prop.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -22097,8 +22770,39 @@
      "t2i": "works",
      "date": "2026-12-16"
     }
+   }
+  },
+  {
+   "id": "soft-coral-3d-toy",
+   "cat": "pixa-3d-and-games",
+   "name": "Soft Coral 3D Toy",
+   "style": "a cute polished 3D render, smooth matte clay and soft plastic materials, rounded puffy simplified shapes, warm soft studio light with gentle glow and delicate shadows, coral red, blush pink and cream with small lavender blue accents, clean pastel background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a little round submarine with big windows, the whole submarine in view"
+    }
    },
-   "picture": "low-poly-game-prop.avif"
+   "picture": "soft-coral-3d-toy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   },
   {
    "id": "neon-vector-emblem",
@@ -22645,6 +23349,102 @@
    }
   },
   {
+   "id": "simple-red-accent-flat",
+   "cat": "pixa-flat-and-vector",
+   "name": "Simple Red Accent Flat",
+   "style": "a simple friendly flat illustration, clean rounded shapes without outlines, tiny hand-drawn line details, light speckled grain texture, bright tomato red and orange accents with soft black and cream, plain white background, sweet minimal look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a happy corgi in a yellow raincoat, standing, the whole dog in view"
+    }
+   },
+   "picture": "simple-red-accent-flat.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "geometric-red-and-black",
+   "cat": "pixa-flat-and-vector",
+   "name": "Geometric Red and Black",
+   "style": "a bold geometric graphic illustration, thick clean black lines with even width, simplified angular shapes, flat bright red, black and white only, fine stipple dots for shading, plain white background, modern logo-like clarity",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a donkey sitting upright, front view, the whole animal in view"
+    }
+   },
+   "picture": "geometric-red-and-black.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "coral-grain-vector",
+   "cat": "pixa-flat-and-vector",
+   "name": "Coral Grain Vector",
+   "style": "a polished modern vector illustration, smooth simplified curved shapes without outlines, soft grainy gradients for shading, coral pink, peach and cream with deep charcoal navy contrast, a few simple circles and rounded shapes as accents, warm clean pale background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a smiling gardener with a big watering can among round pink bushes, full body"
+    }
+   },
+   "picture": "coral-grain-vector.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "ornate-ink-emblem",
    "cat": "pixa-prints-and-crafts",
    "name": "Ornate Ink Emblem",
@@ -22945,6 +23745,230 @@
     }
    },
    "picture": "black-and-coral-folk.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "black-and-vermilion-print",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Black and Vermilion Print",
+   "style": "a high contrast hand-printed illustration, dense black ink with fine carved lines and dry brush texture, flat light grey shapes for shadows, one single vermilion orange accent color used sparingly, lots of clean off-white paper, strong simple composition",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a vulture on a bare branch, the whole bird in view, on a plain off-white background"
+    }
+   },
+   "picture": "black-and-vermilion-print.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "modern-ukiyo-e-ink",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Modern Ukiyo-e Ink",
+   "style": "a modern ukiyo-e illustration, thin confident dark ink outlines with varied weight, flat muted colors with a few soft folds of shading, tan, olive, slate blue and bone white, small deep red accents, plain warm parchment paper, elegant restrained mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tanuki walking with a paper lantern beside a twisted pine tree, full body"
+    }
+   },
+   "picture": "modern-ukiyo-e-ink.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "orange-and-navy-linocut",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Orange and Navy Linocut",
+   "style": "a two-color linocut print illustration, navy blue and bright orange ink on warm cream paper, bold hand-carved parallel lines that follow the form, rough imperfect ink texture, simplified strong shapes, no shading tones, only carved lines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a kookaburra sitting on a leafy branch, the whole bird in view"
+    }
+   },
+   "picture": "orange-and-navy-linocut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "indigo-flame-poster-art",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Indigo Flame Poster Art",
+   "style": "a dramatic screen print style illustration, dense flowing ink lines like carved wood, swirling shapes full of movement, deep indigo blue against glowing golden orange and peach, cream highlights, rich flat layered colors, intense mythical mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sailing ship riding giant swirling waves, the whole ship in view"
+    }
+   },
+   "picture": "indigo-flame-poster-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "retro-garden-print",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Retro Garden Print",
+   "style": "a vintage style printed illustration, bold black brush ink with lively textured lines, flat offset colors, soft sage green, coral pink, butter yellow and cream, tiny flowers and stars as small accents, grainy aged paper, sweet but slightly spooky mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a possum playing a banjo, full body"
+    }
+   },
+   "picture": "retro-garden-print.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "vintage-night-woodblock",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Vintage Night Woodblock",
+   "style": "a vintage woodblock print illustration with detailed engraved ink lines, realistic drawing with flat printed tones, strong black shadows, deep indigo blue, faded tan and warm cream with muted rust orange accents, aged paper grain, cinematic seventies mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "an old clockmaker holding a pocket watch, half-length"
+    }
+   },
+   "picture": "vintage-night-woodblock.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "indigo-dash-linocut",
+   "cat": "pixa-prints-and-crafts",
+   "name": "Indigo Dash Linocut",
+   "style": "a one-color linocut print illustration, deep indigo blue ink on warm cream paper, every surface filled with small carved dashes, dots and leaf-like marks, strong simple shapes, flat light without grey tones, charming handmade look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lemur sitting on a branch, the whole animal in view"
+    }
+   },
+   "picture": "indigo-dash-linocut.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
