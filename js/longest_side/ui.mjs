@@ -98,6 +98,13 @@ export function injectCSS() {
     .pix-ls-band.parked {
       position: absolute; inset: 0; height: auto;
     }
+    /* Another pack (comfyui-cable-management) can move every node's outputs to the
+       bottom: the slot block has no box then and the band covered the whole node.
+       It becomes an ordinary row under the input instead. Why not core's layout
+       here, like the other nodes: js/slot_layout/index.js. */
+    body.cablemanagement-layout .pix-ls-band.parked {
+      position: relative; inset: auto; flex: none;
+    }
 
     /* Every surface is a semi-transparent WHITE overlay, never a fixed dark
        grey, so the controls still read correctly when the node is recoloured
