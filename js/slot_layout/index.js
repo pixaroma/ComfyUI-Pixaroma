@@ -23,7 +23,7 @@
 // the original picture instead of the resized one, with nothing to show it. So its
 // outputs go to the bottom like everywhere else and its top row becomes an ordinary
 // row under the input (the rule is in js/longest_side/ui.mjs). Any node with an input
-// dot on an output's row: same choice.
+// dot on an output's row: same choice (Prompt Each, in js/prompt_each/ui.mjs).
 //
 // A NEW node that puts a control beside or on the output dots: add its class here.
 // Core's own block is `display:flex`, its columns `order:0` (frontend 1.61).

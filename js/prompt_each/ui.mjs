@@ -99,6 +99,17 @@ const CSS = `
   z-index: 2;
 }
 .pix-each-band.floated > * { pointer-events: auto; }
+/* Another pack (comfyui-cable-management) can move every node's outputs to the
+   bottom in Nodes 2.0: two thirds of the dead space is gone and the band landed on
+   the title. There it is ONE line, beside the text input's label (a row of its own
+   pushed the buttons below onto the outputs). 23 = that row's centre, measured.
+   Why not core's layout here, like other nodes: js/slot_layout/index.js. */
+body.cablemanagement-layout .lg-node .pix-each-band.floated {
+  flex-direction: row; gap: 6px;
+  top: -23px !important; left: 46px !important;
+  max-width: calc(100% - 58px) !important;
+}
+body.cablemanagement-layout .lg-node .floated .pix-each-count { flex-shrink: 1; min-width: 0; white-space: nowrap; }
 
 /* Copy and Paste ride in the band, so the two occasional actions cost no height
    and the main row is left to the three buttons people know from Prompt Stack. */
