@@ -26971,6 +26971,134 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pop-up-book",
+   "cat": "pixa-inventions",
+   "name": "Pop-Up Book",
+   "style": "a pop-up book scene, every form cut from colored card and folded to stand up from the open pages, layered paper depth, soft warm light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a waterfall made of folded colored card standing up from an open book, the whole book in view, on a plain warm backdrop"
+    }
+   },
+   "picture": "pop-up-book.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "watercolor-toy-3d",
+   "cat": "pixa-inventions",
+   "name": "Watercolor Toy 3D",
+   "style": "a cute rounded 3D render softly painted with transparent watercolor washes, bleeding edges and paper texture on every form, light airy colors",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chubby toy kayak seen from the side at a low angle with a soft shadow under it, its rounded surface painted with watercolor washes, the whole kayak in view, on a plain white backdrop"
+    }
+   },
+   "picture": "watercolor-toy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "marzipan-3d",
+   "cat": "pixa-inventions",
+   "name": "Marzipan 3D",
+   "style": "every form shaped from soft matte marzipan in pastel colors, smooth rounded surfaces with a fine sugar dusting, a sweet bakery feel, soft daylight",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a carrot made of marzipan, the whole carrot in view, on a plain pink backdrop"
+    }
+   },
+   "picture": "marzipan-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "kaleidoscope-glass",
+   "cat": "pixa-inventions",
+   "name": "Kaleidoscope Glass",
+   "style": "a kaleidoscope view, the image repeated in mirrored symmetrical glass fragments, bright jewel colors, sharp reflections radiating from the center",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a kiwi fruit cut in half"
+    }
+   },
+   "picture": "kaleidoscope-glass.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
