@@ -24893,6 +24893,38 @@
    }
   },
   {
+   "id": "mochi-squishy-3d",
+   "cat": "pixa-inventions",
+   "name": "Mochi Squishy 3D",
+   "style": "every form a soft squishy mochi-like 3D shape, smooth matte powdery surface, gently squashed rounded curves, soft pastel pink, mint and cream, cozy soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chinchilla shaped as a soft squishy mochi toy, the whole chinchilla in view, on a plain pastel pink backdrop"
+    }
+   },
+   "picture": "mochi-squishy-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "ink-in-water",
    "cat": "pixa-inventions",
    "name": "Ink in Water",
@@ -24944,6 +24976,70 @@
     },
     "flux2-klein": {
      "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "satin-ribbon-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Satin Ribbon Sculpture",
+   "style": "every form shaped from folded and looped glossy satin ribbons, soft pastel pink, peach and ivory, a smooth sheen, delicate loops and curls",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chick shaped from folded glossy pastel satin ribbon, the whole chick in view, on a plain cream backdrop"
+    }
+   },
+   "picture": "satin-ribbon-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "spun-sugar-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Spun Sugar Sculpture",
+   "style": "every form spun from delicate sugar threads, glassy golden caramel strands, translucent and glowing, fine lacy webs",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a camellia flower spun from delicate golden sugar threads, the whole flower in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "spun-sugar-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
      "date": "2026-12-16"
     },
     "ming-0.2": {
