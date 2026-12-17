@@ -24733,6 +24733,38 @@
    }
   },
   {
+   "id": "kalamkari-textile",
+   "cat": "pixa-inventions",
+   "name": "Kalamkari Textile",
+   "style": "Kalamkari hand-painted textile, fine black outlines filled with natural madder red, indigo and ochre dyes on off-white cotton, ornate floral details",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "one large ripe mango with two leaves hand-painted on off-white cotton, the whole mango in view, plain cloth around it"
+    }
+   },
+   "picture": "kalamkari-textile.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "ndebele-geometric",
    "cat": "pixa-inventions",
    "name": "Ndebele Geometric",
