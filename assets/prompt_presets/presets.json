@@ -23771,6 +23771,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "shibori-indigo",
+   "cat": "pixa-inventions",
+   "name": "Shibori Indigo",
+   "style": "shibori tie-dye in deep indigo blue on white cotton, soft blurred folded and bound resist patterns, a hand-dyed fabric look",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a fawn standing, full body"
+    }
+   },
+   "picture": "shibori-indigo.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "watercolor-origami",
+   "cat": "pixa-inventions",
+   "name": "Watercolor Origami",
+   "style": "watercolor-painted origami, every form folded from paper with crisp creases and flat facets, soft watercolor washes bleeding across the folds",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a piglet, full body"
+    }
+   },
+   "picture": "watercolor-origami.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
