@@ -26587,6 +26587,198 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "neon-linocut",
+   "cat": "pixa-inventions",
+   "name": "Neon Linocut",
+   "style": "a linocut print with bold hand-carved lines in glowing neon pink and electric blue ink on deep black paper, rough cut texture, high contrast",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small clownfish, the whole fish in view, on a plain black backdrop"
+    }
+   },
+   "picture": "neon-linocut.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "watercolor-cubism",
+   "cat": "pixa-inventions",
+   "name": "Watercolor Cubism",
+   "style": "a cubist composition painted in loose transparent watercolor, faceted overlapping planes with soft bleeding edges, fresh bright colors on white paper",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ukulele, the whole ukulele in view"
+    }
+   },
+   "picture": "watercolor-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-clay-3d",
+   "cat": "pixa-inventions",
+   "name": "Neon Clay 3D",
+   "style": "a cute rounded 3D render, every form made of soft matte clay in deep night blues and purples with glowing neon pink and cyan edges, a dark moody background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a biplane made of clay with glowing neon edges, the whole biplane in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "neon-clay-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "glazed-ceramic-cubism",
+   "cat": "pixa-inventions",
+   "name": "Glazed Ceramic Cubism",
+   "style": "a cubist sculpture made of glossy glazed ceramic, bold faceted planes in cobalt, ochre and cream glazes, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chipmunk made of glazed ceramic, the whole chipmunk in view, on a plain cream backdrop"
+    }
+   },
+   "picture": "glazed-ceramic-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "folk-glass-painting",
+   "cat": "pixa-inventions",
+   "name": "Folk Glass Painting",
+   "style": "a naive folk painting on glass, bold black outlines, flat bright red, blue, yellow and green colors, a glossy glass sheen, charming simple shapes",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bunch of purple grapes with green vine leaves, the whole bunch in view"
+    }
+   },
+   "picture": "folk-glass-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "rainbow-scratch-art",
+   "cat": "pixa-inventions",
+   "name": "Rainbow Scratch Art",
+   "style": "thin lines scratched through a black coating to reveal bright rainbow colors underneath, crisp etched linework on black, a playful craft feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a nautilus shell made of bright red, orange, yellow, green and blue scratched lines, the whole shell in view, on a plain black backdrop"
+    }
+   },
+   "picture": "rainbow-scratch-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
