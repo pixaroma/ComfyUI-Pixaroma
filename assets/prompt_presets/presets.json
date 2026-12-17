@@ -25917,6 +25917,38 @@
    }
   },
   {
+   "id": "neon-origami",
+   "cat": "pixa-inventions",
+   "name": "Neon Origami",
+   "style": "every form folded from paper like origami, crisp creases glowing with neon pink and cyan light along each fold, deep dark background",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a wallaby folded from paper like origami with glowing neon pink and cyan creases, the whole wallaby in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "neon-origami.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "fails",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "speckled-grain-3d",
    "cat": "pixa-inventions",
    "name": "Speckled Grain 3D",
