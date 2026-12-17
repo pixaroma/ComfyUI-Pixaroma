@@ -16674,7 +16674,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rickety wooden windmill on a hill, on a plain grey background"
+     "default": "a rickety wooden stilt house over a swamp, on a plain grey background"
     }
    },
    "picture": "scratchy-ink-concept.avif",
@@ -17026,7 +17026,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cat sitting and looking straight ahead"
+     "default": "a duck standing and looking straight ahead"
     }
    },
    "picture": "cubist-marker-doodle.avif",
@@ -19845,7 +19845,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a quirky giraffe with a long wobbly neck, full body, on a warm peach backdrop"
+     "default": "a quirky tapir with a long wobbly snout, full body, on a warm peach backdrop"
     }
    },
    "picture": "handmade-clay-creature.avif",
@@ -19973,7 +19973,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hedgehog carrying a basket of mushrooms, full body"
+     "default": "a mole carrying a basket of radishes, full body"
     }
    },
    "picture": "risograph-gouache-storybook.avif",
@@ -20005,7 +20005,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tiny treehouse with a rope ladder, the whole treehouse in view"
+     "default": "a tiny felt beehive on a little hill of felt flowers, the beehive big in the middle, the whole scene in view"
     }
    },
    "picture": "tiny-felt-diorama.avif",
@@ -20101,7 +20101,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a round little penguin, the whole penguin in view, on a pale blue backdrop"
+     "default": "a round little wren, the whole bird in view, on a pale blue backdrop"
     }
    },
    "picture": "glazed-porcelain-look.avif",
@@ -20229,7 +20229,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a peacock with its tail fanned out, full body"
+     "default": "a bird of paradise with its long tail feathers, full body"
     }
    },
    "picture": "glowing-stained-glass.avif",
@@ -20613,7 +20613,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a plump robin on a branch, full body"
+     "default": "a plump bullfinch on a branch, full body"
     }
    },
    "picture": "fuzzy-felted-wool.avif",
@@ -26789,7 +26789,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a nautilus shell made of bright red, orange, yellow, green and blue scratched lines, the whole shell in view, on a plain black backdrop"
+     "default": "a big firework burst made of bright red, orange, yellow, green and blue scratched lines, the whole burst in view, on a plain black backdrop"
     }
    },
    "picture": "rainbow-scratch-art.avif",
@@ -26981,7 +26981,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a branch of ripe cherries"
+     "default": "a still life of a teapot, a fig and a cup on a table"
     }
    },
    "picture": "ink-wash-cubism.avif",
