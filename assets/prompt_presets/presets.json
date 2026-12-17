@@ -23933,6 +23933,70 @@
    }
   },
   {
+   "id": "coral-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Coral Sculpture",
+   "style": "carved from porous coral stone in coral pink and peach, tiny branching coral growths along every edge, soft diffused light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a chess knight piece"
+    }
+   },
+   "picture": "coral-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "feather-sculpture",
+   "cat": "pixa-inventions",
+   "name": "Feather Sculpture",
+   "style": "every form covered in soft layered feathers that follow its shapes, fluffy plumes in pastel pink, cream and sky blue, a delicate airy texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a teddy bear sitting"
+    }
+   },
+   "picture": "feather-sculpture.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "pietra-dura",
    "cat": "pixa-inventions",
    "name": "Pietra Dura",
