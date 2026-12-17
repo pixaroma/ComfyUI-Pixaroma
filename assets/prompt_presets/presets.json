@@ -23931,6 +23931,70 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "pietra-dura",
+   "cat": "pixa-inventions",
+   "name": "Pietra Dura",
+   "style": "Florentine pietra dura, every form inlaid from polished colored stones set into glossy black marble, crisp fitted stone edges, natural stone veining",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a lily on its stem"
+    }
+   },
+   "picture": "pietra-dura.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "dichroic-glass",
+   "cat": "pixa-inventions",
+   "name": "Dichroic Glass",
+   "style": "every form made of dichroic glass, colors shifting from teal to magenta and gold, glossy layered glass edges, glowing reflections",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a squid, the whole squid in view"
+    }
+   },
+   "picture": "dichroic-glass.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
