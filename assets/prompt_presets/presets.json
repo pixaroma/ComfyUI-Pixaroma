@@ -25789,6 +25789,38 @@
    }
   },
   {
+   "id": "crayon-clay-3d",
+   "cat": "pixa-inventions",
+   "name": "Crayon Clay 3D",
+   "style": "every form a cute rounded clay toy scribbled all over with waxy crayon strokes, bright primary colors, soft studio light",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a zeppelin made of clay with crayon scribbles, the whole zeppelin in view, on a plain cream backdrop"
+    }
+   },
+   "picture": "crayon-clay-3d.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
    "id": "halftone-toy-3d",
    "cat": "pixa-inventions",
    "name": "Halftone Toy 3D",
