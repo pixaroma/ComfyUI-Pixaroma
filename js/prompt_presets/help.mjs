@@ -6,7 +6,7 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "What it does",
       body:
-        "About 670 ready prompts in 20 categories: art styles (painting, drawing, illustration, 3D, comics, "
+        "About 900 ready prompts in 20 categories: art styles (painting, drawing, illustration, 3D, comics, "
         + "posters and more), photo looks, edit prompts (restore an old photo, change the season, remove "
         + "an object, product shots), Pixa Moodboard (looks we found and liked, each turned into a style "
         + "that works on any subject) and Pixa Inventions (new looks we made up by mixing styles, colors and "
