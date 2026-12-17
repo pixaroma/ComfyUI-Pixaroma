@@ -65,6 +65,14 @@ export function makeSnap(p) {
   };
 }
 
+// The node's own copy, taken with the first thing the user does on it, whatever that is (12-17: a fresh node where only
+// the Subject was typed had none, so a later improvement of the style changed the saved workflow's prompt without the
+// "newer version" bar). Called right before a write that happens anyway, never on load or render (VC#18).
+export function keepSnap(st) {
+  if (!st.snap || st.snap.id !== st.id) st.snap = makeSnap(findPreset(st.id)) || st.snap;
+  return st;
+}
+
 // The boxes' examples, with the backdrop an example subject ends in moved to the Background box (splitBackdrop). Not
 // for a preset whose Edit text shows the subject: that mode has no Background box, so the backdrop would be lost.
 export function boxDefs(fdefs, editTpl) {

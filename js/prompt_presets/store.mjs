@@ -8,6 +8,7 @@ import * as SHARED from "../shared/index.mjs";   // `* as`: a stale cached modul
 
 let LIB = null;          // { ours, user, userError }
 let loading = null;
+let retryMs = 2000, retryTimer = 0;
 let merged = null;       // cache of the merged view, dropped on every change
 const listeners = new Set();
 const RECENT_KEY = "pixaroma.promptPresets.recent";
@@ -36,16 +37,23 @@ function changed() {
 }
 
 export function loadLibrary(force = false) {
-  if (LIB && !force) return Promise.resolve(LIB);
+  if (LIB && !LIB.failed && !force) return Promise.resolve(LIB);
   if (loading) return loading;
   loading = (async () => {
     try {
       const r = await api.fetchApi("/pixaroma/api/prompt_presets", { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
+      retryMs = 2000;
       LIB = { ours: j.ours || { categories: [], presets: [] }, user: j.user || emptyUser(), userError: !!j.userError };
     } catch (e) {
       console.error("Pixaroma.PromptPresets: library load failed", e);
       if (!LIB) LIB = { ours: { categories: [], presets: [] }, user: emptyUser(), userError: false, failed: true };
+      // One lost request must not leave every node empty until a page reload: ask again, 2 s, 4 s ... 60 s apart
+      if (LIB.failed && !retryTimer) {
+        retryTimer = setTimeout(() => { retryTimer = 0; if (LIB?.failed) loadLibrary(); }, retryMs);
+        retryMs = Math.min(60000, retryMs * 2);
+      }
     } finally {
       loading = null;
     }
@@ -61,6 +69,15 @@ function emptyUser() {
 }
 
 // ---- the merged view ---------------------------------------------------------------------
+// = the TESTED template of our own categories (medium first; prompt-presets.md #17): a new category of yours, and one
+// of ours that an update took away while presets of yours are still in it
+export const T2I_NEW = "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.";
+export const EDIT_NEW = "Turn this picture into {style}. Keep the subject, the pose and the composition.";
+export const SUBJ_NEW = "a red fox sitting in the snow";
+
+// "retro-eras" -> "Retro Eras": the name of a category that is gone is in no file any more
+const nameFromId = (id) => (id.startsWith("u-") ? "My presets" : id.split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") || id);
+
 function build() {
   if (merged) return merged;
   const ours = LIB?.ours || { categories: [], presets: [] };
@@ -89,11 +106,31 @@ function build() {
   const add = (p) => { presets.push(p); byId.set(p.id, p); };
   for (const p of ours.presets || []) {
     const e = edits.get(p.id);
-    const base = e ? { ...p, ...e, id: p.id, cat: e.cat || p.cat, src: "edited", ours: p,
+    const base = e ? { ...p, ...e, id: p.id, cat: catById.has(e.cat) ? e.cat : p.cat, src: "edited", ours: p,
+      text: e.text,   // THEIR own texts or none: an emptied "Own text" must not bring ours back
       outdated: (e.base_rev || 0) < (p.rev || 1) } : { ...p, src: "ours" };
     add(base);
   }
-  for (const p of user.presets || []) if (!p.replaces && catById.has(p.cat)) add({ ...p, src: "mine" });
+  // Nothing of THEIRS may vanish when an update drops a preset or a category of ours (12-17). An edited copy whose
+  // original is gone stays an edited copy (the file keeps `replaces`: without it the server refuses the id and the
+  // preset would be lost), marked `orphan`. A category that is gone comes back under its old id, in Mine, with the
+  // general template. Not while our own list is empty (a broken presets.json): then everything would look orphaned,
+  // so only their own presets in their own categories are shown.
+  const keepCat = (id) => {
+    if (catById.has(id)) return;
+    const o = tov[id] || {};
+    const cc = { id, name: nameFromId(id), group: "Mine", src: "lost", edited: !!tov[id], hidden: hidden.has("cat:" + id),
+      templates: { t2i: typeof o.t2i === "string" ? o.t2i : T2I_NEW, edit: typeof o.edit === "string" ? o.edit : EDIT_NEW },
+      fields: { subject: { label: "Subject", default: SUBJ_NEW } } };
+    cats.push(cc); catById.set(id, cc);
+  };
+  const haveOurs = presets.length > 0;
+  for (const p of user.presets || []) {
+    if (p.replaces && byId.has(p.replaces)) continue;
+    if (!haveOurs && (p.replaces || !catById.has(p.cat))) continue;
+    keepCat(p.cat);
+    add(p.replaces ? { ...p, id: p.replaces, src: "edited", orphan: true } : { ...p, src: "mine" });
+  }
   for (const p of presets) {
     p.hidden = hidden.has(p.id);
     p.fav = favs.has(p.id);
@@ -237,7 +274,8 @@ let saving = Promise.resolve();
 // two quick clicks never send the same rev twice.
 export function saveUser(mutate) {
   const run = async () => {
-    if (!LIB) await loadLibrary();
+    if (!LIB || LIB.failed) await loadLibrary();
+    if (LIB.failed) { toast("The presets could not be loaded, so nothing can be saved yet.", "error"); return false; }
     if (LIB.userError) {
       toast("Your presets file could not be read, so nothing is saved until it is fixed or moved.", "error");
       return false;

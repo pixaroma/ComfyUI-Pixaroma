@@ -5,7 +5,7 @@ import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import {
   categories, category, presetsOf, findPreset, pictureUrl, saveUser, newUserId, lib, toast, templateFor, fieldDefsFor,
-  loadLibrary,
+  loadLibrary, T2I_NEW, EDIT_NEW, SUBJ_NEW,
 } from "./store.mjs";
 import { readState, finalText, presetDefs } from "./state.mjs";
 import { openPopup } from "./popup.mjs";
@@ -14,10 +14,6 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const MAX_PIC = 160000;            // nodes/_prompt_presets_helpers.py MAX_PICTURE
 const PICTURE_RE = /^data:image\/(?:webp|png|jpeg|avif);base64,[A-Za-z0-9+/=]+$/;   // the same file's _PICTURE_RE
 const MAX_IMPORT = 30 * 1024 * 1024;
-// = the TESTED template of our own categories (medium first; prompt-presets.md #17)
-const T2I_NEW = "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.";
-const EDIT_NEW = "Turn this picture into {style}. Keep the subject, the pose and the composition.";
-const SUBJ_NEW = "a red fox sitting in the snow";
 // the preset editor's "+ New category" choice: the category is made together with the preset, in ONE save
 const NEW_CAT = "__new_category";
 const newCatEntry = (id, name) => ({ id, name, group: "Mine", templates: { t2i: T2I_NEW, edit: EDIT_NEW },
@@ -176,8 +172,19 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       if (Object.keys(text).length) entry.text = text;
       if (f.fields) entry.fields = f.fields;
       if (base.sub) entry.sub = base.sub;
+      // A copy of ours takes our picture along (an own preset keeps its picture inside the file); without it if that fails
+      if (duplicate && f.pic === "" && pictureUrl(base)) {
+        e.target.disabled = true;   // one Save while the picture is read
+        try {
+          const r = await fetch(pictureUrl(base));
+          if (r.ok) f.pic = await shrinkPicture(await r.blob());
+        } catch (_e) { /* saved without a picture */ }
+        e.target.disabled = false;
+        if (!e.target.isConnected) return;   // Cancel, or another editor, while the picture was read
+      }
       if (f.pic) entry.picture_data = f.pic;
       let newId = null, newCatId = null;
+      e.target.disabled = true;   // a second click while it is saved would add the new preset twice
       const ok = await saveUser((u) => {
         if (newCatName) {
           newCatId = newUserId();
@@ -194,9 +201,10 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
         } else {
           const ours = base.ours || base;
           u.presets = u.presets.filter((x) => x.replaces !== base.id);
-          u.presets.push({ id: base.id, replaces: base.id, base_rev: ours.rev || 1, ...entry });
+          u.presets.push({ id: base.id, replaces: base.id, base_rev: ours.rev || base.base_rev || 1, ...entry });
         }
       });
+      e.target.disabled = false;
       if (ok) {
         closeDrawer(g);
         toast("Saved: " + name);
@@ -325,10 +333,18 @@ export async function importFile(g) {
     byCat.get(p.cat).push(p);
   }
   const rows = [...byCat.keys()].map((id) => ({ id, name: fileCats.find((c) => c.id === id)?.name || category(id)?.name || id, n: byCat.get(id).length }));
+  // What "Everything of mine" also holds. Never ticked by itself: a friend's file would hide presets of yours.
+  const ids = (k) => (Array.isArray(data[k]) ? data[k].filter((x) => typeof x === "string") : []);
+  const tpls = Object.entries(data.template_overrides && typeof data.template_overrides === "object" ? data.template_overrides : {})
+    .filter(([id, t]) => category(id)?.src === "ours" && t && typeof t === "object");
+  const extras = [["fav", "Favorites", ids("favorites").length], ["hid", "Hidden presets and categories", ids("hidden").length],
+    ["tpl", "Changed Templates of our categories", tpls.length]].filter((x) => x[2]);
   drawer(g, `<h3>Import: ${esc(file.name)}</h3>
     <div class="pix-pgal-hint">Tick what to add. Imported presets become yours; ours never change.</div>
     <div class="pix-pgal-row"><button class="pix-pgal-b" data-a="all">All</button><button class="pix-pgal-b" data-a="none">None</button></div>
     <div class="pix-pgal-imp">${rows.map((r, i) => `<label><input type="checkbox" data-i="${i}" checked> ${esc(r.name)} <span class="pix-pgal-hint">(${r.n})</span></label>`).join("")}</div>
+    ${extras.length ? `<div class="pix-pgal-hint">Also in this file. Tick these when it is your own backup: they are added to what you have, nothing of yours is replaced.</div>
+    <div class="pix-pgal-imp">${extras.map(([k, label, n]) => `<label><input type="checkbox" data-x="${k}"> ${label} <span class="pix-pgal-hint">(${n})</span></label>`).join("")}</div>` : ""}
     <label>When a preset with the same name is already there
       <button class="pix-pgal-b" data-f="dup" type="button"></button></label>
     <div class="pix-pgal-hint">Same name AND same words are always skipped.</div>
@@ -342,14 +358,17 @@ export async function importFile(g) {
   g.drawer.onclick = async (e) => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     const boxes = [...g.drawer.querySelectorAll(".pix-pgal-imp input")];
-    if (a === "all" || a === "none") { boxes.forEach((b) => { b.checked = a === "all"; }); return; }
+    if (a === "all" || a === "none") { boxes.forEach((b) => { b.checked = a === "all" && (b.dataset.i != null || b.checked); }); return; }   // All = the presets
     if (a === "cancel") { closeDrawer(g); return; }
     if (a !== "go") return;
-    const picked = rows.filter((_r, i) => boxes[i]?.checked);
-    let added = 0, replaced = 0, skipped = 0, nothingNew = false;
+    const picked = rows.filter((_r, i) => g.drawer.querySelector(`input[data-i="${i}"]`)?.checked);
+    const want = (k) => !!g.drawer.querySelector(`input[data-x="${k}"]`)?.checked;
+    const take = { fav: want("fav"), hid: want("hid"), tpl: want("tpl") };
+    let added = 0, replaced = 0, skipped = 0, more = 0, nothingNew = false;
+    const newIds = new Map(), newCats = new Map();   // an id of the file -> the id it has here
     const ok = await saveUser((u) => {
       for (const r of picked) {
-        let target = category(r.id)?.src === "ours" ? r.id : null;
+        let target = ["ours", "lost"].includes(category(r.id)?.src) ? r.id : null;
         if (!target) {
           const fc = fileCats.find((c) => c.id === r.id) || { name: r.name };
           const same = u.categories.find((c) => c.name.toLowerCase() === String(fc.name).toLowerCase());
@@ -360,30 +379,43 @@ export async function importFile(g) {
               templates: fc.templates || { t2i: T2I_NEW, edit: EDIT_NEW }, fields: fc.fields || undefined });
           }
         }
+        newCats.set(r.id, target);
         for (const p of byCat.get(r.id)) {
           const words = JSON.stringify([p.style || "", p.text || {}]);
           const existing = [...presetsOf(target, { includeHidden: true }),
             ...u.presets.filter((x) => x.cat === target && !findPreset(x.id))].find((x) => x.name.toLowerCase() === p.name.toLowerCase());
-          if (existing && JSON.stringify([existing.style || "", existing.text || {}]) === words) { skipped++; continue; }
+          if (existing && JSON.stringify([existing.style || "", existing.text || {}]) === words) { newIds.set(p.id, existing.id); skipped++; continue; }
           const entry = { cat: target, name: p.name.slice(0, 80), style: String(p.style || "") };
           for (const k of ["text", "fields", "sub"]) if (p[k] != null) entry[k] = p[k];
           // only an embedded picture: a link to another site would be loaded by the gallery (a tracking pixel)
           if (typeof p.picture_data === "string" && p.picture_data.length <= MAX_PIC && PICTURE_RE.test(p.picture_data)) entry.picture_data = p.picture_data;
-          if (existing && dup === "skip") { skipped++; continue; }
+          if (existing && dup === "skip") { newIds.set(p.id, existing.id); skipped++; continue; }
           if (existing && dup === "replace" && existing.src === "mine") {
             const i = u.presets.findIndex((x) => x.id === existing.id);
-            if (i >= 0) { u.presets[i] = { id: existing.id, ...entry }; replaced++; continue; }
+            if (i >= 0) { u.presets[i] = { id: existing.id, ...entry }; newIds.set(p.id, existing.id); replaced++; continue; }
           }
-          u.presets.push({ id: newUserId(), ...entry });
+          const id = newUserId();
+          u.presets.push({ id, ...entry });
+          newIds.set(p.id, id);
           added++;
         }
       }
-      if (!added && !replaced) { nothingNew = true; return false; }
+      // Only added, never taken away or replaced; an id that is not here (its preset was not ticked) is left out
+      const here = (id) => newIds.get(id) || (findPreset(id) ? id : null);
+      const addTo = (list, id) => { if (id && !list.includes(id)) { list.push(id); more++; } };
+      if (take.fav) for (const id of ids("favorites")) addTo(u.favorites, here(id));
+      if (take.hid) for (const id of ids("hidden")) {
+        const c = id.startsWith("cat:") ? id.slice(4) : null;
+        const cid = c && (newCats.get(c) || (category(c) ? c : null));
+        addTo(u.hidden, c === null ? here(id) : cid ? "cat:" + cid : null);
+      }
+      if (take.tpl) for (const [id, t] of tpls) if (!u.template_overrides[id]) { u.template_overrides[id] = t; more++; }
+      if (!added && !replaced && !more) { nothingNew = true; return false; }
     });
     closeDrawer(g);
     // a refused save (another tab, an unreadable file, no network) already showed its own reason: keep it
     if (ok) {
-      toast(`Imported: ${added} added, ${replaced} replaced, ${skipped} skipped.`);
+      toast(`Imported: ${added} added, ${replaced} replaced, ${skipped} skipped${more ? `, ${more} more (Favorites, Hidden, Templates)` : ""}.`);
       loadLibrary(true);   // show what the server KEPT (it cleans boxes, texts and pictures), not the raw file
     } else if (nothingNew) toast(`Nothing new to import (${skipped} already there).`);
   };

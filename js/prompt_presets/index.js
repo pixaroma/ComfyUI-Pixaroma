@@ -17,7 +17,7 @@ import {
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
-  allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, secondFits, isMixOutdated,
+  allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, secondFits, keepSnap, isMixOutdated,
 } from "./state.mjs";
 import { mixPart } from "./build.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
@@ -47,7 +47,7 @@ function wiredBoxes(node) {
 }
 
 function commit(node, st, { notify = true } = {}) {
-  writeState(node, st);
+  writeState(node, keepSnap(st));
   render(node);
   if (notify) notifyGraphChanged();
 }
@@ -96,7 +96,7 @@ function render(node) {
   const live = findPreset(st.id);
 
   P.cat.querySelector(".pix-presets-combo-l").textContent = catLabel(st.cat) || snap?.catName || "Pick a category";
-  P.preset.querySelector(".pix-presets-combo-l").textContent = snap?.name || (lib() ? "Pick a preset" : "Loading...");
+  P.preset.querySelector(".pix-presets-combo-l").textContent = snap?.name || (lib() && !lib().failed ? "Pick a preset" : "Loading...");
   // Random: a dice in place of the coloured dot says the preset changes on every Run (12-16, the user's plan)
   const rnd = st.run === "random";
   P.preset.querySelector(".pix-presets-dot").className = "pix-presets-dot is-" + (live?.src === "mine" ? "mine" : live?.src === "edited" ? "edited" : "ours");
@@ -187,7 +187,7 @@ function render(node) {
   } else if (st.run === "random") {
     text = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + st.mix.name : "") + ".\nLast pick:\n" + (text || "");
   }
-  if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
+  if (!snap) { text = lib()?.failed ? "The presets could not be loaded. Trying again..." : lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
   setPreview(P.pv, text, mix);
 }
 
@@ -280,7 +280,7 @@ function renderFields(node, st, snap, mode, wired) {
       inp.addEventListener("input", () => {
         const s = readState(node);
         s.fields[b.key] = inp.value;
-        writeState(node, s);
+        writeState(node, keepSnap(s));
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
         if (b.key === "subject" || b.key === "background") showBackground(node, s);
@@ -297,7 +297,9 @@ function renderFields(node, st, snap, mode, wired) {
       });
       inp.addEventListener("change", () => { notifyGraphChanged(); render(node); });
       inp.addEventListener("keydown", (e) => {
-        if (passComfyShortcut(e, inp, { blur: true })) return;
+        // Ctrl+Up / Down = ComfyUI's word weight: it needs the selection, so the box keeps the focus for it
+        const weight = e.key === "ArrowUp" || e.key === "ArrowDown";
+        if (passComfyShortcut(e, inp, { blur: !weight, arrows: true })) return;
         e.stopPropagation();
         if (e.key !== "Enter") return;
         e.preventDefault();

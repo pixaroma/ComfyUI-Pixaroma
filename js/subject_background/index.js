@@ -60,7 +60,7 @@ function wireBox(node, key) {
   const set = (v) => { writeBox(node, key, v); render(node); notifyGraphChanged(); };
   ta.addEventListener("input", () => { writeBox(node, key, ta.value); copy.disabled = clear.disabled = !ta.value; });
   ta.addEventListener("change", () => notifyGraphChanged());
-  ta.addEventListener("keydown", (e) => { if (passComfyShortcut(e, ta)) return; e.stopPropagation(); });
+  ta.addEventListener("keydown", (e) => { if (passComfyShortcut(e, ta, { arrows: true })) return; e.stopPropagation(); });
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(ta.value);

@@ -401,18 +401,18 @@ function cardMenu(g, p, anchor, at = null) {
         ? { label: `Show category "${p.catName}"`, run: () => withUndo(g, `"${p.catName}" shown again.`, () => setHidden(["cat:" + p.cat], false)) }
         : { label: "Hide", run: () => withUndo(g, `"${p.name}" hidden. It is under Hidden on the left.`, () => setHidden([p.id], true)) },
   ];
-  if (p.src === "edited") {
+  if (p.src === "edited" && !p.orphan) {
     items.push({ label: "Back to original", run: () => withUndo(g, "Back to our original.", () => saveUser((u) => { u.presets = u.presets.filter((x) => x.replaces !== p.id); })) });
   }
-  if (p.src === "mine") {
-    items.push({ label: "Delete", danger: true, run: () => withUndo(g, `"${p.name}" deleted.`, () => saveUser((u) => { u.presets = u.presets.filter((x) => x.id !== p.id); u.favorites = (u.favorites || []).filter((x) => x !== p.id); })) });
+  if (p.src === "mine" || p.orphan) {   // orphan: there is no original of ours to go back to any more
+    items.push({ label: "Delete", danger: true, run: () => withUndo(g, `"${p.name}" deleted.`, () => saveUser((u) => { u.presets = u.presets.filter((x) => (x.replaces || x.id) !== p.id); u.favorites = (u.favorites || []).filter((x) => x !== p.id); })) });
   }
   showMenu(anchor, items, at);
 }
 
 function exportMenu(g, anchor) {
   const c = realCat(g) ? category(g.cat) : null;
-  const items = [{ label: "Everything of mine (presets, edits, favorites, hidden)", run: () => exportFile(g, null) }];
+  const items = [{ label: "Everything of mine (presets, edits, Favorites, Hidden, Templates)", run: () => exportFile(g, null) }];
   if (c) items.push({ label: `Only the category "${c.name}"`, run: () => exportFile(g, c) });
   showMenu(anchor, items);
 }
