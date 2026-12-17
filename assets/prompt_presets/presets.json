@@ -26811,6 +26811,166 @@
      "date": "2026-12-16"
     }
    }
+  },
+  {
+   "id": "neon-mosaic",
+   "cat": "pixa-inventions",
+   "name": "Neon Mosaic",
+   "style": "a mosaic made of small glowing glass tiles in neon pink, cyan and violet on a dark background, each tile lit from within, crisp dark grout lines",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "the planet Saturn with its rings"
+    }
+   },
+   "picture": "neon-mosaic.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "pierced-porcelain-glow",
+   "cat": "pixa-inventions",
+   "name": "Pierced Porcelain Glow",
+   "style": "every form made of white porcelain pierced with tiny patterned holes, warm golden light glowing through from inside, a deep blue night background, a cozy magical feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a birdcage made of pierced porcelain glowing from inside, the whole birdcage in view, on a plain dark backdrop"
+    }
+   },
+   "picture": "pierced-porcelain-glow.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "neon-storybook",
+   "cat": "pixa-inventions",
+   "name": "Neon Storybook",
+   "style": "a children's storybook illustration at night, soft matte painted shapes outlined with glowing neon pink and cyan lines, a deep navy background, a dreamy playful feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a paper boat on a pond"
+    }
+   },
+   "picture": "neon-storybook.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "mosaic-cubism",
+   "cat": "pixa-inventions",
+   "name": "Mosaic Cubism",
+   "style": "a cubist composition built from small ceramic mosaic tiles, bold faceted planes in turquoise, coral and gold, visible grout lines, a handmade feel",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tuba, the whole tuba in view"
+    }
+   },
+   "picture": "mosaic-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
+  },
+  {
+   "id": "ink-wash-cubism",
+   "cat": "pixa-inventions",
+   "name": "Ink Wash Cubism",
+   "style": "a cubist composition in flowing ink wash, faceted planes in soft grey and black washes with a single vermilion accent, rice paper texture",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a branch of ripe cherries"
+    }
+   },
+   "picture": "ink-wash-cubism.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-16"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-16"
+    }
+   }
   }
  ]
 }
