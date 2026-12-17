@@ -7713,16 +7713,13 @@
    "id": "alebrije-painted-wood",
    "cat": "sculpture-and-carving",
    "name": "Alebrije Painted Wood",
-   "style": "a Mexican alebrije look, every form carved from wood and painted in vivid pink, turquoise, orange and lime with dense dots, zigzags and painted bands",
-   "rev": 2,
+   "style": "a Mexican alebrije sculpture, hand-carved wood painted in vivid pink, turquoise, orange and lime, dense dots, zigzags and painted bands all over the carved surface",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wombat, full body"
+     "default": "an iguana standing on all four legs, full body"
     }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The artwork fills the whole picture from edge to edge, with no border around it."
    },
    "picture": "alebrije-painted-wood.avif",
    "tested": {
@@ -7739,7 +7736,7 @@
      "date": "2026-12-16"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-16"
     }
    }
@@ -17664,12 +17661,12 @@
    "id": "ornate-ink-emblem",
    "cat": "pixa-moodboard",
    "name": "Ornate Ink Emblem",
-   "style": "a bold black and white ink illustration, thick and thin flowing lines, ornate swirling filigree, solid black areas, high contrast stencil look",
-   "rev": 1,
+   "style": "a bold black and white ink illustration, thick clean outlines, fine engraved line shading, every surface decorated with ornate engraved patterns, large solid black shapes, crisp high contrast stencil look",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a roaring lion's head"
+     "default": "a samurai helmet with a fierce face mask, front view, the whole helmet in view with space around it, on a plain white background"
     }
    },
    "picture": "ornate-ink-emblem.avif",
@@ -18176,12 +18173,12 @@
    "id": "vivid-ink-fantasy",
    "cat": "pixa-moodboard",
    "name": "Vivid Ink Fantasy",
-   "style": "a detailed fantasy ink drawing, intricate black pen linework, vivid marker colors of pink, turquoise and lime yellow, fine cracked textures, off-white paper",
-   "rev": 1,
+   "style": "a detailed fantasy ink drawing, intricate black pen linework and fine hatching, everything fully colored with vivid markers in pink, turquoise, lime yellow and warm orange, off-white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a peacock with a long jeweled tail, on a plain white background"
+     "default": "a fairy with butterfly wings and bright pink hair sitting on a mushroom, full body, on a plain white background"
     }
    },
    "picture": "vivid-ink-fantasy.avif",
@@ -18245,7 +18242,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fierce fox spirit with nine tails, full body"
+     "default": "a fierce young woman with a high ponytail in an orange racing jacket, arms crossed, seen from the waist up, the whole head in view with empty space above it"
     }
    },
    "picture": "orange-manga.avif",
@@ -18272,12 +18269,12 @@
    "id": "neon-vector-emblem",
    "cat": "pixa-moodboard",
    "name": "Neon Vector Emblem",
-   "style": "a modern sci-fi vector illustration, bold flat shapes with crisp dark outlines, vivid emerald green, hot magenta and deep violet colors, small paint flecks",
-   "rev": 1,
+   "style": "a modern sci-fi vector illustration, bold flat shapes with crisp dark outlines, vivid emerald green, hot magenta and deep violet colors, small speckled paint texture inside the shapes",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a perched eagle with folded wings, full body, front view, on a white background"
+     "default": "a perched eagle with folded wings, full body, front view, on a plain white background"
     }
    },
    "picture": "neon-vector-emblem.avif",
@@ -18496,12 +18493,12 @@
    "id": "colored-scribble-sketch",
    "cat": "pixa-moodboard",
    "name": "Colored Scribble Sketch",
-   "style": "a scribbly ballpoint pen sketch, loose tangled blue ink lines, bright colored pencil touches of pink, yellow, green and blue, a playful cartoon look, white paper",
-   "rev": 1,
+   "style": "a playful cartoon ballpoint pen sketch, messy blue ink hatching that shades the forms, bright colored pencil touches of pink, yellow, green and blue, clean white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a goofy giraffe chewing on a leaf, head and long neck"
+     "default": "a goofy giraffe chewing on a leaf, head and long neck, on an empty white background"
     }
    },
    "picture": "colored-scribble-sketch.avif",
@@ -18757,7 +18754,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tall wobbly stack of pancakes with a cat sitting on top, on a plain white background"
+     "default": "a wobbly little camper van with a crooked chimney on its roof, the whole van in view, on a plain white background"
     }
    },
    "picture": "whimsical-outline-cartoon.avif",
@@ -18816,12 +18813,12 @@
    "id": "worn-painted-prop",
    "cat": "pixa-moodboard",
    "name": "Worn Painted Prop",
-   "style": "a painterly stylized fantasy game painting, chunky exaggerated shapes, loose visible digital brush strokes, worn scratched hand-painted textures, muted desaturated grey and earthy colors with small vivid green accents, soft diffuse light",
-   "rev": 1,
+   "style": "a painterly stylized fantasy game painting, chunky exaggerated shapes, loose visible digital brush strokes, worn scratched hand-painted textures, earthy colors of rusty brown, warm ochre and moss green, soft warm light",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a round wooden knight's shield with a painted dragon, the whole shield in view, on a soft grey smoky background"
+     "default": "a round wooden knight's shield with a painted red dragon, the whole shield in view, on a soft dark brown background"
     }
    },
    "picture": "worn-painted-prop.avif",
@@ -19813,7 +19810,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a snail carrying a tiny greenhouse on its back, on a warm beige backdrop"
+     "default": "a snail whose shell is a little round house with a door and a window, on a warm beige backdrop"
     }
    },
    "picture": "pastel-clay-scene.avif",
@@ -20009,38 +20006,6 @@
     }
    },
    "picture": "cozy-autumn-illustration.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-16"
-    }
-   }
-  },
-  {
-   "id": "made-of-candy-3d",
-   "cat": "pixa-moodboard",
-   "name": "Made of Candy 3D",
-   "style": "a whimsical colorful 3D render where everything is built from sweets, lollipops, red and white candy canes, gumdrops and sugar sprinkles, glossy sugary surfaces, bright pink, turquoise and lemon yellow colors, soft dreamy light",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a carousel with prancing horses, the whole carousel in view, in a sunny meadow"
-    }
-   },
-   "picture": "made-of-candy-3d.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -20613,7 +20578,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling lamb holding a daisy, full body, on a soft white background"
+     "default": "a fawn resting among pale pink flowers, full body, on a soft white background"
     }
    },
    "picture": "dreamy-pastel-brushwork.avif",
