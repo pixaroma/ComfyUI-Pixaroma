@@ -6,7 +6,7 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "What it does",
       body:
-        "Over 700 ready prompts in 27 categories: art styles (painting, drawing, illustration, 3D, comics, "
+        "Over 1200 ready prompts in 27 categories: art styles (painting, drawing, illustration, 3D, comics, "
         + "posters and more), photo looks, edit prompts (restore an old photo, change the season, remove "
         + "an object, product shots) and 9 Pixa categories (looks we found and liked, each turned into a style "
         + "that works on any subject). Pick one, type your subject, and the node outputs the finished prompt.\n\n"
@@ -143,8 +143,13 @@ export const PROMPT_PRESETS_HELP = {
         + "column for the same actions: Rename and templates, Hide category, and for your own categories Delete "
         + "category (red; it asks first, and Undo brings it back).\n\n"
         + "Everything you add or change is kept in one file in your ComfyUI user folder "
-        + "(user/pixaroma/prompt_presets.json), so updates of the node never touch it. Export saves it to a "
-        + "file; Import adds presets from a file and always shows what is inside first.",
+        + "(user/pixaroma/prompt_presets.json), so updates of the node never touch it. When an update drops one "
+        + "of our presets or categories, your edited copy and your own presets in it stay (a dropped category is "
+        + "then listed under Mine).\n\n"
+        + "Export saves everything of yours, or one category, to a file. Import always shows what is inside first. "
+        + "Every preset you import is added as your own, also your edited copies of ours. Favorites, Hidden and "
+        + "changed Templates are listed apart and not ticked: tick them when the file is your own backup. They are "
+        + "added to what you have, and nothing of yours is replaced unless you choose Replace mine.",
     },
     {
       heading: "When we improve a preset",
