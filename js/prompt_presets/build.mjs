@@ -151,10 +151,11 @@ export const EMPTY_BG = [
   ["The background fills", "large in the picture, on a plain one-color background"],
   ["The scene fills", "in an environment that fits the subject and the mood"],
 ];
-// -> those words, or "" when none are needed. No Latin letter at all (Chinese, Cyrillic): the place words cannot be read
+// -> those words, or "" when none are needed. A template with its own {background} has its own words around it ("on
+// {background}"): an empty box drops them, nothing is added. No Latin letter at all (Chinese, Cyrillic): the place words cannot be read
 // there, so nothing is added.
 export function emptyBackground(template, subject, background) {
-  if (typeof template !== "string" || !template.includes("{subject}") || cleanValue(background)) return "";
+  if (typeof template !== "string" || !template.includes("{subject}") || template.includes("{background}") || cleanValue(background)) return "";
   if (!/[A-Za-z]/.test(cleanValue(subject)) || namesPlace(subject)) return "";
   return EMPTY_BG.find(([sentence]) => template.includes(sentence))?.[1] || "";
 }

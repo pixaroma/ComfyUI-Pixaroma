@@ -193,8 +193,8 @@ EMPTY_BG = (
 
 
 def empty_background(template, subject, background):
-    """Those words, or "" when none are needed."""
-    if not isinstance(template, str) or "{subject}" not in template or clean_value(background):
+    """Those words, or "" when none are needed (a template with its own {background} has its own words around it)."""
+    if not isinstance(template, str) or "{subject}" not in template or "{background}" in template or clean_value(background):
         return ""
     if not re.search("[A-Za-z]", clean_value(subject)) or names_place(subject):
         return ""

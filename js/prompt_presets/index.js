@@ -77,9 +77,11 @@ function step(node, dir) {
 function randomPick(st, avoidId) {
   const list = allRunList(st);
   if (!list.length) return null;
-  let pool = list.length > 1 ? list.filter((p) => p.id !== avoidId) : list;
-  const other = pool.filter((p) => p.id !== st.mix?.id);   // never the second style itself
-  if (other.length) pool = other;
+  let pool = list;
+  for (const id of [st.mix?.id, avoidId]) {   // never the second style itself, then not the last pick again
+    const rest = pool.filter((p) => p.id !== id);
+    if (rest.length) pool = rest;
+  }
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -110,7 +112,10 @@ function render(node) {
 
   const { on: mix, why: noMix } = mixState(st, snap, em);
   const mixLive = mix && findPreset(mix.id);
-  renderMix(P, st, snap, mix, noMix);
+  // Random / All: the second style counts for every preset of the list that takes it, also when the one shown does not
+  const runList = st.run !== "one" && em === "t2i" ? allRunList(st).slice(0, st.run === "all" ? MAX_RUN : undefined) : [];
+  const mixed = runList.filter((p) => p.id !== st.mix?.id && mixable(p)).length;
+  renderMix(P, st, snap, mix, noMix, mixed);
 
   const url = pictureUrl(live);
   const url2 = url && mixLive ? pictureUrl(mixLive) : "";
@@ -165,7 +170,7 @@ function render(node) {
   P.rAll.classList.toggle("is-sel", st.run === "all");
 
   const old1 = st.run === "one" && isOutdated(st);
-  const old2 = !!mix && isMixOutdated(st);
+  const old2 = !!st.mix && (!!mix || mixed > 0) && isMixOutdated(st);
   P.upd.hidden = !old1 && !old2;
   P.updT.textContent = old1 && old2 ? "Both styles have a newer version." : old2 ? "The second style has a newer version." : "This preset has a newer version.";
 
@@ -176,19 +181,21 @@ function render(node) {
   P.pv.classList.remove("is-warn");
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
-    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, ${st.mix && mix ? `each mixed with ${mix.name}, ` : ""}one picture each.`
+    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${st.mix.name}, ` : ""}one picture each.`
       + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + "\nFirst one:\n" + (text || "");
   } else if (st.run === "random") {
-    text = "Each Run picks a random preset from " + where + (mix ? ", mixed with " + mix.name : "") + ".\nLast pick:\n" + (text || "");
+    text = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + st.mix.name : "") + ".\nLast pick:\n" + (text || "");
   }
   if (!snap) { text = lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
   setPreview(P.pv, text, mix);
 }
 
 // The second style's row. A second style that does not count right now (Edit mode, a preset that cannot be mixed) stays
-// on the node, greyed, with the reason in words.
-function renderMix(P, st, snap, mix, why) {
+// on the node, greyed, with the reason in words. `mixed` = how many presets of a Random / All list take it.
+function renderMix(P, st, snap, mix, why, mixed) {
   const has = !!st.mix;
+  if (!has && mixed) why = "";
+  const used = !!mix || mixed > 0;
   P.mixAdd.hidden = has;
   P.mix.hidden = !has;
   if (!has) {
@@ -198,11 +205,13 @@ function renderMix(P, st, snap, mix, why) {
       : why === "This preset cannot be mixed" ? "Its text has its own sentence around the style, with no place for a second one" : why;
     return;
   }
-  P.mix.classList.toggle("is-off", !mix);
-  P.mixSel.querySelector(".pix-presets-combo-l").textContent = st.mix.name + (mix ? "" : " (not used)");
+  P.mix.classList.toggle("is-off", !used);
+  P.mixSel.querySelector(".pix-presets-combo-l").textContent = st.mix.name + (used ? "" : " (not used)");
   const src = findPreset(st.mix.id)?.src;
   P.mixSel.querySelector(".pix-presets-dot").className = "pix-presets-dot is-" + (src === "mine" || src === "edited" ? src : "ours");
-  P.mixSel.title = (mix ? `${st.mix.name} (${st.mix.catName}) gives the colors and the mood` : `${why}, so ${st.mix.name} is not used now`)
+  P.mixSel.title = (mix ? `${st.mix.name} (${st.mix.catName}) gives the colors and the mood`
+    : used ? `${st.mix.name} gives the colors and the mood to the others in the list. ${why}: the preset shown runs without it`
+    : `${why}, so ${st.mix.name} is not used now`)
     + "\nClick to pick another";
   P.mixSwap.disabled = !mix;
 }
@@ -690,7 +699,7 @@ function wire(node) {
     const s = readState(node);
     const p = findPreset(s.id);
     const p2 = s.mix && findPreset(s.mix.id);
-    if (p) s.snap = makeSnap(p);
+    if (p && s.run === "one") s.snap = makeSnap(p);   // Random / All run the live presets: the bar is about the second style
     if (p2) s.mix = makeSnap(p2);
     if (p || p2) commit(node, s);
   });
