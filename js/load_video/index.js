@@ -360,7 +360,7 @@ app.registerExtension({
       });
 
       // The source clip's size, on the LEFT of the slot band - this node's dead
-      // space is that side, because all seven dots are outputs on the right.
+      // space is that side, because all the dots are outputs on the right.
       // It describes the clip in the player, which is deliberately the SOURCE
       // (pattern #6), so the two always agree.
       const band = createSlotBand(wrap, "left");
@@ -645,3 +645,44 @@ app.registerExtension({
 // The colour option: a right-click "Load Video settings" entry, the gear in the
 // selection toolbar, and the shared colour panel behind both.
 registerNodeAccent("PixaromaLoadVideo", { title: "Load Video" });
+
+// ── What the wires ask for -> the hidden PixNeeds input ──────────────────────
+// Python cannot see which outputs are wired before it decides what to load, and
+// its cache key does not know either. So every Run carries it: "all" = the frames
+// are used, "audio" = the sound but no frames, "info" = neither. With the last
+// two and untouched settings the node loads no frames at all (_frames_wanted in
+// nodes/node_load_video.py). Read from the FINISHED prompt, so bypassed nodes,
+// subgraphs and Get / Set wires are already resolved.
+function injectNeeds(result) {
+  const out = result?.output;
+  if (!out) return;
+  const used = new Map();
+  for (const id in out) {
+    if (out[id]?.class_type === "PixaromaLoadVideo") used.set(id, new Set());
+  }
+  if (!used.size) return;
+  for (const id in out) {
+    for (const v of Object.values(out[id]?.inputs || {})) {
+      if (Array.isArray(v) && v.length === 2) used.get(String(v[0]))?.add(Number(v[1]));
+    }
+  }
+  for (const [id, slots] of used) {
+    if (!out[id].inputs) out[id].inputs = {};
+    out[id].inputs.PixNeeds = slots.has(0) ? "all" : slots.has(1) ? "audio" : "info";
+  }
+}
+
+if (!app._pixLoadVideoNeedsPatched) {
+  app._pixLoadVideoNeedsPatched = true;
+  const _orig_fn = app.graphToPrompt;
+  const orig = (...a) => _orig_fn.apply(app, a);
+  app.graphToPrompt = async function (...args) {
+    const result = await orig(...args);
+    try {
+      injectNeeds(result);
+    } catch (e) {
+      console.warn("[Load Video] could not read which outputs are wired", e);
+    }
+    return result;
+  };
+}

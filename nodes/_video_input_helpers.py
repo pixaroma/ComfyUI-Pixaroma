@@ -8,6 +8,13 @@ _video_encode_helpers.py on purpose: that file is the SHARED encoder for Save
 Mp4 and Save Video, and this is a new concern that nothing in the encoder needs
 to know about. Save Video can import this later at no risk.
 
+A WHOLE, UNTOUCHED FILE NO LONGER COMES THROUGH HERE (2026-12-17)
+----------------------------------------------------------------
+Save Mp4 hands such a file to ffmpeg itself (_video_file_helpers.py), so no
+frame is in memory and an H.264 picture is copied as it is. What still comes
+here: a trimmed or cropped video, one made from frames, one in memory, and any
+file the encoder would not read by itself.
+
 WHY get_components() AND NOTHING CLEVERER
 -----------------------------------------
 First Last Frame prefers lifting two frames off the file with ffmpeg and keeps
@@ -36,12 +43,6 @@ list and then stacks it. That is the same cost as core's own Get Video
 Components, and Save Mp4 already requires an entire IMAGE batch in memory when
 frames are wired, so this does not make the node more expensive than it already
 was. It does mean feeding it a very long clip is a memory decision.
-
-Re-encoding is also a quality decision: the frames are decoded and encoded
-again, so re-saving an untouched mp4 loses a little. A lossless remux when
-nothing on the node would change the picture is a worthwhile future addition
-and deliberately NOT attempted here, because it doubles the paths through the
-node for a case nobody has asked for yet.
 """
 
 # Channel counts a single frame can legitimately have. Gate on this rather than

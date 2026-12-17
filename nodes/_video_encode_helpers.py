@@ -34,6 +34,7 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 from fractions import Fraction
 
 import numpy as np
@@ -359,15 +360,19 @@ def validate_rgb_frames(frames, label="Save Mp4", pix_fmt="yuv420p"):
             f"convert it to RGB before this node."
         )
     n_frames, H, W, _ = frames.shape
-    # yuv420p (and its 10-bit sibling) require even dimensions; surface a clear
-    # error rather than the opaque "height not divisible by 2" ffmpeg crash.
+    require_even_size(W, H, label, pix_fmt)
+    return int(n_frames), int(H), int(W)
+
+
+def require_even_size(W, H, label="Save Mp4", pix_fmt="yuv420p"):
+    """yuv420p (and its 10-bit sibling) require even dimensions; surface a clear
+    error rather than the opaque "height not divisible by 2" ffmpeg crash."""
     if pix_fmt.startswith("yuv420") and (W % 2 != 0 or H % 2 != 0):
         raise ValueError(
             f"[Pixaroma] {label} — encoder requires even width and "
             f"height, got {W}x{H}. Resize input frames to even dimensions "
             f"(Audio React Pixaroma snaps to multiples of 8 automatically)."
         )
-    return int(n_frames), int(H), int(W)
 
 
 def claim_counter_path(folder, make_name, start=1, limit=99999, label="Save Mp4"):
@@ -428,6 +433,9 @@ def encode_frames(cmd, frames, out_path, temp_paths=(), label="Save Mp4"):
     Cleans up on EVERY failure path: the temp files, and the claimed-but-empty
     or partial `out_path`, so output/ has no 0-byte junk and the counter does not
     drift past it. A successful -shortest trim keeps its valid file.
+
+    `frames` None = `cmd` reads a video FILE by itself (_video_file_helpers.py), so
+    nothing is piped; the Cancel button still stops it, checked while it works.
     """
     try:
         proc = subprocess.Popen(
@@ -462,8 +470,12 @@ def encode_frames(cmd, frames, out_path, temp_paths=(), label="Save Mp4"):
     broke_pipe = False
     success = False
     try:
+        if frames is None:
+            while proc.poll() is None:
+                comfy.model_management.throw_exception_if_processing_interrupted()
+                time.sleep(0.05)
         try:
-            for i in range(frames.shape[0]):
+            for i in range(0 if frames is None else frames.shape[0]):
                 comfy.model_management.throw_exception_if_processing_interrupted()
                 frame_u8 = (frames[i].clamp(0.0, 1.0).cpu().numpy() * 255.0
                             ).astype(np.uint8)

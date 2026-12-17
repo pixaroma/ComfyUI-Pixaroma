@@ -14,6 +14,7 @@ from ._video_encode_helpers import (
     color_args,
     encode_frames,
     frame_rate_arg,
+    require_even_size,
     validate_rgb_frames,
     metadata_movflags,
     write_ffmetadata_tags,
@@ -32,6 +33,7 @@ from ._save_helpers import (
     note_run_start,
     run_time_text,
 )
+from ._video_file_helpers import file_save_args, file_source, plain_file_path
 from ._video_input_helpers import resolve_sources
 
 # Honour ComfyUI's global --disable-metadata flag (same as SaveImage). Wrapped so
@@ -89,9 +91,13 @@ class PixaromaSaveMp4:
         "in the console.\n\n"
         "A video wired into the video input keeps its own frame rate, so it "
         "comes out the same length it went in and its sound stays in step; the "
-        "fps setting applies to video_frames only. It is decoded and encoded "
-        "again, so re-saving one costs a little quality, and a long clip is "
-        "held in memory while it is read. Feeding frames avoids both.\n\n"
+        "fps setting applies to video_frames only. A whole video file is saved "
+        "straight from the file, without loading its frames into memory: an H.264 "
+        "video (most mp4 files) keeps its picture exactly as it is, and any other "
+        "kind, such as HEVC from a phone, is converted on the way. With "
+        "trim_to_audio on the picture is always encoded again. A video that was "
+        "trimmed, cropped or made inside the workflow is unpacked into frames "
+        "first, which needs memory for a long clip.\n\n"
         "Frames stream straight to ffmpeg's stdin (no temp PNG files); audio "
         "is muxed in as AAC 192k. Pairs with AudioReact Pixaroma but works "
         "with any source that produces frames + AUDIO.\n\n"
@@ -158,7 +164,7 @@ class PixaromaSaveMp4:
                 # entry goes on the end. (A slot does not occupy a widgets_values
                 # place at all, but the rule is cheap to keep and the next input
                 # added here might be a widget.)
-                "video": ("VIDEO", {"tooltip": "A video straight from ComfyUI's own video type, such as its Load Video node, instead of a batch of frames. Its sound comes along with it. Wire this or video_frames, never both."}),
+                "video": ("VIDEO", {"tooltip": "A video straight from ComfyUI's own video type, such as its Load Video node, or the video output of Load Video Pixaroma, instead of a batch of frames. Its sound comes along with it, and a whole file is saved without loading its frames, so a long clip is quick. Wire this or video_frames, never both."}),
             },
             # The workflow + prompt, embedded into the mp4 so dragging it back into
             # ComfyUI restores the graph (read by the drag-a-video loader).
@@ -205,6 +211,22 @@ class PixaromaSaveMp4:
         # %run_time%: read FIRST, the moment this node starts on the run (the
         # encode that follows is not part of it)
         run_time = run_time_text()
+        # An untouched video FILE on the video input needs no frames in memory:
+        # the encoder reads it by itself (_video_file_helpers.py). None = every
+        # other case, which takes the frames road below.
+        source = None
+        if video_frames is None and video is not None:
+            path = plain_file_path(video)
+            source = file_source(path) if path else None
+        return self._save(
+            source, run_time, video_frames, fps, filename_prefix, save_mode,
+            trim_to_audio, audio_fade_ms, audio, video, prompt, extra_pnginfo,
+            unique_id, CivitaiMeta)
+
+    def _save(self, source, run_time, video_frames, fps, filename_prefix,
+              save_mode, trim_to_audio, audio_fade_ms, audio, video, prompt,
+              extra_pnginfo, unique_id, CivitaiMeta):
+        asked_prefix, wired_audio = filename_prefix, audio
         crf = self._CRF
         pix_fmt = self._PIX_FMT
         # The encode gets the EXACT rate (29.97 -> 30000/1001), or the picture
@@ -223,9 +245,12 @@ class PixaromaSaveMp4:
         # any-type passthrough can deliver a list, a tensor or a string - and
         # pattern #13 was earned by a guard that lived OUTSIDE its try and
         # crashed the run after the output file had been claimed.
-        frames, video_audio, video_fps, source_note = resolve_sources(
-            video_frames, video, "Save Mp4",
-        )
+        if source is not None:
+            frames, video_audio, video_fps, source_note = None, None, None, ""
+        else:
+            frames, video_audio, video_fps, source_note = resolve_sources(
+                video_frames, video, "Save Mp4",
+            )
         if source_note:
             print(source_note)
         # A wired video knows its own frame rate, and it MUST win over the fps
@@ -249,7 +274,14 @@ class PixaromaSaveMp4:
         # Empty batch, wrong channel count and odd dimensions all refuse here,
         # BEFORE anything claims a file, so a refusal cannot orphan a 0-byte mp4
         # (pattern #14). Shared with Save Video Pixaroma so the two cannot drift.
-        n_frames, H, W = validate_rgb_frames(frames, "Save Mp4", pix_fmt)
+        if source is not None:
+            W, H = source["width"], source["height"]
+            # same refusal, same words; a stream that goes in as it is already
+            # has a size mp4 can hold
+            if not source["copy"] or trim_to_audio:
+                require_even_size(W, H, "Save Mp4", pix_fmt)
+        else:
+            n_frames, H, W = validate_rgb_frames(frames, "Save Mp4", pix_fmt)
 
         ffmpeg_path = _resolve_ffmpeg("Save Mp4")
 
@@ -384,17 +416,20 @@ class PixaromaSaveMp4:
                             pass
                     metadata_path = None
 
-        # Build ffmpeg command. Frames piped on stdin as raw RGB24.
-        cmd = [
-            ffmpeg_path, "-y",
-            "-loglevel", "error",
-            "-f", "rawvideo",
-            "-vcodec", "rawvideo",
-            "-pix_fmt", "rgb24",
-            "-s", f"{W}x{H}",
-            "-r", rate_arg,
-            "-i", "-",
-        ]
+        # Build ffmpeg command. Frames piped on stdin as raw RGB24, or the video
+        # file itself (its own frame rate, rotation and sound come with it).
+        cmd = [ffmpeg_path, "-y", "-loglevel", "error"]
+        if source is not None:
+            cmd += ["-nostdin", "-f", source["format"], "-i", source["path"]]
+        else:
+            cmd += [
+                "-f", "rawvideo",
+                "-vcodec", "rawvideo",
+                "-pix_fmt", "rgb24",
+                "-s", f"{W}x{H}",
+                "-r", rate_arg,
+                "-i", "-",
+            ]
         if temp_audio_path is not None:
             cmd += ["-i", temp_audio_path]
         # The FFMETADATA input has no A/V streams, so it never disturbs ffmpeg's
@@ -404,14 +439,27 @@ class PixaromaSaveMp4:
         if metadata_path is not None:
             meta_input_index = 1 + (1 if temp_audio_path is not None else 0)
             cmd += ["-i", metadata_path]
-        cmd += color_args()
-        cmd += [
+        picture_args = color_args() + [
             "-c:v", "libx264",
             "-preset", "medium",
             "-crf", str(crf),
             "-pix_fmt", pix_fmt,
         ]
-        if temp_audio_path is not None:
+        copied = False
+        has_audio = temp_audio_path is not None
+        if source is not None:
+            more, copied, has_audio = file_save_args(
+                source,
+                wired_audio=wired_audio is not None,
+                wav_index=1 if temp_audio_path is not None else None,
+                fade_args=audio_fade_args(audio_fade_ms),
+                trim_to_audio=trim_to_audio,
+                encode_args=picture_args,
+            )
+            cmd += more
+        else:
+            cmd += picture_args
+        if source is None and temp_audio_path is not None:
             cmd += ["-c:a", "aac", "-b:a", "192k"]
             # Only when there IS audio - an -af with no audio stream is an error.
             cmd += audio_fade_args(audio_fade_ms)
@@ -421,21 +469,45 @@ class PixaromaSaveMp4:
             cmd += ["-map_metadata", str(meta_input_index)]
             # Both flags are the read-back contract - see metadata_movflags().
             cmd += metadata_movflags()
+        elif source is not None:
+            # Read from a file, ffmpeg would carry the file's OWN tags over: a
+            # phone clip's GPS place among them, and another workflow's graph.
+            cmd += ["-map_metadata", "-1", "-movflags", "+faststart"]
         cmd += [out_path]
 
-        print(f"[Pixaroma] Save Mp4 [{save_mode}] - writing {n_frames} frames @ {rate_arg}fps "
-              f"({W}x{H}, crf={crf}, {pix_fmt}"
-              f"{', +audio' if temp_audio_path else ''}) -> {out_filename}")
+        if source is not None:
+            how = ("copying the picture as it is" if copied
+                   else f"converting straight from the file, crf={crf}, {pix_fmt}")
+            print(f"[Pixaroma] Save Mp4 [{save_mode}] - {how} "
+                  f"({W}x{H}, {source['fps']:g}fps"
+                  f"{', +audio' if has_audio else ''}) -> {out_filename}")
+        else:
+            print(f"[Pixaroma] Save Mp4 [{save_mode}] - writing {n_frames} frames @ {rate_arg}fps "
+                  f"({W}x{H}, crf={crf}, {pix_fmt}"
+                  f"{', +audio' if temp_audio_path else ''}) -> {out_filename}")
 
         # The frame pump, the stderr drain, the BrokenPipeError tolerance and the
         # cleanup-on-every-path live in _video_encode_helpers, shared with Save
         # Video Pixaroma. Every invariant in there is recorded in
         # .claude/patterns/save-mp4.md.
-        broke_pipe = encode_frames(
-            cmd, frames, out_path,
-            temp_paths=[temp_audio_path, metadata_path],
-            label="Save Mp4",
-        )
+        try:
+            broke_pipe = encode_frames(
+                cmd, frames, out_path,
+                temp_paths=[temp_audio_path, metadata_path],
+                label="Save Mp4",
+            )
+        except RuntimeError as e:
+            # A file the encoder will not read this way still has the frames road
+            # (the half-made mp4 and the temp files are already gone). A press on
+            # Cancel is not a RuntimeError, so it stays a stop.
+            if source is None:
+                raise
+            print(f"[Pixaroma] Save Mp4 - could not save straight from the file, "
+                  f"reading its frames instead. {e}")
+            return self._save(
+                None, run_time, video_frames, fps, asked_prefix, save_mode,
+                trim_to_audio, audio_fade_ms, wired_audio, video, prompt,
+                extra_pnginfo, unique_id, CivitaiMeta)
 
         if broke_pipe:
             print("[Pixaroma] Save Mp4 — video trimmed to the audio length (trim_to_audio is on).")

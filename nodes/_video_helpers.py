@@ -500,6 +500,49 @@ def decode(path, *, max_frames=0, force_fps=0.0, skip_first=0,
     }
 
 
+def whole_clip_info(path):
+    """What decode(path) answers for an UNTOUCHED clip, all of it but the frames:
+    {fps, width, height, duration, frame_count}. None when that cannot be said
+    for certain, and the caller then decodes.
+
+    The frames are COUNTED, as compressed packets, never taken from the header:
+    the header also counts frames an edit list hides (89 for a clip that plays
+    47) and has no number at all for webm, mkv and ts. Equal to a real decode on
+    80 of 80 files and about 20 ms instead of seconds (measured 2026-12-17,
+    load-video.md #21). One frame is decoded for the size, because a phone
+    clip's rotation is only on the frame (#16).
+    """
+    if not _AV_OK:
+        return None
+    try:
+        with av.open(path) as container:
+            v = container.streams.video[0]
+            try:
+                v.thread_type = "NONE"      # #19
+            except Exception:
+                pass
+            fps = _av_video_meta(v, container)[0]
+            frame = next(iter(container.decode(v)), None)
+            if frame is None:
+                return None
+            height, width = _upright(frame, frame.to_ndarray(format="rgb24")).shape[:2]
+        count = 0
+        with av.open(path) as container:
+            for packet in container.demux(container.streams.video[0]):
+                if packet.size == 0 or packet.is_discard:
+                    continue
+                count += 1
+                if count % 500 == 0:
+                    _interrupt_check()
+        if count <= 0:
+            return None
+        return {"fps": float(fps), "width": int(width), "height": int(height),
+                "duration": float(count / fps), "frame_count": count}
+    except Exception as e:
+        print(f"[Pixaroma] Load Video - reading every frame ({type(e).__name__}: {e})")
+        return None
+
+
 # ── Single-frame picker (Load Video Frame Pixaroma) ──────────────────────────
 #
 # probe_meta() reads fps / frame_count / size WITHOUT decoding every frame, so

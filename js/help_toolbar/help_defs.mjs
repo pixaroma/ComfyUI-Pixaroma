@@ -1227,12 +1227,12 @@ const HELP = {
         body: "ComfyUI has two different kinds of video on the wire, and this node accepts both, so there are two inputs. You only ever need one of them.",
         defs: [
           ["video_frames", "A batch of frames. This is what Load Video Pixaroma's `video_frames` output gives you, and what a video model produces."],
-          ["video", "ComfyUI's own video type, such as the output of its Load Video node. The sound stored in the video comes along with it, so you do not need to wire `audio` as well. It also keeps its own frame rate, so it comes out the same length it went in and the `fps` setting is ignored for it."],
+          ["video", "ComfyUI's own video type, such as the `video` output of Load Video Pixaroma or ComfyUI's own Load Video node. The sound stored in the video comes along with it, so you do not need to wire `audio` as well. It also keeps its own frame rate, so it comes out the same length it went in and the `fps` setting is ignored for it."],
         ],
       },
       {
-        heading: "What using the video input costs",
-        body: "A video wired into `video` is unpacked into frames and then encoded again, so re-saving a video loses a little quality, and a long clip is held in memory while it is read. If you already have the frames, wiring them in avoids both.\n\nIf you connect both inputs, `video_frames` is the one used, and the node prints a line saying so rather than quietly picking for you. A trimmed video (from ComfyUI's Video Slice) saves the trimmed part, not the whole file.",
+        heading: "How a video wired into video is saved",
+        body: "A whole video file is saved straight from the file. Its frames are not loaded into memory, so a long or 4K phone clip is quick. An H.264 video, which is what most mp4 files are, keeps its picture exactly as it is, with no quality loss; only a new mp4 is written around it, with your workflow inside. Any other kind, such as HEVC from a phone or a webm, is converted on the way. With `trim_to_audio` on, the picture is always encoded again, because it has to end at an exact moment.\n\nA video that was trimmed, cropped or made inside the workflow is unpacked into frames first and then encoded. That is slower and a long clip needs a lot of memory.\n\nIf you connect both inputs, `video_frames` is the one used, and the node prints a line saying so rather than quietly picking for you. A trimmed video (from ComfyUI's Video Slice) saves the trimmed part, not the whole file.",
       },
       {
         heading: "How to use",
@@ -1385,6 +1385,7 @@ const HELP = {
           "Click `choose video to upload` to add a file from your computer, or pick one from the dropdown (use the arrows to flip through).",
           "Or drag a video file from your computer and drop it on the node: it is uploaded and loaded into this node.",
           "Wire `video_frames` into an image or video node. To rebuild a video later, send `video_frames` and `audio` straight into Save Mp4 Pixaroma.",
+          "Only need the clip as it is, to save it again, take its first and last frame or send it to a node with a video input? Wire the `video` output instead. The frames are then not loaded at all, so even a long phone clip is ready at once.",
           "The clip plays in the preview as soon as it is selected, no need to run first.",
         ],
       },
@@ -1407,14 +1408,19 @@ const HELP = {
           ["fps", "Frames per second of the loaded clip."],
           ["width / height", "Frame size in pixels, after any resize."],
           ["duration", "Length of the loaded clip in seconds."],
+          ["video", "The whole clip as one wire, picture and sound together, for nodes with a video input: Save Mp4 Pixaroma, First Last Frame Pixaroma and ComfyUI's own video nodes. With the loading controls left as they are it is the file itself. With any of them changed it carries the changed frames and the cut sound."],
         ],
+      },
+      {
+        heading: "When the frames are not loaded",
+        body: "Loading every frame is what takes the time and the memory. So when nothing is wired to `video_frames` and the loading controls are left as they are, the node skips it: it reads the size, the frame rate and the number of frames, and passes the file on through `video`. Wire `video_frames` later and the next run loads them. Nothing to switch on.",
       },
       {
         heading: "Requirements",
         body: "Load Video reads frames with PyAV (or imageio as a fallback) and gets audio with ffmpeg. Most ComfyUI setups already have these, so usually there is nothing to install. If you ever see a 'video reader' message, install PyAV: in ComfyUI Manager use its pip install option and enter `av` (portable Windows: run `python_embeded\\python.exe -m pip install av` in your ComfyUI folder).",
       },
     ],
-    footer: "Pairs with Save Mp4 Pixaroma; video_frames and audio wire straight across.",
+    footer: "Pairs with Save Mp4 Pixaroma; video_frames and audio wire straight across, or just the one video wire.",
   },
 
   "PixaromaLoadVideoFrame": {
