@@ -16618,8 +16618,8 @@
    "id": "mint-and-coral-midcentury-photo",
    "cat": "photo-looks",
    "name": "Mint and Coral Midcentury Photo",
-   "style": "a stylized 1950s color photograph look, crisp detail with a two-tone mint green and coral red palette, dark teal shadows and creamy whites, polished soft studio light, elegant ironic mood",
-   "rev": 1,
+   "style": "a stylized 1950s color photograph look, crisp detail with a two-tone mint green and coral red palette, warm golden glow and warm cream highlights, dark teal shadows, polished soft studio light, elegant ironic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16682,12 +16682,12 @@
    "id": "amber-dusk-film-haze",
    "cat": "photo-looks",
    "name": "Amber Dusk Film Haze",
-   "style": "a hazy 1990s analog photograph look, warm golden orange light with gentle light leaks, deep brown shadows with a faint green tint, honey gold, soft orange and dusty red, clear contrast, fine grain, shallow focus, dreamy nostalgic dusk mood",
-   "rev": 2,
+   "style": "a hazy 1990s analog photograph look, warm golden orange light with gentle light leaks, deep dark brown shadows with a faint green tint, honey gold, soft orange and dusty red, strong rich contrast, fine grain, shallow focus, dreamy nostalgic dusk mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young man with curly hair leaning on a fence, half-length"
+     "default": "a young man with curly hair leaning on a fence in a field at dusk, half-length"
     }
    },
    "picture": "amber-dusk-film-haze.avif",
@@ -16810,8 +16810,8 @@
    "id": "coral-diner-cinema-film",
    "cat": "photo-looks",
    "name": "Coral Diner Cinema Film",
-   "style": "a stylish retro film photograph look, warm hazy sunlight, soft grain and gentle contrast, coral red and salmon pink over tan and pale olive green, glossy polished surfaces, cool playful seventies mood",
-   "rev": 1,
+   "style": "a stylish retro film photograph look, warm hazy sunlight, rich contrast with deep shadows, soft grain, coral red and salmon pink over tan and pale olive green, cool playful seventies mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16911,7 +16911,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman with windblown hair in a dark linen coat"
+     "default": "a young woman alone in a meadow, with windblown hair, in a dark linen coat, half-length"
     }
    },
    "picture": "golden-backlight-glow.avif",
@@ -16999,18 +16999,18 @@
    }
   },
   {
-   "id": "eighties-kitchen-candid-photo",
+   "id": "eighties-night-flash-photo",
    "cat": "photo-looks",
-   "name": "Eighties Kitchen Candid Photo",
-   "style": "a nostalgic 1980s candid photograph look with soft direct flash, warm natural color fading into murky green black shadows, fine grain and slightly soft focus, cluttered lived-in realism, quiet intimate mood",
+   "name": "Eighties Night Flash Photo",
+   "style": "a 1980s candid snapshot look, harsh on-camera flash lighting the subject against murky near-black surroundings, warm pink and cream skin tones, dark green-black shadows, fine grain, slightly soft focus, quiet intimate late-night mood",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fisherman eating soup at a wooden counter"
+     "default": "an old fisherman in a wool sweater holding a mug of tea, looking at the camera, half-length"
     }
    },
-   "picture": "eighties-kitchen-candid-photo.avif",
+   "picture": "eighties-night-flash-photo.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -17034,8 +17034,8 @@
    "id": "dusty-analog-robot-film",
    "cat": "photo-looks",
    "name": "Dusty Analog Robot Film",
-   "style": "a realistic retro-futuristic film photograph look, chipped weathered paint on boxy metal, dusty blue green haze, dim soft side light, fine grain, melancholic abandoned mood",
-   "rev": 1,
+   "style": "a realistic retro-futuristic film photograph look, chipped weathered paint on boxy metal, dusty blue green haze with warm rust orange and faded red accents, dim soft side light, fine grain, melancholic abandoned mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17057,7 +17057,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -17066,12 +17066,12 @@
    "id": "sage-peony-portrait-photo",
    "cat": "photo-looks",
    "name": "Sage Peony Portrait Photo",
-   "style": "a dark fine art photograph, soft low key window light, deep muted sage green tones with rich contrast, lush peach, coral and pink peonies and budding branches close around the subject, true-to-life texture, painterly romantic mood",
-   "rev": 2,
+   "style": "a dark fine art photograph, soft low key window light, deep muted sage green backdrop with rich contrast, warm glowing peach skin, lush peach, coral and pink peonies and budding branches framing the subject, true-to-life texture, painterly romantic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman with silver braided hair, half-length"
+     "default": "a woman with silver braided hair in a pale silk dress, holding peonies, flowers in her hair, head tilted, half-length"
     }
    },
    "picture": "sage-peony-portrait-photo.avif",
@@ -17130,8 +17130,8 @@
    "id": "fashion-pet-studio-photo",
    "cat": "photo-looks",
    "name": "Fashion Pet Studio Photo",
-   "style": "a high-fashion studio photograph, warm sand beige backdrop, printed silk and tinted glass accents in bright orange, soft even light, crisp detail, a single centered subject, deadpan chic mood",
-   "rev": 1,
+   "style": "a high-fashion studio photograph, plain warm cream seamless backdrop, printed silk accents in bright orange, soft even light, crisp detail, a single centered subject, deadpan chic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17194,12 +17194,12 @@
    "id": "bright-flat-lay-photo",
    "cat": "photo-looks",
    "name": "Bright Flat Lay Photo",
-   "style": "a bright airy photograph, pale plaster white surroundings, soft natural daylight, gentle long shadows, linen and ceramic textures, muted neutrals with warm amber accents, minimal mood",
-   "rev": 1,
+   "style": "a bright airy top view photograph, soft natural daylight, gentle long shadows, linen and ceramic textures, muted neutrals with warm amber accents, clean minimal mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a plate of pancakes with berries beside a cup of coffee, seen from straight above"
+     "default": "a plate of pancakes with berries beside a cup of coffee on a pale linen tablecloth, seen from straight above"
     }
    },
    "picture": "bright-flat-lay-photo.avif",
@@ -17231,7 +17231,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bowl of plums and figs with a silver jug on an old wooden table"
+     "default": "a bowl of plums and figs with a copper jug on an old wooden table"
     }
    },
    "picture": "moody-copper-still-life-photo.avif",
@@ -17258,12 +17258,12 @@
    "id": "sunlit-moss-product-photo",
    "cat": "photo-looks",
    "name": "Sunlit Moss Product Photo",
-   "style": "a natural product photograph, softly blurred sunlit forest greenery, golden backlight, moss and tiny wildflowers in the foreground, fresh green and cream tones, shallow focus, clean organic mood",
-   "rev": 1,
+   "style": "a modern natural product advertising photograph, a mossy branch with thick green moss and small wildflowers, softly blurred sunlit forest behind, golden backlight, fresh green and cream tones, shallow focus, clean premium mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a glass jar of honey with a wooden lid"
+     "default": "a sculpted glass perfume bottle with a gold cap"
     }
    },
    "picture": "sunlit-moss-product-photo.avif",
