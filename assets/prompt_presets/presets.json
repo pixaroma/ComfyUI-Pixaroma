@@ -28230,8 +28230,8 @@
    "id": "neon-violet-champion-art",
    "cat": "games-and-pixel",
    "name": "Neon Violet Champion Art",
-   "style": "a dramatic fantasy game splash illustration with sleek detailed digital painting, deep indigo and violet with glowing cyan energy and fine gold trim, sharp edge light, flying sparks and dynamic diagonal motion, fierce heroic mood",
-   "rev": 1,
+   "style": "a dramatic fantasy game splash illustration with sleek detailed digital painting, deep indigo and violet with glowing cyan energy, warm skin tones, rich warm gold armour details and a warm golden key light against the cool, sharp edge light, flying sparks and dynamic diagonal motion, fierce heroic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34286,8 +34286,8 @@
    "id": "vermilion-nightmare-anime",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Vermilion Nightmare Anime",
-   "style": "an eerie modern horror illustration, clean fine contours with flat shadowed color and delicate eastern patterns, burning vermilion red against dark petrol blue and black, dim glowing light, uncanny silent dread",
-   "rev": 1,
+   "style": "an eerie modern horror illustration, clean fine contours with flat shadowed color and delicate eastern patterns, burning vermilion red and orange against dark petrol blue, teal grey and black, rough dry-brush gradient backgrounds, dim glowing light, uncanny silent dread",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34350,12 +34350,12 @@
    "id": "desert-nomad-ink-color",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Desert Nomad Ink Color",
-   "style": "a refined fantasy comic illustration, delicate flowing ink contours with fine hatching, flat muted washes of burnt orange, sand and faded slate blue, warm dry light, wise wandering mood",
-   "rev": 1,
+   "style": "a refined fantasy comic illustration, delicate flowing ink contours with fine hatching, flat muted washes of burnt orange, sand, warm tan skin and faded slate blue, warm dry light, wise wandering mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old desert storyteller with a wooden staff, half-length"
+     "default": "an old desert storyteller with a wooden staff, half-length, against a simple pale cream gradient sky with faint distant mountains"
     }
    },
    "picture": "desert-nomad-ink-color.avif",
@@ -34542,9 +34542,9 @@
    "id": "pale-teal-sculpted-fantasy-ink",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Pale Teal Sculpted Fantasy Ink",
-   "style": "a whimsical sculpted fantasy illustration, every form looks carved from pale plaster and stone with fine engraved detail and a soft painted tint, slightly caricatured gentle faces, a matte muted finish, dusty teal, sage and warm sand with peach accents, hazy soft light, curious dreamy mood",
+   "style": "a whimsical sculpted fantasy illustration, every form looks carved from pale plaster and stone with fine engraved detail and a soft painted tint, slightly caricatured gentle faces, a matte muted finish, dusty teal, sage and warm sand with warm peach skin and peach accents, warm soft light, curious dreamy mood",
    "ground": "on a plain dusty teal background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36806,12 +36806,12 @@
    "id": "seafoam-melancholy-film",
    "cat": "photo-looks",
    "name": "Seafoam Melancholy Film",
-   "style": "a melancholic art film photograph look, pale seafoam green shadows and creamy highlights with muted rust red accents, soft hazy window light, shallow focus, delicate grain, lonely poetic mood",
-   "rev": 1,
+   "style": "a melancholic art film photograph look, pale seafoam green shadows and creamy warm highlights, warm golden light on the face and clothes, warm wood and beige tones with muted rust red accents, deep shadows with clear contrast, soft hazy window light, shallow focus, delicate grain, lonely poetic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man in a linen suit holding a birdcage, half-length"
+     "default": "a man in a linen suit holding a birdcage by its top handle, his hands outside the cage, half-length"
     }
    },
    "picture": "seafoam-melancholy-film.avif",
