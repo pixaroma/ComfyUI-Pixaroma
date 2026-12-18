@@ -24747,12 +24747,12 @@
    "id": "rosy-ink-watercolor",
    "cat": "pixa-storybook",
    "name": "Rosy Ink Watercolor",
-   "style": "a tender richly painted watercolor illustration, fine reddish brown lines, soft layered washes with full saturated color, lots of small natural details, sage green, coral red, rose pink and warm cream, light rosy tints, airy white ground",
-   "rev": 2,
+   "style": "a tender children's book watercolour, translucent layered washes with soft bleeds, delicate broken sepia contours on the main shapes only, softly painted small details, creamy peach skin with rosy cheeks, copper red, terracotta and coral with rose pink, sage green and warm cream, light rosy tints, airy ivory paper ground",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baby stoat in a knitted bonnet holding a wild strawberry, half-length, in a meadow of wild flowers"
+     "default": "a baby stoat in a knitted pink bonnet sitting in the grass, half-length, on a soft ivory-to-pale-sage watercolour wash background"
     }
    },
    "picture": "rosy-ink-watercolor.avif",
@@ -24820,38 +24820,6 @@
     }
    },
    "picture": "vintage-meadow-pencil.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "blue-and-honey-pastel",
-   "cat": "pixa-storybook",
-   "name": "Blue and Honey Pastel",
-   "style": "a warm hand-painted illustration, thin dark pencil outlines, visible pastel and dry brush strokes, soft rounded shapes, only two color families, dusty teal blue and golden honey yellow, gentle glowing light, cozy wistful mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a wombat in a yellow raincoat holding a small lantern, full body, beside a blue lake with golden fields"
-    }
-   },
-   "picture": "blue-and-honey-pastel.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -25230,12 +25198,12 @@
    "id": "crooked-moody-brush-tale",
    "cat": "pixa-storybook",
    "name": "Crooked Moody Brush Tale",
-   "style": "a quirky gothic storybook painting, caricature proportions with an oversized head and large sad eyes, loose visible painted brush strokes, long thin leaning shapes, rich layered color, stormy grey teal and cream with bright red and black, gloomy overcast mood",
-   "rev": 2,
+   "style": "a quirky gothic storybook painting, caricature proportions with an oversized head and large sad eyes, expressive oil paint with visible bristle strokes and softly blended modelling, no outlines, only a few fine curling strokes in hair, long thin leaning shapes, pale porcelain skin with cool grey-green shadows, stormy grey teal and cream with bright vermilion red and black, gloomy overcast mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tall undertaker with a long nose and a top hat, full body"
+     "default": "a tall thin undertaker with a long nose and a top hat, standing with both arms hanging at his sides, full body, on a smoky teal-to-ivory brushed background"
     }
    },
    "picture": "crooked-moody-brush-tale.avif",
@@ -25393,12 +25361,12 @@
    "id": "teal-and-orange-storybook-gouache",
    "cat": "pixa-storybook",
    "name": "Teal and Orange Storybook Gouache",
-   "style": "a decorative vintage folk illustration, flat gouache shapes with fine dry brush lines, soft grainy fading color, deep teal and muted sage with glowing orange red and cream, graceful calm magical evening mood",
-   "rev": 1,
+   "style": "a decorative vintage storybook painting in opaque matte gouache, clearly separated painted colour shapes with crisp sweeping edges and no outlines, lively tapered brush strokes for small details, subtle printed paper grain, deep teal and dusty turquoise with muted sage, glowing orange red and cream, graceful calm magical evening mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fox carrying a lantern, full body, in a teal pine forest at dusk"
+     "default": "a red fox standing on its four legs in the grass, side view, the whole animal in view, on a deep-teal painted background with tiny cream stars"
     }
    },
    "picture": "teal-and-orange-storybook-gouache.avif",
@@ -25425,12 +25393,12 @@
    "id": "mint-and-lemon-soft-crayon",
    "cat": "pixa-storybook",
    "name": "Mint and Lemon Soft Crayon",
-   "style": "a whimsical soft storybook cartoon, gently shaded simplified shapes with fine crayon and pastel grain, pale green and soft yellow with powder pink and light blue, fresh spring daylight, tender quiet mood",
-   "rev": 1,
+   "style": "a whimsical storybook painting in rough dry-brush gouache, broad streaky brush marks and chalky grainy paper texture, simple soft shapes meeting colour against colour with no outlines, only tiny dark strokes for eyes and smiles, pale mint and soft lemon yellow with powder pink and light sky blue, fresh spring daylight, tender quiet mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling sheep with a daisy in its mouth, the whole animal in view, in a fresh spring meadow"
+     "default": "a smiling sheep with creamy white wool standing on its four legs in the grass, the whole animal in view, on a textured pale-mint painted background"
     }
    },
    "picture": "mint-and-lemon-soft-crayon.avif",
@@ -25457,12 +25425,12 @@
    "id": "scarlet-and-grey-grain-watercolor",
    "cat": "pixa-storybook",
    "name": "Scarlet and Grey Grain Watercolor",
-   "style": "a whimsical naive retro cartoon, flat simplified shapes with soft grainy pencil shading, bright scarlet red and blush pink with misty pale grey and charcoal black, quiet odd humor",
-   "rev": 1,
+   "style": "a whimsical naive retro painting in grainy matte watercolour on rough cream paper, flat simplified painted shapes with soft colour-against-colour edges and no outlines, only a few fine dark strokes for eyes, lips and hair, stippled dry-pigment shading, pale peach skin with a strong coral blush, bright scarlet red and blush pink with misty pale grey and charcoal black, quiet odd humor",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman in a scarlet coat holding a goose, half-length"
+     "default": "a woman with a black bob in a scarlet coat, half-length, on a soft grey-to-pink washed background"
     }
    },
    "picture": "scarlet-and-grey-grain-watercolor.avif",
@@ -25489,12 +25457,12 @@
    "id": "scratched-folk-collage-tale",
    "cat": "pixa-storybook",
    "name": "Scratched Folk Collage Tale",
-   "style": "a whimsical naive folk cartoon, thin scratched pencil lines over layered dry paint with worn texture, stiff naive proportions, dusty teal, mustard ochre and burnt orange with black and aged cream, odd warm humor",
-   "rev": 2,
+   "style": "a whimsical naive folk painting like a worn folk-art print, layered opaque paint and patterned paper collage shapes with a scratched weathered surface, thin dark contours only on the main shapes and no pencil hatching, naive stiff faces with big round staring eyes, skin painted in flat warm ochre and terracotta with a rusty red nose and round cheek marks, dusty teal and blue-grey with mustard ochre, burnt orange and aged cream, odd warm humor",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bassoon player in a checked suit, half-length, in an old town street"
+     "default": "a solemn man with a thick moustache in a patterned waistcoat, half-length, alone, on a weathered blue-grey painted background"
     }
    },
    "picture": "scratched-folk-collage-tale.avif",
@@ -25509,38 +25477,6 @@
     },
     "ming-0.2": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "charcoal-and-coral-crayon-night",
-   "cat": "pixa-storybook",
-   "name": "Charcoal and Coral Crayon Night",
-   "style": "a mid-century folk illustration, flat graphic shapes in soft crayon and gouache, many fine combed white lines following every form, coral red, olive green and charcoal black with cream and small mustard accents, quiet nocturnal folk mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a badger playing a fiddle, full body, in a dark night garden with coral flowers"
-    }
-   },
-   "picture": "charcoal-and-coral-crayon-night.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "krea2": {
@@ -25605,38 +25541,6 @@
     },
     "ming-0.2": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "pastel-carnival-whimsy",
-   "cat": "pixa-storybook",
-   "name": "Pastel Carnival Whimsy",
-   "style": "a richly detailed whimsical painting, quirky stretched proportions with big heavy-lidded eyes, fine pencil lines over soft textured paint, tiny decorative patterns everywhere, rainbow pastel colors, tangy orange, turquoise, candy pink, lilac and lemon yellow",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a tall ostrich with a feather boa, the whole bird in view, in a candy-colored fairground park"
-    }
-   },
-   "picture": "pastel-carnival-whimsy.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "krea2": {
@@ -25777,12 +25681,12 @@
    "id": "gentle-apricot-colored-pencil",
    "cat": "pixa-storybook",
    "name": "Gentle Apricot Colored Pencil",
-   "style": "a gentle modern illustration, smooth matte gouache with fine colored pencil grain, simplified calm shapes, soft orange and soft peach with muted slate green and cream, blushing tender quiet mood",
-   "rev": 1,
+   "style": "a gentle modern storybook painting in smooth matte gouache, simplified calm shapes with soft painted edges and no outlines, forms built from colour and soft shading, faces and fur fully painted, only a few fine lines in clothing folds, subtle warm paper grain, light creamy peach skin with a warm pink blush, soft orange and warm peach with muted slate green and cream, blushing tender quiet mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a boy hugging a big orange cat, half-length"
+     "default": "a young woman with short dark brown hair in a mustard knitted sweater with a sleepy smile, half-length, on a soft apricot-to-peach gradient background"
     }
    },
    "picture": "gentle-apricot-colored-pencil.avif",
@@ -25870,38 +25774,6 @@
    }
   },
   {
-   "id": "terracotta-and-slate-garden-gouache",
-   "cat": "pixa-storybook",
-   "name": "Terracotta and Slate Garden Gouache",
-   "style": "a warm richly detailed gouache illustration, dry textured brush marks and fine colored pencil details, dense patterned plants and small decorative details, terracotta red, slate blue and deep olive green with chalky cream, peaceful handmade mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a gardener carrying a big potted plant, half-length"
-    }
-   },
-   "picture": "terracotta-and-slate-garden-gouache.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "soft-green-crayon-nursery",
    "cat": "pixa-storybook",
    "name": "Soft Green Crayon Nursery",
@@ -25937,12 +25809,12 @@
    "id": "steel-blue-nostalgic-gouache",
    "cat": "pixa-storybook",
    "name": "Steel Blue Nostalgic Gouache",
-   "style": "a nostalgic mid-century gouache illustration, elegant stylized proportions with simple calm expressions, flat matte paint shapes with fine dry pencil lines, steel blue and grey teal with muted warm red and reddish brown accents, soft overcast light, calm bookish mood",
-   "rev": 2,
+   "style": "a nostalgic mid-century storybook painting in matte dry-brush gouache, elegant stylized proportions with calm expressions, shapes with soft painted edges and no outlines, forms built from colour and dry-brush shading, visible brush grain on worn paper, pale warm peach skin with dusty rose cheeks, steel blue and grey teal with muted brick red and reddish brown accents, soft overcast light, calm bookish mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bicycle courier holding a paper parcel, half-length, on a quiet rainy city street"
+     "default": "a young woman in a brick-red sweater with a white collar, half-length, on a textured steel-blue painted background"
     }
    },
    "picture": "steel-blue-nostalgic-gouache.avif",
