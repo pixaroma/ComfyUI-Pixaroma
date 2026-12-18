@@ -24464,7 +24464,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sleepy badger curled up on a mossy log, full body"
+     "default": "a sleepy badger curled up on a mossy log, full body, in an autumn birch wood with falling leaves"
     }
    },
    "picture": "soft-autumn-storybook.avif",
@@ -24560,7 +24560,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little mouse in a raincoat carrying an umbrella, full body"
+     "default": "a little mouse in a raincoat carrying an umbrella, full body, on an autumn forest path"
     }
    },
    "picture": "colored-pencil-storybook.avif",
@@ -24752,7 +24752,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baby stoat in a knitted bonnet holding a wild strawberry, half-length"
+     "default": "a baby stoat in a knitted bonnet holding a wild strawberry, half-length, in a meadow of wild flowers"
     }
    },
    "picture": "rosy-ink-watercolor.avif",
@@ -24816,7 +24816,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a porcupine in colorful trousers carrying a bunch of wild flowers, full body"
+     "default": "a porcupine in colorful trousers carrying a bunch of wild flowers, full body, in a hilly green meadow with a little cottage far behind"
     }
    },
    "picture": "vintage-meadow-pencil.avif",
@@ -24848,7 +24848,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wombat in a yellow raincoat holding a small lantern, full body"
+     "default": "a wombat in a yellow raincoat holding a small lantern, full body, beside a blue lake with golden fields"
     }
    },
    "picture": "blue-and-honey-pastel.avif",
@@ -24912,7 +24912,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a juggling aardvark in a patterned vest, full body"
+     "default": "a juggling aardvark in a patterned vest, full body, in a cozy village square at golden hour"
     }
    },
    "picture": "olive-jewel-folk-whimsy.avif",
@@ -24944,7 +24944,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling quokka playing a small guitar, the whole animal in view"
+     "default": "a smiling quokka playing a small guitar, the whole animal in view, on a sunny orange hillside with round trees"
     }
    },
    "picture": "sunny-tangerine-storybook.avif",
@@ -25067,12 +25067,12 @@
    "id": "red-turquoise-porcelain-whimsy",
    "cat": "pixa-storybook",
    "name": "Red Turquoise Porcelain Whimsy",
-   "style": "a playful pop-surrealist digital painting, cute proportions with large glossy eyes, very smooth porcelain shading with soft gradients, crisp fine details, fine thin lines, bright red and turquoise with cream white and tiny gold accents",
-   "rev": 2,
+   "style": "a playful pop-surrealist digital painting, cute proportions with large glossy eyes, very smooth porcelain shading with soft gradients, crisp fine details, delicate hairline outlines in soft warm brown, forms shaped mostly by smooth color, bright red and turquoise with cream white and tiny gold accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a circus ringmaster with a tall red hat and a curled beard, half-length"
+     "default": "a circus ringmaster with a tall red hat and a curled beard, half-length, on a soft cream-to-turquoise gradient background"
     }
    },
    "picture": "red-turquoise-porcelain-whimsy.avif",
@@ -25398,7 +25398,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fox carrying a lantern, full body"
+     "default": "a fox carrying a lantern, full body, in a teal pine forest at dusk"
     }
    },
    "picture": "teal-and-orange-storybook-gouache.avif",
@@ -25430,7 +25430,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling sheep with a daisy in its mouth, the whole animal in view"
+     "default": "a smiling sheep with a daisy in its mouth, the whole animal in view, in a fresh spring meadow"
     }
    },
    "picture": "mint-and-lemon-soft-crayon.avif",
@@ -25489,12 +25489,12 @@
    "id": "scratched-folk-collage-tale",
    "cat": "pixa-storybook",
    "name": "Scratched Folk Collage Tale",
-   "style": "a whimsical naive folk cartoon, scratched line texture over layered paint, stiff naive proportions, dusty teal, mustard ochre and burnt orange with black and aged cream, odd warm humor",
-   "rev": 1,
+   "style": "a whimsical naive folk cartoon, thin scratched pencil lines over layered dry paint with worn texture, stiff naive proportions, dusty teal, mustard ochre and burnt orange with black and aged cream, odd warm humor",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bassoon player in a checked suit, half-length"
+     "default": "a bassoon player in a checked suit, half-length, in an old town street"
     }
    },
    "picture": "scratched-folk-collage-tale.avif",
@@ -25526,7 +25526,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a badger playing a fiddle, full body"
+     "default": "a badger playing a fiddle, full body, in a dark night garden with coral flowers"
     }
    },
    "picture": "charcoal-and-coral-crayon-night.avif",
@@ -25590,7 +25590,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a falconer in medieval dress with a falcon on the glove, half-length"
+     "default": "a falconer in medieval dress with a falcon on the glove, half-length, in a sunlit castle courtyard"
     }
    },
    "picture": "crimson-and-olive-legend-plate.avif",
@@ -25622,7 +25622,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tall ostrich with a feather boa, the whole bird in view"
+     "default": "a tall ostrich with a feather boa, the whole bird in view, in a candy-colored fairground park"
     }
    },
    "picture": "pastel-carnival-whimsy.avif",
@@ -25654,7 +25654,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little mole reading by candlelight, full body"
+     "default": "a little mole reading by candlelight, full body, in a cozy room full of books"
     }
    },
    "picture": "dusky-pink-cozy-gouache.avif",
@@ -25718,7 +25718,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sleepy calf with a bell around its neck, the whole animal in view"
+     "default": "a sleepy calf with a bell around its neck, the whole animal in view, on a sunny orange hillside"
     }
    },
    "picture": "cozy-orange-scratchy-ink.avif",
@@ -25736,7 +25736,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -25750,7 +25750,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an anxious owl holding a letter, the whole bird in view"
+     "default": "an anxious owl holding a letter, the whole bird in view, in a leafy orange garden"
     }
    },
    "picture": "chunky-crayon-orange-grove.avif",
@@ -25942,7 +25942,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bicycle courier holding a paper parcel, half-length"
+     "default": "a bicycle courier holding a paper parcel, half-length, on a quiet rainy city street"
     }
    },
    "picture": "steel-blue-nostalgic-gouache.avif",
@@ -26102,7 +26102,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman playing the accordion, half-length"
+     "default": "a woman playing the accordion, half-length, in a dark flowering folk garden"
     }
    },
    "picture": "golden-folk-bloom-gouache.avif",
@@ -26112,7 +26112,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -26713,7 +26713,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little old alchemist stirring a copper pot"
+     "default": "a little old alchemist stirring a copper pot, in a cozy candlelit cottage kitchen"
     }
    },
    "picture": "dusty-blue-fairytale-pencil.avif",
@@ -26723,7 +26723,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
