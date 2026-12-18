@@ -30450,38 +30450,6 @@
    }
   },
   {
-   "id": "bold-pattern-geometry",
-   "cat": "graphic-design-and-posters",
-   "name": "Bold Pattern Geometry",
-   "style": "a bold geometric poster illustration, dense layered folk ornament covering every area, flat angular geometric blocks with smooth gradients, splatter texture, detailed profile faces, burnt orange, deep navy blue, red and cream",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a woman in a richly patterned robe, side profile, half-length, among overlapping patterned blocks and a big orange sun disc, the patterns filling the whole picture to every edge"
-    }
-   },
-   "picture": "bold-pattern-geometry.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "simple-red-accent-flat",
    "cat": "graphic-design-and-posters",
    "name": "Simple Red Accent Flat",
