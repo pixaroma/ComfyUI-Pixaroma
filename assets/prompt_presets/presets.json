@@ -34556,18 +34556,18 @@
    "id": "bold-pattern-geometry",
    "cat": "pixa-flat-and-vector",
    "name": "Bold Pattern Geometry",
-   "style": "a bold graphic illustration, flat layered geometric shapes covered with intricate woven textile patterns, burnt orange, deep navy, red and cream colors, subtle grainy print texture",
-   "rev": 1,
+   "style": "a bold geometric poster illustration, dense layered folk ornament covering every area, flat angular geometric blocks with smooth gradients, splatter texture, detailed profile faces, burnt orange, deep navy blue, red and cream",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man in a richly patterned robe playing a tall hand drum, side profile, half-length"
+     "default": "a woman in a richly patterned robe, side profile, half-length, among overlapping patterned blocks and a big orange sun disc, the patterns filling the whole picture to every edge"
     }
    },
    "picture": "bold-pattern-geometry.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -34946,18 +34946,18 @@
    "id": "airy-geometric-collage",
    "cat": "pixa-flat-and-vector",
    "name": "Airy Geometric Collage",
-   "style": "a refined modern collage illustration, overlapping translucent geometric planes of color, painted paper grain, crisp dark silhouettes, warm white with coral red, ochre, sage grey and black, bright airy gallery elegance",
-   "rev": 1,
+   "style": "a refined modern collage illustration, translucent see-through coloured rectangles layered over each other so the colours mix where they overlap, fine paper grain, softly painted tonal faces with no drawn lines, no outlines anywhere, warm white with coral red, ochre, sage grey and black, bright airy gallery elegance",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cellist playing, full body"
+     "default": "a stylised cellist playing among layered translucent rectangles, a red sun disc and simple landscape shapes, full body"
     }
    },
    "picture": "airy-geometric-collage.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -35106,19 +35106,19 @@
    "id": "lemon-and-coral-summer-light",
    "cat": "pixa-flat-and-vector",
    "name": "Lemon and Coral Summer Light",
-   "style": "a sunny modern digital painting, soft painterly shading over clean simplified shapes, sky blue and white, luminous shadows, happy vibrant summer mood",
+   "style": "a sunny modern digital painting, crisp clean shapes with soft airbrushed gradients, stylish adult doll-like faces with elegant features, sharp focus, lemon yellow with coral red, sky blue and white, luminous shadows, happy vibrant summer mood",
    "ground": "with saturated lemon yellow backgrounds with coral red",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a girl in a wide straw hat eating a slice of watermelon, half-length"
+     "default": "a young woman in a wide straw hat eating a slice of watermelon, half-length, on a lemon yellow background"
     }
    },
    "picture": "lemon-and-coral-summer-light.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -35204,12 +35204,12 @@
    "id": "deep-teal-clean-surreal",
    "cat": "pixa-flat-and-vector",
    "name": "Deep Teal Clean Surreal",
-   "style": "a clean quiet illustration, smooth precise painted shading with finely detailed edges, calm simplified forms, deep teal blue and forest green with crisp white and small warm orange accents, clear even daylight, silent dreamy mood",
-   "rev": 1,
+   "style": "a clean quiet flat illustration, smooth flat colour with simple crisp shading and clean edges, no paper grain and no texture, calm simplified forms, natural warm skin tones, deep teal blue and forest green with crisp white and small warm orange accents, silent dreamy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man in a bowler hat holding a tiny cloud on a string, full body"
+     "default": "a man with natural warm skin in a bowler hat holding a tiny cloud on a string in his right hand, full body, under a clean white sky with a few clouds"
     }
    },
    "picture": "deep-teal-clean-surreal.avif",
@@ -35332,13 +35332,13 @@
    "id": "autumn-folk-dash-ink",
    "cat": "pixa-flat-and-vector",
    "name": "Autumn Folk Dash Ink",
-   "style": "a lively folk style illustration, bold black brush ink with countless small hand-drawn dashes, flat warm color, burnt orange and golden ochre with black and pale cream, joyful harvest mood",
+   "style": "a naive folk style illustration, thin scratchy black ink lines with countless small hand-drawn dashes, dots and tiny marks, folk faces with big open almond eyes and a calm solemn expression, flat colour with crayon texture, burnt orange and golden ochre with black, quiet harvest mood",
    "ground": "with dots and leaf marks",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman carrying a goose under the arm, half-length"
+     "default": "a calm woman with big open eyes carrying a basket of apples, half-length, with a few folk leaves around her on plain pale cream paper"
     }
    },
    "picture": "autumn-folk-dash-ink.avif",
@@ -38168,12 +38168,12 @@
    "id": "midnight-bone-and-gold",
    "cat": "pixa-fantasy",
    "name": "Midnight Bone and Gold",
-   "style": "a dark moody illustration, loose confident ink lines, large flat areas of almost black navy, matte painted shading in bone, sand and dull gold, rim of pale warm light, romantic gothic mood",
-   "rev": 1,
+   "style": "a dark moody ink illustration, crisp confident ink lines, black and deep navy with warm bone white, sepia and dull gold, warm natural skin tones, matte painted shading, romantic gothic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lady falconer with a hooded hawk on her glove, half-length"
+     "default": "a lady with warm skin in a dark dress holding a candle in her right hand, half-length, on a black and navy background"
     }
    },
    "picture": "midnight-bone-and-gold.avif",
@@ -38616,12 +38616,12 @@
    "id": "rugged-wasteland-concept-art",
    "cat": "pixa-fantasy",
    "name": "Rugged Wasteland Concept Art",
-   "style": "a gritty concept art illustration, quick sketchy ink lines over painterly color, weathered dirty textures, rust brown, sand and faded olive with cool grey shadows, hard bright daylight, tough survivor mood",
-   "rev": 1,
+   "style": "a painted concept art illustration, soft rendered painted shading, ink only as sparse accents, weathered dirty textures, rust brown, sand and faded olive with cool grey shadows, tough survivor mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a desert nomad with a patched cloak and goggles, half-length"
+     "default": "a desert nomad with a patched cloak and goggles, half-length with both arms in view, on a clean white background"
     }
    },
    "picture": "rugged-wasteland-concept-art.avif",
