@@ -28387,12 +28387,12 @@
    "id": "indigo-emerald-rogue-game-art",
    "cat": "games-and-pixel",
    "name": "Indigo Emerald Rogue Game Art",
-   "style": "a hand-painted fantasy game item illustration, soft painted forms with no black outlines, chiseled chunky planes, indigo blue, steel grey and rope tan, glowing emerald green accents, thin teal rim light, worn edges, shadowy mood",
-   "rev": 3,
+   "style": "a hand-painted fantasy game item illustration, soft painted forms with no black outlines, chiseled chunky planes, indigo blue, steel grey and warm leather tan, glowing emerald green accents, thin teal rim light, worn edges, shadowy mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a single ornate dagger with a curved blade, a rope-wrapped handle and a glowing green gem, on a near-black navy background"
+     "default": "a single ornate dagger with a curved blade, a dark leather-wrapped handle with a carved silver guard and pommel, and a glowing green gem, on a near-black navy background"
     }
    },
    "picture": "indigo-emerald-rogue-game-art.avif",
