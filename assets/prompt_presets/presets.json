@@ -16103,8 +16103,8 @@
    "id": "amber-film-memory",
    "cat": "photo-looks",
    "name": "Amber Film Memory",
-   "style": "a nostalgic cinematic film photograph, warm amber and olive green tones, soft golden backlight, gentle haze and glowing highlights, deep brown shadows, shallow focus, fine film grain, quiet intimate mood",
-   "rev": 1,
+   "style": "a nostalgic cinematic film photograph, glowing golden backlight with bright creamy highlights and rich deep brown shadows, strong warm contrast, amber, honey and olive green tones, soft haze, shallow focus, fine film grain, quiet intimate mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16263,8 +16263,8 @@
    "id": "moody-forest-tone-cinema",
    "cat": "photo-looks",
    "name": "Moody Forest Tone Cinema",
-   "style": "a moody natural photograph, deep desaturated forest greens and dark browns with small warm amber highlights, soft overcast light, shallow focus with creamy blur, fine grain, quiet realism",
-   "rev": 1,
+   "style": "a moody cinematic photograph, rich contrast with deep dark browns and forest greens, warm amber and copper highlights glowing in the darkness, soft window light, shallow focus with creamy blur, fine grain, quiet realism",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16298,8 +16298,8 @@
    "id": "peach-rim-light-dusk",
    "cat": "photo-looks",
    "name": "Peach Rim Light Dusk",
-   "style": "a dusky photograph, soft peach light tracing the contours of dark forms, deep teal shadows sinking into black, gentle haze, fine grain, intimate dreamy mood",
-   "rev": 1,
+   "style": "a dramatic dusk photograph, glowing peach and orange rim light tracing the edges of the subject, deep teal and black shadows, strong contrast, small warm light flares in the dark, gentle haze, fine grain, intimate dreamy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16394,8 +16394,8 @@
    "id": "muted-teal-retro-surreal-photo",
    "cat": "photo-looks",
    "name": "Muted Teal Retro Surreal Photo",
-   "style": "a surreal retro fine art photograph, soft faded colors with pale teal shadows, dusty coral and cream tones, gentle diffused light, shallow depth, delicate film grain, quiet uncanny 1970s mood",
-   "rev": 1,
+   "style": "a surreal retro fine art photograph, crisp clear detail and gentle contrast, pale teal and powder blue against dusty coral, warm cream and soft yellow, bright soft daylight, delicate film grain, quiet uncanny 1970s mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16490,8 +16490,8 @@
    "id": "deep-red-vintage-slide",
    "cat": "photo-looks",
    "name": "Deep Red Vintage Slide",
-   "style": "a dark vintage color slide photograph look, dense shadows with deep wine red, golden beige and midnight blue, low warm light, rich grain and softly muted highlights, intimate autumn evening mood",
-   "rev": 1,
+   "style": "a dark vintage color slide photograph look, rich deep crimson red, rust orange and golden beige, dense warm brown shadows, glowing warm highlights, strong contrast, rich grain, intimate autumn evening mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16586,8 +16586,8 @@
    "id": "apricot-and-smoke-blue-film",
    "cat": "photo-looks",
    "name": "Apricot and Smoke Blue Film",
-   "style": "a warm retro photograph look, golden light with smoky grey blue shadows, softly faded contrast and fine grain, natural lens haze, calm 1970s late summer mood",
-   "rev": 1,
+   "style": "a warm retro photograph look, apricot, burnt orange and golden tones balanced with cool smoky grey blue and faded teal, clear contrast, fine grain, natural lens haze, calm 1970s late summer mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16650,8 +16650,8 @@
    "id": "low-key-autumn-film-still",
    "cat": "photo-looks",
    "name": "Low Key Autumn Film Still",
-   "style": "a low key film still photograph, very shallow focus with soft blurred foreground and background, dim natural window light, muted umber, olive and charcoal tones with small dark red touches, gentle grain, intimate lonely mood",
-   "rev": 1,
+   "style": "a low key film still photograph, very shallow focus with soft blurred foreground and background, dim window light, warm umber, chestnut brown and olive tones with deep shadows and small dark red touches, gentle grain, intimate lonely mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16682,8 +16682,8 @@
    "id": "amber-dusk-film-haze",
    "cat": "photo-looks",
    "name": "Amber Dusk Film Haze",
-   "style": "a hazy 1990s analog photograph look, soft low contrast with fine grain, warm amber sunlight with gentle light leaks, deep brown shadows with a faint green tint, glowing orange, golden yellow and dusty red, shallow focus, dreamy nostalgic dusk mood",
-   "rev": 1,
+   "style": "a hazy 1990s analog photograph look, warm golden orange light with gentle light leaks, deep brown shadows with a faint green tint, honey gold, soft orange and dusty red, clear contrast, fine grain, shallow focus, dreamy nostalgic dusk mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -16778,8 +16778,8 @@
    "id": "vermilion-early-color-photo",
    "cat": "photo-looks",
    "name": "Vermilion Early Color Photo",
-   "style": "an early twentieth century color photograph look, soft natural daylight with slightly faded tones, fine grain and calm clear detail, strong vermilion red against dusty blue grey, sage and ivory, quiet dignified mood",
-   "rev": 1,
+   "style": "an early twentieth century color photograph look, bright clear daylight, vivid vermilion red and orange against teal blue and sage, crisp contrast, fine grain, calm clear detail, quiet dignified mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17098,8 +17098,8 @@
    "id": "sage-peony-portrait-photo",
    "cat": "photo-looks",
    "name": "Sage Peony Portrait Photo",
-   "style": "a fine art photograph, soft diffused window light, muted sage green tones, fresh peach and coral peonies and budding branches close around the subject, true-to-life texture, painterly romantic mood",
-   "rev": 1,
+   "style": "a dark fine art photograph, soft low key window light, deep muted sage green tones with rich contrast, lush peach, coral and pink peonies and budding branches close around the subject, true-to-life texture, painterly romantic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17194,8 +17194,8 @@
    "id": "tender-honey-light-portrait-photo",
    "cat": "photo-looks",
    "name": "Tender Honey Light Portrait Photo",
-   "style": "a fine art portrait photograph, warm soft side light, muted olive grey shadows, creamy ivory and honey tones, shallow focus, gentle film softness, tender quiet mood",
-   "rev": 1,
+   "style": "a fine art portrait photograph, warm soft side light, glowing honey and peach skin tones, creamy ivory highlights, deep muted olive green shadows, rich gentle contrast, shallow focus, gentle film softness, tender quiet mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27511,8 +27511,8 @@
    "id": "cobalt-tech-illustration",
    "cat": "pixa-cartoon",
    "name": "Cobalt Tech Illustration",
-   "style": "a polished sci-fi illustration, crisp hard-surface panels, cobalt blue, white and copper orange colors, thin technical line graphics behind the subject, clean white background",
-   "rev": 1,
+   "style": "a sleek sci-fi digital illustration, smooth soft gradients on glossy hard-surface panels, shapes defined by color and soft shading instead of dark outlines, cobalt blue, white and copper orange, thin geometric line graphics and small floating dots behind the subject, clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
