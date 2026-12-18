@@ -22605,7 +22605,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hoopoe sitting on a wooden post, the whole bird in view"
+     "default": "a hoopoe sitting on a wooden post, the whole bird in view, in a warm red-and-blue countryside"
     }
    },
    "picture": "red-and-blue-crayon-pencil.avif",
@@ -22637,7 +22637,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mechanical whale airship with small propellers, the whole airship in view"
+     "default": "a mechanical whale airship with small propellers drifting above old rooftops, the whole airship in view, in a hazy sepia sky over a steampunk town"
     }
    },
    "picture": "sepia-steam-fantasy-ink.avif",
@@ -22701,7 +22701,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old lighthouse keeper with a pipe and a heavy sweater, half-length"
+     "default": "an old lighthouse keeper with a pipe and a heavy sweater, half-length, on a windy harbor quay"
     }
    },
    "picture": "earthy-bande-dessinee-ink.avif",
@@ -22896,7 +22896,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young fishmonger woman with a patterned headscarf, half-length"
+     "default": "a young fishmonger woman with a patterned headscarf, half-length, in a busy fish market"
     }
    },
    "picture": "indigo-coral-ink-print.avif",
@@ -22992,7 +22992,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fishmonger in an apron holding a big fish, half-length"
+     "default": "a fishmonger in an apron holding a big fish, half-length, at a cheerful seaside market"
     }
    },
    "picture": "salmon-and-mustard-ink-crayon.avif",
@@ -23002,7 +23002,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -23024,7 +23024,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a barn owl on a fence post, the whole bird in view"
+     "default": "a barn owl on a fence post, the whole bird in view, in a peach-and-blue summer field"
     }
    },
    "picture": "periwinkle-and-peach-pencil.avif",
@@ -23088,7 +23088,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a partridge with her chicks, the whole birds in view"
+     "default": "a partridge with her chicks, the whole birds in view, in a soft misty meadow"
     }
    },
    "picture": "sage-and-terracotta-fine-pencil.avif",
@@ -23216,7 +23216,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old accordion player with a big moustache, half-length"
+     "default": "an old accordion player with a big moustache, half-length, in a sunny village street"
     }
    },
    "picture": "warm-cool-crayon-realism.avif",
@@ -23376,7 +23376,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sailor girl coiling a rope, half-length"
+     "default": "a sailor girl coiling a rope, half-length, on a sunlit wooden-boat deck"
     }
    },
    "picture": "sunny-navy-and-tan-sketch-realism.avif",
@@ -23568,7 +23568,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young blacksmith resting on a hammer, half-length"
+     "default": "a young blacksmith resting on a hammer, half-length, in a dim blacksmith workshop"
     }
    },
    "picture": "tan-and-steel-realist-anime.avif",
@@ -23664,7 +23664,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a gentleman in a tuxedo with a cane, half-length"
+     "default": "a gentleman in a tuxedo with a cane, half-length, on a glowing ballroom terrace"
     }
    },
    "picture": "orange-olive-twenties-romance.avif",
@@ -23674,7 +23674,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -23723,12 +23723,12 @@
    "id": "scratchy-grey-ink-grotesque",
    "cat": "pixa-drawings",
    "name": "Scratchy Grey Ink Grotesque",
-   "style": "a sketchy comic concept drawing, quick scratchy black ink lines with rough hatching and flat grey washes, knobbly exaggerated shapes, cool greys and bone white with small orange and olive accents, dry ironic mood",
-   "rev": 1,
+   "style": "a sketchy comic concept drawing, thin quick scratchy ink lines with rough hatching and flat grey washes, knobbly exaggerated shapes, cool greys and bone white with small orange and olive accents, dry ironic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grumpy old wizard, half-length"
+     "default": "a grumpy old wizard with a crooked staff, half-length, in a cluttered tower room"
     }
    },
    "picture": "scratchy-grey-ink-grotesque.avif",
@@ -23888,7 +23888,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crane bird standing on one leg, the whole animal in view"
+     "default": "a crane bird standing on one leg, the whole animal in view, on pale ivory paper with a faint ink-wash marsh"
     }
    },
    "picture": "grey-green-coral-fine-pencil.avif",
