@@ -27,7 +27,7 @@ import os
 import re
 import threading
 
-MAX_ITEMS = 100          # prompts one Run may produce ("Run them all" on a big Favorites list)
+MAX_ITEMS = 150          # = js MAX_RUN, every category whole (biggest 143, 12-18); prompts one Run may produce ("Run them all" on a big Favorites list)
 MAX_TEXT = 20_000        # one template / one value
 MAX_NAME = 80
 MAX_USER_PRESETS = 2000

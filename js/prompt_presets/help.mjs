@@ -127,7 +127,7 @@ export const PROMPT_PRESETS_HELP = {
         + "pick? Click This one to keep it.\n\n"
         + "All runs every preset of the category in ONE Run, one picture each, one after another (it uses no "
         + "more memory than one picture). Wire the name output into Image Grid's names input for a labelled "
-        + "sheet. All works on Favorites too, so you can make your own set. One Run makes at most 100 pictures, "
+        + "sheet. All works on Favorites too, so you can make your own set. One Run makes at most 150 pictures, "
         + "so All is greyed out while the list is All presets: pick a category first.\n\n"
         + "Careful when two Prompt Presets nodes are chained (one wired into the other's subject): if both run "
         + "All you get every pair, 40 x 40 = 1,600 pictures in one Run, and the names come from the second "

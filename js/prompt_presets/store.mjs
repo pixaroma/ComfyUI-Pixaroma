@@ -17,7 +17,7 @@ export const RECENT = "recent";
 // "All presets" in the node's Category list (12-16, the user: Random from every preset): the gallery's own id for
 // its All presets place, so the gallery opens there too. Never a real category (user ids are "u-" + hex).
 export const ALL = "all";
-export const MAX_RUN = 100;   // nodes/_prompt_presets_helpers.py MAX_ITEMS
+export const MAX_RUN = 150;   // every category whole (biggest 143, 12-18); nodes/_prompt_presets_helpers.py MAX_ITEMS
 
 // While the gallery is open its window covers ComfyUI's toasts, so it takes the messages itself.
 let toastSink = null;
