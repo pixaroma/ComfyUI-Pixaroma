@@ -24651,8 +24651,8 @@
    "id": "whimsical-painted-cartoon",
    "cat": "pixa-storybook",
    "name": "Whimsical Painted Cartoon",
-   "style": "a whimsical character illustration, fine thin colored line art with soft painterly shading, huge round eyes and oversized wild hair shapes, playful exaggerated proportions, bright orange, sage green, sky blue and cream colors, small doodled details",
-   "rev": 4,
+   "style": "a whimsical cartoon illustration, soft painterly shading, playful exaggerated shapes, warm orange, sage green and cream colors, fine textured details",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
