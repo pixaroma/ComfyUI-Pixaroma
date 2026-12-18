@@ -14,7 +14,7 @@ from ._prompt_presets_helpers import build_prompt, parse_state
 class PixaromaPromptPresets:
     DESCRIPTION = (
         "Prompt Presets Pixaroma - ready-made prompts you pick instead of write: over 1200 art styles, photo "
-        "looks and edit prompts in 27 categories (the Pixa ones hold looks we found and liked), each with a "
+        "looks and edit prompts in 18 categories, each with a "
         "small picture of what it makes.\n\n"
         "Pick a Category and a Preset (or step with the arrows, or open Browse for the gallery with search), "
         "choose Text to image or Edit, and type your Subject and, if you like, a Background. The node outputs the finished prompt. It only "
