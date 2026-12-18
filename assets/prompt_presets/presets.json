@@ -4554,8 +4554,8 @@
    "id": "crimson-and-turquoise-gothic-cute",
    "cat": "painting",
    "name": "Crimson and Turquoise Gothic Cute",
-   "style": "a glossy detailed pop surrealist painting, doll-like characters with huge glossy eyes, soft velvety airbrushed shading with no outlines, saturated crimson red against deep turquoise, dim glowing light, sweet melancholic fairy tale mood",
-   "rev": 2,
+   "style": "a glossy detailed pop surrealist painting, soft velvety airbrushed shading with no outlines, saturated crimson red against deep turquoise, dim glowing light, sweet melancholic fairy tale mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -4659,8 +4659,8 @@
    "id": "halloween-orange-big-eyed-gothic",
    "cat": "painting",
    "name": "Halloween Orange Big-Eyed Gothic",
-   "style": "a smooth airbrushed pop surrealist painting, doll-like faces with huge dark glossy eyes, soft blended shading with no outlines anywhere and no halo, glowing vivid orange against deep black and silver grey, spooky cute mood",
-   "rev": 2,
+   "style": "a smooth airbrushed pop surrealist painting, porcelain-smooth surfaces with soft blended shading, no outlines anywhere and no halo, glowing vivid orange against deep black and silver grey, spooky mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -4729,8 +4729,8 @@
    "id": "golden-storm-pop-surreal",
    "cat": "painting",
    "name": "Golden Storm Pop Surreal",
-   "style": "a detailed pop surrealist oil painting, porcelain doll faces with huge glossy eyes and small mouths, smooth fine shading with glossy highlights, golden yellow against stormy slate teal with deep pink accents, theatrical dreamlike mood",
-   "rev": 2,
+   "style": "a detailed pop surrealist oil painting, smooth fine shading with glossy highlights, golden yellow against stormy slate teal with deep pink accents, theatrical dreamlike mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -5010,8 +5010,8 @@
    "id": "candy-aqua-fantasy-portrait",
    "cat": "painting",
    "name": "Candy Aqua Fantasy Portrait",
-   "style": "a rich pop surrealist fantasy painting, detailed doll-like faces with huge glossy eyes, silky airbrushed shading with fine detail and soft glow, smooth flowing hair strands, candy pink, coral and lilac against aqua mint and deep teal, magical sweet mood",
-   "rev": 2,
+   "style": "a rich pop surrealist fantasy painting, silky airbrushed shading with fine detail and soft glow, smooth flowing strands, candy pink, coral and lilac against aqua mint and deep teal, magical sweet mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -9793,8 +9793,8 @@
    "id": "sepia-pencil-caricature",
    "cat": "drawing",
    "name": "Sepia Pencil Caricature",
-   "style": "an expressive caricature drawing in soft brown pencil, strongly exaggerated features, fine soft hatching and blended tones, no ink and no outlines, warm golden tan toned paper, dark warm sepia brown pencil in the darks, soft white chalk highlights, no olive, no grey-green and no red, light from the upper left with deep soft shadows, wry character mood",
-   "rev": 5,
+   "style": "an expressive soft brown pencil drawing with lively slightly exaggerated proportions, fine soft hatching and blended tones, no ink and no outlines, warm golden tan toned paper, dark warm sepia brown pencil in the darks, soft white chalk highlights, no olive, no grey-green and no red, light from the upper left with deep soft shadows",
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -13683,8 +13683,8 @@
    "id": "red-satin-pin-up-glamour",
    "cat": "illustration",
    "name": "Red Satin Pin-Up Glamour",
-   "style": "a glossy 1940s pin-up glamour illustration with smooth airbrushed shading and crisp fine ink detail, idealised glamour faces with red lips and curled hair, rich scarlet red, golden brown and warm cream, soft polished highlights, confident retro charm",
-   "rev": 2,
+   "style": "a glossy 1940s retro advertising illustration with smooth airbrushed shading and crisp fine ink detail, rich scarlet red, golden brown and warm cream, soft polished highlights, confident retro charm",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -20982,9 +20982,9 @@
    "id": "glowing-amber-3d-tale",
    "cat": "3d-toys-and-miniatures",
    "name": "Glowing Amber 3D Tale",
-   "style": "a glowing 3D animated film render, soft rounded cute character with big eyes, sparkling warm backlight, glowing amber orange and poppy red with touches of soft blue, joyful autumn evening mood",
+   "style": "a glowing 3D animated film render, smooth soft surfaces, sparkling warm backlight, glowing amber orange and poppy red with touches of soft blue, warm autumn evening mood",
    "ground": "in a glowing autumn street with sparkling backlight and drifting golden dust",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -21307,9 +21307,9 @@
    "id": "bubblegum-soft-3d",
    "cat": "3d-toys-and-miniatures",
    "name": "Bubblegum Soft 3D",
-   "style": "a soft 3D render of a cute chibi vinyl toy figure, big head and tiny body, smooth matte vinyl surfaces and puffy rounded forms, pastel bubblegum pink and white with tiny mint green accents, diffuse pink light and gentle shadows, sweet cheerful mood",
+   "style": "a soft 3D render, the subject itself made of smooth matte pastel vinyl with puffy rounded forms and chunky simplified proportions, pastel bubblegum pink and white with tiny mint green accents, diffuse pink light and gentle shadows, sweet cheerful mood",
    "ground": "on a saturated pink set with a floor",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23833,9 +23833,9 @@
    "id": "orange-magenta-sketch-anime",
    "cat": "animation-and-cartoons",
    "name": "Orange Magenta Sketch Anime",
-   "style": "a stylish finished anime illustration, confident fine ink linework, the whole figure fully coloured, mostly white and soft grey clothes with bold flat blocks of bright orange and vivid magenta, natural skin with smooth warm shading, sharp elegant faces, confident energetic mood",
+   "style": "a stylish finished anime film art painting, confident fine ink linework, fully coloured, mostly white and soft grey with bold flat blocks of bright orange and vivid magenta, smooth warm shading, crisp clean shapes",
    "ground": "on a clean white background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23898,9 +23898,9 @@
    "id": "clear-day-soft-anime",
    "cat": "animation-and-cartoons",
    "name": "Clear Day Soft Anime",
-   "style": "a polished semi-realistic anime illustration, fine thin dark lines, crisp clean cel shading with smooth soft gradients on the skin, refined realistic faces with detailed eyes and glossy lips, saturated natural colours with clear sky blue and warm tan skin, the subject cut out, cool confident mood",
+   "style": "a polished semi-realistic anime film art painting, fine thin dark lines, crisp clean cel shading with smooth soft gradients, refined realistic detail, saturated natural colours with clear sky blue and warm tan",
    "ground": "on a clean white background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25929,9 +25929,9 @@
    "id": "plum-and-ochre-geometric-toon",
    "cat": "animation-and-cartoons",
    "name": "Plum and Ochre Geometric Toon",
-   "style": "a witty retro caricature illustration with tall elongated geometric shapes, smooth digital gradients with fine grain texture and no dark lines or contours, a detailed caricature face with closed smug eyes, fine wrinkles, a long chin and rosy cheeks with varied warm pink, rough textured hair strands, a bright warm rim light along the face and shoulders, a soft glow and small sparkles behind the figure, muted dusty plum, ochre yellow and warm pink, smug vaudeville humor",
+   "style": "a witty retro illustration with tall elongated geometric stylisation, smooth digital gradients with fine grain texture and no dark lines or contours, a bright warm rim light along the edges, a soft glow and small sparkles behind the subject, muted dusty plum, ochre yellow and warm pink, smug vaudeville humor",
    "ground": "on a pale cream background",
-   "rev": 6,
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26842,8 +26842,8 @@
    "id": "orange-and-navy-adventure-comic",
    "cat": "comics-and-manga",
    "name": "Orange and Navy Adventure Comic",
-   "style": "a polished adventure comic illustration, crisp ink lines of one medium weight, the outer edge drawn as thin as the inner lines, anime-leaning faces, smooth cel shading, deep navy shadows, vivid orange and warm skin tones against cool light grey, bright clear daylight, heroic energetic mood",
-   "rev": 3,
+   "style": "a polished comic style artwork, crisp ink lines of one medium weight, the outer edge drawn as thin as the inner lines, smooth cel shading, deep navy shadows, vivid orange and warm tones against cool light grey, bright clear daylight, bold energetic mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28307,8 +28307,8 @@
    "id": "pearl-and-magenta-splash-art",
    "cat": "games-and-pixel",
    "name": "Pearl and Magenta Splash Art",
-   "style": "a lavish fantasy game splash art painting, crisp saturated digital painting with rich detail, high-key pearly pastel daylight, semi-realistic faces, pearl white, iridescent lilac and sky blue with rich magenta and old gold accents, graceful magical mood",
-   "rev": 2,
+   "style": "a lavish fantasy key art painting, crisp saturated digital painting with rich detail, high-key pearly pastel daylight, pearl white, iridescent lilac and sky blue with rich magenta and old gold accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28325,7 +28325,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -31893,8 +31893,8 @@
    "id": "rough-orange-screenprint",
    "cat": "graphic-design-and-posters",
    "name": "Rough Orange Screenprint",
-   "style": "a vintage painted movie poster, realistic smooth painted rendering of figure and face, soft blended shading, light halftone grain and worn paper texture, vermilion orange, deep red, teal and dark navy with warm browns, rugged adventurous mood",
-   "rev": 3,
+   "style": "a vintage hand-painted illustration with no text, realistic smooth painted rendering, soft blended shading, light halftone grain and worn paper texture, vermilion orange, deep red, teal and dark navy with warm browns, rugged adventurous mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34334,8 +34334,8 @@
    "id": "teal-dusk-fantasy-anime",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Teal Dusk Fantasy Anime",
-   "style": "a smooth painted fantasy anime illustration, soft blended shading with no brush texture and no black outlines, strong warm sunlight on the figure with high value contrast, saturated teal and blue green with warm orange light and rust accents, romantic old adventure mood",
-   "rev": 2,
+   "style": "a smooth painted fantasy anime film art painting, soft blended shading with no brush texture and no black outlines, strong warm sunlight on the subject with high value contrast, saturated teal and blue green with warm orange light and rust accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34654,9 +34654,9 @@
    "id": "pale-teal-sculpted-fantasy-ink",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Pale Teal Sculpted Fantasy Ink",
-   "style": "a whimsical sculpted fantasy illustration, every form looks carved from pale plaster and stone with fine engraved detail and a soft painted tint, slightly caricatured gentle faces, a matte muted finish, dusty teal, sage and warm sand with warm peach skin and peach accents, warm soft light, curious dreamy mood",
+   "style": "a whimsical fantasy illustration in a soft carved plaster relief texture with fine engraved lines and a soft painted tint, a matte muted finish, dusty teal, sage and warm sand with warm peach accents, warm soft light",
    "ground": "on a plain dusty teal background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
