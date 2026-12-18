@@ -168,10 +168,13 @@ function render(node) {
   const where = catLabel(st.cat) || snap?.catName || "this list";
   // All presets x All would be every preset in one Run (527 > MAX_RUN): greyed there, the tooltip says why
   const inAll = st.cat === ALL;
-  P.rAll.textContent = nAll && !inAll ? `All ${Math.min(nAll, MAX_RUN)}` : "All";
+  // a list bigger than the cap says so on the button (12-18, after the Pixa merge five categories passed 100)
+  const capped = nAll > MAX_RUN && !inAll;
+  P.rAll.textContent = !nAll || inAll ? "All" : capped ? `All: first ${MAX_RUN} of ${nAll}` : `All ${nAll}`;
   P.rAll.disabled = inAll;
   P.rAll.title = inAll
     ? `Pick a category to run all of it: one Run makes at most ${MAX_RUN} pictures`
+    : capped ? `Run on All makes at most ${MAX_RUN} pictures per Run: the first ${MAX_RUN} of the ${nAll} presets of ${where}, one after another`
     : `One Run makes a picture with every preset of ${where}, one after another`;
   P.rOne.title = rnd ? "Keep the last random pick and use it on every Run" : "Every Run uses the preset shown";
   P.rRnd.title = `Each Run picks a random preset from ${where} and keeps it on the node`;
@@ -193,8 +196,8 @@ function render(node) {
   const second = !st.mix ? "" : rndMix ? "a random style from " + mixCatName(st) : st.mix.name;
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
-    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${second}${rndMix ? "" : " (the same for all)"}, ` : ""}one picture each.`
-      + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + (rndMix && mixed ? "\nFirst one (its second style is drawn on each Run):\n" : "\nFirst one:\n") + (text || "");
+    text = `Runs ${nAll > MAX_RUN ? `the first ${MAX_RUN} of the ${nAll}` : `all ${nAll}`} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${second}${rndMix ? "" : " (the same for all)"}, ` : ""}one picture each.`
+      + (nAll > MAX_RUN ? ` One Run makes at most ${MAX_RUN} pictures.` : "") + (rndMix && mixed ? "\nFirst one (its second style is drawn on each Run):\n" : "\nFirst one:\n") + (text || "");
   } else if (st.run === "random") {
     text = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + second + (rndMix ? "" : " (the same every Run)") : "") + ".\nLast pick:\n" + (text || "");
   } else if (rndOn) {
