@@ -19242,7 +19242,7 @@
    "picture": "dreamy-pastel-brushwork.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -20375,12 +20375,12 @@
    "id": "cobalt-blue-gouache-story",
    "cat": "pixa-paintings",
    "name": "Cobalt Blue Gouache Story",
-   "style": "a stylish gouache illustration, dry brush strokes and flat confident colour shapes with no outlines, nearly everything in shades of cobalt and powder blue with ink black and white, warm peach skin, small warm rust orange accents, cool breezy modern mood",
-   "rev": 2,
+   "style": "a refined stylised gouache illustration, smooth flat confident shapes with fine dry-brush texture and no outlines, elegant stylised faces painted in natural warm peach skin tones with rosy cheeks, decorative pattern details on the clothes, cobalt, periwinkle and lavender blue with ink black, white and a few warm rust orange accents, cool breezy modern mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young sailor in a white sailor shirt, half-length, on a quayside under a cobalt blue sky"
+     "default": "a young sailor in a blue and white sailor shirt, half-length, in a small seaside harbour painted in cobalt blues"
     }
    },
    "picture": "cobalt-blue-gouache-story.avif",
@@ -25397,12 +25397,13 @@
    "id": "mint-and-lemon-rough-gouache",
    "cat": "pixa-storybook",
    "name": "Mint and Lemon Rough Gouache",
-   "style": "a whimsical storybook painting in rough dry-brush gouache, broad streaky brush marks and chalky grainy paper texture, simple soft shapes meeting colour against colour with no outlines, only tiny dark strokes for eyes and smiles, pale mint and soft lemon yellow with powder pink and light sky blue, fresh spring daylight, tender quiet mood",
-   "rev": 1,
+   "style": "a whimsical storybook painting in rough dry gouache, heavy grainy brush texture and scratched paint marks, soft uneven edges with no outlines, cute faces with small dot eyes and pink cheeks, pale mint and soft lemon yellow with powder pink and light sky blue, fresh spring daylight, tender quiet mood",
+   "ground": "on a rough painted mint and lemon background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling sheep with creamy white wool standing on its four legs in the grass, the whole animal in view, on a textured pale-mint painted background"
+     "default": "a smiling sheep with creamy white wool standing in a meadow, the whole animal in view, on a rough painted mint and lemon background"
     }
    },
    "picture": "mint-and-lemon-rough-gouache.avif",
@@ -25441,7 +25442,7 @@
    "picture": "scarlet-and-grey-grain-watercolor.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -25462,12 +25463,13 @@
    "id": "scratched-folk-collage-tale",
    "cat": "pixa-storybook",
    "name": "Scratched Folk Collage Tale",
-   "style": "a whimsical naive folk painting like a worn folk-art print, layered opaque paint and patterned paper collage shapes with a scratched weathered surface, thin dark contours only on the main shapes and no pencil hatching, naive stiff faces with big round staring eyes, skin painted in flat warm ochre and terracotta with a rusty red nose and round cheek marks, dusty teal and blue-grey with mustard ochre, burnt orange and aged cream, odd warm humor",
-   "rev": 3,
+   "style": "a whimsical naive folk collage illustration, flat textured colour-block shapes like cut painted paper, a scratched weathered surface texture, elongated faces with a long nose and big round staring eyes, soft round cheek marks, rich muted teal, blue-grey, mustard ochre, burnt orange and aged cream, odd warm humor",
+   "ground": "on a weathered blue-grey background",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a solemn man with a thick moustache in a patterned waistcoat, half-length, alone, on a weathered blue-grey painted background"
+     "default": "a solemn man with a thick moustache in a patterned waistcoat, half-length, alone, on a weathered blue-grey background"
     }
    },
    "picture": "scratched-folk-collage-tale.avif",
@@ -26134,12 +26136,13 @@
    "id": "wooly-grey-pencil-storybook",
    "cat": "pixa-storybook",
    "name": "Wooly Grey Pencil Storybook",
-   "style": "a whimsical storybook cartoon, dense woolly coloured pencil texture over muted gouache washes, plump simple shapes, pale aqua, dusty blue and stone grey with warm peach skin and small warm red accents, shy tender humor",
-   "rev": 2,
+   "style": "a whimsical storybook illustration in soft coloured pencil, fine pencil strokes building fluffy woolly textures, no black outlines, soft grainy shading, cute faces with big dark round eyes and rosy cheeks, pale aqua and dusty blue with stone grey, warm peach skin and small red, orange and green accents, shy tender humor",
+   "ground": "on a pale aqua background with small wildflowers",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old postman with a big bag over his shoulder, full body, on a pale aqua textured background"
+     "default": "a shy old postman with a fluffy grey beard, big round glasses and rosy cheeks, half-length, on a pale aqua background with small wildflowers"
     }
    },
    "picture": "wooly-grey-pencil-storybook.avif",
@@ -26585,18 +26588,18 @@
    "id": "dusty-blue-fairytale-pencil",
    "cat": "pixa-storybook",
    "name": "Dusty Blue Fairytale Pencil",
-   "style": "a delicate fairytale illustration, rich soft pastel painting with coloured pencil grain on toothy paper, fully coloured volumes with no outlines, dusty blue, warm brown, muted gold and gentle peach light, nostalgic tender bedtime mood",
-   "rev": 2,
+   "style": "a fairytale storybook illustration in fine coloured pencil over smooth gouache, soft blended surfaces with delicate pencil detail and no visible brush strokes, gentle faces with big clear eyes, deep dusty blue and teal throughout with warm brown, muted gold and glowing peach candle light, nostalgic tender bedtime mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little old alchemist stirring a copper pot, in a cozy candlelit cottage kitchen"
+     "default": "a little old alchemist stirring a copper pot with a wooden spoon in her right hand, in a cozy dusty blue cottage kitchen lit by one candle"
     }
    },
    "picture": "dusty-blue-fairytale-pencil.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -27400,7 +27403,7 @@
    "picture": "chibi-sketch-cute.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28113,12 +28116,13 @@
    "id": "orange-magenta-sketch-anime",
    "cat": "pixa-cartoon",
    "name": "Orange Magenta Sketch Anime",
-   "style": "a stylish concept anime illustration, fine expressive ink contours with flat angular cel-shaded color planes, natural skin with smooth warm shading, bright orange and vivid magenta over cool greys, small violet glow, confident energetic mood",
-   "rev": 2,
+   "style": "a stylish finished anime illustration, confident fine ink linework, the whole figure fully coloured, mostly white and soft grey clothes with bold flat blocks of bright orange and vivid magenta, natural skin with smooth warm shading, sharp elegant faces, confident energetic mood",
+   "ground": "on a clean white background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a roller skater girl with a shaved head and warm brown skin jumping, full body, on a clean white background"
+     "default": "a roller skater girl with a shaved head and warm brown skin in an orange hoodie, fully coloured from head to skates, full body, on a clean white background"
     }
    },
    "picture": "orange-magenta-sketch-anime.avif",
@@ -28433,8 +28437,8 @@
    "id": "peach-and-cornflower-anime",
    "cat": "pixa-cartoon",
    "name": "Peach and Cornflower Anime",
-   "style": "a soft painted slice of life anime illustration, smooth watercolor-like gradient shading, fine thin warm brown lines, pale peach, cream and white against clear cornflower blue, gentle light shadows, tender calm everyday mood",
-   "rev": 2,
+   "style": "a sunny painterly semi-realistic illustration, no outlines, realistic faces and natural proportions, strong bright sunlight with crisp shadows and fine detail, rich peach, cream and warm white against vivid cornflower blue, clear warm contrast, tender calm everyday mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28444,7 +28448,7 @@
    "picture": "peach-and-cornflower-anime.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28850,12 +28854,12 @@
    "id": "pink-and-leaf-green-cartoon",
    "cat": "pixa-cartoon",
    "name": "Pink and Leaf Green Cartoon",
-   "style": "a whimsical naive modern cartoon, thin uneven brown pencil outlines, soft grainy gouache color with visible paper grain, simple chunky shapes, blush pink and leaf green with peach and cream, sweet everyday humor",
-   "rev": 2,
+   "style": "a whimsical naive storybook cartoon in textured gouache, visible dry brush grain, thin delicate brown lines, simple chunky shapes and cute big-eye faces, blush pink and leaf green with peach and cream, softly painted textured backgrounds, sweet everyday humor",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful crocodile standing on its hind legs, full body, on a textured salmon-pink painted background"
+     "default": "a cheerful crocodile standing on its hind legs, full body, in a small painted garden with pink flowers"
     }
    },
    "picture": "pink-and-leaf-green-cartoon.avif",
@@ -29202,12 +29206,13 @@
    "id": "crimson-and-gold-festive-cartoon",
    "cat": "pixa-cartoon",
    "name": "Crimson and Gold Festive Cartoon",
-   "style": "a lively polished digital painting, soft painted fur and shapes defined by color and soft shading, no dark outlines, glossy highlights, a few loose painted brush accents around the subject, animals in their natural colours, crimson red, bright orange and golden yellow with small turquoise touches, celebratory new year mood",
-   "rev": 3,
+   "style": "a rich glossy festive cartoon illustration, plump rounded volumes with soft painted shading and shiny highlights, fine painted texture, cute characters with big glossy eyes, curly flame-like decorative swirls, crimson red, bright orange and golden yellow with small turquoise and green touches, a warm festive glow, celebratory new year mood",
+   "ground": "on a warm cream background with a few red and gold swirls",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a playful lion cub with natural tawny fur and a small fluffy mane, sitting, the whole animal in view, wearing a red silk ribbon, on a warm ivory background with a few red and gold brush accents"
+     "default": "a fluffy lion cub with a curly golden mane, sitting, the whole animal in view, on a warm cream background with a few red and gold swirls"
     }
    },
    "picture": "crimson-and-gold-festive-cartoon.avif",
@@ -29534,7 +29539,7 @@
    "picture": "red-orange-sweet-film-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -29683,18 +29688,18 @@
    "id": "hot-pink-glossy-airbrush-toon",
    "cat": "pixa-cartoon",
    "name": "Hot Pink Glossy Airbrush Toon",
-   "style": "a super glossy airbrushed cartoon, big shiny highlights and plump smooth volumes with no dark outlines, forms built from saturated airbrushed gradients, hot pink and magenta against bright turquoise with deep purple shadows, dazzling candy color, playful diva mood",
-   "rev": 2,
+   "style": "a super glossy airbrushed 3D-like cartoon, perfectly smooth plastic-like surfaces with soft airbrush gradients and big shiny highlights, fur painted as smooth soft rounded puffs, no outlines and no light rim around the figure, big sparkling eyes with long lashes, hot pink and magenta with bright turquoise and fresh green, deep purple shadows, playful diva mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a glamorous poodle, half-length, on a luminous cyan-to-pink gradient background"
+     "default": "a glamorous little poodle with big sparkling eyes sitting on a pink velvet sofa in a candy pink living room, the whole animal in view"
     }
    },
    "picture": "hot-pink-glossy-airbrush-toon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -29907,18 +29912,18 @@
    "id": "blush-dusk-animated-vector",
    "cat": "pixa-cartoon",
    "name": "Blush Dusk Animated Vector",
-   "style": "a polished semi-realistic animated film digital painting, natural proportions, soft rounded volumes with smooth gradient shading, shapes defined by soft color and light, animals and skin in their natural colors, blush pink, raspberry and coral in the glowing light and the sky, with sky blue, sandy beige and cream, hazy glowing backlight, tender romantic mood",
-   "rev": 3,
+   "style": "a stylized animated film still, soft painted 3D-like shapes with smooth gradients and gentle rim light, a softly blurred painted background with depth, stylized characters with big expressive eyes, warm blush pink, coral and peach dusk light with sky blue and cream, cinematic shallow depth, tender cheerful mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little white goat with a bell, half-length, in a hazy dusk meadow under a pale blue and peach sky"
+     "default": "a little white goat with big expressive eyes, the whole animal in view, on a grassy hill at golden dusk with a softly blurred background"
     }
    },
    "picture": "blush-dusk-animated-vector.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -30355,12 +30360,12 @@
    "id": "turquoise-jungle-adventure-cartoon",
    "cat": "pixa-cartoon",
    "name": "Turquoise Jungle Adventure Cartoon",
-   "style": "a stylized adventure cartoon painting, flat shapes with soft gradients, glowing mint and turquoise haze, dark blurred foreground silhouettes, warm terracotta and moss green, magenta glints, mysterious jungle mood",
-   "rev": 2,
+   "style": "a bold stylized adventure cartoon painting, strongly exaggerated shapes, angular stretched limbs and a big stylized head, painterly textured brushwork, a glowing mint and turquoise haze with mossy ruins, dark foreground silhouettes, warm terracotta and moss green with small magenta highlights, mysterious jungle mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old explorer with a walking stick in his right hand, full body, in a misty turquoise jungle"
+     "default": "a strange old explorer with a huge hooked nose, long thin legs and a walking stick in his right hand, full body, in a misty turquoise jungle"
     }
    },
    "text": {
@@ -31079,7 +31084,7 @@
    "picture": "stylized-villain-painting.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -32689,7 +32694,7 @@
    "picture": "fluffy-3d-creature-painting.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -33036,12 +33041,12 @@
    "id": "cinematic-cel-shaded-3d",
    "cat": "pixa-3d-and-games",
    "name": "Cinematic Cel Shaded 3D",
-   "style": "a cinematic 3D render with hand-painted textures, angular cel shading and only thin ink accents on faces and edges, realistic directional lighting with strong sunlight and deep cool shadows, steel blue and forest green against warm rust red, gritty grown-up animated series mood",
-   "rev": 4,
+   "style": "a cinematic cel-shaded illustration like a grown-up animated series, crisp flat cel shadow shapes with hard edges, fine dark ink contour lines on every form, painterly textured flat colour, realistic adult proportions and small natural eyes, strong warm sunlight with cool blue shadows, steel blue and forest green with warm rust red, quiet serious mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a scavenger with a heavy backpack and goggles, half-length"
+     "default": "a young adult woman scavenger with goggles pushed up on her head, half-length, in a sunlit ruined street"
     }
    },
    "text": {
@@ -33211,7 +33216,7 @@
    "picture": "crisp-shadow-digital-realism.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -35667,12 +35672,13 @@
    "id": "quiet-cream-autumn-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Quiet Cream Autumn Vector",
-   "style": "a refined vector illustration, flat muted colour shapes with soft grain texture and no outlines, only tiny ink detail on the face and hair, warm cream with navy blue, dusty red, ochre and sage green, calm tidy editorial mood",
-   "rev": 2,
+   "style": "a refined quiet editorial illustration, very fine thin lines, soft textured flat colour with light grain, detailed natural faces with a soft blush, small delicate leaf details, warm cream with navy blue, dusty red, ochre and sage green, calm tidy mood",
+   "ground": "on a warm cream background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bookseller carrying a pile of books in both arms, full body, on a warm cream background"
+     "default": "a young gardener with a soft blush carrying a basket of autumn apples in both arms, half-length, on a warm cream background"
     }
    },
    "picture": "quiet-cream-autumn-vector.avif",
@@ -35763,12 +35769,13 @@
    "id": "black-geometric-grain-minimal",
    "cat": "pixa-flat-and-vector",
    "name": "Black Geometric Grain Minimal",
-   "style": "a strict minimal graphic illustration, pure solid geometric black shapes and flat soft grey planes, fine grain shading, no hatching and no line work, black, soft grey and warm white only, precise balance, calm modernist mood",
-   "rev": 2,
+   "style": "a strict minimal geometric graphic print, every form built from solid black circles, half circles and rectangles, a heavy grainy speckled print texture over the whole picture, a few flat warm grey planes, lots of negative space, crisp edges, black, warm grey and off-white only, silent modernist mood",
+   "ground": "on a grainy light warm-grey background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cat sitting with the tail curled, the whole animal in view, on a warm white background"
+     "default": "a cat built from simple geometric black shapes, seen in profile, sitting, the whole animal in view, on a grainy light warm-grey background"
     }
    },
    "picture": "black-geometric-grain-minimal.avif",
@@ -37462,18 +37469,18 @@
    "id": "faded-coral-surreal-lithograph",
    "cat": "pixa-prints-and-crafts",
    "name": "Faded Coral Surreal Lithograph",
-   "style": "a surreal antique lithograph, aged sepia-toned paper with faded print grain, finely painted soft tonal shading with no engraved line work, strangely stretched proportions and an oversized head, muted coral pink, dusty sea green and cream with warm brown, odd poetic mood",
-   "rev": 3,
+   "style": "a surreal antique lithograph print, realistic finely shaded forms with no outlines, soft tonal stippled shading, aged yellowed paper with print grain, dreamlike impossible objects, muted grey green, sage and warm sepia with small faded coral accents, quiet odd poetic mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hare in a top hat and a waistcoat, half-length, on faded cream paper"
+     "default": "a lighthouse whose tall tower curls up like a seashell into the clouds, on a calm grey-green sea"
     }
    },
    "picture": "faded-coral-surreal-lithograph.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -38178,7 +38185,7 @@
    "picture": "orange-sci-fi-painting.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -38626,7 +38633,7 @@
    "picture": "rusty-orange-machine-surreal.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -39386,12 +39393,12 @@
    "id": "enchanted-forest-anime-game",
    "cat": "pixa-fantasy",
    "name": "Enchanted Forest Anime Game",
-   "style": "a glossy anime game illustration with clean dark outlines and smooth cel shading, rich crimson, violet and gold against luminous turquoise green haze, polished highlights, whimsical mischievous fantasy mood",
-   "rev": 1,
+   "style": "a polished anime fantasy game splash art, clean smooth glossy shading with crisp highlights and no brush texture, thin clean dark lines, cute chibi proportions, big glossy eyes with a mischievous smile, rich crimson, violet and gold against a luminous turquoise green forest, whimsical fantasy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small fox wizard in a red robe holding a lantern in his right hand, full body, in an enchanted forest"
+     "default": "a little fox wizard with a big red pointed hat, full body, standing in an enchanted forest clearing"
     }
    },
    "picture": "enchanted-forest-anime-game.avif",
@@ -39500,7 +39507,7 @@
    "picture": "azure-warpaint-fantasy-art.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
