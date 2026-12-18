@@ -28439,12 +28439,12 @@
    "id": "wonky-blue-line-cartoon",
    "cat": "pixa-cartoon",
    "name": "Wonky Blue Line Cartoon",
-   "style": "a quirky naive cartoon, thick uneven black hand-drawn lines, flat bright blue and brown color with rough brushed edges, small red orange accents, wonky stiff simplified proportions, dry silly humor",
-   "rev": 1,
+   "style": "a quirky naive cartoon, thin wobbly black crayon lines, textured crayon fills, flat bright blue and brown colour with rough edges, small red orange accents, wonky stiff simplified proportions, dry silly humor",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a moose on a tiny scooter, the whole animal in view"
+     "default": "a long-legged moose standing in a field, the whole animal in view, on white paper with a wide blank margin"
     }
    },
    "picture": "wonky-blue-line-cartoon.avif",
@@ -30148,8 +30148,8 @@
    "id": "orange-streetwear-robot-ink",
    "cat": "pixa-cartoon",
    "name": "Orange Streetwear Robot Ink",
-   "style": "a hand-painted streetwear character illustration, soft painted shading with smooth gradients, fine thin sketch lines, flat bright orange with white highlights and soft grey shading, oversized proportions, cool urban mood",
-   "rev": 2,
+   "style": "a refined streetwear character illustration, clean confident black ink lines with fine hatching, glossy shading, saturated bright orange with white highlights, grey only on the metal parts, oversized proportions, cool urban mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30159,7 +30159,7 @@
    "picture": "orange-streetwear-robot-ink.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -31480,18 +31480,18 @@
    "id": "red-satin-pin-up-glamour",
    "cat": "pixa-portraits",
    "name": "Red Satin Pin-Up Glamour",
-   "style": "a glossy 1940s advertising illustration with smooth airbrushed shading and crisp fine ink detail, rich scarlet red, golden brown and warm cream, soft polished highlights, confident retro charm",
-   "rev": 1,
+   "style": "a glossy 1940s pin-up glamour illustration with smooth airbrushed shading and crisp fine ink detail, idealised glamour faces with red lips and curled hair, rich scarlet red, golden brown and warm cream, soft polished highlights, confident retro charm",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling woman mechanic in red overalls holding a wrench"
+     "default": "a smiling glamorous woman with curled hair and a red bow, in a red satin dress with long sleeves, head and shoulders"
     }
    },
    "picture": "red-satin-pin-up-glamour.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -33818,18 +33818,18 @@
    "id": "mauve-and-gold-skull-design",
    "cat": "pixa-3d-and-games",
    "name": "Mauve and Gold Skull Design",
-   "style": "a fantasy game design drawing, clean dark maroon outlines, flat mauve grey shading with pale gold accents, soft simple shadows, sinister playful mood",
-   "rev": 2,
+   "style": "a fantasy game design sketch, thin sketchy dark brown lines, soft mauve and lilac shading with shiny gold metal parts, soft simple shadows, sinister playful mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a war drum with two drumsticks, on a plain pale grey-blue backdrop, with small skull motifs"
+     "default": "a mauve war drum with shiny gold rims and a small gold skull on the front, with two drumsticks, on a plain pale grey-blue backdrop"
     }
    },
    "picture": "mauve-and-gold-skull-design.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
