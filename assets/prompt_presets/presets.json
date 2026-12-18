@@ -27292,7 +27292,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a librarian pushing a cart of books, full body"
+     "default": "a librarian pushing a cart of books, full body, in a warm old library with tall shelves"
     }
    },
    "picture": "warm-retro-cartoon.avif",
@@ -27644,7 +27644,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young mechanic with goggles on her head holding a big wrench, half-length"
+     "default": "a young mechanic with goggles on her head holding a big wrench, half-length, in a sunny workshop yard under blue sky"
     }
    },
    "picture": "crisp-blue-anime.avif",
@@ -27708,7 +27708,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tired pelican with droopy eyes standing on a wooden post, the whole bird in view"
+     "default": "a tired pelican with droopy eyes standing on a wooden post, the whole bird in view, at a grey misty harbor"
     }
    },
    "picture": "gloomy-ink-cartoon.avif",
@@ -27871,7 +27871,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a desert ranger with a wide hat and a long spear, half-length"
+     "default": "a desert ranger with a wide hat and a long spear, half-length, in a red rock canyon under blue sky"
     }
    },
    "picture": "cinematic-ink-adventure.avif",
@@ -27903,7 +27903,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fisherman's daughter with a yellow raincoat holding a big fish, half-length"
+     "default": "a fisherman's daughter with a yellow raincoat holding a big fish, half-length, on a sunlit fishing pier"
     }
    },
    "picture": "warm-blue-animated-film.avif",
@@ -28270,7 +28270,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young court mage with a long scroll, half-length"
+     "default": "a young court mage with a long scroll, half-length, in a quiet castle library"
     }
    },
    "picture": "dusty-lilac-cel-anime.avif",
@@ -28302,7 +28302,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a surfer boy with wet hair holding a surfboard, half-length"
+     "default": "a surfer boy with wet hair holding a surfboard, half-length, on a bright summer beach"
     }
    },
    "picture": "clear-day-soft-anime.avif",
@@ -28494,7 +28494,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young gnome tinkerer with a copper ear trumpet, half-length"
+     "default": "a young gnome tinkerer with a copper ear trumpet, half-length, in a cluttered teal workshop"
     }
    },
    "picture": "teal-and-copper-adventure-comic.avif",
@@ -28558,7 +28558,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bakery girl carrying a tray of croissants, half-length"
+     "default": "a bakery girl carrying a tray of croissants, half-length, in a sunny bakery with a blue window"
     }
    },
    "picture": "peach-and-cornflower-anime.avif",
@@ -28846,7 +28846,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a nervous librarian carrying a tall pile of books, full body"
+     "default": "a nervous librarian carrying a tall pile of books, full body, in an autumn town street"
     }
    },
    "picture": "rust-and-olive-textured-cartoon.avif",
@@ -28974,7 +28974,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crocodile with a shopping bag, full body"
+     "default": "a crocodile with a shopping bag, full body, on a pink town street with green trees"
     }
    },
    "picture": "pink-and-leaf-green-cartoon.avif",
@@ -29006,7 +29006,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a brave little knight with a wooden sword, full body"
+     "default": "a brave little knight with a wooden sword, full body, in a green meadow near a castle"
     }
    },
    "picture": "sunny-storybook-film-cartoon.avif",
@@ -29166,7 +29166,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a paraglider pilot folding a colorful wing, full body"
+     "default": "a paraglider pilot folding a colorful wing, full body, large in the picture, on a grassy mountain top"
     }
    },
    "picture": "bright-hiker-comic.avif",
@@ -29262,7 +29262,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a flamenco dancer girl with a fan, half-length"
+     "default": "a flamenco dancer girl with a fan, half-length, on a pink sunset terrace"
     }
    },
    "picture": "raspberry-pink-painted-cartoon.avif",
@@ -29358,7 +29358,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baker girl carrying a basket of bread, half-length"
+     "default": "a baker girl carrying a basket of bread, half-length, on a sunny country road"
     }
    },
    "picture": "golden-afternoon-soft-anime.avif",
@@ -29454,7 +29454,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young treasure hunter girl holding a map, half-length"
+     "default": "a young treasure hunter girl holding a map, half-length, in a golden jungle ruin"
     }
    },
    "picture": "golden-violet-adventure-cartoon.avif",
@@ -29486,7 +29486,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a stern swordswoman with a short cape, half-length"
+     "default": "a stern swordswoman with a short cape, half-length, on a dark cliff at dusk"
     }
    },
    "picture": "dark-wine-and-teal-tv-cartoon.avif",
@@ -29998,7 +29998,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a treasure hunter with a map, half-length"
+     "default": "a treasure hunter with a map, half-length, on a sunny village road"
     }
    },
    "picture": "rosy-red-cartoon-adventure.avif",
@@ -30016,7 +30016,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -30025,12 +30025,12 @@
    "id": "blush-dusk-animated-vector",
    "cat": "pixa-cartoon",
    "name": "Blush Dusk Animated Vector",
-   "style": "a polished semi-realistic animated film digital painting, natural proportions, soft rounded volumes with smooth gradient shading, shapes defined by soft color and light, blush pink, raspberry and coral with sky blue, sandy beige and cream, hazy glowing backlight, tender romantic mood",
-   "rev": 2,
+   "style": "a polished semi-realistic animated film digital painting, natural proportions, soft rounded volumes with smooth gradient shading, shapes defined by soft color and light, animals and skin in their natural colors, blush pink, raspberry and coral in the glowing light and the sky, with sky blue, sandy beige and cream, hazy glowing backlight, tender romantic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little goat with a bell, half-length"
+     "default": "a little goat with a bell, half-length, in a hazy pink dusk meadow"
     }
    },
    "picture": "blush-dusk-animated-vector.avif",
@@ -30190,7 +30190,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mountain guide with a rope over the shoulder"
+     "default": "a mountain guide with a rope over the shoulder, in a rocky red canyon"
     }
    },
    "picture": "rust-red-adventure-painting.avif",
@@ -30222,7 +30222,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a beekeeper carrying a wooden hive"
+     "default": "a beekeeper with his veil lifted carrying a wooden hive, his face in view, in a sunny orchard"
     }
    },
    "picture": "honey-gold-film-painting.avif",
@@ -30545,7 +30545,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grinning crocodile warrior mask with big teeth, on a plain white backdrop"
+     "default": "a grinning crocodile warrior mask with big teeth, the whole mask in view with space around it, on a plain white backdrop"
     }
    },
    "picture": "wild-tiki-comic-ink.avif",
