@@ -20247,18 +20247,19 @@
    "id": "turquoise-red-cracked-collage",
    "cat": "pixa-paintings",
    "name": "Turquoise Red Cracked Collage",
-   "style": "a bold contemporary mixed media painting, flat overlapping angular color pieces with thin black contour lines, rough scraped and weathered paint, bright turquoise, strong red, black and bone white with warm tan, confident graphic mood",
-   "rev": 1,
+   "style": "a bold contemporary mixed media painting, dense overlapping angular colour pieces, heavy cracked and scraped weathered paint texture, thin black contour lines, bright turquoise, strong red, black and bone white with warm tan, confident graphic mood",
+   "ground": "filling the whole picture edge to edge",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a flamenco dancer with a fan, half-length"
+     "default": "a flamenco dancer holding a fan in her right hand, half-length, in front of a dense cracked collage of turquoise and red shapes"
     }
    },
    "picture": "turquoise-red-cracked-collage.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -20270,7 +20271,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -20570,12 +20571,12 @@
    "id": "crimson-melancholy-surreal-oil",
    "cat": "pixa-paintings",
    "name": "Crimson Melancholy Surreal Oil",
-   "style": "a melancholic surrealist oil painting, smooth pale modelling with fine aged texture, deep crimson red against murky grey green and dark umber, dim diffused light, silent uncanny fairy tale mood",
-   "rev": 2,
+   "style": "a melancholic surrealist oil painting, smooth pale doll-like figures with simplified stylised faces, fine aged canvas texture, deep crimson red against murky grey green and dark umber, dim diffused light, silent uncanny fairy tale mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a pale actor in a long black coat and tall collar with a red apple balanced on top of the hair, half-length"
+     "default": "a doll-like girl with a red pointed hood and a pale round face, half-length, in a misty grey-green field"
     }
    },
    "text": {
@@ -20931,8 +20932,8 @@
    "id": "airy-eastern-digital-gouache",
    "cat": "pixa-paintings",
    "name": "Airy Eastern Digital Gouache",
-   "style": "a refined eastern digital gouache illustration, crisp dry brush strokes and fine wispy lines over soft painterly shading, graceful tall shapes, in the whimsical stylized animated film cartoon manner, fresh leafy green, warm brown and deep indigo blue on bright clean white, airy elegant mood",
-   "rev": 1,
+   "style": "a refined eastern digital gouache illustration, soft opaque matte gouache shapes with gentle blended shading and no outlines, crisp dry brush texture only inside the shapes, graceful tall shapes, in the whimsical stylized animated film cartoon manner, fresh leafy green, warm brown and deep indigo blue on bright clean white, airy elegant mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -20942,7 +20943,7 @@
    "picture": "airy-eastern-digital-gouache.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -23692,12 +23693,12 @@
    "id": "sharp-ink-wash-character-sketch",
    "cat": "pixa-drawings",
    "name": "Sharp Ink Wash Character Sketch",
-   "style": "a dynamic monochrome character design sketch, sharp angular brush ink shapes with loose scratchy lines and transparent grey washes, black, cool grey and off-white with a rare ochre accent, stylish dramatic mood",
-   "rev": 1,
+   "style": "a dynamic character design sketch, bold crisp solid black ink shapes with sharp angular edges, a few loose lines and transparent grey washes, black, cool grey and off-white with a rare ochre accent, stylish dramatic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a thief in a long cloak, full body"
+     "default": "a thief in a long cloak, full body, on white paper"
     }
    },
    "picture": "sharp-ink-wash-character-sketch.avif",
@@ -24077,12 +24078,13 @@
    "id": "rosy-sepia-prop-sketch",
    "cat": "pixa-drawings",
    "name": "Rosy Sepia Prop Sketch",
-   "style": "a hand-drawn concept sketch, dark brown ink lines with light hatching, flat two-tone shading in dusty rose brown and cream, worn scuffed details, sandy beige tones, casual designer mood",
-   "rev": 1,
+   "style": "a hand-drawn concept sketch sheet, thin sketchy dark brown ink lines with light hatching, flat two-tone shading in dusty rose brown and cream, worn scuffed details, casual designer mood",
+   "ground": "on a tan paper background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chunky handheld radio with a long antenna"
+     "default": "a chunky handheld radio with a long antenna, drawn twice from two angles"
     }
    },
    "picture": "rosy-sepia-prop-sketch.avif",
@@ -25853,13 +25855,13 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a badger knitting a long scarf, the whole animal in view"
+     "default": "a small badger sitting in front of a cottage door, the whole animal in view"
     }
    },
    "picture": "rosy-charcoal-cottage-watercolor.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -26237,17 +26239,17 @@
    "cat": "pixa-storybook",
    "name": "Warm Ochre Naive Folk",
    "style": "a detailed naive folk illustration, flat hand-drawn shapes covered in small decorative marks and patterns, grainy chalk texture, warm ochre, soft orange and beige with olive green and dark navy, quiet friendly autumn mood",
-   "rev": 2,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bear carrying a honey pot, the whole animal in view"
+     "default": "a round brown bear sitting in an autumn meadow with patterned trees and flowers, the whole animal in view, a full patterned scene behind"
     }
    },
    "picture": "warm-ochre-naive-folk.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -26332,12 +26334,12 @@
    "id": "red-and-mint-cute-gouache",
    "cat": "pixa-storybook",
    "name": "Red and Mint Cute Gouache",
-   "style": "an adorable modern gouache illustration in the whimsical stylized animated film cartoon manner, juicy brush strokes with flat rounded shapes, bright red and coral pink with mint green, pine green and solid black on clean white, happy festive mood",
-   "rev": 1,
+   "style": "an adorable modern gouache illustration in the whimsical stylized animated film cartoon manner, juicy brush strokes with flat rounded shapes, bright red and coral pink with mint green, pine green and solid black, happy festive mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lion cub with a scarf, the whole animal in view"
+     "default": "a happy lion cub sitting among red flowers and mint leaves, the whole animal in view, on a clean white background"
     }
    },
    "picture": "red-and-mint-cute-gouache.avif",
@@ -26369,7 +26371,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lighthouse keeper in a raincoat feeding a goat"
+     "default": "a lighthouse keeper in a raincoat standing on the rocks by his lighthouse, full body"
     }
    },
    "picture": "grainy-teal-and-lemon.avif",
@@ -26379,7 +26381,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -36956,12 +36958,12 @@
    "id": "retro-garden-print",
    "cat": "pixa-prints-and-crafts",
    "name": "Retro Garden Print",
-   "style": "a vintage style printed illustration, bold black brush ink with lively textured lines, flat offset colors, soft sage green, coral pink, butter yellow and cream, tiny flowers and stars as small accents, grainy aged paper, sweet but slightly spooky mood",
-   "rev": 1,
+   "style": "a vintage style printed illustration, bold black brush ink with lively textured lines, flat offset colors, soft sage green, coral pink, butter yellow and cream, grainy aged paper, sweet but slightly spooky mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a possum playing a banjo, full body"
+     "default": "a small possum sitting among garden flowers, the whole animal in view, with tiny flowers and stars as small accents"
     }
    },
    "picture": "retro-garden-print.avif",
@@ -37152,11 +37154,11 @@
    "cat": "pixa-prints-and-crafts",
    "name": "Apricot and Azure Block Print",
    "style": "a bold graphic block print illustration, flat matte ink with dry textured edges, heavy black shapes with carved line patterns, only apricot orange, azure blue, black and warm cream, strong stylish contrast",
-   "rev": 1,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a saxophone player in a hat, half-length"
+     "default": "a saxophone player in a hat, half-length, in front of a blue night street with apricot windows filling the picture, with the whole picture filled edge to edge with shapes and patterns"
     }
    },
    "picture": "apricot-and-azure-block-print.avif",
@@ -37166,7 +37168,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -37174,7 +37176,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -37183,12 +37185,12 @@
    "id": "coral-and-blue-folk-print",
    "cat": "pixa-prints-and-crafts",
    "name": "Coral and Blue Folk Print",
-   "style": "a hand-carved folk art block illustration, flat simplified shapes with short carved dashes and speckled texture, coral red and soft peach against dusty blue and dark navy on warm cream, decorative botanical rhythm, calm sunny village mood",
-   "rev": 1,
+   "style": "a hand-carved folk art block illustration, flat simplified shapes with short carved dashes and speckled texture, coral red and soft peach against dusty blue and dark navy, decorative botanical rhythm, calm sunny village mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rooster on a wooden fence, the whole bird in view"
+     "default": "a rooster on a wooden fence, the whole bird in view, on a solid dusty blue background with coral flowers, a solid coloured ground filling the whole picture"
     }
    },
    "picture": "coral-and-blue-folk-print.avif",
@@ -37198,7 +37200,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -37247,12 +37249,13 @@
    "id": "orange-and-olive-brush-print",
    "cat": "pixa-prints-and-crafts",
    "name": "Orange and Olive Brush Print",
-   "style": "a bold mid-century style print illustration, flat matte color with dry brush marks and solid black brushed shadows, vivid orange, olive green and soft peach with black and off-white, crisp sunny contrast, stylish confident mood",
-   "rev": 1,
+   "style": "a bold mid-century print illustration, flat matte colour with dry brush marks, visible paper grain and textured brushed shadows, vivid orange, olive green and soft peach with black and off-white, crisp sunny contrast, stylish confident mood",
+   "ground": "a full scene of leaves and plants",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a toucan on a thick branch, the whole bird in view"
+     "default": "a toucan perched among large tropical leaves and orange flowers, the whole bird in view"
     }
    },
    "picture": "orange-and-olive-brush-print.avif",
@@ -37279,18 +37282,18 @@
    "id": "olive-and-red-retro-linoprint",
    "cat": "pixa-prints-and-crafts",
    "name": "Olive and Red Retro Linoprint",
-   "style": "a retro illustration with linocut texture, carved line marks and grainy worn color, simple quirky geometric shapes, only olive green, muted red, black and cream, flat charming 1950s look",
-   "rev": 1,
+   "style": "a retro linocut print with carved line marks and grainy worn colour, detailed quirky shapes, only olive green, muted red, black and cream, charming 1950s look",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grumpy ram with big curled horns, the whole animal in view"
+     "default": "a grumpy ram with big curled horns standing on a green hill with a small red farmhouse, the whole animal in view, a framed little scene"
     }
    },
    "picture": "olive-and-red-retro-linoprint.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -37375,12 +37378,12 @@
    "id": "cobalt-and-red-duotone-riso",
    "cat": "pixa-prints-and-crafts",
    "name": "Cobalt and Red Duotone Riso",
-   "style": "a two-color graphic illustration, grainy stippled shading and quick brushy hatching, solid color fields, cobalt blue and bright red overlapping into pink and violet with pale highlights, lively playful mood",
-   "rev": 1,
+   "style": "a two-colour risograph print illustration, stylised simple drawing with grainy stippled shading and quick brushy hatching, cobalt blue and bright red overlapping into pink and violet, on warm cream paper with slight misregistration, lively playful mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lifeguard in a hooded jacket with a whistle, half-length"
+     "default": "a lifeguard in a hooded jacket with a whistle, half-length, in front of a stylised sea and a lifeguard tower"
     }
    },
    "picture": "cobalt-and-red-duotone-riso.avif",
@@ -37407,12 +37410,12 @@
    "id": "teal-and-orange-folk-ornament",
    "cat": "pixa-prints-and-crafts",
    "name": "Teal and Orange Folk Ornament",
-   "style": "a decorative folk art illustration with block-printed texture, stylized naive shapes filled with simple floral and leaf patterns, grainy dry color, teal, deep blue and vivid orange red with warm cream, festive handmade look",
-   "rev": 1,
+   "style": "a decorative folk art illustration with block-printed texture, stylised naive shapes filled with floral and leaf patterns, grainy dry colour, teal, deep blue and vivid orange red with warm cream, festive handmade look",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a camel with a tasselled saddle, the whole animal in view"
+     "default": "a patterned camel among dense flowers and trees filling the picture, the whole animal in view, with dense ornament filling the whole picture edge to edge"
     }
    },
    "picture": "teal-and-orange-folk-ornament.avif",
@@ -37422,7 +37425,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -37567,12 +37570,12 @@
    "id": "deadpan-black-dot-cartoon",
    "cat": "pixa-prints-and-crafts",
    "name": "Deadpan Black Dot Cartoon",
-   "style": "a deadpan retro cartoon, solid black shapes with even thin lines and halftone dots, black and warm beige with tiny touches of yellow and red, dry quiet humor",
-   "rev": 1,
+   "style": "a deadpan retro cartoon print, solid black shapes with even thin lines and halftone dot shading, a thin black frame around the picture, black and warm beige with tiny touches of yellow and red, dry quiet humor",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man walking a very long cat on a leash, full body"
+     "default": "a very long cat stretched out on a garden wall, the whole animal in view, in a small framed scene with a dotted sky, with patterned backgrounds with dots and checks"
     }
    },
    "picture": "deadpan-black-dot-cartoon.avif",
@@ -37695,12 +37698,12 @@
    "id": "vermilion-retro-surf-ink",
    "cat": "pixa-prints-and-crafts",
    "name": "Vermilion Retro Surf Ink",
-   "style": "a bold retro graphic illustration, detailed black ink hatching over flat vermilion orange red and warm cream, crisp high contrast, light halftone grain, energetic 1970s summer mood",
-   "rev": 1,
+   "style": "a bold retro graphic print, detailed black ink hatching over flat vermilion orange red and warm cream, crisp high contrast, light halftone grain, energetic 1970s summer mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a surfer girl in a long-sleeved wetsuit holding her board, half-length"
+     "default": "a surfer girl in a long-sleeved wetsuit holding her board under her right arm, half-length, in front of a big setting sun with rays over the sea, a big sun with rays and a scene behind"
     }
    },
    "picture": "vermilion-retro-surf-ink.avif",
@@ -37823,12 +37826,13 @@
    "id": "amber-and-black-block-art",
    "cat": "pixa-prints-and-crafts",
    "name": "Amber and Black Block Art",
-   "style": "a warm modern linocut-like illustration, bold flat shapes with rough brushed edges and small carved marks, amber yellow, ochre and rust with solid black and cream, relaxed earthy rhythm, cozy autumn mood",
-   "rev": 1,
+   "style": "a warm modern block print illustration, bold flat shapes with rough brushed edges, carved marks and dry ink texture, amber yellow, ochre and rust with solid black on warm cream, relaxed earthy rhythm, cozy autumn mood",
+   "ground": "with decorative leaves and patterns filling the picture",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a drummer playing a hand drum, full body"
+     "default": "a drummer playing a hand drum, full body, surrounded by large autumn leaves and plants filling the picture"
     }
    },
    "picture": "amber-and-black-block-art.avif",
@@ -37855,18 +37859,18 @@
    "id": "navy-and-sun-yellow-lino",
    "cat": "pixa-prints-and-crafts",
    "name": "Navy and Sun Yellow Lino",
-   "style": "a modern two-color lino illustration, bold simplified shapes with playful carved dashes, dots and lines, deep navy blue and sunny golden yellow on clean white, crisp graphic contrast, happy handmade mood",
-   "rev": 1,
+   "style": "a modern two-colour lino print, bold simplified shapes with playful carved dashes, dots and lines, rough ink texture, deep navy blue and sunny golden yellow, happy handmade mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a whale, the whole animal in view"
+     "default": "a whale swimming among patterned navy waves under a yellow sun, the whole animal in view, on a white background, with the whole picture filled with a patterned scene"
     }
    },
    "picture": "navy-and-sun-yellow-lino.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
