@@ -25390,18 +25390,18 @@
    }
   },
   {
-   "id": "mint-and-lemon-soft-crayon",
+   "id": "mint-and-lemon-rough-gouache",
    "cat": "pixa-storybook",
-   "name": "Mint and Lemon Soft Crayon",
+   "name": "Mint and Lemon Rough Gouache",
    "style": "a whimsical storybook painting in rough dry-brush gouache, broad streaky brush marks and chalky grainy paper texture, simple soft shapes meeting colour against colour with no outlines, only tiny dark strokes for eyes and smiles, pale mint and soft lemon yellow with powder pink and light sky blue, fresh spring daylight, tender quiet mood",
-   "rev": 2,
+   "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a smiling sheep with creamy white wool standing on its four legs in the grass, the whole animal in view, on a textured pale-mint painted background"
     }
    },
-   "picture": "mint-and-lemon-soft-crayon.avif",
+   "picture": "mint-and-lemon-rough-gouache.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -25678,18 +25678,18 @@
    }
   },
   {
-   "id": "gentle-apricot-colored-pencil",
+   "id": "gentle-apricot-gouache",
    "cat": "pixa-storybook",
-   "name": "Gentle Apricot Colored Pencil",
+   "name": "Gentle Apricot Gouache",
    "style": "a gentle modern storybook painting in smooth matte gouache, simplified calm shapes with soft painted edges and no outlines, forms built from colour and soft shading, faces and fur fully painted, only a few fine lines in clothing folds, subtle warm paper grain, light creamy peach skin with a warm pink blush, soft orange and warm peach with muted slate green and cream, blushing tender quiet mood",
-   "rev": 2,
+   "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a young woman with short dark brown hair in a mustard knitted sweater with a sleepy smile, half-length, on a soft apricot-to-peach gradient background"
     }
    },
-   "picture": "gentle-apricot-colored-pencil.avif",
+   "picture": "gentle-apricot-gouache.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
