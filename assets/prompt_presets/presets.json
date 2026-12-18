@@ -23936,18 +23936,18 @@
    "id": "rustic-camping-ink",
    "cat": "pixa-drawings",
    "name": "Rustic Camping Ink",
-   "style": "a vintage outdoor illustration, rough dark brown ink hatching, flat muted colors, moss green, rust orange, mustard and sage with pale cream, rustic woodland mood",
-   "rev": 1,
+   "style": "a vintage outdoor illustration, rough dark brown ink hatching, flat muted colours, moss green, rust orange, mustard and sage, rustic outdoorsy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wooden canoe with two paddles"
+     "default": "a wooden canoe with two paddles, a single object on plain pale cream paper"
     }
    },
    "picture": "rustic-camping-ink.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -25678,12 +25678,12 @@
    "id": "happy-crayon-fiesta",
    "cat": "pixa-storybook",
    "name": "Happy Crayon Fiesta",
-   "style": "a joyful childlike illustration in thick wax crayon and gouache, chunky simple shapes with white and black scribbled details, bold bright red, golden yellow, turquoise blue and leafy green, festive mood",
-   "rev": 1,
+   "style": "a joyful childlike illustration in soft wax crayon and gouache, chunky simple shapes filled with soft crayon colour, no black outlines, small white crayon details, bold bright red, golden yellow, turquoise blue and leafy green, festive mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rooster playing the trumpet, the whole bird in view"
+     "default": "a proud rooster standing tall and crowing among simple round flowers, the whole bird in view"
     }
    },
    "picture": "happy-crayon-fiesta.avif",
@@ -25701,7 +25701,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -25775,12 +25775,12 @@
    "id": "bright-friendly-picture-book",
    "cat": "pixa-storybook",
    "name": "Bright Friendly Picture Book",
-   "style": "a bright children's book digital painting, soft painted shading with smooth gradients and light pencil texture, shapes defined by color and soft shading, rounded friendly shapes, vivid orange red, leaf green and clear sky blue, sunny everyday mood",
-   "rev": 2,
+   "style": "a bright glossy children's book illustration, smooth rounded 3D-like shapes with soft shading and clean edges, no outlines or rims, big friendly eyes, vivid orange red, leaf green and clear sky blue, cheerful everyday mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chubby baker holding a tray of buns, half-length"
+     "default": "a chubby baker holding a tray of buns in both hands, half-length, in a sunny garden with round trees"
     }
    },
    "picture": "bright-friendly-picture-book.avif",
@@ -25798,7 +25798,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -34202,13 +34202,13 @@
    "id": "neon-floral-on-black",
    "cat": "pixa-flat-and-vector",
    "name": "Neon Floral on Black",
-   "style": "a vibrant glowing digital painting, soft airbrushed gradients and luminous detail, delicate stylized forms, glowing hot pink, coral orange, sky blue and lavender",
-   "ground": "among dense flowers, on a solid deep black background",
-   "rev": 3,
+   "style": "a vibrant glowing vector illustration, sharp cel-shaded flat colour shapes with crisp edges, delicate stylized forms, glowing hot pink, coral orange, sky blue and lavender",
+   "ground": "among dense flowers and leaves, on a solid deep black background, among dense flowers, on a solid deep black background",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a deer with flowers growing from its antlers, side profile"
+     "default": "a deer with flowers growing from its two antlers, side profile, the whole animal in view"
     }
    },
    "picture": "neon-floral-on-black.avif",
@@ -35171,9 +35171,9 @@
    "id": "orange-nordic-cutout",
    "cat": "pixa-flat-and-vector",
    "name": "Orange Nordic Cutout",
-   "style": "a bold mid-century scandinavian illustration, flat simple shapes with slightly uneven hand-cut edges, small white dashes and dots, bright orange with solid black, ivory white and golden yellow, cheerful graphic mood",
+   "style": "a bold mid-century scandinavian illustration, flat simple cut-paper shapes with slightly uneven hand-cut edges and no rims or outlines, small white dashes and dots, bright orange with solid black, ivory white and golden yellow, cheerful graphic mood",
    "ground": "on a bright orange background",
-   "rev": 3,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35365,12 +35365,12 @@
    "id": "clean-earthy-vector-story",
    "cat": "pixa-flat-and-vector",
    "name": "Clean Earthy Vector Story",
-   "style": "a polished modern vector illustration, clean simple shapes with soft gradient shading and subtle grain, few fine lines, warm terracotta, peach and golden sand with deep forest green and clear sky blue, calm friendly daylight mood",
-   "rev": 1,
+   "style": "a polished modern vector illustration, clean simple shapes with soft gradient shading and subtle grain, detailed friendly faces with real eyes, warm terracotta, peach and golden sand with deep forest green and clear sky blue, calm friendly daylight mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a farmer carrying a basket of corn, half-length"
+     "default": "a farmer carrying a basket of corn in both arms, half-length, in a golden field under blue sky, a full countryside scene behind"
     }
    },
    "picture": "clean-earthy-vector-story.avif",
@@ -35625,12 +35625,12 @@
    "id": "celadon-and-red-eastern-line",
    "cat": "pixa-flat-and-vector",
    "name": "Celadon and Red Eastern Line",
-   "style": "an elegant eastern inspired digital illustration, very fine flowing contour lines over smooth gradient color, pale jade green and deep pine green with coral red and white, misty layered calm, refined festive mood",
-   "rev": 1,
+   "style": "an elegant eastern inspired flat vector illustration, smooth patterned flat shapes with no ink contours, pale jade green and deep pine green with coral red and white, misty layered calm, refined festive mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman holding a paper fan, half-length"
+     "default": "a woman holding a paper fan in her right hand, half-length, among stylised green clouds and red blossoms, on a waves and trees filling the background"
     }
    },
    "picture": "celadon-and-red-eastern-line.avif",
@@ -35785,12 +35785,12 @@
    "id": "golden-autumn-line-story",
    "cat": "pixa-flat-and-vector",
    "name": "Golden Autumn Line Story",
-   "style": "a whimsical modern illustration, simplified flat shapes with flowing fine contour lines and soft grainy color, golden amber and pale honey with burnt orange and deep ink blue, long warm light, thoughtful poetic mood",
-   "rev": 1,
+   "style": "a whimsical modern illustration, simplified flat shapes with soft painted texture and no contour lines, golden amber and pale honey with burnt orange and deep ink blue, long warm light, thoughtful poetic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a violin maker at work, half-length"
+     "default": "a violin maker at work at a window with golden autumn hills outside, half-length, a full autumn landscape scene behind"
     }
    },
    "picture": "golden-autumn-line-story.avif",
@@ -35818,17 +35818,18 @@
    "cat": "pixa-flat-and-vector",
    "name": "Slate and Scarlet Calm Vector",
    "style": "a calm modern vector painting, simplified realistic shapes with soft two-step shading, light brush texture and no outlines, natural warm skin, slate grey blue and dark charcoal with scarlet red accents and creamy white, soft overcast light, pensive mood",
-   "rev": 2,
+   "ground": "a soft painted scene behind",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lighthouse keeper holding a lamp in his right hand, half-length, on a pale slate-blue background"
+     "default": "a lighthouse keeper holding a lamp in his right hand, half-length, in front of a soft painted grey sea and lighthouse"
     }
    },
    "picture": "slate-and-scarlet-calm-vector.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -35919,7 +35920,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a parrot with a party hat, the whole animal in view"
+     "default": "a happy parrot spreading its wings, the whole bird in view"
     }
    },
    "picture": "pink-teal-yellow-party-print.avif",
@@ -36044,12 +36045,12 @@
    "id": "coral-and-slate-line-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Coral and Slate Line Vector",
-   "style": "a detailed modern vector illustration with fine dark outlines and layered flat shading, coral red and soft peach against cool slate blue and warm cream, crisp hatching details, gentle grain, friendly easygoing mood",
-   "rev": 1,
+   "style": "a soft modern grain vector illustration, layered flat shapes with no dark outlines, gentle grain texture, coral red and soft peach against cool slate blue and warm cream, friendly easygoing mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a ceramic artist glazing a tall pot"
+     "default": "a ceramic artist glazing a tall pot with both hands"
     }
    },
    "picture": "coral-and-slate-line-vector.avif",
@@ -36076,13 +36077,13 @@
    "id": "cozy-country-flat",
    "cat": "pixa-flat-and-vector",
    "name": "Cozy Country Flat",
-   "style": "a cute simple flat illustration with rounded soft shapes, fine ink details and light grainy texture, bright warm red, olive green, mustard yellow and dusty blue, sweet homely countryside mood",
+   "style": "a cute simple flat illustration with rounded soft shapes and no outlines on faces or bodies, flat colour fills with tiny fine details, light grainy texture, bright warm red, olive green, mustard yellow and dusty blue, sweet homely countryside mood",
    "ground": "on a pale cream background",
-   "rev": 2,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young farmer carrying a basket of eggs"
+     "default": "a young farmer girl carrying a basket of eggs, full body"
     }
    },
    "picture": "cozy-country-flat.avif",
@@ -36110,12 +36111,12 @@
    "cat": "pixa-flat-and-vector",
    "name": "Cozy Christmas Flat",
    "style": "a cozy Christmas illustration with soft flat shapes, gentle gradients and light paper grain, warm red, deep pine green, golden orange and cream, thin delicate lines, peaceful merry winter mood",
-   "ground": "and small floating confetti dots",
-   "rev": 2,
+   "ground": "with small floating confetti dots, and small floating confetti dots",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a toymaker wrapping a wooden train"
+     "default": "a toymaker wrapping a wooden train with both hands, half-length"
     }
    },
    "picture": "cozy-christmas-flat.avif",
@@ -37268,12 +37269,12 @@
    "id": "golden-tarot-engraving",
    "cat": "pixa-prints-and-crafts",
    "name": "Golden Tarot Engraving",
-   "style": "a vintage tarot style illustration, black engraved ink lines with hatching over flat color, golden yellow, dusty teal blue and coral red with warm cream, grainy old look, mystic calm mood",
-   "rev": 1,
+   "style": "a vintage tarot illustration, fine black engraved ink lines with delicate hatching over flat colour, golden yellow, dusty teal blue and coral red with warm cream, grainy old print look, mystic calm mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hermit holding a lantern and a staff, full body"
+     "default": "a hermit in a hooded robe holding a lantern in his right hand, full body, standing on hills under a golden sky, the scene filling the whole picture"
     }
    },
    "picture": "golden-tarot-engraving.avif",
@@ -37283,7 +37284,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -37300,12 +37301,12 @@
    "id": "sky-blue-mystic-engraving",
    "cat": "pixa-prints-and-crafts",
    "name": "Sky Blue Mystic Engraving",
-   "style": "an antique mystic illustration, detailed black pen hatching with flat grainy color, sky blue, scarlet red and golden yellow with ivory, bold symbolic simplicity, solemn fairground magic mood",
-   "rev": 1,
+   "style": "an antique tarot illustration, detailed black pen hatching with flat grainy colour, sky blue, scarlet red and golden yellow with ivory, bold symbolic simplicity, solemn fairground magic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lion wearing a crown of flowers, the whole animal in view"
+     "default": "a proud lion standing under a big golden sun and small stars, the whole animal in view, the scene filling the whole picture"
     }
    },
    "picture": "sky-blue-mystic-engraving.avif",
@@ -37323,7 +37324,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -37364,12 +37365,12 @@
    "id": "navy-and-apricot-engraving",
    "cat": "pixa-prints-and-crafts",
    "name": "Navy and Apricot Engraving",
-   "style": "a classic engraved illustration, lively navy blue ink hatching with loose flat tints, deep indigo and soft soft orange with warm cream, nostalgic old adventure novel mood",
-   "rev": 1,
+   "style": "a classic fine engraved illustration, delicate thin navy blue ink hatching and cross-hatching with loose flat tints, soft apricot orange and warm tan with deep indigo, old paper tone, nostalgic old adventure novel mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lighthouse keeper's dog with a lantern, the whole animal in view"
+     "default": "a faithful dog sitting by a lighthouse at dusk, the whole animal in view, on warm apricot paper"
     }
    },
    "picture": "navy-and-apricot-engraving.avif",
@@ -37379,7 +37380,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
