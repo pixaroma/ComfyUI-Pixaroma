@@ -19454,8 +19454,8 @@
    "id": "pink-and-navy-gouache",
    "cat": "pixa-paintings",
    "name": "Pink and Navy Gouache",
-   "style": "a charming modern gouache illustration, flat matte brushstrokes with visible streaks, simple naive shapes, small playful decorative details, candy pink, deep navy blue, golden yellow and soft coral colors, clean white background",
-   "rev": 1,
+   "style": "a charming modern gouache illustration, flat matte brushstrokes with visible streaks, simple naive shapes, small playful decorative details, animals in their natural warm browns and tans with deep navy blue for outlines and small markings, candy pink, golden yellow and soft coral on flowers and objects, clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19582,8 +19582,8 @@
    "id": "scratchy-naive-painting",
    "cat": "pixa-paintings",
    "name": "Scratchy Naive Painting",
-   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, periwinkle blue, ochre yellow, dusty pink, warm grey and solid black, uneven handmade edges, quiet quirky mood",
-   "rev": 1,
+   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, objects and the background, solid black details, uneven handmade edges, quiet quirky mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23787,12 +23787,12 @@
    "id": "royal-purple-and-tan-ink-comic",
    "cat": "pixa-drawings",
    "name": "Royal Purple and Tan Ink Comic",
-   "style": "a whimsical stylized comic cartoon, clean flowing black lines of varied thickness with smooth glossy cel color, royal purple and lavender against warm tan, sand and caramel with fresh green accents, clear bright light, playful adventurous mood",
-   "rev": 1,
+   "style": "a whimsical stylized comic cartoon, thin delicate black lines with subtle variation and smooth glossy cel color, natural warm skin tones and animals in their natural sandy browns, royal purple and lavender only as accents on clothing, saddle blankets, objects and roofs, warm tan, sand and caramel with fresh green accents, clear bright light, playful adventurous mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a desert traveler with a camel, both in full view"
+     "default": "a desert traveler riding one camel, the whole camel and rider in view, low sand dunes behind"
     }
    },
    "picture": "royal-purple-and-tan-ink-comic.avif",
@@ -23810,7 +23810,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -27543,8 +27543,8 @@
    "id": "neon-glow-toon",
    "cat": "pixa-cartoon",
    "name": "Neon Glow Toon",
-   "style": "a painterly stylized 3D-like character illustration, elongated slender limbs, big flowing hair shapes, large expressive eyes, soft airbrushed rendering, glowing hot pink and violet rim light against deep purple shadows, pure black background",
-   "rev": 2,
+   "style": "a painterly stylized 3D-like character illustration, elongated slender limbs, big flowing hair shapes, large expressive eyes, soft airbrushed rendering, natural pale peach skin, glowing hot pink and violet rim light on the edges and clothing against deep purple shadows, pure black background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27834,8 +27834,8 @@
    "id": "bold-blue-red-mascot-ink",
    "cat": "pixa-cartoon",
    "name": "Bold Blue Red Mascot Ink",
-   "style": "a detailed bold cartoon illustration, thick confident black outlines, rich glossy cel shading with many tones and sharp shiny highlights, energetic curves, royal blue and deep red with clean white, warm skin tones, fresh greens and touches of orange, plain white background, powerful polished look",
-   "rev": 2,
+   "style": "a detailed bold cartoon illustration, thick confident black outlines, rich glossy cel shading with many tones and sharp shiny highlights, energetic curves, animals and skin in their natural colors with warm tones, royal blue and deep red only on clothing, objects and accents, clean white, fresh greens and touches of orange, plain white background, powerful polished look",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27849,7 +27849,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -29705,8 +29705,8 @@
    "id": "wild-sharp-vector-toon",
    "cat": "pixa-cartoon",
    "name": "Wild Sharp Vector Toon",
-   "style": "a wild whimsical digital cartoon in the stylized animated film manner, stretched and squashed shapes with smooth airbrushed shading and bright edge light, teal blue against golden orange with hot red and pink, frantic comic energy",
-   "rev": 1,
+   "style": "a wild whimsical digital cartoon in the stylized animated film manner, stretched and squashed shapes with smooth airbrushed shading and bright edge light, natural warm peach and tan skin, teal blue on clothing against a golden orange background with hot red and pink accents, frantic comic energy",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30764,8 +30764,8 @@
    "id": "pop-art-cartoon-portrait",
    "cat": "pixa-portraits",
    "name": "Pop Art Cartoon Portrait",
-   "style": "a bold pop art cartoon illustration, clean thick outlines, flat vivid colors, hot pink, turquoise and sunny yellow, playful dot accents",
-   "rev": 1,
+   "style": "a bold pop art cartoon illustration, clean thick outlines, flat vivid colors, natural warm peach skin tones, hot pink, turquoise and sunny yellow only on clothing, hair, accessories and the background, playful dot accents",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31218,8 +31218,8 @@
    "id": "hot-magenta-night",
    "cat": "pixa-portraits",
    "name": "Hot Magenta Night",
-   "style": "a sleek modern digital painting, smooth polished shading with crisp hard shadow shapes, deep indigo shadows, hot magenta and violet colors, clean simple background",
-   "rev": 1,
+   "style": "a sleek modern digital painting, smooth polished shading with crisp hard shadow shapes, natural warm skin tones lit by hot magenta and violet light, deep indigo shadows, magenta and violet on clothing and the background, clean simple background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -37834,8 +37834,8 @@
    "id": "navy-and-salmon-eastern-lino",
    "cat": "pixa-prints-and-crafts",
    "name": "Navy and Salmon Eastern Lino",
-   "style": "a modern eastern inspired illustration with linocut texture, bold simplified flat shapes with rough cut white lines and soft speckled gradients, deep navy blue and salmon pink with sky blue, bright red and warm white, witty calm mood",
-   "rev": 1,
+   "style": "a modern eastern inspired illustration with linocut texture, bold simplified flat shapes with rough cut white lines and soft speckled gradients, faces and hands in warm white and pale peach with thin navy lines, deep navy blue and salmon pink with sky blue and bright red on clothing, objects and the background, witty calm mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38634,8 +38634,8 @@
    "id": "violet-sunset-flow",
    "cat": "pixa-fantasy",
    "name": "Violet Sunset Flow",
-   "style": "a vivid fantasy line illustration, very fine flowing contour lines that swirl like smoke, smooth glowing gradients, deep violet, magenta and warm golden yellow on a pale bright background, dreamlike psychedelic energy",
-   "rev": 1,
+   "style": "a vivid fantasy line illustration, very fine flowing contour lines that swirl like smoke, smooth glowing gradients, natural warm skin tones, deep violet, magenta and warm golden yellow in the hair, clothing and swirling background on a pale bright ground, dreamlike psychedelic energy",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
