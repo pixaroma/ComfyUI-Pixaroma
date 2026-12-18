@@ -5,7 +5,7 @@
 // "updated, use the new one" (the user's answer to open question 2, DESIGN.md 11).
 // ONE Subject box for every category (improvement 3): `fields` holds only what the user typed, keyed by
 // the {word}; a word never typed shows the preset's or the category's default.
-import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel, ALL } from "./store.mjs";
+import { templateFor, fieldDefsFor, findPreset, presetsOf, MAX_RUN, catLabel, ALL, FAV, RECENT } from "./store.mjs";
 import { buildPrompt, templateKeys, exampleStepsAside, splitBackdrop, emptyBackground, canMix, mixTemplate, secondStyle } from "./build.mjs";
 
 export const PROP = "pixPresets";
@@ -29,6 +29,12 @@ export function readState(node) {
   const home = catLabel(cat) ? null : findPreset(st.id)?.cat;
   if (home) cat = home;
   const run = RUNS.includes(st.run) ? st.run : "one";
+  // 12-18 Pixa Favorites: the category still exists but its picked preset MOVED out of it; on "one" the node follows
+  // its preset, so the arrows walk the list it is in. Random / All keep the category: that IS what they run.
+  if (run === "one" && !home && cat !== ALL && cat !== FAV && cat !== RECENT) {
+    const p = findPreset(st.id);
+    if (p && p.cat && p.cat !== cat && catLabel(p.cat)) cat = p.cat;
+  }
   const out = {
     v: 1,
     cat,

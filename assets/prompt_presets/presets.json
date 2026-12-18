@@ -8,6 +8,21 @@
  ],
  "categories": [
   {
+   "id": "pixa-favorites",
+   "name": "Pixa Favorites",
+   "group": "Art styles",
+   "templates": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture.",
+    "edit": "Turn this picture into {style}. Keep the subject, the pose and the composition."
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a small fox sitting on a mossy rock"
+    }
+   }
+  },
+  {
    "id": "painting",
    "name": "Painting",
    "group": "Art styles",
@@ -273,6 +288,594 @@
   }
  ],
  "presets": [
+  {
+   "id": "glossy-cartoon-nature",
+   "cat": "pixa-favorites",
+   "name": "Glossy Cartoon Nature",
+   "style": "a glossy stylized cartoon nature painting like a mobile game splash art, smooth shiny painted volumes with bright highlights and a warm rim light, no outlines, rich saturated turquoise and lush green palette, sparkling sunny light, vivid high-saturation colours, deep rich shadows, cheerful mood",
+   "rev": 7,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a happy little turtle sitting on a wooden dock by a turquoise pond with violet water lilies, the whole animal in view, with yellow flowers and violet water lilies"
+    }
+   },
+   "picture": "glossy-cartoon-nature.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "turquoise-jungle-adventure-cartoon",
+   "cat": "pixa-favorites",
+   "name": "Turquoise Jungle Adventure Cartoon",
+   "style": "a bold stylized adventure cartoon painting, strongly exaggerated shapes, angular stretched limbs and a big stylized head, painterly textured brushwork, a glowing mint and turquoise haze with mossy ruins, dark foreground silhouettes, warm terracotta and moss green with small magenta highlights, mysterious jungle mood",
+   "rev": 3,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a strange old explorer with a huge hooked nose, long thin legs and a walking stick in his right hand, full body, in a misty turquoise jungle"
+    }
+   },
+   "picture": "turquoise-jungle-adventure-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
+   }
+  },
+  {
+   "id": "stylized-villain-painting",
+   "cat": "pixa-favorites",
+   "name": "Stylized Villain Painting",
+   "style": "a stylized fantasy character painting, strongly exaggerated caricature proportions with a long hooked nose, sharp cheekbones and narrow eyes, smooth sculpted painted shading with no ink outlines, cool teal and deep navy shadows, warm skin light and crimson accents, sinister mood",
+   "rev": 5,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a haughty old baroness with a long hooked nose and a tall feathered collar, side view, head and shoulders"
+    }
+   },
+   "picture": "stylized-villain-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
+   }
+  },
+  {
+   "id": "worn-yellow-cyber-machine",
+   "cat": "pixa-favorites",
+   "name": "Worn Yellow Cyber Machine",
+   "style": "a photorealistic cyberpunk look, glossy industrial yellow paint with chips and scratches over matte black metal, fine bolts and seams, dark blurred night with warm orange glow, moody shallow focus",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a robot courier in a dark scarf seen in profile"
+    }
+   },
+   "picture": "worn-yellow-cyber-machine.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "red-black-elegant-minimal",
+   "cat": "pixa-favorites",
+   "name": "Red Black Elegant Minimal",
+   "style": "an elegant minimal vector illustration, stylized tapered shapes with sharp points and thin accent lines, flat black, signal red and warm beige, refined mid-century mood",
+   "ground": "on pale cream with a faint soft shade",
+   "rev": 2,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a tango dancing couple, full body"
+    }
+   },
+   "picture": "red-black-elegant-minimal.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "copper-black-gothic-engraving",
+   "cat": "pixa-favorites",
+   "name": "Copper Black Gothic Engraving",
+   "style": "a dark gothic engraved illustration, dense fine line hatching, copper red, bone beige and slate green on deep black, symmetrical decorative arrangement, sinister mystical mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a raven with spread wings above an hourglass, on a plain black backdrop"
+    }
+   },
+   "picture": "copper-black-gothic-engraving.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "ivory-royal-blue-hero-art",
+   "cat": "pixa-favorites",
+   "name": "Ivory Royal Blue Hero Art",
+   "style": "a crisp stylized game rendering, angular simplified forms, smooth gradient shading with sharp edges, warm browns, ivory white and royal blue, cool steel accents, clean studio light, mighty mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a bear warrior with a heavy stone hammer, full body, on a plain light grey backdrop"
+    }
+   },
+   "picture": "ivory-royal-blue-hero-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
+   }
+  },
+  {
+   "id": "white-and-crimson-android",
+   "cat": "pixa-favorites",
+   "name": "White and Crimson Android",
+   "style": "a photorealistic futuristic render, an android with exposed mechanical parts at the face and neck, smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, white and crimson palette with warm orange accents, warm orange light against cool blue-grey shadows, serene cold elegance",
+   "ground": "against a deep crimson field",
+   "rev": 6,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a beautiful warrior woman portrait"
+    }
+   },
+   "picture": "white-and-crimson-android.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "enchanted-relic-game-art",
+   "cat": "pixa-favorites",
+   "name": "Enchanted Relic Game Art",
+   "style": "stylized hand painted fantasy game art with chunky exaggerated forms, worn dark metal, weathered wood and old gold, glowing green, ice blue and ember orange magic accents, crisp painted highlights on near-black, epic adventurous mood",
+   "rev": 1,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a winged treasure chest with a glowing lock, on a near-black background"
+    }
+   },
+   "picture": "enchanted-relic-game-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "coral-and-slate-line-vector",
+   "cat": "pixa-favorites",
+   "name": "Coral and Slate Line Vector",
+   "style": "a soft modern grain vector illustration, layered flat shapes with no dark outlines, gentle grain texture, coral red and soft peach against cool slate blue and warm cream, friendly easygoing mood",
+   "rev": 2,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a ceramic artist glazing a tall pot with both hands"
+    }
+   },
+   "picture": "coral-and-slate-line-vector.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "orange-and-slate-film-painting",
+   "cat": "pixa-favorites",
+   "name": "Orange and Slate Film Painting",
+   "style": "a soft painterly animated film illustration, big-eyed cartoon characters with round faces, delicate brushwork with no outlines, warm orange red against slate blue, gentle clear daylight, crisp detail fading into loose brush edges, tender wondering mood",
+   "rev": 2,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a young big-eyed boy testing a violin at a workbench, on white paper with the painting fading out at the edges"
+    }
+   },
+   "picture": "orange-and-slate-film-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "peachy-big-eyed-surreal",
+   "cat": "pixa-favorites",
+   "name": "Peachy Big-Eyed Surreal",
+   "style": "a dense saturated pop surrealist oil painting, huge glossy round eyes, smooth fine shading with many tiny surreal details, peach, apricot, candy pink and warm orange with muted turquoise, dreamy warm haze, odd tender mood",
+   "rev": 3,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single shy snail with huge glossy eyes among tiny mushrooms and flowers, the whole animal in view, the only creature in the picture"
+    }
+   },
+   "picture": "peachy-big-eyed-surreal.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "honey-brown-curly-whimsy",
+   "cat": "pixa-favorites",
+   "name": "Honey Brown Curly Whimsy",
+   "style": "an intricate pop surrealist fantasy painting, doll-like faces with huge glossy eyes, polished fine detail with soft airbrushed shading, honey gold and chocolate brown with muted teal, warm hazy light, eccentric charming mood",
+   "rev": 2,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a girl with curly brown hair and round glasses, half-length, in an old library with tall bookshelves and brass lamps"
+    }
+   },
+   "picture": "honey-brown-curly-whimsy.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "white-and-red-machine-sketch",
+   "cat": "pixa-favorites",
+   "name": "White and Red Machine Sketch",
+   "style": "a sci-fi industrial design marker sketch, thin elegant precise black ink lines with a few light construction strokes, soft marker gradients in places, clean white and warm red with cool grey, small orange accents and soft blue shadows, crisp inventive mood",
+   "rev": 2,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a six-wheeled rescue rover"
+    }
+   },
+   "picture": "white-and-red-machine-sketch.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "battle-worn-white-mech",
+   "cat": "pixa-favorites",
+   "name": "Battle Worn White Mech",
+   "style": "a photorealistic gritty military sci-fi look, an all-machine mechanical design with dense exposed parts, scuffed pale grey painted metal with worn scratches, matte black rubber and small orange red details, hard side light, intense mood",
+   "ground": "with dark neutral surroundings",
+   "rev": 3,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a robot mech head with exposed cables and pistons and plain unmarked armour panels, seen in profile, on a dark backdrop"
+    }
+   },
+   "picture": "battle-worn-white-mech.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "warm-retro-cartoon",
+   "cat": "pixa-favorites",
+   "name": "Warm Retro Cartoon",
+   "style": "a mid-century retro cartoon illustration, flat-shape digital painting, long stylised faces, no outlines and no glow around the figure, shapes defined by colour and soft gradient shading, warm mustard and rust orange figures against cool grey-teal settings, cozy nostalgic mood",
+   "rev": 3,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a librarian pushing a cart of books, full body, in an old library with tall grey-teal shelves"
+    }
+   },
+   "picture": "warm-retro-cartoon.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "cartoon-portrait-painting",
+   "cat": "pixa-favorites",
+   "name": "Cartoon Portrait Painting",
+   "style": "a smooth digital caricature painting, wildly exaggerated cartoon proportions with a huge head, big ears and squashed features, every shape modelled only by soft painted colour and light, no lines at all, smooth digital brush shading, bright clean colors, soft warm light",
+   "rev": 3,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a portrait of a laughing girl with braids, head and shoulders with space above her head, on a plain warm yellow backdrop"
+    }
+   },
+   "picture": "cartoon-portrait-painting.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "weak",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "indigo-emerald-rogue-game-art",
+   "cat": "pixa-favorites",
+   "name": "Indigo Emerald Rogue Game Art",
+   "style": "a hand-painted fantasy game item illustration, soft painted forms with no black outlines, chiseled chunky planes, indigo blue, steel grey and warm leather tan, glowing emerald green accents, thin teal rim light, worn edges, shadowy mood",
+   "rev": 4,
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a single ornate dagger with a curved blade, a dark leather-wrapped handle with a carved silver guard and pommel, and a glowing green gem, on a near-black navy background"
+    }
+   },
+   "picture": "indigo-emerald-rogue-game-art.avif",
+   "tested": {
+    "ideogram-4.6": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "flux2-klein": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "ming-0.2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    },
+    "krea2": {
+     "t2i": "works",
+     "date": "2026-12-17"
+    }
+   }
+  },
   {
    "id": "watercolor",
    "cat": "painting",
@@ -4297,41 +4900,6 @@
    }
   },
   {
-   "id": "stylized-villain-painting",
-   "cat": "painting",
-   "name": "Stylized Villain Painting",
-   "style": "a stylized fantasy character painting, strongly exaggerated caricature proportions with a long hooked nose, sharp cheekbones and narrow eyes, smooth sculpted painted shading with no ink outlines, cool teal and deep navy shadows, warm skin light and crimson accents, sinister mood",
-   "rev": 5,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a haughty old baroness with a long hooked nose and a tall feathered collar, side view, head and shoulders"
-    }
-   },
-   "picture": "stylized-villain-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
-   }
-  },
-  {
    "id": "hot-magenta-night",
    "cat": "painting",
    "name": "Hot Magenta Night",
@@ -4395,41 +4963,6 @@
     },
     "ming-0.2": {
      "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "peachy-big-eyed-surreal",
-   "cat": "painting",
-   "name": "Peachy Big-Eyed Surreal",
-   "style": "a dense saturated pop surrealist oil painting, huge glossy round eyes, smooth fine shading with many tiny surreal details, peach, apricot, candy pink and warm orange with muted turquoise, dreamy warm haze, odd tender mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a single shy snail with huge glossy eyes among tiny mushrooms and flowers, the whole animal in view, the only creature in the picture"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The background fills the whole picture."
-   },
-   "picture": "peachy-big-eyed-surreal.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
      "date": "2026-12-17"
     },
     "krea2": {
@@ -4702,41 +5235,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "honey-brown-curly-whimsy",
-   "cat": "painting",
-   "name": "Honey Brown Curly Whimsy",
-   "style": "an intricate pop surrealist fantasy painting, doll-like faces with huge glossy eyes, polished fine detail with soft airbrushed shading, honey gold and chocolate brown with muted teal, warm hazy light, eccentric charming mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a girl with curly brown hair and round glasses, half-length, in an old library with tall bookshelves and brass lamps"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The background fills the whole picture."
-   },
-   "picture": "honey-brown-curly-whimsy.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -9432,38 +9930,6 @@
     }
    },
    "picture": "grey-green-coral-fine-pencil.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "white-and-red-machine-sketch",
-   "cat": "drawing",
-   "name": "White and Red Machine Sketch",
-   "style": "a sci-fi industrial design marker sketch, thin elegant precise black ink lines with a few light construction strokes, soft marker gradients in places, clean white and warm red with cool grey, small orange accents and soft blue shadows, crisp inventive mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a six-wheeled rescue rover"
-    }
-   },
-   "picture": "white-and-red-machine-sketch.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -15584,38 +16050,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "copper-black-gothic-engraving",
-   "cat": "printmaking",
-   "name": "Copper Black Gothic Engraving",
-   "style": "a dark gothic engraved illustration, dense fine line hatching, copper red, bone beige and slate green on deep black, symmetrical decorative arrangement, sinister mystical mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a raven with spread wings above an hourglass, on a plain black backdrop"
-    }
-   },
-   "picture": "copper-black-gothic-engraving.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -22891,38 +23325,6 @@
    }
   },
   {
-   "id": "glossy-cartoon-nature",
-   "cat": "animation-and-cartoons",
-   "name": "Glossy Cartoon Nature",
-   "style": "a glossy stylized cartoon nature painting like a mobile game splash art, smooth shiny painted volumes with bright highlights and a warm rim light, no outlines, rich saturated turquoise and lush green palette, sparkling sunny light, vivid high-saturation colours, deep rich shadows, cheerful mood",
-   "rev": 7,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a happy little turtle sitting on a wooden dock by a turquoise pond with violet water lilies, the whole animal in view, with yellow flowers and violet water lilies"
-    }
-   },
-   "picture": "glossy-cartoon-nature.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "elegant-character-painting",
    "cat": "animation-and-cartoons",
    "name": "Elegant Character Painting",
@@ -22950,38 +23352,6 @@
     },
     "krea2": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "warm-retro-cartoon",
-   "cat": "animation-and-cartoons",
-   "name": "Warm Retro Cartoon",
-   "style": "a mid-century retro cartoon illustration, flat-shape digital painting, long stylised faces, no outlines and no glow around the figure, shapes defined by colour and soft gradient shading, warm mustard and rust orange figures against cool grey-teal settings, cozy nostalgic mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a librarian pushing a cart of books, full body, in an old library with tall grey-teal shelves"
-    }
-   },
-   "picture": "warm-retro-cartoon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -25330,38 +25700,6 @@
    }
   },
   {
-   "id": "orange-and-slate-film-painting",
-   "cat": "animation-and-cartoons",
-   "name": "Orange and Slate Film Painting",
-   "style": "a soft painterly animated film illustration, big-eyed cartoon characters with round faces, delicate brushwork with no outlines, warm orange red against slate blue, gentle clear daylight, crisp detail fading into loose brush edges, tender wondering mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a young big-eyed boy testing a violin at a workbench, on white paper with the painting fading out at the edges"
-    }
-   },
-   "picture": "orange-and-slate-film-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "teal-and-vermilion-film-light",
    "cat": "animation-and-cartoons",
    "name": "Teal and Vermilion Film Light",
@@ -25684,41 +26022,6 @@
    }
   },
   {
-   "id": "turquoise-jungle-adventure-cartoon",
-   "cat": "animation-and-cartoons",
-   "name": "Turquoise Jungle Adventure Cartoon",
-   "style": "a bold stylized adventure cartoon painting, strongly exaggerated shapes, angular stretched limbs and a big stylized head, painterly textured brushwork, a glowing mint and turquoise haze with mossy ruins, dark foreground silhouettes, warm terracotta and moss green with small magenta highlights, mysterious jungle mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a strange old explorer with a huge hooked nose, long thin legs and a walking stick in his right hand, full body, in a misty turquoise jungle"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
-   },
-   "picture": "turquoise-jungle-adventure-cartoon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "orange-streetwear-robot-ink",
    "cat": "animation-and-cartoons",
    "name": "Orange Streetwear Robot Ink",
@@ -25766,38 +26069,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "cartoon-portrait-painting",
-   "cat": "animation-and-cartoons",
-   "name": "Cartoon Portrait Painting",
-   "style": "a smooth digital caricature painting, wildly exaggerated cartoon proportions with a huge head, big ears and squashed features, every shape modelled only by soft painted colour and light, no lines at all, smooth digital brush shading, bright clean colors, soft warm light",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a portrait of a laughing girl with braids, head and shoulders with space above her head, on a plain warm yellow backdrop"
-    }
-   },
-   "picture": "cartoon-portrait-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28160,38 +28431,6 @@
    }
   },
   {
-   "id": "enchanted-relic-game-art",
-   "cat": "games-and-pixel",
-   "name": "Enchanted Relic Game Art",
-   "style": "stylized hand painted fantasy game art with chunky exaggerated forms, worn dark metal, weathered wood and old gold, glowing green, ice blue and ember orange magic accents, crisp painted highlights on near-black, epic adventurous mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a winged treasure chest with a glowing lock, on a near-black background"
-    }
-   },
-   "picture": "enchanted-relic-game-art.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "taped-scrap-sci-fi-concept",
    "cat": "games-and-pixel",
    "name": "Taped Scrap Sci-Fi Concept",
@@ -28364,38 +28603,6 @@
     }
    },
    "picture": "gold-and-violet-pirate-game-art.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "indigo-emerald-rogue-game-art",
-   "cat": "games-and-pixel",
-   "name": "Indigo Emerald Rogue Game Art",
-   "style": "a hand-painted fantasy game item illustration, soft painted forms with no black outlines, chiseled chunky planes, indigo blue, steel grey and warm leather tan, glowing emerald green accents, thin teal rim light, worn edges, shadowy mood",
-   "rev": 4,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a single ornate dagger with a curved blade, a dark leather-wrapped handle with a carved silver guard and pommel, and a glowing green gem, on a near-black navy background"
-    }
-   },
-   "picture": "indigo-emerald-rogue-game-art.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -28708,41 +28915,6 @@
     "t2i": "{style}, showing {subject}. The scene fills the whole picture."
    },
    "picture": "magenta-showman-game-painting.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "ivory-royal-blue-hero-art",
-   "cat": "games-and-pixel",
-   "name": "Ivory Royal Blue Hero Art",
-   "style": "a crisp stylized game rendering, angular simplified forms, smooth gradient shading with sharp edges, warm browns, ivory white and royal blue, cool steel accents, clean studio light, mighty mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a bear warrior with a heavy stone hammer, full body, on a plain light grey backdrop"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
-   },
-   "picture": "ivory-royal-blue-hero-art.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -31357,39 +31529,6 @@
    }
   },
   {
-   "id": "red-black-elegant-minimal",
-   "cat": "graphic-design-and-posters",
-   "name": "Red Black Elegant Minimal",
-   "style": "an elegant minimal vector illustration, stylized tapered shapes with sharp points and thin accent lines, flat black, signal red and warm beige, refined mid-century mood",
-   "ground": "on pale cream with a faint soft shade",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a tango dancing couple, full body"
-    }
-   },
-   "picture": "red-black-elegant-minimal.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "black-geometric-grain-minimal",
    "cat": "graphic-design-and-posters",
    "name": "Black Geometric Grain Minimal",
@@ -31887,38 +32026,6 @@
     }
    },
    "picture": "sky-blue-clean-flat.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "coral-and-slate-line-vector",
-   "cat": "graphic-design-and-posters",
-   "name": "Coral and Slate Line Vector",
-   "style": "a soft modern grain vector illustration, layered flat shapes with no dark outlines, gentle grain texture, coral red and soft peach against cool slate blue and warm cream, friendly easygoing mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a ceramic artist glazing a tall pot with both hands"
-    }
-   },
-   "picture": "coral-and-slate-line-vector.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -33629,42 +33736,6 @@
    }
   },
   {
-   "id": "white-and-crimson-android",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "White and Crimson Android",
-   "style": "a photorealistic futuristic render, an android with exposed mechanical parts at the face and neck, smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, white and crimson palette with warm orange accents, warm orange light against cool blue-grey shadows, serene cold elegance",
-   "ground": "against a deep crimson field",
-   "rev": 6,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a beautiful warrior woman portrait"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The background fills the whole picture."
-   },
-   "picture": "white-and-crimson-android.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "worn-sci-fi-render",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Worn Sci-Fi Render",
@@ -33700,41 +33771,6 @@
    }
   },
   {
-   "id": "worn-yellow-cyber-machine",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Worn Yellow Cyber Machine",
-   "style": "a photorealistic cyberpunk look, glossy industrial yellow paint with chips and scratches over matte black metal, fine bolts and seams, dark blurred night with warm orange glow, moody shallow focus",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a robot courier in a dark scarf seen in profile"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The background fills the whole picture."
-   },
-   "picture": "worn-yellow-cyber-machine.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "wasteland-salvage-machine",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Wasteland Salvage Machine",
@@ -33761,42 +33797,6 @@
     },
     "ming-0.2": {
      "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "battle-worn-white-mech",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Battle Worn White Mech",
-   "style": "a photorealistic gritty military sci-fi look, an all-machine mechanical design with dense exposed parts, scuffed pale grey painted metal with worn scratches, matte black rubber and small orange red details, hard side light, intense mood",
-   "ground": "with dark neutral surroundings",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a robot mech head with exposed cables and pistons and plain unmarked armour panels, seen in profile, on a dark backdrop"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The background fills the whole picture."
-   },
-   "picture": "battle-worn-white-mech.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
      "date": "2026-12-17"
     },
     "krea2": {
