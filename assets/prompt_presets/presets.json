@@ -20547,9 +20547,9 @@
    "id": "fluffy-3d-creature-painting",
    "cat": "3d-toys-and-miniatures",
    "name": "Fluffy 3D Creature Painting",
-   "style": "a cute painterly 3D-look creature illustration, soft rounded painted volumes with no outlines, rough dry-brushed edges on every soft form, hair, fur, tail and horns broken into loose bristly brush marks, big round eyes, gentle soft lighting, turquoise skin with lilac horns and saturated sunny orange-yellow accents, rich vivid colour",
+   "style": "a cute painterly 3D-look creature illustration, soft rounded painted volumes with no outlines, soft clean painted edges that melt smoothly into the background, fur and hair painted in smooth gentle brush strokes, big round eyes, gentle soft lighting, turquoise skin with lilac horns and saturated sunny orange-yellow accents, rich vivid colour",
    "ground": "on a white background",
-   "rev": 7,
+   "rev": 8,
    "fields": {
     "subject": {
      "label": "Subject",
