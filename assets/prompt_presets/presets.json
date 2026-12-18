@@ -686,7 +686,7 @@
    "id": "fresco",
    "cat": "painting",
    "name": "Fresco",
-   "style": "a Renaissance fresco painted on a plaster wall, soft faded earthy colors, simple painted folds, flat matte pigment, cracked and chipped plaster",
+   "style": "a Renaissance fresco, soft faded earthy colors, simple painted folds, flat matte pigment, cracked and chipped plaster",
    "rev": 2,
    "picture": "fresco.avif",
    "tested": {
@@ -707,13 +707,19 @@
      "t2i": "works",
      "date": "2026-12-15"
     }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red fox sitting in the snow, painted on a plaster wall"
+    }
    }
   },
   {
    "id": "gongbi-fine-brush",
    "cat": "painting",
    "name": "Gongbi Fine Brush",
-   "style": "a gongbi fine brush painting, delicate thin outlines filled with flat mineral colors, silk surface, tiny precise details, a soft painted backdrop",
+   "style": "a gongbi fine brush painting, delicate thin outlines filled with flat mineral colors, silk surface, tiny precise details",
    "rev": 1,
    "picture": "gongbi-fine-brush.avif",
    "tested": {
@@ -737,7 +743,13 @@
    },
    "aka": [
     "Gongbi Painting"
-   ]
+   ],
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red fox sitting in the snow, on a soft painted backdrop"
+    }
+   }
   },
   {
    "id": "gold-leaf-painting",
@@ -797,7 +809,7 @@
    "id": "chiaroscuro-dark",
    "cat": "painting",
    "name": "Chiaroscuro Dark",
-   "style": "a dark chiaroscuro oil painting, a single warm spotlight, deep black shadows, glossy aged varnish, rich reds and browns, a black background",
+   "style": "a dark chiaroscuro oil painting, a single warm spotlight, deep black shadows, glossy aged varnish, rich reds and browns",
    "rev": 1,
    "picture": "chiaroscuro-dark.avif",
    "tested": {
@@ -817,6 +829,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a red fox sitting in the snow, on a black background"
     }
    }
   },
@@ -2789,7 +2807,8 @@
    "id": "colored-pencil",
    "cat": "drawing",
    "name": "Colored Pencil",
-   "style": "a colored pencil drawing on white paper, visible hatched pencil strokes, soft layered colors, sketchy unfinished edges, a white paper background",
+   "style": "a colored pencil drawing, visible hatched pencil strokes, soft layered colors, sketchy unfinished edges",
+   "ground": "on a white paper background",
    "rev": 2,
    "picture": "colored-pencil.avif",
    "tested": {
@@ -2876,7 +2895,8 @@
    "id": "marker-illustration",
    "cat": "drawing",
    "name": "Marker Illustration",
-   "style": "a marker illustration on white paper, bold black ink outlines, flat streaky alcohol-marker colors, simplified shapes, a white paper background",
+   "style": "a marker illustration, bold black ink outlines, flat streaky alcohol-marker colors, simplified shapes",
+   "ground": "on a white paper background",
    "rev": 1,
    "picture": "marker-illustration.avif",
    "tested": {
@@ -3038,7 +3058,8 @@
    "id": "white-chalk",
    "cat": "drawing",
    "name": "White Chalk",
-   "style": "a white chalk drawing, bright powdery strokes on black paper, soft dusty shading, broken white contours and deep untouched black shadows",
+   "style": "a white chalk drawing, bright powdery strokes, soft dusty shading, broken white contours and deep untouched black shadows",
+   "ground": "on black paper",
    "rev": 1,
    "picture": "white-chalk.avif",
    "tested": {
@@ -3092,7 +3113,8 @@
    "id": "cross-hatching",
    "cat": "drawing",
    "name": "Cross-Hatching",
-   "style": "a pen and ink drawing, dense crosshatching, thin black lines, pure black and white, shadows built from tiny lines, white paper background",
+   "style": "a pen and ink drawing, dense crosshatching, thin black lines, pure black and white, shadows built from tiny lines",
+   "ground": "on a white paper background",
    "rev": 1,
    "picture": "cross-hatching.avif",
    "tested": {
@@ -3119,7 +3141,8 @@
    "id": "stippling",
    "cat": "drawing",
    "name": "Stippling",
-   "style": "a stippling ink drawing made of thousands of tiny black dots on white paper",
+   "style": "a stippling ink drawing made of thousands of tiny black dots",
+   "ground": "on white paper",
    "rev": 1,
    "picture": "stippling.avif",
    "tested": {
@@ -3146,7 +3169,8 @@
    "id": "one-line-drawing",
    "cat": "drawing",
    "name": "One Line Drawing",
-   "style": "a continuous one-line drawing, a single unbroken black line on white paper, minimal and elegant",
+   "style": "a continuous one-line drawing, a single unbroken black line, minimal and elegant",
+   "ground": "on white paper",
    "rev": 1,
    "picture": "one-line-drawing.avif",
    "tested": {
@@ -3173,7 +3197,8 @@
    "id": "cross-contour",
    "cat": "drawing",
    "name": "Cross Contour",
-   "style": "a cross contour drawing, curved ink lines wrapping around each form like a wire grid, showing volume against a clean white background",
+   "style": "a cross contour drawing, curved ink lines wrapping around each form like a wire grid, showing volume",
+   "ground": "against a clean white background",
    "rev": 1,
    "picture": "cross-contour.avif",
    "tested": {
@@ -3332,7 +3357,8 @@
    "id": "architectural-draft",
    "cat": "drawing",
    "name": "Architectural Draft",
-   "style": "an architectural drawing, precise thin black lines, measured construction guides, fine dimension arrows and clean technical outlines on white drafting paper",
+   "style": "an architectural drawing, precise thin black lines, measured construction guides, fine dimension arrows and clean technical outlines",
+   "ground": "on white drafting paper",
    "rev": 2,
    "picture": "architectural-draft.avif",
    "tested": {
@@ -3458,7 +3484,8 @@
    "id": "kid-s-drawing",
    "cat": "drawing",
    "name": "Kid's Drawing",
-   "style": "a child's crayon drawing, wobbly lines, simple shapes, bright crayon colors on white paper",
+   "style": "a child's crayon drawing, wobbly lines, simple shapes, bright crayon colors",
+   "ground": "on white paper",
    "rev": 1,
    "picture": "kid-s-drawing.avif",
    "tested": {
@@ -3512,7 +3539,8 @@
    "id": "coloring-book",
    "cat": "drawing",
    "name": "Coloring Book",
-   "style": "a coloring book page, clean black outlines on white paper, open shapes ready to color",
+   "style": "a coloring book page, clean black outlines, open shapes ready to color",
+   "ground": "on white paper",
    "rev": 1,
    "picture": "coloring-book.avif",
    "tested": {
@@ -3706,12 +3734,12 @@
    "id": "ink-and-wash-sketch",
    "cat": "drawing",
    "name": "Ink and Wash Sketch",
-   "style": "a loose urban sketch, quick confident ink lines with transparent watercolor washes, a few drips, warm muted colors, on cream paper",
+   "style": "a loose urban sketch, quick confident ink lines with transparent watercolor washes, a few drips, warm muted colors",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old water mill by a stream, the whole mill in view"
+     "default": "an old water mill by a stream, the whole mill in view, on cream paper"
     }
    },
    "picture": "ink-and-wash-sketch.avif",
@@ -3738,7 +3766,8 @@
    "id": "neon-ink-doodle",
    "cat": "drawing",
    "name": "Neon Ink Doodle",
-   "style": "a quirky pen and ink doodle, wobbly black lines and cross-hatching, splashes of acid green and hot pink color, on white paper",
+   "style": "a quirky pen and ink doodle, wobbly black lines and cross-hatching, splashes of acid green and hot pink color",
+   "ground": "on white paper",
    "rev": 1,
    "fields": {
     "subject": {
@@ -3802,7 +3831,8 @@
    "id": "glitter-gel-pen",
    "cat": "drawing",
    "name": "Glitter Gel Pen",
-   "style": "a glittery gel pen drawing on black paper, sparkly pastel and metallic lines, playful hand-drawn doodle style",
+   "style": "a glittery gel pen drawing, sparkly pastel and metallic lines, playful hand-drawn doodle style",
+   "ground": "on black paper",
    "rev": 1,
    "fields": {
     "subject": {
@@ -4021,7 +4051,8 @@
    "id": "modern-flat-illustration",
    "cat": "illustration",
    "name": "Modern Flat Illustration",
-   "style": "a modern flat editorial illustration, simple bold shapes defined by color alone, grainy brush texture, limited bright palette, a flat warm cream background",
+   "style": "a modern flat editorial illustration, simple bold shapes defined by color alone, grainy brush texture, limited bright palette",
+   "ground": "on a flat warm cream background",
    "rev": 2,
    "picture": "modern-flat-illustration.avif",
    "tested": {
@@ -4156,7 +4187,8 @@
    "id": "chibi",
    "cat": "illustration",
    "name": "Chibi",
-   "style": "a chibi illustration, super-deformed cute proportions, oversized sparkling eyes, soft pastel colors and a soft pink background with small stars",
+   "style": "a chibi illustration, super-deformed cute proportions, oversized sparkling eyes, soft pastel colors",
+   "ground": "on a soft pink background with small stars",
    "rev": 7,
    "picture": "chibi.avif",
    "tested": {
@@ -4404,7 +4436,7 @@
    "id": "isometric-illustration",
    "cat": "illustration",
    "name": "Isometric Illustration",
-   "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, a full-bleed editorial illustration with a soft colored backdrop",
+   "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, a full-bleed editorial illustration",
    "rev": 5,
    "picture": "isometric-illustration.avif",
    "tested": {
@@ -4429,7 +4461,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small corner cafe"
+     "default": "a small corner cafe, with a soft colored backdrop"
     }
    }
   },
@@ -4437,7 +4469,8 @@
    "id": "cutaway-view",
    "cat": "illustration",
    "name": "Cutaway View",
-   "style": "a cutaway illustration, one outer section cut away to reveal the inside, layered materials, tiny interior details, clear colored outlines and a warm paper background",
+   "style": "a cutaway illustration, one outer section cut away to reveal the inside, layered materials, tiny interior details, clear colored outlines",
+   "ground": "on a warm paper background",
    "rev": 3,
    "picture": "cutaway-view.avif",
    "tested": {
@@ -4638,7 +4671,8 @@
    "id": "newspaper-cartoon",
    "cat": "illustration",
    "name": "Newspaper Cartoon",
-   "style": "a newspaper editorial cartoon, bold wobbly ink lines, exaggerated features, light gray wash, newsprint paper, a simple hatched background",
+   "style": "a newspaper editorial cartoon, bold wobbly ink lines, exaggerated features, light gray wash, newsprint paper",
+   "ground": "on a simple hatched background",
    "rev": 2,
    "picture": "newspaper-cartoon.avif",
    "tested": {
@@ -4665,7 +4699,8 @@
    "id": "grainy-gradient-vector",
    "cat": "illustration",
    "name": "Grainy Gradient Vector",
-   "style": "a grainy gradient vector illustration, soft blended color gradients, fine noise grain, simple smooth shapes, a hazy glowing background",
+   "style": "a grainy gradient vector illustration, soft blended color gradients, fine noise grain, simple smooth shapes",
+   "ground": "on a hazy glowing background",
    "rev": 1,
    "picture": "grainy-gradient-vector.avif",
    "tested": {
@@ -5750,7 +5785,8 @@
    "id": "green-ink-engraving",
    "cat": "printmaking",
    "name": "Green Ink Engraving",
-   "style": "a fine line engraving look, dense parallel and wavy engraved lines, deep green and sepia inks on cream paper, crisp detail",
+   "style": "a fine line engraving look, dense parallel and wavy engraved lines, deep green and sepia inks, crisp detail",
+   "ground": "on cream paper",
    "rev": 1,
    "fields": {
     "subject": {
@@ -9564,7 +9600,8 @@
    "id": "low-poly-3d",
    "cat": "3d-toys-and-miniatures",
    "name": "Low-Poly 3D",
-   "style": "a low-poly 3D model, flat triangle facets in solid colors, sharp edges, simple shapes, flat untextured surfaces, a soft gradient background",
+   "style": "a low-poly 3D model, flat triangle facets in solid colors, sharp edges, simple shapes, flat untextured surfaces",
+   "ground": "on a soft gradient background",
    "rev": 2,
    "picture": "low-poly-3d.avif",
    "tested": {
@@ -10172,7 +10209,8 @@
    "id": "modern-cel-anime",
    "cat": "animation-and-cartoons",
    "name": "Modern Cel Anime",
-   "style": "a modern cel shaded anime frame, clean tapered outlines, expressive large eyes, sharp two tone shadows and a detailed brightly colored background",
+   "style": "a modern cel shaded anime frame, clean tapered outlines, expressive large eyes, sharp two tone shadows",
+   "ground": "on a detailed brightly colored background",
    "rev": 1,
    "picture": "modern-cel-anime.avif",
    "tested": {
@@ -10307,7 +10345,8 @@
    "id": "magical-transformation",
    "cat": "animation-and-cartoons",
    "name": "Magical Transformation",
-   "style": "a magical transformation anime frame, flowing ribbons of light, sparkling geometric stars, glowing outlines, swirling pastel light, the illustration filling every corner",
+   "style": "a magical transformation anime frame, flowing ribbons of light, glowing outlines, swirling pastel light, the illustration filling every corner",
+   "ground": "with sparkling geometric stars",
    "rev": 3,
    "picture": "magical-transformation.avif",
    "tested": {
@@ -10448,7 +10487,8 @@
    "id": "kawaii-mascot",
    "cat": "animation-and-cartoons",
    "name": "Kawaii Mascot",
-   "style": "a full-bleed kawaii cartoon illustration, everything drawn round and soft, thick pastel outlines, little sparkles, pastel colors, a soft pastel painted background",
+   "style": "a full-bleed kawaii cartoon illustration, everything drawn round and soft, thick pastel outlines, little sparkles, pastel colors",
+   "ground": "on a soft pastel painted background",
    "rev": 6,
    "picture": "kawaii-mascot.avif",
    "tested": {
@@ -10476,7 +10516,8 @@
    "id": "mid-century-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Mid-Century Cartoon",
-   "style": "a 1950s modern cartoon, flat geometric shapes, simple angular stylization, limited retro colors, textured paper grain, a minimal stylized background",
+   "style": "a 1950s modern cartoon, flat geometric shapes, simple angular stylization, limited retro colors, textured paper grain",
+   "ground": "on a minimal stylized background",
    "rev": 2,
    "picture": "mid-century-cartoon.avif",
    "tested": {
@@ -10503,7 +10544,8 @@
    "id": "60s-pencil-cartoon",
    "cat": "animation-and-cartoons",
    "name": "60s Pencil Cartoon",
-   "style": "a vintage pencil line animation frame, rough black sketch outlines, overlapping construction strokes, flat painted colors and a softly painted background",
+   "style": "a vintage pencil line animation frame, rough black sketch outlines, overlapping construction strokes, flat painted colors",
+   "ground": "on a softly painted background",
    "rev": 1,
    "picture": "60s-pencil-cartoon.avif",
    "tested": {
@@ -10530,7 +10572,8 @@
    "id": "80s-saturday-morning",
    "cat": "animation-and-cartoons",
    "name": "80s Saturday Morning",
-   "style": "an 1980s Saturday morning cartoon, bold ink outlines, flat bright cel colors, simple soft shading, a painted adventure background",
+   "style": "an 1980s Saturday morning cartoon, bold ink outlines, flat bright cel colors, simple soft shading",
+   "ground": "on a painted adventure background",
    "rev": 1,
    "picture": "80s-saturday-morning.avif",
    "tested": {
@@ -10584,7 +10627,8 @@
    "id": "90s-tv-cartoon",
    "cat": "animation-and-cartoons",
    "name": "90s TV Cartoon",
-   "style": "a 1990s Saturday morning TV cartoon, thick black outlines, flat bright colors, exaggerated playful shapes, a colorful cartoon background",
+   "style": "a 1990s Saturday morning TV cartoon, thick black outlines, flat bright colors, exaggerated playful shapes",
+   "ground": "on a colorful cartoon background",
    "rev": 2,
    "picture": "90s-tv-cartoon.avif",
    "tested": {
@@ -10806,7 +10850,8 @@
    "id": "stick-figure",
    "cat": "animation-and-cartoons",
    "name": "Stick Figure",
-   "style": "a stick figure cartoon style, the whole subject drawn with thin black lines and simple circles, a few doodles on white paper",
+   "style": "a stick figure cartoon style, the whole subject drawn with thin black lines and simple circles, a few doodles",
+   "ground": "on white paper",
    "rev": 3,
    "picture": "stick-figure.avif",
    "tested": {
@@ -10948,7 +10993,8 @@
    "id": "cutout-animation",
    "cat": "animation-and-cartoons",
    "name": "Cutout Animation",
-   "style": "a paper cutout animation, flat cut paper shapes with pinned joints, rough scissor edges, visible layers, soft shadows, a textured paper background",
+   "style": "a paper cutout animation, flat cut paper shapes with pinned joints, rough scissor edges, visible layers, soft shadows",
+   "ground": "on a textured paper background",
    "rev": 2,
    "picture": "cutout-animation.avif",
    "tested": {
@@ -11002,12 +11048,12 @@
    "id": "summer-cel-animation",
    "cat": "animation-and-cartoons",
    "name": "Summer Cel Animation",
-   "style": "a cel shaded animated film look, crisp clean outlines, flat bright colors, soft gradient sky, big puffy clouds, warm summer light",
+   "style": "a cel shaded animated film look, crisp clean outlines, flat bright colors, warm summer light",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a red bicycle leaning on a wooden fence by a wheat field, the whole bicycle in view"
+     "default": "a red bicycle leaning on a wooden fence by a wheat field, the whole bicycle in view, with soft gradient sky, with big puffy clouds"
     }
    },
    "picture": "summer-cel-animation.avif",
@@ -11091,7 +11137,8 @@
    "id": "webtoon-color-panels",
    "cat": "comics-and-manga",
    "name": "Webtoon Color Panels",
-   "style": "a Korean webtoon illustration, clean smooth lines, soft airbrushed color, glossy highlights, a soft blurry pastel background",
+   "style": "a Korean webtoon illustration, clean smooth lines, soft airbrushed color, glossy highlights",
+   "ground": "on a soft blurry pastel background",
    "rev": 2,
    "picture": "webtoon-color-panels.avif",
    "tested": {
@@ -11322,7 +11369,8 @@
    "id": "shoujo-romance",
    "cat": "comics-and-manga",
    "name": "Shoujo Romance",
-   "style": "a romantic shoujo manga illustration, sparkling highlights, fine ink lines, floating petals and a soft sparkling background",
+   "style": "a romantic shoujo manga illustration, sparkling highlights, fine ink lines",
+   "ground": "with floating petals and a soft sparkling background",
    "rev": 2,
    "picture": "shoujo-romance.avif",
    "tested": {
@@ -11379,7 +11427,8 @@
    "id": "retro-anime-cel",
    "cat": "comics-and-manga",
    "name": "Retro Anime Cel",
-   "style": "a hand-painted 1990s anime cel, thin dark outlines, hard-edged shadow shapes, bright highlights and a painted watercolor background",
+   "style": "a hand-painted 1990s anime cel, thin dark outlines, hard-edged shadow shapes, bright highlights",
+   "ground": "on a painted watercolor background",
    "rev": 2,
    "picture": "retro-anime-cel.avif",
    "tested": {
@@ -11520,7 +11569,8 @@
    "id": "pixel-art",
    "cat": "games-and-pixel",
    "name": "Pixel Art",
-   "style": "low-resolution 16-bit pixel art from a retro video game, big chunky square pixels, a small limited color palette, a simple pixel-art game background",
+   "style": "low-resolution 16-bit pixel art from a retro video game, big chunky square pixels, a small limited color palette",
+   "ground": "on a simple pixel-art game background",
    "rev": 1,
    "picture": "pixel-art.avif",
    "tested": {
@@ -11673,7 +11723,8 @@
    "id": "side-scroller",
    "cat": "games-and-pixel",
    "name": "Side Scroller",
-   "style": "a side-scrolling platform game look, a flat side view, chunky pixel shapes, parallax background layers, bright game colors",
+   "style": "a side-scrolling platform game look, a flat side view, chunky pixel shapes, bright game colors",
+   "ground": "with parallax background layers",
    "rev": 2,
    "picture": "side-scroller.avif",
    "tested": {
@@ -11946,7 +11997,8 @@
    "id": "visual-novel",
    "cat": "games-and-pixel",
    "name": "Visual Novel",
-   "style": "a visual novel art style, clean anime-style art, a soft painted background, gentle colors",
+   "style": "a visual novel art style, clean anime-style art, gentle colors",
+   "ground": "on a soft painted background",
    "rev": 3,
    "picture": "visual-novel.avif",
    "tested": {
@@ -12515,7 +12567,8 @@
    "id": "memphis-pattern",
    "cat": "graphic-design-and-posters",
    "name": "Memphis Pattern",
-   "style": "a 1980s Memphis design graphic, bright squiggles triangles and dots, pastel and primary colors, bold black outlines, a patterned background",
+   "style": "a 1980s Memphis design graphic, bright squiggles triangles and dots, pastel and primary colors, bold black outlines",
+   "ground": "on a patterned background",
    "rev": 1,
    "picture": "memphis-pattern.avif",
    "tested": {
@@ -12614,7 +12667,8 @@
    "id": "flat-vector",
    "cat": "graphic-design-and-posters",
    "name": "Flat Vector",
-   "style": "a flat vector illustration, clean geometric shapes made by color alone, bright limited colors, simple shadows, a plain color background",
+   "style": "a flat vector illustration, clean geometric shapes made by color alone, bright limited colors, simple shadows",
+   "ground": "on a plain color background",
    "rev": 1,
    "picture": "flat-vector.avif",
    "tested": {
@@ -12680,7 +12734,8 @@
    "id": "minimal-silhouette",
    "cat": "graphic-design-and-posters",
    "name": "Minimal Silhouette",
-   "style": "a minimalist silhouette style, the whole subject as one solid black silhouette, one flat bright background color, a large pale circle behind the subject",
+   "style": "a minimalist silhouette style, the whole subject as one solid black silhouette",
+   "ground": "on one flat bright background color, a large pale circle behind the subject",
    "rev": 4,
    "picture": "minimal-silhouette.avif",
    "tested": {
@@ -12713,7 +12768,8 @@
    "id": "negative-space-logo",
    "cat": "graphic-design-and-posters",
    "name": "Negative Space Logo",
-   "style": "a minimalist negative space logo, bold solid shapes, cleverly cut white spaces forming recognizable details and a clean single-color background",
+   "style": "a minimalist negative space logo, bold solid shapes, cleverly cut white spaces forming recognizable details",
+   "ground": "on a clean single-color background",
    "rev": 1,
    "picture": "negative-space-logo.avif",
    "tested": {
@@ -13792,7 +13848,7 @@
    "id": "solarpunk",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Solarpunk",
-   "style": "a solarpunk look, lush green plants growing over clean white surfaces, solar panels, warm sunlight, bright optimistic colors",
+   "style": "a solarpunk look, warm sunlight, bright optimistic colors",
    "rev": 2,
    "picture": "solarpunk.avif",
    "tested": {
@@ -13812,6 +13868,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a woman with a short braid, head and shoulders, looking slightly to the side, lush green plants growing over clean white surfaces, solar panels"
     }
    }
   },
@@ -14135,7 +14197,7 @@
    "id": "mushroom-village",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Mushroom Village",
-   "style": "a whimsical fantasy painting, giant spotted mushroom houses, tiny round windows, winding cobblestone paths, oversized ferns and warm lantern light",
+   "style": "a whimsical fantasy painting, warm lantern light",
    "rev": 1,
    "picture": "mushroom-village.avif",
    "tested": {
@@ -14160,7 +14222,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a village of mushroom houses"
+     "default": "a village of mushroom houses, with giant spotted mushroom houses with tiny round windows, winding cobblestone paths, oversized ferns"
     }
    }
   },
@@ -14739,7 +14801,7 @@
    "id": "cloud-sculpture",
    "cat": "special-effects-and-materials",
    "name": "Cloud Sculpture",
-   "style": "a sculpture made entirely of fluffy white clouds, soft billowing edges, rounded vapor forms, glowing sunlight and a clear blue sky",
+   "style": "a sculpture made entirely of fluffy white clouds, soft billowing edges, rounded vapor forms, glowing sunlight",
    "rev": 1,
    "picture": "cloud-sculpture.avif",
    "tested": {
@@ -14759,6 +14821,12 @@
     "krea2": {
      "t2i": "works",
      "date": "2026-12-15"
+    }
+   },
+   "fields": {
+    "subject": {
+     "label": "Subject",
+     "default": "a sitting cat, seen from the side, full body, a clear blue sky"
     }
    }
   },
@@ -14847,7 +14915,7 @@
    "id": "double-exposure",
    "cat": "special-effects-and-materials",
    "name": "Double Exposure",
-   "style": "a double exposure, the subject's silhouette filled with a second misty photograph, soft blended edges, a clean white background",
+   "style": "a double exposure, the subject's silhouette filled with a second misty photograph, soft blended edges",
    "rev": 2,
    "picture": "double-exposure.avif",
    "tested": {
@@ -14873,7 +14941,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a man in profile and a pine forest"
+     "default": "a man in profile and a pine forest, on a clean white background"
     }
    }
   },
@@ -14908,8 +14976,9 @@
    "id": "wireframe",
    "cat": "special-effects-and-materials",
    "name": "Wireframe",
-   "style": "a glowing 3D wireframe render, fine connected mesh lines following every surface, visible polygon structure, a dark background",
-   "rev": 6,
+   "style": "a glowing 3D wireframe render, fine connected mesh lines following every surface, visible polygon structure",
+   "ground": "on a dark background",
+   "rev": 7,
    "picture": "wireframe.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14974,8 +15043,9 @@
    "id": "x-ray",
    "cat": "special-effects-and-materials",
    "name": "X-Ray",
-   "style": "an X-ray scan, glowing blue-white inner structure visible through translucent surfaces, a black background",
-   "rev": 6,
+   "style": "an X-ray scan, glowing blue-white inner structure visible through translucent surfaces",
+   "ground": "on a black background",
+   "rev": 7,
    "picture": "x-ray.avif",
    "tested": {
     "ideogram-4.6": {
@@ -16135,12 +16205,12 @@
    "id": "dusty-peach-film-photo",
    "cat": "photo-looks",
    "name": "Dusty Peach Film Photo",
-   "style": "a nostalgic analog film photograph, bright airy daylight with clear crisp contrast, creamy highlights and dark olive shadows, terracotta, rust orange and dusty peach tones with soft sage green, pale hazy sky, fine film grain, shallow focus",
+   "style": "a nostalgic analog film photograph, bright airy daylight with clear crisp contrast, creamy highlights and dark olive shadows, terracotta, rust orange and dusty peach tones with soft sage green, fine film grain, shallow focus",
    "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a ginger boy eating a slice of melon on a doorstep"
+     "default": "a ginger boy eating a slice of melon on a doorstep, with pale hazy sky"
     }
    },
    "picture": "dusty-peach-film-photo.avif",
@@ -17130,12 +17200,12 @@
    "id": "fashion-pet-studio-photo",
    "cat": "photo-looks",
    "name": "Fashion Pet Studio Photo",
-   "style": "a high-fashion studio photograph, plain warm cream seamless backdrop, printed silk accents in bright orange, soft even light, crisp detail, a single centered subject, deadpan chic mood",
+   "style": "a high-fashion studio photograph, printed silk accents in bright orange, soft even light, crisp detail, a single centered subject, deadpan chic mood",
    "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a slim grey whippet wearing orange sunglasses and a silk scarf, half-length"
+     "default": "a slim grey whippet wearing orange sunglasses and a silk scarf, half-length, on a plain warm cream seamless backdrop"
     }
    },
    "picture": "fashion-pet-studio-photo.avif",
@@ -17258,12 +17328,12 @@
    "id": "sunlit-moss-product-photo",
    "cat": "photo-looks",
    "name": "Sunlit Moss Product Photo",
-   "style": "a modern natural product advertising photograph, a mossy branch with thick green moss and small wildflowers, softly blurred sunlit forest behind, golden backlight, fresh green and cream tones, shallow focus, clean premium mood",
+   "style": "a modern natural product advertising photograph, golden backlight, fresh green and cream tones, shallow focus, clean premium mood",
    "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sculpted glass perfume bottle with a gold cap"
+     "default": "a sculpted glass perfume bottle with a gold cap, on a mossy branch with thick green moss and small wildflowers, softly blurred sunlit forest behind"
     }
    },
    "picture": "sunlit-moss-product-photo.avif",
@@ -17354,12 +17424,12 @@
    "id": "peach-drape-product-photo",
    "cat": "photo-looks",
    "name": "Peach Drape Product Photo",
-   "style": "a warm advertising photograph, softly draped peach fabric behind, slanting golden sunlight, creamy apricot and terracotta tones, a fresh rose and green leaves nearby, the subject large and sharp in the center, calm elegant mood",
+   "style": "a warm advertising photograph, slanting golden sunlight, creamy apricot and terracotta tones, the subject large and sharp in the center, calm elegant mood",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a round gold powder compact"
+     "default": "a round gold powder compact, softly draped peach fabric behind, a fresh rose and green leaves nearby"
     }
    },
    "picture": "peach-drape-product-photo.avif",
@@ -17386,12 +17456,12 @@
    "id": "pink-blossom-product-photo",
    "cat": "photo-looks",
    "name": "Pink Blossom Product Photo",
-   "style": "a fresh advertising photograph, blush pink surroundings, a few pink blossom branches, crisp leaf shadows, bright spring sunlight, pink and white tones, clear glassy detail, the subject large and sharp in the center, light delicate mood",
+   "style": "a fresh advertising photograph, blush pink surroundings, crisp leaf shadows, bright spring sunlight, pink and white tones, clear glassy detail, the subject large and sharp in the center, light delicate mood",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small bottle of nail polish on a white stone block"
+     "default": "a small bottle of nail polish on a white stone block, a few pink blossom branches"
     }
    },
    "picture": "pink-blossom-product-photo.avif",
@@ -17418,12 +17488,12 @@
    "id": "sunlit-marble-bath-product-photo",
    "cat": "photo-looks",
    "name": "Sunlit Marble Bath Product Photo",
-   "style": "a clean advertising photograph, white marble and pale walls, soft window light with plant shadows, eucalyptus leaves softly blurred, warm white and amber tones, the subject large and sharp in the center, fresh spa mood",
+   "style": "a clean advertising photograph, soft window light with plant shadows, warm white and amber tones, the subject large and sharp in the center, fresh spa mood",
    "rev": 1,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wooden hairbrush beside a scented candle"
+     "default": "a wooden hairbrush beside a scented candle, white marble and pale walls, eucalyptus leaves softly blurred"
     }
    },
    "picture": "sunlit-marble-bath-product-photo.avif",
