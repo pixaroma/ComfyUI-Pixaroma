@@ -687,7 +687,7 @@
    "cat": "painting",
    "name": "Fresco",
    "style": "a Renaissance fresco, soft faded earthy colors, simple painted folds, flat matte pigment, cracked and chipped plaster",
-   "rev": 2,
+   "rev": 3,
    "picture": "fresco.avif",
    "tested": {
     "ideogram-4.6": {
@@ -720,7 +720,7 @@
    "cat": "painting",
    "name": "Gongbi Fine Brush",
    "style": "a gongbi fine brush painting, delicate thin outlines filled with flat mineral colors, silk surface, tiny precise details",
-   "rev": 1,
+   "rev": 2,
    "picture": "gongbi-fine-brush.avif",
    "tested": {
     "ideogram-4.6": {
@@ -810,7 +810,7 @@
    "cat": "painting",
    "name": "Chiaroscuro Dark",
    "style": "a dark chiaroscuro oil painting, a single warm spotlight, deep black shadows, glossy aged varnish, rich reds and browns",
-   "rev": 1,
+   "rev": 2,
    "picture": "chiaroscuro-dark.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2809,7 +2809,7 @@
    "name": "Colored Pencil",
    "style": "a colored pencil drawing, visible hatched pencil strokes, soft layered colors, sketchy unfinished edges",
    "ground": "on a white paper background",
-   "rev": 2,
+   "rev": 3,
    "picture": "colored-pencil.avif",
    "tested": {
     "ideogram-4.6": {
@@ -2897,7 +2897,7 @@
    "name": "Marker Illustration",
    "style": "a marker illustration, bold black ink outlines, flat streaky alcohol-marker colors, simplified shapes",
    "ground": "on a white paper background",
-   "rev": 1,
+   "rev": 2,
    "picture": "marker-illustration.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3060,7 +3060,7 @@
    "name": "White Chalk",
    "style": "a white chalk drawing, bright powdery strokes, soft dusty shading, broken white contours and deep untouched black shadows",
    "ground": "on black paper",
-   "rev": 1,
+   "rev": 2,
    "picture": "white-chalk.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3115,7 +3115,7 @@
    "name": "Cross-Hatching",
    "style": "a pen and ink drawing, dense crosshatching, thin black lines, pure black and white, shadows built from tiny lines",
    "ground": "on a white paper background",
-   "rev": 1,
+   "rev": 2,
    "picture": "cross-hatching.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3143,7 +3143,7 @@
    "name": "Stippling",
    "style": "a stippling ink drawing made of thousands of tiny black dots",
    "ground": "on white paper",
-   "rev": 1,
+   "rev": 2,
    "picture": "stippling.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3171,7 +3171,7 @@
    "name": "One Line Drawing",
    "style": "a continuous one-line drawing, a single unbroken black line, minimal and elegant",
    "ground": "on white paper",
-   "rev": 1,
+   "rev": 2,
    "picture": "one-line-drawing.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3199,7 +3199,7 @@
    "name": "Cross Contour",
    "style": "a cross contour drawing, curved ink lines wrapping around each form like a wire grid, showing volume",
    "ground": "against a clean white background",
-   "rev": 1,
+   "rev": 2,
    "picture": "cross-contour.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3359,7 +3359,7 @@
    "name": "Architectural Draft",
    "style": "an architectural drawing, precise thin black lines, measured construction guides, fine dimension arrows and clean technical outlines",
    "ground": "on white drafting paper",
-   "rev": 2,
+   "rev": 3,
    "picture": "architectural-draft.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3486,7 +3486,7 @@
    "name": "Kid's Drawing",
    "style": "a child's crayon drawing, wobbly lines, simple shapes, bright crayon colors",
    "ground": "on white paper",
-   "rev": 1,
+   "rev": 2,
    "picture": "kid-s-drawing.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3541,7 +3541,7 @@
    "name": "Coloring Book",
    "style": "a coloring book page, clean black outlines, open shapes ready to color",
    "ground": "on white paper",
-   "rev": 1,
+   "rev": 2,
    "picture": "coloring-book.avif",
    "tested": {
     "ideogram-4.6": {
@@ -3735,7 +3735,7 @@
    "cat": "drawing",
    "name": "Ink and Wash Sketch",
    "style": "a loose urban sketch, quick confident ink lines with transparent watercolor washes, a few drips, warm muted colors",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -3768,7 +3768,7 @@
    "name": "Neon Ink Doodle",
    "style": "a quirky pen and ink doodle, wobbly black lines and cross-hatching, splashes of acid green and hot pink color",
    "ground": "on white paper",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -3833,7 +3833,7 @@
    "name": "Glitter Gel Pen",
    "style": "a glittery gel pen drawing, sparkly pastel and metallic lines, playful hand-drawn doodle style",
    "ground": "on black paper",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -4053,7 +4053,7 @@
    "name": "Modern Flat Illustration",
    "style": "a modern flat editorial illustration, simple bold shapes defined by color alone, grainy brush texture, limited bright palette",
    "ground": "on a flat warm cream background",
-   "rev": 2,
+   "rev": 3,
    "picture": "modern-flat-illustration.avif",
    "tested": {
     "ideogram-4.6": {
@@ -4189,7 +4189,7 @@
    "name": "Chibi",
    "style": "a chibi illustration, super-deformed cute proportions, oversized sparkling eyes, soft pastel colors",
    "ground": "on a soft pink background with small stars",
-   "rev": 7,
+   "rev": 8,
    "picture": "chibi.avif",
    "tested": {
     "ideogram-4.6": {
@@ -4437,7 +4437,7 @@
    "cat": "illustration",
    "name": "Isometric Illustration",
    "style": "an isometric illustration, a precise isometric view, clean flat colors, soft shadows, tidy miniature detail, a full-bleed editorial illustration",
-   "rev": 5,
+   "rev": 6,
    "picture": "isometric-illustration.avif",
    "tested": {
     "ideogram-4.6": {
@@ -4471,7 +4471,7 @@
    "name": "Cutaway View",
    "style": "a cutaway illustration, one outer section cut away to reveal the inside, layered materials, tiny interior details, clear colored outlines",
    "ground": "on a warm paper background",
-   "rev": 3,
+   "rev": 4,
    "picture": "cutaway-view.avif",
    "tested": {
     "ideogram-4.6": {
@@ -4673,7 +4673,7 @@
    "name": "Newspaper Cartoon",
    "style": "a newspaper editorial cartoon, bold wobbly ink lines, exaggerated features, light gray wash, newsprint paper",
    "ground": "on a simple hatched background",
-   "rev": 2,
+   "rev": 3,
    "picture": "newspaper-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -4701,7 +4701,7 @@
    "name": "Grainy Gradient Vector",
    "style": "a grainy gradient vector illustration, soft blended color gradients, fine noise grain, simple smooth shapes",
    "ground": "on a hazy glowing background",
-   "rev": 1,
+   "rev": 2,
    "picture": "grainy-gradient-vector.avif",
    "tested": {
     "ideogram-4.6": {
@@ -5787,7 +5787,7 @@
    "name": "Green Ink Engraving",
    "style": "a fine line engraving look, dense parallel and wavy engraved lines, deep green and sepia inks, crisp detail",
    "ground": "on cream paper",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -9602,7 +9602,7 @@
    "name": "Low-Poly 3D",
    "style": "a low-poly 3D model, flat triangle facets in solid colors, sharp edges, simple shapes, flat untextured surfaces",
    "ground": "on a soft gradient background",
-   "rev": 2,
+   "rev": 3,
    "picture": "low-poly-3d.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10211,7 +10211,7 @@
    "name": "Modern Cel Anime",
    "style": "a modern cel shaded anime frame, clean tapered outlines, expressive large eyes, sharp two tone shadows",
    "ground": "on a detailed brightly colored background",
-   "rev": 1,
+   "rev": 2,
    "picture": "modern-cel-anime.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10347,7 +10347,7 @@
    "name": "Magical Transformation",
    "style": "a magical transformation anime frame, flowing ribbons of light, glowing outlines, swirling pastel light, the illustration filling every corner",
    "ground": "with sparkling geometric stars",
-   "rev": 3,
+   "rev": 4,
    "picture": "magical-transformation.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10489,7 +10489,7 @@
    "name": "Kawaii Mascot",
    "style": "a full-bleed kawaii cartoon illustration, everything drawn round and soft, thick pastel outlines, little sparkles, pastel colors",
    "ground": "on a soft pastel painted background",
-   "rev": 6,
+   "rev": 7,
    "picture": "kawaii-mascot.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10518,7 +10518,7 @@
    "name": "Mid-Century Cartoon",
    "style": "a 1950s modern cartoon, flat geometric shapes, simple angular stylization, limited retro colors, textured paper grain",
    "ground": "on a minimal stylized background",
-   "rev": 2,
+   "rev": 3,
    "picture": "mid-century-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10546,7 +10546,7 @@
    "name": "60s Pencil Cartoon",
    "style": "a vintage pencil line animation frame, rough black sketch outlines, overlapping construction strokes, flat painted colors",
    "ground": "on a softly painted background",
-   "rev": 1,
+   "rev": 2,
    "picture": "60s-pencil-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10574,7 +10574,7 @@
    "name": "80s Saturday Morning",
    "style": "an 1980s Saturday morning cartoon, bold ink outlines, flat bright cel colors, simple soft shading",
    "ground": "on a painted adventure background",
-   "rev": 1,
+   "rev": 2,
    "picture": "80s-saturday-morning.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10629,7 +10629,7 @@
    "name": "90s TV Cartoon",
    "style": "a 1990s Saturday morning TV cartoon, thick black outlines, flat bright colors, exaggerated playful shapes",
    "ground": "on a colorful cartoon background",
-   "rev": 2,
+   "rev": 3,
    "picture": "90s-tv-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10852,7 +10852,7 @@
    "name": "Stick Figure",
    "style": "a stick figure cartoon style, the whole subject drawn with thin black lines and simple circles, a few doodles",
    "ground": "on white paper",
-   "rev": 3,
+   "rev": 4,
    "picture": "stick-figure.avif",
    "tested": {
     "ideogram-4.6": {
@@ -10995,7 +10995,7 @@
    "name": "Cutout Animation",
    "style": "a paper cutout animation, flat cut paper shapes with pinned joints, rough scissor edges, visible layers, soft shadows",
    "ground": "on a textured paper background",
-   "rev": 2,
+   "rev": 3,
    "picture": "cutout-animation.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11049,7 +11049,7 @@
    "cat": "animation-and-cartoons",
    "name": "Summer Cel Animation",
    "style": "a cel shaded animated film look, crisp clean outlines, flat bright colors, warm summer light",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -11139,7 +11139,7 @@
    "name": "Webtoon Color Panels",
    "style": "a Korean webtoon illustration, clean smooth lines, soft airbrushed color, glossy highlights",
    "ground": "on a soft blurry pastel background",
-   "rev": 2,
+   "rev": 3,
    "picture": "webtoon-color-panels.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11371,7 +11371,7 @@
    "name": "Shoujo Romance",
    "style": "a romantic shoujo manga illustration, sparkling highlights, fine ink lines",
    "ground": "with floating petals and a soft sparkling background",
-   "rev": 2,
+   "rev": 3,
    "picture": "shoujo-romance.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11429,7 +11429,7 @@
    "name": "Retro Anime Cel",
    "style": "a hand-painted 1990s anime cel, thin dark outlines, hard-edged shadow shapes, bright highlights",
    "ground": "on a painted watercolor background",
-   "rev": 2,
+   "rev": 3,
    "picture": "retro-anime-cel.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11571,7 +11571,7 @@
    "name": "Pixel Art",
    "style": "low-resolution 16-bit pixel art from a retro video game, big chunky square pixels, a small limited color palette",
    "ground": "on a simple pixel-art game background",
-   "rev": 1,
+   "rev": 2,
    "picture": "pixel-art.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11725,7 +11725,7 @@
    "name": "Side Scroller",
    "style": "a side-scrolling platform game look, a flat side view, chunky pixel shapes, bright game colors",
    "ground": "with parallax background layers",
-   "rev": 2,
+   "rev": 3,
    "picture": "side-scroller.avif",
    "tested": {
     "ideogram-4.6": {
@@ -11999,7 +11999,7 @@
    "name": "Visual Novel",
    "style": "a visual novel art style, clean anime-style art, gentle colors",
    "ground": "on a soft painted background",
-   "rev": 3,
+   "rev": 4,
    "picture": "visual-novel.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12569,7 +12569,7 @@
    "name": "Memphis Pattern",
    "style": "a 1980s Memphis design graphic, bright squiggles triangles and dots, pastel and primary colors, bold black outlines",
    "ground": "on a patterned background",
-   "rev": 1,
+   "rev": 2,
    "picture": "memphis-pattern.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12669,7 +12669,7 @@
    "name": "Flat Vector",
    "style": "a flat vector illustration, clean geometric shapes made by color alone, bright limited colors, simple shadows",
    "ground": "on a plain color background",
-   "rev": 1,
+   "rev": 2,
    "picture": "flat-vector.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12736,7 +12736,7 @@
    "name": "Minimal Silhouette",
    "style": "a minimalist silhouette style, the whole subject as one solid black silhouette",
    "ground": "on one flat bright background color, a large pale circle behind the subject",
-   "rev": 4,
+   "rev": 5,
    "picture": "minimal-silhouette.avif",
    "tested": {
     "ideogram-4.6": {
@@ -12770,7 +12770,7 @@
    "name": "Negative Space Logo",
    "style": "a minimalist negative space logo, bold solid shapes, cleverly cut white spaces forming recognizable details",
    "ground": "on a clean single-color background",
-   "rev": 1,
+   "rev": 2,
    "picture": "negative-space-logo.avif",
    "tested": {
     "ideogram-4.6": {
@@ -13849,7 +13849,7 @@
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Solarpunk",
    "style": "a solarpunk look, warm sunlight, bright optimistic colors",
-   "rev": 2,
+   "rev": 3,
    "picture": "solarpunk.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14198,7 +14198,7 @@
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Mushroom Village",
    "style": "a whimsical fantasy painting, warm lantern light",
-   "rev": 1,
+   "rev": 2,
    "picture": "mushroom-village.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14802,7 +14802,7 @@
    "cat": "special-effects-and-materials",
    "name": "Cloud Sculpture",
    "style": "a sculpture made entirely of fluffy white clouds, soft billowing edges, rounded vapor forms, glowing sunlight",
-   "rev": 1,
+   "rev": 2,
    "picture": "cloud-sculpture.avif",
    "tested": {
     "ideogram-4.6": {
@@ -14916,7 +14916,7 @@
    "cat": "special-effects-and-materials",
    "name": "Double Exposure",
    "style": "a double exposure, the subject's silhouette filled with a second misty photograph, soft blended edges",
-   "rev": 2,
+   "rev": 3,
    "picture": "double-exposure.avif",
    "tested": {
     "ideogram-4.6": {
@@ -16206,7 +16206,7 @@
    "cat": "photo-looks",
    "name": "Dusty Peach Film Photo",
    "style": "a nostalgic analog film photograph, bright airy daylight with clear crisp contrast, creamy highlights and dark olive shadows, terracotta, rust orange and dusty peach tones with soft sage green, fine film grain, shallow focus",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17201,7 +17201,7 @@
    "cat": "photo-looks",
    "name": "Fashion Pet Studio Photo",
    "style": "a high-fashion studio photograph, printed silk accents in bright orange, soft even light, crisp detail, a single centered subject, deadpan chic mood",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17329,7 +17329,7 @@
    "cat": "photo-looks",
    "name": "Sunlit Moss Product Photo",
    "style": "a modern natural product advertising photograph, golden backlight, fresh green and cream tones, shallow focus, clean premium mood",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17425,7 +17425,7 @@
    "cat": "photo-looks",
    "name": "Peach Drape Product Photo",
    "style": "a warm advertising photograph, slanting golden sunlight, creamy apricot and terracotta tones, the subject large and sharp in the center, calm elegant mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17457,7 +17457,7 @@
    "cat": "photo-looks",
    "name": "Pink Blossom Product Photo",
    "style": "a fresh advertising photograph, blush pink surroundings, crisp leaf shadows, bright spring sunlight, pink and white tones, clear glassy detail, the subject large and sharp in the center, light delicate mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -17489,7 +17489,7 @@
    "cat": "photo-looks",
    "name": "Sunlit Marble Bath Product Photo",
    "style": "a clean advertising photograph, soft window light with plant shadows, warm white and amber tones, the subject large and sharp in the center, fresh spa mood",
-   "rev": 1,
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
