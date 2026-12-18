@@ -14573,12 +14573,12 @@
    "id": "crimson-slate-on-black",
    "cat": "printmaking",
    "name": "Crimson Slate on Black",
-   "style": "a bold illustration on deep black, carved woodcut shading lines, flat crimson red, slate grey and cream colors, crisp clean outlines",
-   "rev": 1,
+   "style": "a bold illustration on deep blue-black, carved woodcut shading lines, flat crimson red, blue slate grey, dark green and cream colors, crisp clean outlines",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cobra rearing up among red flowers, the whole cobra in view"
+     "default": "a cobra rearing up among red flowers and dark green leaves, the whole cobra in view"
     }
    },
    "picture": "crimson-slate-on-black.avif",
@@ -14701,8 +14701,8 @@
    "id": "indigo-flame-poster-art",
    "cat": "printmaking",
    "name": "Indigo Flame Poster Art",
-   "style": "a dramatic screen print style illustration, dense flowing ink lines like carved wood, swirling shapes full of movement, deep indigo blue against glowing golden orange and peach, cream highlights, rich flat layered colors, intense mythical mood",
-   "rev": 1,
+   "style": "a dramatic screen print style illustration, dense flowing ink lines like carved wood, swirling shapes full of movement, deep indigo and teal blue green against glowing golden yellow, orange and peach, touches of purple, cream highlights, rich flat layered colors, intense mythical mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -21065,12 +21065,12 @@
    "id": "teal-enamel-mech-creature",
    "cat": "3d-toys-and-miniatures",
    "name": "Teal Enamel Mech Creature",
-   "style": "a detailed sci-fi industrial 3D render, worn teal enamel paint over black steel, fine ribbed rubber details, small amber lights, cool pale blue studio light, inventive industrial mood",
-   "rev": 1,
+   "style": "a detailed sci-fi industrial 3D render, worn teal enamel paint over black steel with a few bright orange parts, fine ribbed rubber details, small amber lights, soft warm studio light, inventive industrial mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mechanical heron standing on one leg"
+     "default": "a mechanical heron with a bright orange beak standing on one leg, on a light warm cream background"
     }
    },
    "picture": "teal-enamel-mech-creature.avif",
@@ -21080,7 +21080,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -21088,7 +21088,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -27774,13 +27774,13 @@
    "id": "enchanted-game-item",
    "cat": "games-and-pixel",
    "name": "Enchanted Game Item",
-   "style": "a polished fantasy game painting, crisp painted details, rich dark wood browns against bright glowing turquoise light, smooth glossy highlights, fine wear marks, soft inner glow",
+   "style": "a polished fantasy game painting, crisp painted details, rich warm golden-brown and honey wood against bright glowing turquoise light, smooth glossy highlights, fine wear marks, soft inner glow",
    "ground": "on a plain dark background",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an enchanted wooden crossbow with glowing crystals, the whole crossbow in view"
+     "default": "an enchanted wooden crossbow with glowing crystals, the whole crossbow in view, on a plain black background"
     }
    },
    "picture": "enchanted-game-item.avif",
@@ -27798,7 +27798,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -28064,12 +28064,12 @@
    "id": "gold-and-violet-pirate-game-art",
    "cat": "games-and-pixel",
    "name": "Gold and Violet Pirate Game Art",
-   "style": "a polished hand-painted game art rendering, chunky sturdy forms, shiny gold and dark violet, steel grey and teal accents, crisp highlights, deep plum shadows, adventurous pirate mood",
-   "rev": 1,
+   "style": "a polished hand-painted game art rendering, chunky sturdy forms, shiny gold, steel grey, warm wood and teal with dark violet only as a small accent, crisp highlights, deep soft shadows, adventurous pirate mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small cannon on a wooden cart, on a plain dark plum backdrop"
+     "default": "a small cannon on a wooden cart, on a plain black backdrop"
     }
    },
    "picture": "gold-and-violet-pirate-game-art.avif",
@@ -31037,13 +31037,13 @@
    "id": "black-geometric-grain-minimal",
    "cat": "graphic-design-and-posters",
    "name": "Black Geometric Grain Minimal",
-   "style": "a strict minimal geometric graphic print, every form built from solid black circles, half circles and rectangles, a heavy grainy speckled print texture over the whole picture, a few flat warm grey planes, lots of negative space, crisp edges, black, warm grey and off-white only, silent modernist mood",
+   "style": "a strict minimal geometric graphic print, every form built from solid black circles, half circles and rectangles, a few flat warm grey planes, lots of negative space, crisp clean edges, smooth flat colour with no texture, black, warm grey and off-white only, silent modernist mood",
    "ground": "on a grainy light warm-grey background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cat built from simple geometric black shapes, seen in profile, sitting, the whole animal in view, on a grainy light warm-grey background"
+     "default": "a cat built from simple geometric black shapes, seen in profile, sitting, the whole animal in view, on a clean plain off-white background"
     }
    },
    "picture": "black-geometric-grain-minimal.avif",
@@ -31456,9 +31456,9 @@
    "id": "blush-and-fern-gouache",
    "cat": "graphic-design-and-posters",
    "name": "Blush and Fern Gouache",
-   "style": "a fresh loose gouache and ink illustration with flat brushy shapes, blush pink, coral, deep sage green and soft grey green with lively black ink details, light cheerful mood",
+   "style": "a fresh loose gouache and ink illustration with flat brushy shapes, blush pink, coral, fresh leaf green and soft mint green with lively black ink details, light cheerful mood",
    "ground": "on a clean white background",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31652,8 +31652,8 @@
    "id": "teal-and-orange-fashion-flat",
    "cat": "graphic-design-and-posters",
    "name": "Teal and Orange Fashion Flat",
-   "style": "a stylish flat vector illustration with elongated simple shapes and oversized silhouettes, deep teal, bright orange and dark navy on pale warm cream, a few thin contour lines, minimal shading, confident breezy mood",
-   "rev": 1,
+   "style": "a stylish flat vector illustration with simple shapes, oversized loose clothing and a natural head size, deep teal, bright orange and dark navy on pale warm cream, a few thin contour lines, minimal shading, confident breezy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31716,8 +31716,8 @@
    "id": "bold-tiki-totem-vector",
    "cat": "graphic-design-and-posters",
    "name": "Bold Tiki Totem Vector",
-   "style": "a bold symmetrical Polynesian carving look in flat vector art, thick black outlines, flat cel shading, wood brown, turquoise, golden yellow and scarlet red, patterned decorative shapes, festive mood",
-   "rev": 1,
+   "style": "a bold symmetrical Polynesian carving look in vector art, thick black outlines, smooth warm gradient shading that gives rounded carved volume, warm wood brown, bright orange, turquoise, golden yellow and scarlet red, patterned decorative shapes, festive mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
