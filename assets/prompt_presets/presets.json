@@ -19230,8 +19230,8 @@
    "id": "dreamy-pastel-brushwork",
    "cat": "pixa-paintings",
    "name": "Dreamy Pastel Brushwork",
-   "style": "a soft painterly illustration, loose translucent watercolour and gouache washes with feathery dry-brush texture, no outlines, forms built from soft colour, gentle feathered edges, pastel pink, lilac and warm grey colors, lots of soft white light, a tender dreamy mood",
-   "rev": 2,
+   "style": "a soft painterly illustration, delicate airy brushstrokes, gentle feathered edges, pastel pink, lilac and warm grey colors, lots of soft white light, a tender dreamy mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19582,12 +19582,12 @@
    "id": "scratchy-naive-painting",
    "cat": "pixa-paintings",
    "name": "Scratchy Naive Painting",
-   "style": "a naive modern painting, flat simple clumsy shapes with no outlines, thick dry gouache with scratchy crayon texture inside the shapes and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, objects and the background, small solid black details, uneven handmade edges, quiet quirky mood",
-   "rev": 3,
+   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, objects and the background, solid black details, uneven handmade edges, quiet quirky mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sleepy yak in a blue sweater standing alone, the whole animal in view, on a pale mustard painted field under a powder blue sky"
+     "default": "a sleepy yak in a blue sweater, the whole animal in view"
     }
    },
    "picture": "scratchy-naive-painting.avif",
@@ -20187,7 +20187,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a violinist playing his violin, full body, standing alone on a sandy plain under a deep blue sky"
+     "default": "a violinist with a birdcage under one arm, full body"
     }
    },
    "picture": "deadpan-blue-sky-surrealism.avif",
@@ -22536,12 +22536,12 @@
    "id": "airy-amber-line-art",
    "cat": "pixa-drawings",
    "name": "Airy Amber Line Art",
-   "style": "an airy modern digital illustration, very thin warm brown lines on faces, hair and clothing edges only, soft flat amber and orange color filling the shapes, delicate light cel shading, coral blush on the cheeks, amber, tangerine and pale peach with plenty of white, fresh sunny feel",
-   "rev": 3,
+   "style": "an airy modern digital illustration, very thin warm brown lines, soft flat amber and orange color filling the shapes, delicate light shading, amber, tangerine and pale peach with plenty of white, fresh sunny feel",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful florist in an orange apron, half-length, on a clean white background"
+     "default": "a cheerful florist hugging a big bunch of sunflowers, half-length"
     }
    },
    "picture": "airy-amber-line-art.avif",
@@ -24651,12 +24651,12 @@
    "id": "whimsical-painted-cartoon",
    "cat": "pixa-storybook",
    "name": "Whimsical Painted Cartoon",
-   "style": "a whimsical character illustration, textured gouache and watercolour with soft painted shading and only a few coloured-pencil details, no outlines around shapes, huge round eyes and oversized wild hair shapes, playful exaggerated proportions, bright orange, sage green, sky blue and cream colors",
-   "rev": 3,
+   "style": "a whimsical character illustration, fine thin colored line art with soft painterly shading, huge round eyes and oversized wild hair shapes, playful exaggerated proportions, bright orange, sage green, sky blue and cream colors, small doodled details",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little boy explorer with a big backpack, full body, on a plain warm ivory background with a small grassy vignette"
+     "default": "a little boy explorer with a big backpack and binoculars, full body"
     }
    },
    "picture": "whimsical-painted-cartoon.avif",
@@ -24715,12 +24715,12 @@
    "id": "cozy-picture-cartoon",
    "cat": "pixa-storybook",
    "name": "Cozy Picture Cartoon",
-   "style": "a cozy painted cartoon illustration, soft rounded slightly stretched shapes, smooth digital gouache with soft dimensional shading and light dry brush texture, no outlines, fresh leafy greens, creamy whites and warm red accents, gentle sunny daylight, friendly peaceful mood",
-   "rev": 2,
+   "style": "a cozy painted cartoon illustration, soft rounded slightly stretched shapes, smooth digital gouache with light dry brush texture, fine loose line accents, fresh leafy greens, creamy whites and warm red accents, gentle sunny daylight, friendly peaceful mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mole in round glasses standing in a vegetable garden in front of a cozy cottage, full body"
+     "default": "a mole in round glasses watering tomatoes in front of a cozy cottage, full body"
     }
    },
    "picture": "cozy-picture-cartoon.avif",
@@ -24811,12 +24811,12 @@
    "id": "vintage-meadow-pencil",
    "cat": "pixa-storybook",
    "name": "Vintage Meadow Pencil",
-   "style": "a charming retro children's book illustration, dry gouache with soft coloured pencil texture inside the shapes and no outlines, slightly crooked playful shapes, grainy cream paper, muted mint green, tomato red, mustard yellow and soft pink, warm nostalgic mood",
-   "rev": 2,
+   "style": "a charming retro colored pencil and gouache illustration, scratchy layered pencil strokes on every surface, slightly crooked playful shapes, grainy paper texture, muted mint green, tomato red, mustard yellow and soft pink, warm nostalgic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a porcupine in colorful trousers standing in a hilly green meadow, full body, with a little cottage far behind"
+     "default": "a porcupine in colorful trousers carrying a bunch of wild flowers, full body, in a hilly green meadow with a little cottage far behind"
     }
    },
    "picture": "vintage-meadow-pencil.avif",
@@ -25104,7 +25104,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small bat with folded wings sitting beside a lit candle, full body"
+     "default": "a small bat reading a book by candlelight, full body"
     }
    },
    "text": {
@@ -25117,7 +25117,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -25230,12 +25230,12 @@
    "id": "sunny-blue-grain-gouache",
    "cat": "pixa-storybook",
    "name": "Sunny Blue Grain Gouache",
-   "style": "a charming storybook gouache illustration, simple rounded shapes with no outlines, soft grainy gradients and speckled paper texture, clear blue and warm glowing yellow with bright red accents, playful sunny mood",
-   "rev": 2,
+   "style": "a charming storybook gouache illustration, simple rounded shapes with soft grainy gradients and speckled paper texture, clear blue and warm glowing yellow with bright red accents, playful sunny mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chubby mole gardener in a red scarf standing, full body, under a sky-blue to butter-yellow gradient"
+     "default": "a chubby mole gardener pushing a wheelbarrow, full body"
     }
    },
    "picture": "sunny-blue-grain-gouache.avif",
@@ -25489,12 +25489,12 @@
    "id": "blue-and-vermilion-silk-tale",
    "cat": "pixa-storybook",
    "name": "Blue and Vermilion Silk Tale",
-   "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat opaque gouache colour filling every area, delicate patterned details, flowing cloud-like curves, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
-   "rev": 2,
+   "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat gouache color and delicate patterned details, flowing cloud-like curves, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a dragon boat drummer in an embroidered jacket, half-length, in front of curling blue clouds"
+     "default": "a dragon boat drummer in an embroidered jacket, half-length"
     }
    },
    "picture": "blue-and-vermilion-silk-tale.avif",
@@ -25504,7 +25504,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -26716,7 +26716,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baby panda sitting, full body, on a plain white background"
+     "default": "a baby panda eating bamboo, full body, on a white backdrop"
     }
    },
    "picture": "adorable-cartoon.avif",
@@ -27063,12 +27063,12 @@
    "id": "cute-soft-cartoon-character",
    "cat": "pixa-cartoon",
    "name": "Cute Soft Cartoon Character",
-   "style": "a cute stylized cartoon illustration, soft painted rendering with no outlines, features, hair and clothing built from coloured shapes with soft airbrushed shading, fine grainy paper texture, cute rounded stubby proportions, warm peach skin with a coral blush on the nose, warm muted reds, gold and cream",
-   "rev": 2,
+   "style": "a cute stylized cartoon illustration, clean soft painterly rendering, the subject drawn with cute rounded stubby proportions, smooth soft shading, warm muted reds, gold and cream",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little Viking warrior with a horned helmet, both arms at his sides, full body, on a plain warm-cream background"
+     "default": "a little Viking warrior with a horned helmet and a round shield, full body, on a plain cream background"
     }
    },
    "picture": "cute-soft-cartoon-character.avif",
@@ -37994,8 +37994,8 @@
    "id": "hand-painted-fantasy",
    "cat": "pixa-fantasy",
    "name": "Hand-Painted Fantasy",
-   "style": "a stylized hand-painted fantasy game illustration, chunky exaggerated proportions, sculpted volumes in bold painterly brushwork with no dark outlines, warm saturated colors against cool blue and violet shadows, strong rim light, a lively cartoon feel",
-   "rev": 2,
+   "style": "a stylized hand-painted fantasy game illustration, chunky exaggerated proportions, bold painterly brushwork, warm saturated colors against cool blue and violet shadows, strong rim light, a lively cartoon feel",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
