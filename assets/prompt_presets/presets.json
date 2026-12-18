@@ -16807,38 +16807,6 @@
    }
   },
   {
-   "id": "tomato-and-aqua-retro-halftone",
-   "cat": "photo-looks",
-   "name": "Tomato and Aqua Retro Halftone",
-   "style": "a 1960s magazine photograph look, coarse color halftone grain and slightly shifted ink, faded contrast, warm orange red and cream against muted aqua green and dark brown, sunny nostalgic advertising mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a cheerful mechanic holding a wrench, half-length"
-    }
-   },
-   "picture": "tomato-and-aqua-retro-halftone.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "coral-diner-cinema-film",
    "cat": "photo-looks",
    "name": "Coral Diner Cinema Film",
@@ -24555,8 +24523,8 @@
    "id": "fuzzy-pastel-cartoon-sketch",
    "cat": "pixa-storybook",
    "name": "Fuzzy Pastel Cartoon Sketch",
-   "style": "a loose expressive cartoon sketch, fuzzy soft pastel shading, thin scribbly pencil lines, the subject drawn with exaggerated goofy proportions, soft pink, peach and cream colors",
-   "rev": 1,
+   "style": "a loose expressive cartoon sketch, fuzzy soft pastel shading, thin scribbly pencil lines, exaggerated goofy proportions with huge round eyes, vivid hot pink and magenta with peach and cream colors",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24566,7 +24534,7 @@
    "picture": "fuzzy-pastel-cartoon-sketch.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -24683,8 +24651,8 @@
    "id": "colored-pencil-storybook",
    "cat": "pixa-storybook",
    "name": "Colored Pencil Storybook",
-   "style": "a whimsical storybook illustration, fine colored pencil and gouache texture, warm ochre, rust and mustard colors, playful hand-drawn details, a cozy cheerful mood",
-   "rev": 1,
+   "style": "a whimsical storybook illustration, fine colored pencil and gouache texture, saturated orange, golden yellow, rust and warm red with leaf green accents, playful hand-drawn details, a cozy cheerful mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24747,8 +24715,8 @@
    "id": "soft-detailed-storybook",
    "cat": "pixa-storybook",
    "name": "Soft Detailed Storybook",
-   "style": "a charming detailed digital illustration, soft gentle shading, fine patterned details, muted sage green, warm cream and muted red colors, a calm peaceful mood",
-   "rev": 2,
+   "style": "a flat graphic Asian storybook illustration, bold simple shapes with clean edges, soft grainy shading, small ornamental patterns, deep red, black and sage green with warm cream and peach, a calm peaceful mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24758,7 +24726,7 @@
    "picture": "soft-detailed-storybook.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -24779,8 +24747,8 @@
    "id": "whimsical-painted-cartoon",
    "cat": "pixa-storybook",
    "name": "Whimsical Painted Cartoon",
-   "style": "a whimsical cartoon illustration, soft painterly shading, playful exaggerated shapes, warm orange, sage green and cream colors, fine textured details",
-   "rev": 1,
+   "style": "a whimsical character illustration, fine thin colored line art with soft painterly shading, huge round eyes and oversized wild hair shapes, playful exaggerated proportions, bright orange, sage green, sky blue and cream colors, small doodled details",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24875,8 +24843,8 @@
    "id": "rosy-ink-watercolor",
    "cat": "pixa-storybook",
    "name": "Rosy Ink Watercolor",
-   "style": "a tender hand-painted watercolor illustration, fine reddish brown ink lines, soft transparent washes that bloom into the paper, lots of small natural details, muted sage green, coral red and warm cream colors, light rosy tints, airy white cloudy background fading to bare paper",
-   "rev": 1,
+   "style": "a tender richly painted watercolor illustration, fine reddish brown lines, soft layered washes with full saturated color, lots of small natural details, sage green, coral red, rose pink and warm cream, light rosy tints, airy white ground",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25035,8 +25003,8 @@
    "id": "olive-jewel-folk-whimsy",
    "cat": "pixa-storybook",
    "name": "Olive Jewel Folk Whimsy",
-   "style": "a whimsical folk fairy tale cartoon, in the whimsical stylized animated film cartoon manner, dense small decorative details and fine pencil texture, olive green, mustard yellow and warm red with deep purple and teal, cozy golden light",
-   "rev": 1,
+   "style": "a whimsical folk fairy tale painting, caricature proportions with an oversized head, large eyes and a long nose, dense small decorative details and fine pencil texture, saturated olive green, mustard yellow, warm red, deep purple, orange and teal, cozy golden light",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25067,8 +25035,8 @@
    "id": "sunny-tangerine-storybook",
    "cat": "pixa-storybook",
    "name": "Sunny Tangerine Storybook",
-   "style": "a cheerful polished storybook cartoon, in the whimsical stylized animated film cartoon manner, smooth glossy shading with thin warm brown outlines, glowing bright orange, golden yellow and fresh leaf green with touches of teal, airy sunlight",
-   "rev": 1,
+   "style": "a cheerful polished storybook digital painting, stylized animated film character design, soft painted shading with smooth gradients, shapes defined by color and soft shading, glowing bright orange, golden yellow and fresh leaf green with touches of teal",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25099,8 +25067,8 @@
    "id": "sage-antique-storybook",
    "cat": "pixa-storybook",
    "name": "Sage Antique Storybook",
-   "style": "a nostalgic fairy tale cartoon painting, in the whimsical stylized animated film cartoon manner, soft grainy brush texture, gentle sepia shading, muted sage green, deep teal and antique cream, misty vintage light",
-   "rev": 1,
+   "style": "a nostalgic fairy tale painting, stylized animated film character design, big heads with large soft eyes, soft grainy brush texture, gentle detailed shading, deep teal, muted sage green and warm ochre with antique cream, misty vintage light",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25131,8 +25099,8 @@
    "id": "teal-coral-ornate-classic",
    "cat": "pixa-storybook",
    "name": "Teal Coral Ornate Classic",
-   "style": "an elegant whimsical illustration, fine colored ink lines over soft detailed watercolor, surfaces filled with delicate floral pattern, teal blue and coral orange with warm ivory, rich refined detail, bright even light",
-   "rev": 1,
+   "style": "an elegant whimsical illustration, fine colored ink lines over soft detailed watercolor, ornate decorative swirls inside clothes and leaves, teal blue and coral orange with warm ivory, rich refined detail, bright even light",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25163,8 +25131,8 @@
    "id": "teal-gold-quirky-tale",
    "cat": "pixa-storybook",
    "name": "Teal Gold Quirky Tale",
-   "style": "a quirky cartoon fairy tale painting, stretched crooked shapes, in the whimsical stylized animated film cartoon manner, smooth airbrushed shading with hair-thin details, turquoise teal fading into golden yellow light, gentle melancholic humor",
-   "rev": 1,
+   "style": "a quirky fairy tale painting, caricature proportions with an oversized head and large glossy eyes, stretched crooked leaning shapes, smooth airbrushed shading with hair-thin details, turquoise teal fading into golden yellow, gentle melancholic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25195,8 +25163,8 @@
    "id": "red-turquoise-porcelain-whimsy",
    "cat": "pixa-storybook",
    "name": "Red Turquoise Porcelain Whimsy",
-   "style": "a playful cartoon painting, in a whimsical big-eye cartoon manner, very smooth shiny shading with crisp fine details, bright red and turquoise with cream white and tiny gold accents, clean theatrical light",
-   "rev": 1,
+   "style": "a playful pop-surrealist digital painting, cute proportions with large glossy eyes, very smooth porcelain shading with soft gradients, crisp fine details, fine thin lines, bright red and turquoise with cream white and tiny gold accents",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25206,7 +25174,7 @@
    "picture": "red-turquoise-porcelain-whimsy.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -25227,8 +25195,8 @@
    "id": "curious-curly-fantasy",
    "cat": "pixa-storybook",
    "name": "Curious Curly Fantasy",
-   "style": "a whimsical richly detailed fantasy illustration, in a cute big-eye cartoon manner, fine dark ink lines over soft watercolor shading, intricate playful surface detail, warm red, moss green and aged teal on a pale airy background",
-   "rev": 1,
+   "style": "a whimsical richly detailed fantasy painting, big expressive eyes, fine thin colored lines over soft watercolor and painted shading, intricate playful surface detail, warm red, moss green and aged teal on a pale airy background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25238,7 +25206,7 @@
    "picture": "curious-curly-fantasy.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -25358,8 +25326,8 @@
    "id": "crooked-moody-brush-tale",
    "cat": "pixa-storybook",
    "name": "Crooked Moody Brush Tale",
-   "style": "a quirky gothic cartoon painting, in a whimsical big-eye cartoon manner, loose visible brush strokes, long thin leaning lines, stormy grey teal and cream with bright red and black, gloomy overcast mood",
-   "rev": 1,
+   "style": "a quirky gothic storybook painting, caricature proportions with an oversized head and large sad eyes, loose visible painted brush strokes, long thin leaning shapes, rich layered color, stormy grey teal and cream with bright red and black, gloomy overcast mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25369,7 +25337,7 @@
    "picture": "crooked-moody-brush-tale.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -25454,8 +25422,8 @@
    "id": "bright-storybook-anime",
    "cat": "pixa-storybook",
    "name": "Bright Storybook Anime",
-   "style": "a bright adventurous anime illustration, clean dark brown ink lines of varied weight, crisp cel shading with small painterly details, fresh greens and strong cobalt blue with warm white, clear sunny daylight, friendly mood",
-   "rev": 1,
+   "style": "a bright richly painted anime storybook illustration, soft painted shading with smooth gradients, fine thin colored line art, small painterly details, fresh greens and strong cobalt blue with warm white, clear sunny daylight, friendly mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25649,8 +25617,8 @@
    "id": "charcoal-and-coral-crayon-night",
    "cat": "pixa-storybook",
    "name": "Charcoal and Coral Crayon Night",
-   "style": "a cozy dark toned illustration, soft crayon and gouache with many fine combed white lines following every form, charcoal grey, coral red and olive green with small mustard accents, quiet nocturnal folk mood",
-   "rev": 1,
+   "style": "a mid-century folk illustration, flat graphic shapes in soft crayon and gouache, many fine combed white lines following every form, coral red, olive green and charcoal black with cream and small mustard accents, quiet nocturnal folk mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25745,8 +25713,8 @@
    "id": "pastel-carnival-whimsy",
    "cat": "pixa-storybook",
    "name": "Pastel Carnival Whimsy",
-   "style": "a joyful whimsical mixed media illustration, quirky stretched proportions, in the whimsical stylized animated film cartoon manner, fine pencil lines over textured paint, tiny decorative patterns, tangy orange, turquoise and candy pink with butter yellow, sunny playful mood",
-   "rev": 1,
+   "style": "a richly detailed whimsical painting, quirky stretched proportions with big heavy-lidded eyes, fine pencil lines over soft textured paint, tiny decorative patterns everywhere, rainbow pastel colors, tangy orange, turquoise, candy pink, lilac and lemon yellow",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25841,8 +25809,8 @@
    "id": "cozy-orange-scratchy-ink",
    "cat": "pixa-storybook",
    "name": "Cozy Orange Scratchy Ink",
-   "style": "a cozy hand-drawn illustration, scratchy black ink lines with grainy crayon color, small blushing details, warm orange, peach and honey yellow with sage green, gentle nostalgic afternoon mood",
-   "rev": 1,
+   "style": "a cozy hand-drawn illustration, scratchy thin ink lines with grainy flat crayon color, small blushing details, warm orange and honey yellow grounds with peach and sage green, gentle nostalgic afternoon mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25873,8 +25841,8 @@
    "id": "chunky-crayon-orange-grove",
    "cat": "pixa-storybook",
    "name": "Chunky Crayon Orange Grove",
-   "style": "a whimsical children's picture book cartoon, thick waxy crayon and gouache strokes, bold simplified shapes with rough dark accents, vivid orange red, leafy green and charcoal grey with golden yellow, lively tender mood",
-   "rev": 1,
+   "style": "a mid-century children's picture book illustration, textured flat gouache shapes with waxy crayon grain, detailed simple forms, stylized faces with big eyes, vivid orange red, leafy green and golden yellow with charcoal and cream, lively tender mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25937,8 +25905,8 @@
    "id": "quirky-red-and-teal-tale",
    "cat": "pixa-storybook",
    "name": "Quirky Red and Teal Tale",
-   "style": "a quirky fairy tale digital painting, in the whimsical stylized animated film cartoon manner, richly worn painterly texture, bright scarlet red against stormy teal and earthy green, dramatic soft light, comic melancholy mood",
-   "rev": 1,
+   "style": "a quirky fairy tale digital painting, caricature proportions with big heads, huge glossy eyes and long noses, thin limbs, richly worn painterly texture, bright scarlet red against stormy teal and earthy green, dramatic soft light, comic melancholy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26001,8 +25969,8 @@
    "id": "terracotta-and-slate-garden-gouache",
    "cat": "pixa-storybook",
    "name": "Terracotta and Slate Garden Gouache",
-   "style": "a warm modern gouache illustration, dry textured brush marks and fine colored pencil details, simplified natural shapes, terracotta red, slate blue and deep olive green with chalky cream, peaceful handmade mood",
-   "rev": 1,
+   "style": "a warm richly detailed gouache illustration, dry textured brush marks and fine colored pencil details, dense patterned plants and small decorative details, terracotta red, slate blue and deep olive green with chalky cream, peaceful handmade mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26065,8 +26033,8 @@
    "id": "steel-blue-nostalgic-gouache",
    "cat": "pixa-storybook",
    "name": "Steel Blue Nostalgic Gouache",
-   "style": "a nostalgic contemporary gouache illustration, smooth matte paint with fine dry pencil lines, steel blue and grey teal with muted warm red and reddish brown accents, soft overcast light, calm bookish mood",
-   "rev": 1,
+   "style": "a nostalgic mid-century gouache illustration, elegant stylized proportions with simple calm expressions, flat matte paint shapes with fine dry pencil lines, steel blue and grey teal with muted warm red and reddish brown accents, soft overcast light, calm bookish mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26161,8 +26129,8 @@
    "id": "rosy-cheek-storybook-pencil",
    "cat": "pixa-storybook",
    "name": "Rosy Cheek Storybook Pencil",
-   "style": "an adorable modern storybook illustration, rich colored pencil and crayon grain over smooth rounded shapes, in the whimsical stylized animated film cartoon manner, warm red, deep navy blue and leafy green on clean white, cheerful cozy mood",
-   "rev": 1,
+   "style": "an adorable modern storybook illustration, soft painted shading with colored pencil grain, smooth rounded shapes, big shiny eyes and rosy cheeks, fine thin colored lines, warm red, deep navy blue and leafy green on clean white, cozy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26257,8 +26225,8 @@
    "id": "bright-friendly-picture-book",
    "cat": "pixa-storybook",
    "name": "Bright Friendly Picture Book",
-   "style": "a bright whimsical children's book cartoon, clean dark outlines with smooth painted shading and light pencil texture, simple chunky shapes, vivid orange red, leaf green and clear sky blue, sunny cheerful everyday mood",
-   "rev": 1,
+   "style": "a bright children's book digital painting, soft painted shading with smooth gradients and light pencil texture, shapes defined by color and soft shading, rounded friendly shapes, vivid orange red, leaf green and clear sky blue, sunny everyday mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26417,8 +26385,8 @@
    "id": "lilac-honey-crayon-storybook",
    "cat": "pixa-storybook",
    "name": "Lilac Honey Crayon Storybook",
-   "style": "a whimsical naive storybook cartoon, soft crayon and dry brush strokes with fine scratched lines, simplified flat shapes, rose pink and lilac blue with honey yellow and cream, warm evening light, sweet wondering mood",
-   "rev": 1,
+   "style": "a softly detailed storybook painting, textured gouache and crayon strokes, cute stylized faces with big eyes, rose pink and lilac blue with honey yellow, mint green and cream, warm evening light, sweet wondering mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26484,8 +26452,8 @@
    "id": "warm-ochre-naive-folk",
    "cat": "pixa-storybook",
    "name": "Warm Ochre Naive Folk",
-   "style": "a whimsical naive folk cartoon, simple flat hand-drawn shapes with grainy chalk texture and small scratched marks, warm ochre, soft orange and beige with olive green and dark navy, quiet friendly autumn mood",
-   "rev": 1,
+   "style": "a detailed naive folk illustration, flat hand-drawn shapes covered in small decorative marks and patterns, grainy chalk texture, warm ochre, soft orange and beige with olive green and dark navy, quiet friendly autumn mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26516,8 +26484,8 @@
    "id": "happy-yellow-and-blue-crayon",
    "cat": "pixa-storybook",
    "name": "Happy Yellow and Blue Crayon",
-   "style": "a whimsical naive children's crayon and watercolor drawing, loose wobbly ink lines with bright washes and waxy scribbles, golden yellow, orange and clear blue with fresh green on white, carefree funny holiday mood",
-   "rev": 1,
+   "style": "a whimsical naive watercolor drawing, loose wobbly black ink lines with bright clean washes, lots of white paper, golden yellow, orange and clear blue with fresh green, carefree funny holiday mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27552,41 +27520,6 @@
     }
    },
    "picture": "quirky-monster-cartoon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "vivid-rim-light-comic",
-   "cat": "pixa-cartoon",
-   "name": "Vivid Rim Light Comic",
-   "style": "a dramatic painted comic illustration, vivid orange, teal and purple rim light on deep black shadows, fine ink lines, smooth glossy painted shading",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a sly stage magician in a top hat fanning out playing cards, half-length"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The scene fills the whole picture from edge to edge, with no border around it."
-   },
-   "picture": "vivid-rim-light-comic.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
