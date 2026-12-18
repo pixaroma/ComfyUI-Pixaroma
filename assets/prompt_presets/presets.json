@@ -4834,8 +4834,8 @@
    "id": "honey-brown-curly-whimsy",
    "cat": "painting",
    "name": "Honey Brown Curly Whimsy",
-   "style": "an intricate pop surrealist fantasy painting, doll-like faces with huge glossy eyes, polished fine detail with soft airbrushed shading, honey gold and chocolate brown with muted teal, warm hazy light, eccentric charming mood",
-   "rev": 2,
+   "style": "an intricate pop surrealist painting, polished fine detail with soft airbrushed shading and graceful curling ornamental forms, the subject softly stylised with gently exaggerated proportions, honey gold and chocolate brown with muted teal, warm hazy light, calm dreamy mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -9503,12 +9503,12 @@
    "id": "sepia-and-olive-travel-engraving",
    "cat": "drawing",
    "name": "Sepia and Olive Travel Engraving",
-   "style": "a vintage book illustration in ink engraving, fine parallel hatching and firm dark outlines with flat muted tints, dark olive grey, warm beige and faded copper brown, quiet old explorer mood",
-   "rev": 1,
+   "style": "a vintage book illustration in sepia ink engraving, fine parallel hatching and firm dark sepia brown outlines, clearly visible flat tints of olive green and warm sepia brown on aged cream paper, faded copper accents, quiet old explorer mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mountain explorer with a rope, full body"
+     "default": "a traveller with a backpack and a wooden walking stick on a mountain path, full body"
     }
    },
    "picture": "sepia-and-olive-travel-engraving.avif",
@@ -12975,7 +12975,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little duckling walking through a meadow of pink and honey flowers, the whole animal in view, under a lilac evening sky, with painted scenic backgrounds with flowers and hills"
+     "default": "a little duckling walking along a winding meadow path, large and clear in the picture, the whole duckling in view, a few small scattered wildflowers of different kinds and colours around it, soft rolling hills under a lilac evening sky"
     }
    },
    "picture": "lilac-honey-crayon-storybook.avif",
@@ -25347,8 +25347,8 @@
    "id": "honey-gold-film-painting",
    "cat": "animation-and-cartoons",
    "name": "Honey Gold Film Painting",
-   "style": "a soft painterly animated film painting, big-eyed cartoon characters with rounded faces, shapes defined only by painted colour with no outlines at all, visible brush texture, strong low honey gold sidelight with long warm shadows, olive green and cream with muted terracotta accents, peaceful nostalgic late afternoon mood",
-   "rev": 2,
+   "style": "a soft painterly animated film painting, the subject drawn in a simplified rounded cartoon manner, shapes defined only by painted colour with no outlines at all, visible brush texture, strong low honey gold sidelight with long warm shadows, olive green and cream with muted terracotta accents, peaceful nostalgic late afternoon mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
