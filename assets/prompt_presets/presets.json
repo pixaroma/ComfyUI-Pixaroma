@@ -27913,12 +27913,11 @@
    "cat": "pixa-cartoon",
    "name": "Golden Hour Film Cartoon",
    "style": "a classic animated feature film look, expressive clean line drawing, cel shading with strong warm golden light and deep navy blue shadows, rich orange, cream and dark teal colors, romantic dramatic mood",
-   "ground": "with softly painted scenery",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young violin maker with rolled up sleeves and a worried look, half-length"
+     "default": "a young violin maker with rolled up sleeves and a worried look, half-length, with softly painted scenery"
     }
    },
    "text": {
@@ -38264,9 +38263,8 @@
    "id": "painted-creature-concept",
    "cat": "pixa-fantasy",
    "name": "Painted Creature Concept",
-   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors",
-   "ground": "isolated on a plain white background",
-   "rev": 2,
+   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors, isolated on a plain white background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38330,12 +38328,12 @@
    "cat": "pixa-fantasy",
    "name": "Orange Sci-Fi Painting",
    "style": "a glossy detailed sci-fi digital painting, highly rendered hard-surface armour with reflections, panel lines and fine mechanical detail, smooth realistic shading, vivid orange, black and white with grey, small white markings, high contrast studio light",
-   "ground": "a white and orange graphic backdrop, on a plain white and orange background",
-   "rev": 5,
+   "ground": "on a plain white and orange background",
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a futuristic armoured pilot in an orange and black helmet, half-length, on a plain white and orange background"
+     "default": "a futuristic armoured pilot in an orange and black helmet, half-length, on a plain white and orange background, a white and orange graphic backdrop"
     }
    },
    "picture": "orange-sci-fi-painting.avif",
@@ -38650,9 +38648,8 @@
    "id": "plum-and-gold-on-black",
    "cat": "pixa-fantasy",
    "name": "Plum and Gold on Black",
-   "style": "an ornate dark illustration, fine engraved ink lines and delicate highlights, deep plum purple, burgundy, olive green and antique gold colors, flowing organic line rhythm, mysterious rich mood",
-   "ground": "on a plain black background",
-   "rev": 2,
+   "style": "an ornate dark illustration, fine engraved ink lines and delicate highlights on a plain black background, deep plum purple, burgundy, olive green and antique gold colors, flowing organic line rhythm, mysterious rich mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -39517,12 +39514,11 @@
    "cat": "pixa-fantasy",
    "name": "Noble Creature Oil Portrait",
    "style": "a richly detailed fantasy oil painting with fine leathery texture, deep russet, umber and charcoal with muted gold glints, classical side light, dignified old world mood",
-   "ground": "with loose scumbled grey brown surroundings",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a noble tortoise captain in a brocade coat"
+     "default": "a noble tortoise captain in a brocade coat, with loose scumbled grey brown surroundings"
     }
    },
    "picture": "noble-creature-oil-portrait.avif",
@@ -39720,12 +39716,11 @@
    "cat": "pixa-fantasy",
    "name": "Pale Moon Dark Folk Comic",
    "style": "a dark fantasy folk illustration, fine angular sketch lines with soft muted color, slate blue, dusty mauve, olive and ochre, wild windswept shapes, eerie folk tale mood",
-   "ground": "on a pale grey ground, a large pale moon disc behind",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hunched crow knight with a long spear, full body"
+     "default": "a hunched crow knight with a long spear, full body, on a pale grey ground, a large pale moon disc behind"
     }
    },
    "picture": "pale-moon-dark-folk-comic.avif",
@@ -39753,12 +39748,11 @@
    "cat": "pixa-fantasy",
    "name": "Amber Woodland Game Painting",
    "style": "a polished fantasy game painting, bold chiseled brush strokes, warm amber brown and leaf green against misty blue-grey, small glowing orange and blue lights, epic fairy tale mood",
-   "ground": "with soft forest haze",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a giant stag beetle, full body"
+     "default": "a giant stag beetle, full body, with soft forest haze"
     }
    },
    "picture": "amber-woodland-game-painting.avif",
@@ -39789,12 +39783,11 @@
    "cat": "pixa-fantasy",
    "name": "Magenta Showman Game Painting",
    "style": "a vibrant painterly game illustration, smooth glossy brushwork, magenta pink and deep violet against electric cyan, strong rim light, theatrical whimsical mood",
-   "ground": "with floating purple light orbs",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a raccoon magician in a velvet cape, half-length"
+     "default": "a raccoon magician in a velvet cape, half-length, with floating purple light orbs"
     }
    },
    "picture": "magenta-showman-game-painting.avif",
