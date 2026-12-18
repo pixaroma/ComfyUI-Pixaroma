@@ -3840,12 +3840,12 @@
    "id": "deep-blue-solitude-painting",
    "cat": "painting",
    "name": "Deep Blue Solitude Painting",
-   "style": "a quiet cinematic digital painting, smooth atmospheric gradients with fine misty detail, many shades of deep cyan and steel blue with one small glowing burnt orange accent, large still areas, lonely poetic mood",
-   "rev": 1,
+   "style": "a quiet cinematic digital painting, smooth atmospheric gradients with fine misty detail, many shades of deep cyan and steel blue with crisp white highlights, the main subject glowing in burnt orange and copper brown, strong value contrast, large still areas, lonely poetic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lone tree with mountains behind it in the fog"
+     "default": "a lone tree with burnt orange and copper autumn leaves close in the foreground, misty blue mountains behind it"
     }
    },
    "text": {
@@ -4193,13 +4193,13 @@
    "id": "scribble-paint-caricature",
    "cat": "painting",
    "name": "Scribble Paint Caricature",
-   "style": "a quirky caricature painting with strongly exaggerated proportions, thick textured brush marks, wild thin scribbled lines, paint splatters",
+   "style": "a quirky cartoon caricature painting with wildly exaggerated proportions, thick textured brush marks with rough broken edges on hair, beard and clothing, a loosely painted face built from bold colour patches, wild thin scribbled lines, paint splatters",
    "ground": "with saturated vivid yellow and orange backgrounds with teal and blue",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a dreamy old jazz pianist with a gigantic nose and messy hair, head and shoulders"
+     "default": "a funny old man with a gigantic nose, round glasses and a huge bushy white moustache, head and shoulders, on a saturated vivid yellow and orange background with teal and blue"
     }
    },
    "text": {
@@ -9327,8 +9327,8 @@
    "id": "coral-black-graphite-elegance",
    "cat": "drawing",
    "name": "Coral Black Graphite Elegance",
-   "style": "an elegant fine pencil and ink illustration, delicate realistic hair-thin strokes with solid velvety blacks, only charcoal black, warm ivory and glowing coral red fading softly, refined quiet dramatic mood",
-   "rev": 1,
+   "style": "an elegant fine pencil and ink illustration, delicate realistic hair-thin strokes with solid velvety blacks, charcoal black, warm ivory, warm peach skin tones and glowing coral red fading softly, refined quiet dramatic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -9713,8 +9713,8 @@
    "id": "plum-caricature-sketch",
    "cat": "drawing",
    "name": "Plum Caricature Sketch",
-   "style": "an exaggerated caricature sketch, loose plum purple pencil lines, flowing confident strokes, light lilac smudge shading, clean white paper",
-   "rev": 1,
+   "style": "an exaggerated caricature sketch, loose deep plum and wine magenta pencil lines, flowing confident strokes, very light pale pink smudge shading, clean white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -20547,19 +20547,19 @@
    "id": "fluffy-3d-creature-painting",
    "cat": "3d-toys-and-miniatures",
    "name": "Fluffy 3D Creature Painting",
-   "style": "a cute painterly 3D-look creature illustration, soft rounded painted volumes with no outlines, long fluffy dry-brushed fur in one clean colour, smooth skin areas in another colour, big round eyes, gentle soft lighting, saturated sunny orange fur with turquoise skin and lilac horns, rich vivid colour",
+   "style": "a cute painterly 3D-look creature illustration, soft rounded painted volumes with no outlines, rough dry-brushed edges on every soft form, hair, fur, tail and horns broken into loose bristly brush marks, big round eyes, gentle soft lighting, turquoise skin with lilac horns and saturated sunny orange-yellow accents, rich vivid colour",
    "ground": "on a white background",
-   "rev": 6,
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fluffy little monster with turquoise skin, curved lilac horns and long orange fur, full body, both arms at its sides, on a white background"
+     "default": "a little turquoise monster with curved lilac horns and one single long tail curling behind it, wrapped in a fluffy sunny orange-yellow wool coat, holding a warm mug with both hands, full body, on a white background"
     }
    },
    "picture": "fluffy-3d-creature-painting.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -26474,8 +26474,8 @@
    "id": "royal-purple-and-tan-ink-comic",
    "cat": "comics-and-manga",
    "name": "Royal Purple and Tan Ink Comic",
-   "style": "a whimsical stylized comic cartoon, thin delicate black lines with subtle variation and smooth glossy cel color, natural warm skin tones and animals in their natural sandy browns, royal purple and lavender only as accents on clothing, saddle blankets, objects and roofs, warm tan, sand and caramel with fresh green accents, clear bright light, playful adventurous mood",
-   "rev": 2,
+   "style": "a whimsical stylized comic cartoon, very thin fine black lines with subtle variation and smooth glossy cel color, warm peach and tan skin tones and animals in their natural sandy browns, royal purple and lavender only as accents on clothing, saddle blankets, objects and roofs, warm tan, sand and caramel with fresh green accents, clear bright light, playful adventurous mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26497,7 +26497,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -36614,8 +36614,8 @@
    "id": "misty-green-victorian-photo",
    "cat": "photo-looks",
    "name": "Misty Green Victorian Photo",
-   "style": "a surreal fine art photograph, heavily muted grey green palette with pale ivory skin tones, soft foggy diffused light, exquisite aged textures, silent melancholic victorian mood",
-   "rev": 1,
+   "style": "a surreal fine art photograph, heavily muted grey green palette with pale ivory skin tones, deep near-black shadows for strong tonal contrast, soft foggy diffused light, exquisite aged textures, silent melancholic victorian mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36678,8 +36678,8 @@
    "id": "cold-petrol-surreal-photo",
    "cat": "photo-looks",
    "name": "Cold Petrol Surreal Photo",
-   "style": "a sober surreal fine art photograph, natural film-like detail, cold petrol blue and grey green tones with dark wood browns and one small red accent, soft overcast light, lonely deadpan mood",
-   "rev": 1,
+   "style": "a sober surreal fine art photograph, natural film-like detail, cold petrol blue and grey green tones balanced by warm amber light, warm skin tones and dark wood browns, one small red accent, soft overcast daylight mixed with a warm practical lamp, lonely deadpan mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
