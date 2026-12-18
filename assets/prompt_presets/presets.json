@@ -13505,12 +13505,12 @@
    "id": "muted-flat-portrait",
    "cat": "illustration",
    "name": "Muted Flat Portrait",
-   "style": "a flat stylized vector illustration, simple geometric shapes with detailed stylized features and hair, muted teal, mustard, burnt orange and coral with cream and navy, on a solid dark teal or orange panel, subtle grain texture, clean crisp edges",
-   "rev": 3,
+   "style": "a flat stylized vector illustration, simple geometric shapes, the face and body split into a lit side and a hard-edged darker shadow side, detailed stylized features and hair, natural warm skin tones, muted teal, mustard, burnt orange and coral with cream and navy, subtle grain texture, clean crisp edges",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a single portrait of a smiling woman in a yellow raincoat hood, on a solid dark teal background"
+     "default": "a single portrait of a smiling woman in a yellow raincoat hood, head and shoulders, against a two-tone background of dark teal and burnt orange panels"
     }
    },
    "picture": "muted-flat-portrait.avif",
@@ -21356,12 +21356,12 @@
    "id": "lifelike-critter-adventurer",
    "cat": "3d-toys-and-miniatures",
    "name": "Lifelike Critter Adventurer",
-   "style": "a photorealistic whimsical miniature render with lifelike fine texture, worn linen and leather materials, dusty blue and earthy brown, shallow focus, soft overcast light on muted grey mauve, small brave adventurous mood",
-   "rev": 1,
+   "style": "a photorealistic whimsical miniature render with lifelike fine texture, worn linen and leather materials, cool blue against warm ochre, tan and small orange accents, rich contrast, warm soft key light with gentle shadows, shallow focus, small brave adventurous mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hedgehog explorer in a canvas jacket and a small scarf, full body, empty hands"
+     "default": "a hedgehog explorer in a worn canvas coat with a rolled blanket backpack, leather pouches and brass goggles, full body, empty hands, on a warm brown grey studio backdrop"
     }
    },
    "picture": "lifelike-critter-adventurer.avif",
@@ -26796,12 +26796,12 @@
    "id": "cyan-red-cyber-comic",
    "cat": "comics-and-manga",
    "name": "Cyan Red Cyber Comic",
-   "style": "a detailed cyberpunk comic illustration, fine ink contours with hatching and smooth cel shading, dark slate teal with glowing cyan rim light and vivid red accents, neon reflections, sleek cool dramatic mood",
-   "rev": 2,
+   "style": "a detailed cyberpunk comic illustration, fine ink contours with hatching and smooth cel shading, natural warm skin tones, dark teal and deep green with small glowing cyan touches and vivid red accents, sleek cool dramatic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bounty hunter in a hooded poncho, half-length, in a dark neon street with blank glowing signs"
+     "default": "a bounty hunter woman with a black bob haircut and a high red collar, head and shoulders, in a dark neon street with blank glowing signs"
     }
    },
    "picture": "cyan-red-cyber-comic.avif",
@@ -28392,7 +28392,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a pair of curved daggers tied to a belt, on a near-black navy background"
+     "default": "a single ornate dagger with a curved blade, a rope-wrapped handle and a glowing green gem, on a near-black navy background"
     }
    },
    "picture": "indigo-emerald-rogue-game-art.avif",
@@ -30486,19 +30486,19 @@
    "id": "geometric-red-and-black",
    "cat": "graphic-design-and-posters",
    "name": "Geometric Red and Black",
-   "style": "a bold geometric graphic illustration, clean black ink lines, simplified angular shapes, flat bright red, black and white only, light print grain, graphic print look",
+   "style": "a bold geometric graphic illustration, clean black ink lines, simplified angular shapes, flat coral red-orange, black, white and light grey with grey dot textures, light print grain, graphic print look",
    "ground": "on a plain white background",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a donkey with four straight legs standing on a hill under a big red sun, the whole animal in view"
+     "default": "a donkey with four straight legs standing on a hill under a big sun, the whole animal in view, on a plain white background"
     }
    },
    "picture": "geometric-red-and-black.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -34290,12 +34290,12 @@
    "id": "midnight-bone-and-gold",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Midnight Bone and Gold",
-   "style": "a dark moody ink illustration, crisp confident ink lines, black and deep navy with warm bone white, sepia and dull gold, warm natural skin tones, matte painted shading, romantic gothic mood",
-   "rev": 2,
+   "style": "a dark gothic fantasy painting, painted forms with no outlines and no ink lines, rich warm candlelight glowing against deep black and navy shadows, warm bone white, sepia and dull gold, natural warm skin tones, moody atmospheric light, romantic gothic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lady with warm skin in a dark dress holding a candle in her right hand, half-length, on a black and navy background"
+     "default": "a lady in a dark velvet dress holding a candle in her right hand, half-length, in a dim gothic castle room with stone arches, old books and a skull on a table behind her"
     }
    },
    "picture": "midnight-bone-and-gold.avif",
