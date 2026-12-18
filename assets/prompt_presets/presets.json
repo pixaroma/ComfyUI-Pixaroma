@@ -19230,8 +19230,8 @@
    "id": "dreamy-pastel-brushwork",
    "cat": "pixa-paintings",
    "name": "Dreamy Pastel Brushwork",
-   "style": "a soft painterly illustration, delicate airy brushstrokes, gentle feathered edges, pastel pink, lilac and warm grey colors, lots of soft white light, a tender dreamy mood",
-   "rev": 1,
+   "style": "a soft painterly illustration, loose translucent watercolour and gouache washes with feathery dry-brush texture, no outlines, forms built from soft colour, gentle feathered edges, pastel pink, lilac and warm grey colors, lots of soft white light, a tender dreamy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19326,8 +19326,8 @@
    "id": "clean-painted-animal",
    "cat": "pixa-paintings",
    "name": "Clean Painted Animal",
-   "style": "a clean stylized digital painting, smooth simplified shapes, soft painterly shading, crisp clean edges, warm creamy whites, sunny yellows and bold red",
-   "rev": 1,
+   "style": "a clean stylized digital painting, smooth simplified shapes with crisp cel-shaded planes and soft gradients, no outlines and no loose fur strands, crisp clean edges, warm creamy whites, sunny yellows and bold red",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19337,7 +19337,7 @@
    "picture": "clean-painted-animal.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -19582,12 +19582,12 @@
    "id": "scratchy-naive-painting",
    "cat": "pixa-paintings",
    "name": "Scratchy Naive Painting",
-   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, objects and the background, solid black details, uneven handmade edges, quiet quirky mood",
-   "rev": 2,
+   "style": "a naive modern painting, flat simple clumsy shapes with no outlines, thick dry gouache with scratchy crayon texture inside the shapes and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, objects and the background, small solid black details, uneven handmade edges, quiet quirky mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sleepy yak in a blue sweater, the whole animal in view"
+     "default": "a sleepy yak in a blue sweater standing alone, the whole animal in view, on a pale mustard painted field under a powder blue sky"
     }
    },
    "picture": "scratchy-naive-painting.avif",
@@ -20187,7 +20187,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a violinist with a birdcage under one arm, full body"
+     "default": "a violinist playing his violin, full body, standing alone on a sandy plain under a deep blue sky"
     }
    },
    "picture": "deadpan-blue-sky-surrealism.avif",
@@ -20374,12 +20374,12 @@
    "id": "cobalt-blue-gouache-story",
    "cat": "pixa-paintings",
    "name": "Cobalt Blue Gouache Story",
-   "style": "a stylish gouache illustration, dry brush strokes and flat confident color, nearly everything in shades of cobalt and powder blue with ink black and white, small warm rust orange accents, cool breezy modern mood",
-   "rev": 1,
+   "style": "a stylish gouache illustration, dry brush strokes and flat confident colour shapes with no outlines, nearly everything in shades of cobalt and powder blue with ink black and white, warm peach skin, small warm rust orange accents, cool breezy modern mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sailor carrying a cat on the shoulder, half-length"
+     "default": "a young sailor in a white sailor shirt, half-length, on a quayside under a cobalt blue sky"
     }
    },
    "picture": "cobalt-blue-gouache-story.avif",
@@ -20898,12 +20898,12 @@
    "id": "peach-and-sage-boho-gouache",
    "cat": "pixa-paintings",
    "name": "Peach and Sage Boho Gouache",
-   "style": "an elegant modern gouache painting, soft chalky brush texture with delicate thin details, calm simplified natural forms, peach pink and coral with sage green, dusty blue and cream, gentle evening light, serene bohemian mood",
-   "rev": 1,
+   "style": "an elegant modern gouache painting, soft chalky brush texture, forms built from painted colour with no outlines, calm simplified natural forms, warm caramel skin with a coral blush, peach pink and coral with sage green, dusty blue and cream, gentle evening light, serene bohemian mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman potter holding a vase, half-length"
+     "default": "a woman potter holding a vase in both hands, half-length, on a painted peach background"
     }
    },
    "picture": "peach-and-sage-boho-gouache.avif",
@@ -21314,12 +21314,12 @@
    "id": "nostalgic-eastern-brush-realism",
    "cat": "pixa-paintings",
    "name": "Nostalgic Eastern Brush Realism",
-   "style": "a nostalgic whimsical storybook cartoon painting, textured dry brush over worn matte color, simplified shapes with a few crisp edges, chocolate brown, grey green and warm cream with faded red accents, quiet old neighborhood mood",
-   "rev": 1,
+   "style": "a nostalgic whimsical storybook painting, painterly gouache with realistic soft shading and textured dry brush, no outlines, stylized proportions, warm ivory skin with a coral blush, chocolate brown, grey green and warm cream with faded red accents, weathered vintage print finish, quiet old neighborhood mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old man playing chess, half-length"
+     "default": "an old man in a grey cardigan, half-length, on a textured sage green background"
     }
    },
    "picture": "nostalgic-eastern-brush-realism.avif",
@@ -32667,12 +32667,12 @@
    "id": "fluffy-3d-creature-painting",
    "cat": "pixa-3d-and-games",
    "name": "Fluffy 3D Creature Painting",
-   "style": "a cute painterly 3D-look illustration, soft fluffy fur, smooth rounded shapes, gentle soft lighting, saturated sunny yellow and orange fur with bright turquoise and lilac accents, rich vivid color",
-   "rev": 2,
+   "style": "a cute painterly 3D-look illustration, soft rounded painted volumes with no outlines, fluffy dry-brushed fur, gentle soft lighting, saturated sunny yellow and orange fur with bright turquoise and lilac accents, rich vivid color",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fluffy little yeti holding a snowball, full body, on a white background"
+     "default": "a fluffy little yeti holding a snowball in both hands, full body, on a white background"
     }
    },
    "picture": "fluffy-3d-creature-painting.avif",
@@ -33025,8 +33025,8 @@
    "id": "cinematic-cel-shaded-3d",
    "cat": "pixa-3d-and-games",
    "name": "Cinematic Cel Shaded 3D",
-   "style": "a cinematic cel shaded 3D render, hand-painted textures with dark ink contour lines, realistic lighting with strong sunlight and deep cool shadows, steel blue and forest green against warm rust red, gritty grown-up animated series mood",
-   "rev": 3,
+   "style": "a cinematic 3D render with hand-painted textures, angular cel shading and only thin ink accents on faces and edges, realistic directional lighting with strong sunlight and deep cool shadows, steel blue and forest green against warm rust red, gritty grown-up animated series mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33188,12 +33188,12 @@
    "id": "crisp-shadow-digital-realism",
    "cat": "pixa-3d-and-games",
    "name": "Crisp Shadow Digital Realism",
-   "style": "a detailed realistic digital illustration, sharp vector-like planes of light and shadow with fine contour accents, rich natural colors of leaf green, terracotta and warm cream with near black shadows, strong clear sunlight",
-   "rev": 1,
+   "style": "a detailed realistic digital painting, crisp layered gouache-like planes of light and shadow with no outlines, finely painted textures, rich natural colors of leaf green, terracotta and warm cream with near black shadows, strong clear sunlight",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a red squirrel holding a hazelnut, the whole animal in view"
+     "default": "a red squirrel sitting on its hind legs, the whole animal in view, on a pure white background with a soft ground shadow"
     }
    },
    "picture": "crisp-shadow-digital-realism.avif",
@@ -37994,8 +37994,8 @@
    "id": "hand-painted-fantasy",
    "cat": "pixa-fantasy",
    "name": "Hand-Painted Fantasy",
-   "style": "a stylized hand-painted fantasy game illustration, chunky exaggerated proportions, bold painterly brushwork, warm saturated colors against cool blue and violet shadows, strong rim light, a lively cartoon feel",
-   "rev": 1,
+   "style": "a stylized hand-painted fantasy game illustration, chunky exaggerated proportions, sculpted volumes in bold painterly brushwork with no dark outlines, warm saturated colors against cool blue and violet shadows, strong rim light, a lively cartoon feel",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38154,8 +38154,8 @@
    "id": "orange-sci-fi-painting",
    "cat": "pixa-fantasy",
    "name": "Orange Sci-Fi Painting",
-   "style": "a bold sci-fi digital painting, glossy hard-surface details, vivid orange, black and white colors, sharp graphic shapes, high contrast light",
-   "rev": 1,
+   "style": "a bold sci-fi digital painting, smooth polished hard-surface rendering with no ink outlines, glossy details, vivid orange, black and white colors, sharp graphic shapes, high contrast light, subtle grain",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38538,12 +38538,12 @@
    "id": "ivory-orange-baroque-surreal",
    "cat": "pixa-fantasy",
    "name": "Ivory Orange Baroque Surreal",
-   "style": "an elegant surreal painting in full color, refined realistic proportions with slightly large eyes and an elongated neck, smooth detailed rendering with lavish fine antique ornament, burnt orange, ivory and dark olive brown on a clean white background, eccentric theatrical mood",
-   "rev": 2,
+   "style": "an elegant surreal painting in full color, refined realistic proportions with slightly large eyes and an elongated neck, smooth porcelain-like painted surfaces with no outlines, lavish fine antique ornament, pale ivory skin with a soft peach blush, burnt orange, ivory and dark olive brown, eccentric theatrical mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a ballet dancer in a ruffled costume, full body"
+     "default": "a ballet dancer in a ruffled costume, full body, on a clean white background"
     }
    },
    "picture": "ivory-orange-baroque-surreal.avif",
@@ -38602,12 +38602,12 @@
    "id": "rusty-orange-machine-surreal",
    "cat": "pixa-fantasy",
    "name": "Rusty Orange Machine Surreal",
-   "style": "a surreal painting where every form looks assembled from old enamelled metal and worn mechanical parts, smooth realistic rendering with fine scratches, bright burnt orange and dusty teal over bone cream and olive, strange elegant mood",
-   "rev": 1,
+   "style": "a surreal painting where every form looks assembled from old enamelled metal and worn mechanical parts, smooth airbrushed volumes with no ink outlines, fine scratches, bright burnt orange and dusty teal over bone cream and olive, strange elegant mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a clockwork peacock with its tail open, whole body"
+     "default": "a clockwork peacock with its tail open, whole body, on a muted olive painted gradient background"
     }
    },
    "picture": "rusty-orange-machine-surreal.avif",
@@ -39210,12 +39210,12 @@
    "id": "pale-teal-sculpted-fantasy-ink",
    "cat": "pixa-fantasy",
    "name": "Pale Teal Sculpted Fantasy Ink",
-   "style": "an inventive fantasy illustration, delicate fine ink contours with sculpted soft shading, in the whimsical stylized animated film cartoon manner, dusty pale teal and warm sand yellow with peach accents, hazy golden light, curious adventurous mood",
-   "rev": 1,
+   "style": "an inventive fantasy illustration, softly painted clay-like 3D forms with only faint fine pencil contours, matte pastel finish, in the whimsical stylized animated film cartoon manner, light creamy peach skin with a warm blush, dusty pale teal and warm sand yellow with peach accents, hazy golden light, curious adventurous mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lanky lighthouse inventor with round glasses, half-length"
+     "default": "a lanky lighthouse inventor with round glasses, half-length, on a plain dusty teal background"
     }
    },
    "picture": "pale-teal-sculpted-fantasy-ink.avif",
@@ -39378,7 +39378,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small fox wizard in a red robe holding a lantern"
+     "default": "a small fox wizard in a red robe holding a lantern in his right hand, full body, in an enchanted forest"
     }
    },
    "picture": "enchanted-forest-anime-game.avif",
@@ -39475,8 +39475,8 @@
    "id": "azure-warpaint-fantasy-art",
    "cat": "pixa-fantasy",
    "name": "Azure Warpaint Fantasy Art",
-   "style": "a highly detailed fantasy illustration, vivid azure blue and emerald green with burnt orange accents, sharp crisp highlights, smooth airbrushed volumes, bold ivory painted markings, fierce proud mood",
-   "rev": 1,
+   "style": "a highly detailed fantasy concept painting, smooth airbrushed painted volumes with sharp individual hair strokes and no outlines, vivid azure blue and emerald green with burnt orange accents, sharp crisp highlights, bold ivory painted markings, fierce proud mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
