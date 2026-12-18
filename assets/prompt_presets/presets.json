@@ -27031,19 +27031,19 @@
    "id": "cobalt-tech-illustration",
    "cat": "pixa-cartoon",
    "name": "Cobalt Tech Illustration",
-   "style": "a sleek sci-fi digital illustration, smooth soft gradients on glossy hard-surface panels, shapes defined by color and soft shading instead of dark outlines, cobalt blue, white and copper orange",
+   "style": "a sleek sci-fi digital illustration, dense hard-surface mechanical detail with many plates, vents and small parts, smooth soft gradients on glossy plates, no black outlines, shapes defined only by colour and soft shading, thin glowing geometric rings, dots and line graphics, no letters or numbers, cobalt blue, white and copper orange, clean bright mood",
    "ground": "with thin geometric line graphics and small floating dots behind the subject, on a clean white background",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a robotic lynx, front view, head and shoulders, both ears in view with space above them"
+     "default": "a detailed mecha robot head with long antenna ears and many panels, front view, head and shoulders"
     }
    },
    "picture": "cobalt-tech-illustration.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -27292,12 +27292,12 @@
    "id": "crisp-blue-anime",
    "cat": "pixa-cartoon",
    "name": "Crisp Blue Anime",
-   "style": "a soft painted anime illustration, smooth gradient shading with glossy highlights, fine thin colored line art, finely detailed features with large clear eyes, bright cobalt blue and violet shadows with warm cream and orange accents",
-   "rev": 2,
+   "style": "a cute chibi anime illustration, smooth glossy shading, fine thin coloured line art, big clear eyes, warm varied colours with cobalt blue, violet, cream and orange accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young mechanic with goggles on her head holding a big wrench, half-length, in a sunny workshop yard under blue sky"
+     "default": "a little chibi mechanic girl with goggles on her head holding a wrench in her right hand, full body, as a die-cut sticker with a clean white edge, on a pale rounded pastel panel"
     }
    },
    "picture": "crisp-blue-anime.avif",
@@ -27622,12 +27622,12 @@
    "id": "teal-red-rubber-toon",
    "cat": "pixa-cartoon",
    "name": "Teal Red Rubber Toon",
-   "style": "a richly detailed glossy 3D-like cartoon painting, smooth airbrushed volume with bright highlights, big glossy expressive eyes, rubbery exaggerated shapes, many saturated colors, turquoise teal, warm red, orange, golden yellow and fresh green, cheerful comic mood",
-   "rev": 2,
+   "style": "a richly detailed glossy 3D-like cartoon painting, smooth airbrushed volume with bright highlights, no brush texture, no outlines and no rim glow, big glossy expressive eyes, rubbery exaggerated shapes, turquoise teal, warm red, orange, golden yellow and fresh green, cheerful comic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a nervous walrus waiter in a tiny bow tie, half-length"
+     "default": "a nervous chubby walrus with two short tusks and thin whiskers sitting on a rock, half-length, in a detailed colourful harbour"
     }
    },
    "picture": "teal-red-rubber-toon.avif",
@@ -27823,19 +27823,19 @@
    "id": "shadowy-red-fantasy-anime",
    "cat": "pixa-cartoon",
    "name": "Shadowy Red Fantasy Anime",
-   "style": "a dark fantasy anime painting, detailed painted rendering, fine thin lines, large black shadows, muted red and warm parchment yellow against deep green and night blue, low dramatic light, brooding adventurous mood",
+   "style": "a dark fantasy 1990s anime cel painting, clean anime cel faces with thin lines, dense dark painting all over, warm brown darks and large shadows, muted red and warm parchment yellow against deep warm green, no print grain, low dramatic light, brooding adventurous mood",
    "ground": "in a dark painted forest at night",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young mercenary with a braided red beard, half-length"
+     "default": "a young mercenary with a braided red beard in a plain leather tunic, half-length, in a dark painted forest camp by a warm campfire at night"
     }
    },
    "picture": "shadowy-red-fantasy-anime.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -27847,7 +27847,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -28021,19 +28021,19 @@
    "id": "ash-grey-eastern-ink-fantasy",
    "cat": "pixa-cartoon",
    "name": "Ash Grey Eastern Ink Fantasy",
-   "style": "a rich full-color dark fantasy anime painting, detailed painted rendering with fine thin lines, deep charcoal and moss green, warm browns and cream skin tones, strong red accents, haunting legendary mood",
+   "style": "a dark fantasy anime illustration, smooth clean digital painting with crisp fine ink lines, no chalk, crayon or pastel texture, refined anime faces with big expressive eyes, near-black charcoal and moss green, warm browns with strong red accents, haunting legendary mood",
    "ground": "with dramatic dark shadowy backgrounds, with swirling painted mist",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old mountain hermit with a very long beard and a walking staff, half-length"
+     "default": "a single young mountain hermit with long white hair in a dark robe, half-length, among dark misty pine cliffs at night"
     }
    },
    "picture": "ash-grey-eastern-ink-fantasy.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28087,18 +28087,18 @@
    "id": "beige-crimson-retro-manga",
    "cat": "pixa-cartoon",
    "name": "Beige Crimson Retro Manga",
-   "style": "a retro color manga illustration, bold black brush ink with dry brush texture and hatching, flat sand beige and cream tones with deep crimson red accents, crisp shadow shapes, cool nostalgic school days mood",
-   "rev": 1,
+   "style": "a detailed modern colour manga illustration, confident fine black ink lines with solid black masses, smooth tonal digital fills with soft shading, no halftone dots and no print texture, detailed modern manga faces, sand beige and tan with deep crimson red, cool nostalgic school days mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tennis player with a headband and a racket, half-length"
+     "default": "a tennis player with a headband holding a racket in her right hand, half-length, on a sunny school court with leafy trees"
     }
    },
    "picture": "beige-crimson-retro-manga.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28183,12 +28183,12 @@
    "id": "blue-red-midnight-comic",
    "cat": "pixa-cartoon",
    "name": "Blue Red Midnight Comic",
-   "style": "a stark night comic illustration, heavy solid black shadows with thin sharp ink lines, only electric blue and burning red as colors, hard glowing edge light, very high contrast, tense thriller mood",
-   "rev": 1,
+   "style": "a dark night comic painting, finely rendered detail, near-black shadows filling most of the picture, sharp fine ink lines with no hatching strokes, electric blue and burning red light, very high contrast, tense thriller mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a detective in a turned up collar holding a flashlight, half-length"
+     "default": "a detective in a turned up collar holding a flashlight in his right hand, half-length, in a dark rainy alley lit by red and blue light, plain brick walls with no signs"
     }
    },
    "picture": "blue-red-midnight-comic.avif",
@@ -28206,7 +28206,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -29017,13 +29017,13 @@
    "id": "electric-blue-goofy-cartoon",
    "cat": "pixa-cartoon",
    "name": "Electric Blue Goofy Cartoon",
-   "style": "a loud contemporary illustration, flat highly saturated color, wobbly black lines with tiny ink dashes, goofy stretched characters, magenta pink and golden yellow, loud energetic mood",
+   "style": "a loud contemporary cartoon illustration, flat highly saturated colour fills with no texture, no hatching and no gradients, thin even wobbly dark lines of one fine weight, smooth simple shapes, goofy stretched characters, electric blue and cyan with hot orange, magenta pink and golden yellow, loud energetic mood",
    "ground": "with electric blue and cyan backgrounds with hot orange",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tall ostrich on roller skates, the whole bird in view"
+     "default": "a tall goofy ostrich with smooth simple feathers standing on one leg, the whole bird in view, on an electric blue background"
     }
    },
    "picture": "electric-blue-goofy-cartoon.avif",
@@ -31127,12 +31127,12 @@
    "id": "halloween-orange-big-eyed-gothic",
    "cat": "pixa-portraits",
    "name": "Halloween Orange Big-Eyed Gothic",
-   "style": "a glossy gothic digital painting, in a whimsical big-eye cartoon manner, flowing smooth black shapes, glowing vivid orange against deep black and silver grey, spooky cute mood",
-   "rev": 1,
+   "style": "a smooth airbrushed pop surrealist painting, doll-like faces with huge dark glossy eyes, soft blended shading with no outlines anywhere and no halo, glowing vivid orange against deep black and silver grey, spooky cute mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young witch with a black cat on the shoulder, half-length"
+     "default": "a single pale young witch girl with a black bob and huge dark eyes in a black dress, half-length, alone in a dark field at night with a few plain glowing orange lanterns"
     }
    },
    "picture": "halloween-orange-big-eyed-gothic.avif",
@@ -31150,7 +31150,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -31351,12 +31351,12 @@
    "id": "autumn-night-folk-acrylic",
    "cat": "pixa-portraits",
    "name": "Autumn Night Folk Acrylic",
-   "style": "a moody whimsical folk acrylic painting, visible soft brushwork, in a cute big-eye cartoon manner, glowing orange and deep red against dark slate blue and black with small golden lights, mysterious autumn night mood",
-   "rev": 1,
+   "style": "a moody whimsical folk acrylic painting, visible soft brushwork, dense paint over every area of the picture, porcelain-doll faces with pale skin, rosy cheeks and small features, glowing orange and deep red against dark slate blue and black with small golden lights, mysterious autumn night mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small girl with a lantern and a barn owl, full body"
+     "default": "a small girl with a lantern in her right hand standing in an autumn forest at night, full body, the painted scene filling the whole picture to every edge"
     }
    },
    "picture": "autumn-night-folk-acrylic.avif",
@@ -31609,12 +31609,12 @@
    "id": "umber-realistic-anime",
    "cat": "pixa-portraits",
    "name": "Umber Realistic Anime",
-   "style": "a semi-realistic anime painting with lifelike light and fabric detail, fine delicate lines and painterly brushwork, deep umber brown, black and warm honey highlights, soft studio side light, quiet introspective mood",
-   "rev": 1,
+   "style": "a painterly realistic anime illustration, an anime face with lifelike painted light and fabric detail, soft painterly brushwork with no hard outlines, deep umber brown, black and warm honey highlights, dramatic low warm side light, quiet introspective mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a violinist in a long black coat sitting on a stool"
+     "default": "a young woman with long dark hair sitting on a wooden stool holding a violin, full body, the whole head in view with space above it, in a dark warm umber room"
     }
    },
    "picture": "umber-realistic-anime.avif",
@@ -33205,18 +33205,18 @@
    "id": "fresh-glossy-game-vector",
    "cat": "pixa-3d-and-games",
    "name": "Fresh Glossy Game Vector",
-   "style": "a fresh glossy casual cartoon illustration, clean simplified shapes with smooth bright gradients and crisp colored shadows, vivid turquoise and leaf green with orange and sunny yellow, strong clear light, upbeat friendly mood",
-   "rev": 1,
+   "style": "a fresh glossy casual game illustration, shiny 3D-like vector shapes with bright specular highlights and glossy reflections, smooth gradients and crisp coloured shadows, no dark outlines, vivid turquoise and leaf green with orange and sunny yellow, strong clear light, upbeat friendly mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fox with a backpack, the whole animal in view"
+     "default": "a happy orange fox with a cream chest sitting in a bright green meadow, the whole animal in view"
     }
    },
    "picture": "fresh-glossy-game-vector.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -33754,12 +33754,12 @@
    "id": "plum-and-pink-game-item-art",
    "cat": "pixa-3d-and-games",
    "name": "Plum and Pink Game Item Art",
-   "style": "a stylized fantasy game illustration, clean dark outlines, smooth cel shading with a soft glow, dusty lavender grey, candy pink and warm amber orange, charcoal violet shadows, cozy magical mood",
-   "rev": 1,
+   "style": "a stylized fantasy game illustration, fine thin dark navy lines, no thick outer rim and no glow around the object, smooth cel shading, candy pink and dusty lavender with warm amber orange, charcoal violet shadows, cozy magical mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a witch's tea kettle with small mushrooms on the lid, on a plain dark charcoal backdrop"
+     "default": "a candy pink witch's tea kettle with small mushrooms on the lid, on a plain dark navy backdrop"
     }
    },
    "picture": "plum-and-pink-game-item-art.avif",
