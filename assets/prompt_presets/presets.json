@@ -23072,12 +23072,12 @@
    "id": "cyber-ink-illustration",
    "cat": "animation-and-cartoons",
    "name": "Cyber Ink Illustration",
-   "style": "a bold sci-fi ink illustration, thick black ink cel shapes and sharp lines, deep navy and black with cyan and glowing coral orange accents",
-   "rev": 5,
+   "style": "a bold sci-fi ink illustration, clean sharp black ink lines with crisp cel shading, cool slate grey and teal grey metal, charcoal darks with no navy blue, glowing coral orange lights as the warm accent, soft drifting pink and turquoise glow, cool electric mood",
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a futuristic motorcycle, side view, the whole bike in view, with cyan and pink smoke, on a white background, with swirling soft pink and cyan smoke, on a clean white background"
+     "default": "a futuristic motorcycle, side view, the whole bike in view, with soft drifting turquoise and pink smoke, on a clean white background"
     }
    },
    "picture": "cyber-ink-illustration.avif",
