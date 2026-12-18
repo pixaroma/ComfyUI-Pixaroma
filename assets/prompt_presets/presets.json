@@ -23773,8 +23773,8 @@
    "id": "white-and-red-machine-sketch",
    "cat": "pixa-drawings",
    "name": "White and Red Machine Sketch",
-   "style": "a sci-fi industrial design marker sketch with confident black ink lines and loose construction strokes, clean white and warm red with cool grey, small orange accents and soft blue shadows, crisp inventive mood",
-   "rev": 1,
+   "style": "a sci-fi industrial design marker sketch, thin elegant precise black ink lines with a few light construction strokes, soft marker gradients in places, clean white and warm red with cool grey, small orange accents and soft blue shadows, crisp inventive mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27490,13 +27490,13 @@
    "id": "bold-blue-red-mascot-ink",
    "cat": "pixa-cartoon",
    "name": "Bold Blue Red Mascot Ink",
-   "style": "a detailed bold cartoon illustration, thick confident black outlines, rich glossy cel shading with many tones and sharp shiny highlights, energetic curves, animals and skin in their natural colors with warm tones, royal blue and deep red only on clothing, objects and accents, clean white, fresh greens and touches of orange, powerful polished look",
+   "style": "a detailed bold cartoon illustration, thick confident black outlines, rich glossy cel shading with many tones and sharp shiny highlights, energetic curves, natural animal colors, royal blue and deep red accents, clean white, fresh greens and touches of orange, powerful polished look",
    "ground": "on a plain white background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a roaring hippo, the whole animal in view"
+     "default": "a roaring hippo with no clothes, the whole animal in view, on a plain white background"
     }
    },
    "picture": "bold-blue-red-mascot-ink.avif",
@@ -27506,7 +27506,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -27724,12 +27724,12 @@
    "id": "cyan-red-cyber-comic",
    "cat": "pixa-cartoon",
    "name": "Cyan Red Cyber Comic",
-   "style": "a glossy cyberpunk comic illustration, fine ink contours with smooth cel shading, dark slate teal everywhere with glowing cyan rim light and vivid red accents, neon reflections, sleek cool dramatic mood",
-   "rev": 1,
+   "style": "a detailed cyberpunk comic illustration, fine ink contours with hatching and smooth cel shading, dark slate teal with glowing cyan rim light and vivid red accents, neon reflections, sleek cool dramatic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a one-armed bounty hunter in a hooded poncho, half-length"
+     "default": "a bounty hunter in a hooded poncho, half-length, in a dark neon street with blank glowing signs"
     }
    },
    "picture": "cyan-red-cyber-comic.avif",
@@ -27756,18 +27756,18 @@
    "id": "turquoise-orange-airbrush-toon",
    "cat": "pixa-cartoon",
    "name": "Turquoise Orange Airbrush Toon",
-   "style": "a wild airbrushed digital painting, smooth glossy gradient shading, shapes defined by color and soft shading, big expressive eyes, exaggerated wobbly shapes, saturated electric turquoise, hot orange and magenta purple everywhere, deep vivid contrast, zany energetic mood",
-   "rev": 2,
+   "style": "a wild airbrushed cartoon painting, bold black outlines, smooth glossy airbrush gradients, big expressive eyes, exaggerated wobbly shapes, saturated electric turquoise, hot orange and magenta purple, deep vivid contrast, zany energetic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a startled iguana sitting on a suitcase, full body"
+     "default": "a startled iguana on a twisted tree branch, full body, against a glowing orange and magenta sunset sky"
     }
    },
    "picture": "turquoise-orange-airbrush-toon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28568,18 +28568,18 @@
    "id": "baby-blue-kawaii-cartoon",
    "cat": "pixa-cartoon",
    "name": "Baby Blue Kawaii Cartoon",
-   "style": "a sweet kawaii digital illustration, soft painted shading with smooth gradients, fine thin colored line art, rich small details, big shiny eyes, baby blue and cream with peach pink and light leaf green, cheerful sunny mood",
-   "rev": 2,
+   "style": "a sweet kawaii cartoon illustration, bold dark outlines, flat bright fills with simple soft shading, big shiny eyes, saturated sky blue and white with small peach pink and leaf green touches, clean painted edges with no halo, cheerful sunny mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small whale in a bathtub, the whole scene in view"
+     "default": "a small happy whale swimming in a sky blue sea under little clouds, the whole animal in view, the scene filling the whole picture"
     }
    },
    "picture": "baby-blue-kawaii-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28696,12 +28696,12 @@
    "id": "natural-light-comic-realism",
    "cat": "pixa-cartoon",
    "name": "Natural Light Comic Realism",
-   "style": "a realistic modern comic illustration, fine clean ink contours with smooth natural shading, earthy brown, terracotta and soft grey with leafy green, clear neutral daylight, calm believable mood",
-   "rev": 1,
+   "style": "a semi-realistic digital anime illustration, thin clean lines with soft cel shading, natural painted faces, earthy brown, terracotta and soft grey with leafy green, clear neutral daylight, calm believable mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a carpenter carrying a plank on the shoulder, half-length"
+     "default": "a carpenter carrying a plank on his right shoulder, half-length"
     }
    },
    "picture": "natural-light-comic-realism.avif",
@@ -29050,12 +29050,12 @@
    "id": "gloomy-taupe-deadpan-cartoon",
    "cat": "pixa-cartoon",
    "name": "Gloomy Taupe Deadpan Cartoon",
-   "style": "a gloomy whimsical 3D animated film look, soft matte clay-like surfaces, big round dark eyes, thin spindly limbs, smooth soft shading, taupe, dusty olive and charcoal with ivory and one small dull red accent, foggy quiet light, deadpan lonely humor",
-   "rev": 2,
+   "style": "a gloomy whimsical soft 3D-like cartoon, smooth matte characters with plain deadpan faces and big round dark eyes, thin spindly limbs, soft shading with no outlines, warm taupe, sepia, dusty olive and charcoal with ivory and one small dull red accent, foggy quiet light, deadpan lonely humor",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a thin ghostly cat sitting under a broken umbrella, the whole animal in view"
+     "default": "a small pale girl with black braids and a deadpan face in a long grey coat, full body, in a foggy empty field"
     }
    },
    "picture": "gloomy-taupe-deadpan-cartoon.avif",
@@ -29726,23 +29726,23 @@
    "id": "scratchy-orange-film-toon",
    "cat": "pixa-cartoon",
    "name": "Scratchy Orange Film Toon",
-   "style": "in the whimsical stylized animated film cartoon manner, loose scratchy ink lines over flat painterly color, dry brush edges, burnt orange, leaf green, cool grey and black, simplified lanky shapes, light humorous mood",
+   "style": "a whimsical animated film cartoon, loose scratchy black pen lines drawn quickly with broken sketchy strokes, flat painted colour shapes with dry brush edges, burnt orange, leaf green and cool grey, simplified lanky shapes, light humorous mood",
    "ground": "on a clean white background",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tall waiter balancing a stack of plates"
+     "default": "a tall lanky waiter holding a stack of plates on his right palm, full body, on clean white paper"
     }
    },
    "picture": "scratchy-orange-film-toon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -29759,22 +29759,22 @@
    "id": "orange-and-slate-film-painting",
    "cat": "pixa-cartoon",
    "name": "Orange and Slate Film Painting",
-   "style": "a soft painterly animated film illustration with delicate brushwork and wispy fine lines, warm orange red against slate blue and white, gentle clear daylight, crisp detail fading into loose brush edges, tender wondering mood",
-   "rev": 1,
+   "style": "a soft painterly animated film illustration, big-eyed cartoon characters with round faces, delicate brushwork with no outlines, warm orange red against slate blue, gentle clear daylight, crisp detail fading into loose brush edges, tender wondering mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young violin maker testing a violin at a workbench"
+     "default": "a young big-eyed boy testing a violin at a workbench, on white paper with the painting fading out at the edges"
     }
    },
    "picture": "orange-and-slate-film-painting.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -29823,8 +29823,8 @@
    "id": "rust-red-adventure-painting",
    "cat": "pixa-cartoon",
    "name": "Rust Red Adventure Painting",
-   "style": "a polished painterly animated film concept illustration, soft rounded shapes with smooth brush shading, big expressive eyes, fine loose sketch accents, rust red, terracotta and sandy cream with sunlit green and slate blue, clear daylight, adventurous mood",
-   "rev": 2,
+   "style": "a loose painterly animated film concept painting, soft brush shading with no lines at all, big expressive eyes, rust red, terracotta and sandy cream with sunlit green and slate blue, clear daylight, adventurous mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30864,13 +30864,13 @@
    "id": "hot-magenta-night",
    "cat": "pixa-portraits",
    "name": "Hot Magenta Night",
-   "style": "a sleek modern digital painting, smooth polished shading with crisp hard shadow shapes, natural warm skin tones lit by hot magenta and violet light, deep indigo shadows, magenta and violet",
+   "style": "a sleek modern digital painting, smooth polished shading with crisp hard shadow shapes, natural warm skin tones lit by hot magenta and violet light, deep indigo shadows",
    "ground": "on a hot pink background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a confident singer with curly hair and big round sunglasses, head and shoulders"
+     "default": "a confident singer with curly hair and big round sunglasses in a sequined high-neck jacket, head and shoulders, on a hot pink background"
     }
    },
    "picture": "hot-magenta-night.avif",
@@ -30996,18 +30996,18 @@
    "id": "peachy-big-eyed-surreal",
    "cat": "pixa-portraits",
    "name": "Peachy Big-Eyed Surreal",
-   "style": "a detailed pop surrealist painting, huge glossy doll-like eyes, soft airbrushed shading with dense tiny surreal details and textures, peach, apricot and candy pink with muted turquoise, dreamy warm haze, odd tender mood",
-   "rev": 2,
+   "style": "a dense saturated pop surrealist oil painting, huge glossy round eyes, smooth fine shading with many tiny surreal details, peach, apricot, candy pink and warm orange with muted turquoise, dreamy warm haze, odd tender mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a shy snail wearing a knitted hat, the whole animal in view"
+     "default": "a single shy snail with huge glossy eyes among tiny mushrooms and flowers, the whole animal in view, the only creature in the picture"
     }
    },
    "picture": "peachy-big-eyed-surreal.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -31223,18 +31223,18 @@
    "id": "powder-blue-dollhouse-surreal",
    "cat": "pixa-portraits",
    "name": "Powder Blue Dollhouse Surreal",
-   "style": "a detailed pop surrealist oil painting, ultra smooth porcelain shading, doll-like proportions with large glossy eyes and rosy cheeks, dense tiny ornate details, powder blue, pearl white and rosy red, clear soft daylight, precious strange nursery mood",
-   "rev": 2,
+   "style": "a detailed pop surrealist painting, doll-like faces with huge glossy eyes, small mouths and rosy cheeks, ultra smooth porcelain shading, dense tiny ornate details, powder blue, pearl white and rosy red, clear soft daylight, precious strange nursery mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a pale boy with a toy sailboat, half-length"
+     "default": "a pale doll-like boy with huge eyes holding a toy sailboat in both hands, half-length, the only figure, in a surreal powder blue landscape of clouds and tiny houses"
     }
    },
    "picture": "powder-blue-dollhouse-surreal.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -31287,12 +31287,12 @@
    "id": "honey-brown-curly-whimsy",
    "cat": "pixa-portraits",
    "name": "Honey Brown Curly Whimsy",
-   "style": "an intricate whimsical fantasy painting, in a cute big-eye cartoon manner, polished fine detail with soft airbrushed shading, honey gold and chocolate brown with muted teal, warm hazy light, eccentric charming mood",
-   "rev": 1,
+   "style": "an intricate pop surrealist fantasy painting, doll-like faces with huge glossy eyes, polished fine detail with soft airbrushed shading, honey gold and chocolate brown with muted teal, warm hazy light, eccentric charming mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an elegant weasel with a monocle, half-length"
+     "default": "a girl with curly brown hair and round glasses, half-length, in an old library with tall bookshelves and brass lamps"
     }
    },
    "picture": "honey-brown-curly-whimsy.avif",
@@ -31310,7 +31310,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
