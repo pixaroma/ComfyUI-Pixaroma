@@ -27989,18 +27989,18 @@
    "id": "grey-red-rough-anime-ink",
    "cat": "pixa-cartoon",
    "name": "Grey Red Rough Anime Ink",
-   "style": "a moody full-color anime digital painting, detailed painted rendering with fine thin lines, deep shadows, cool slate grey and dark charcoal with bone white and strong muted red accents, stormy light, rebellious gritty mood",
-   "rev": 2,
+   "style": "a polished anime ink illustration in full colour, confident ink lines with flat cel colour, natural warm skin tones, cool slate grey and charcoal with bone white and strong red accents, stormy light, rebellious gritty mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a courier girl with a big shoulder bag and round headphones, half-length"
+     "default": "a courier girl with a big shoulder bag and round headphones, half-length, on a dark slate grey background"
     }
    },
    "picture": "grey-red-rough-anime-ink.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28728,12 +28728,12 @@
    "id": "gritty-medieval-comic-ink",
    "cat": "pixa-cartoon",
    "name": "Gritty Medieval Comic Ink",
-   "style": "a gritty european comic illustration, energetic scratchy black ink with heavy solid shadows, flat earthy color, sand, rust red and moss green with bright whites, hard daylight, weathered rough adventure mood",
-   "rev": 1,
+   "style": "a detailed european comic ink illustration, fine detailed black ink lines with clean flat digital colour, sand, rust red and moss green, weathered rough adventure mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old blacksmith with a hammer, half-length"
+     "default": "an old blacksmith holding a hammer in his right hand, half-length, on a clean white background"
     }
    },
    "picture": "gritty-medieval-comic-ink.avif",
@@ -33625,19 +33625,19 @@
    "id": "battle-worn-white-mech",
    "cat": "pixa-3d-and-games",
    "name": "Battle Worn White Mech",
-   "style": "a photorealistic gritty military sci-fi look, scuffed pale grey painted metal with tiny stenciled markings, matte black rubber and small orange red details, hard side light, intense mood",
+   "style": "a photorealistic gritty military sci-fi look, an all-machine mechanical design with dense exposed parts, scuffed pale grey painted metal with worn scratches, matte black rubber and small orange red details, hard side light, intense mood",
    "ground": "with dark neutral surroundings",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a pilot in a sealed mechanical helmet seen in profile"
+     "default": "a robot mech head with exposed cables and pistons and plain unmarked armour panels, seen in profile, on a dark backdrop"
     }
    },
    "picture": "battle-worn-white-mech.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
