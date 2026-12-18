@@ -38904,18 +38904,18 @@
    "id": "heroic-line-and-rust-comic",
    "cat": "pixa-fantasy",
    "name": "Heroic Line and Rust Comic",
-   "style": "an elegant airy fantasy illustration, fine thin flowing lines with soft flat color and light shading, rust orange and scarlet accents against pale blue grey, sand and lots of white, bright open light, noble epic mood",
-   "rev": 2,
+   "style": "an elegant airy fantasy comic illustration, fine thin flowing lines with soft flat colour and light shading, western comic faces with natural adult features, rust orange and scarlet accents against pale blue grey, sand and lots of white, bright open light, noble epic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a silver-haired archer with a long braid, half-length"
+     "default": "a single red-haired woman with a long braid holding a short sword at her side, half-length, the only figure, on white"
     }
    },
    "picture": "heroic-line-and-rust-comic.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
