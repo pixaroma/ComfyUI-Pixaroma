@@ -13603,8 +13603,8 @@
    "id": "olive-retro-cafe-chic",
    "cat": "illustration",
    "name": "Olive Retro Cafe Chic",
-   "style": "a clean stylised mid-century fashion illustration, smooth flat shapes with fine grain texture and no outlines, elongated stylised proportions with a long neck and tiny facial features, oversized dark sunglasses, simple soft shadows, natural warm skin tones against cool sage green, olive green with burnt orange, cream and dark bottle green, sophisticated witty leisure mood",
-   "rev": 2,
+   "style": "a stylised mid-century fashion illustration painted with soft brush texture and no outlines, rough textured brush shadows on the walls and table, rough brushy hair, elongated stylised proportions with a long neck and tiny facial features, oversized dark sunglasses, natural warm skin against cool sage green, olive green with burnt orange, cream and dark bottle green, sophisticated witty leisure mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24913,8 +24913,8 @@
    "id": "sunshine-pastel-grain-glow",
    "cat": "animation-and-cartoons",
    "name": "Sunshine Pastel Grain Glow",
-   "style": "a dreamy pastel painting with no outlines at all, every edge made by soft colour alone, soft simplified rounded shapes, fine sprayed airbrush grain, a mix of butter yellow, peach pink and soft sky blue melting into each other, warm hazy summer glow",
-   "rev": 3,
+   "style": "a dreamy pastel painting with no outlines, rough dry-brush edges and visible textured brush strokes, soft simplified rounded shapes, grainy airbrush texture, butter yellow, peach pink and soft sky blue melting into each other, warm hazy summer glow",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25010,8 +25010,8 @@
    "id": "rosy-red-cartoon-adventure",
    "cat": "animation-and-cartoons",
    "name": "Rosy Red Cartoon Adventure",
-   "style": "a crisp clean digital cartoon illustration, smooth flat colour shapes with soft gradient shading and no outlines, an appealing character design with strong eyebrows, lined eyes and full lips, light peach skin, rosy red, cream and warm terracotta against soft teal blue and olive green, sunny cheerful mood",
-   "rev": 4,
+   "style": "a crisp clean digital cartoon illustration with no outlines or line art at all, edges made only by smooth flat colour shapes with soft gradient shading, an appealing character design with strong eyebrows, lined eyes and full lips, light peach skin, rosy red, cream and warm terracotta against soft teal blue and olive green, sunny cheerful mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25817,9 +25817,9 @@
    "id": "plum-and-ochre-geometric-toon",
    "cat": "animation-and-cartoons",
    "name": "Plum and Ochre Geometric Toon",
-   "style": "a witty retro caricature illustration with tall elongated geometric shapes, smooth digital gradients with fine grain texture and no dark lines, a detailed caricature face with closed smug eyes, fine wrinkles, a long chin and rosy cheeks, a bright warm rim light along the face and shoulders, a soft glow and small sparkles behind the figure, deep plum, ochre yellow and warm pink, smug vaudeville humor",
+   "style": "a witty retro caricature illustration with tall elongated geometric shapes, smooth digital gradients with fine grain texture and no dark lines or contours, a detailed caricature face with closed smug eyes, fine wrinkles, a long chin and rosy cheeks with varied warm pink, rough textured hair strands, a bright warm rim light along the face and shoulders, a soft glow and small sparkles behind the figure, muted dusty plum, ochre yellow and warm pink, smug vaudeville humor",
    "ground": "on a pale cream background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31748,13 +31748,13 @@
    "id": "symmetrical-teal-sun-vector",
    "cat": "graphic-design-and-posters",
    "name": "Symmetrical Teal Sun Vector",
-   "style": "a sleek symmetrical vector illustration, sharp angular color planes, deep teal and turquoise with burnt orange and golden yellow, thin geometric lines, cream tones, futuristic mythic mood",
+   "style": "a sleek symmetrical vector illustration with no lines or strokes, every form modelled by smooth painted gradients, deep teal and turquoise with burnt orange and golden yellow, cream tones, futuristic mythic mood",
    "ground": "on a cream background with a large sun disc behind the subject",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a samurai in a mechanical helmet, bust"
+     "default": "a samurai in a mechanical helmet, bust, on a cream background with a large sun disc and a glowing halo ring behind the subject"
     }
    },
    "picture": "symmetrical-teal-sun-vector.avif",
@@ -33382,12 +33382,12 @@
    "id": "wasteland-salvage-machine",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Wasteland Salvage Machine",
-   "style": "photorealistic post-apocalyptic hard-surface design, chipped dirty white paint with rust and mustard yellow patches, bolted salvaged parts, cables and grime, soft even studio light on pale grey, rugged survivor mood",
-   "rev": 1,
+   "style": "photorealistic post-apocalyptic hard-surface design, chipped dirty white paint with rust and mustard yellow patches, bolted salvaged parts, cables and grime, soft even studio light, rugged survivor mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an armored expedition bus with huge tires"
+     "default": "an armored expedition bus with huge tires in a full side profile, the entire vehicle small in the frame with empty space on all sides, on a plain warm off-white background"
     }
    },
    "text": {
@@ -34710,8 +34710,8 @@
    "id": "pale-moon-dark-folk-comic",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Pale Moon Dark Folk Comic",
-   "style": "a dark fantasy comic illustration with long stretched lanky proportions, thin sketchy ink lines with a few thick strokes in the shadows, soft painted shading, dark plum purple shadow shapes, muted warm greys, grey blue, olive and brown, wild windswept shapes, eerie folk tale mood",
-   "rev": 6,
+   "style": "a dark fantasy comic illustration with long stretched lanky proportions, thin light sketchy ink lines and almost no outlines, a few thick dark strokes only in the deepest shadows, soft painted shading, dark plum purple only in the shadows, muted warm greys, grey blue, olive and brown, wild windswept shapes, eerie folk tale mood",
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
