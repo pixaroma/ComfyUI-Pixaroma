@@ -24513,18 +24513,18 @@
    "id": "autumn-mint-cartoon",
    "cat": "pixa-storybook",
    "name": "Autumn Mint Cartoon",
-   "style": "a whimsical cartoon illustration, thin reddish brown outlines, soft flat shading, warm orange and red colors against pale mint, distance fading to pale mint",
-   "rev": 1,
+   "style": "a slick bright digital cartoon illustration, clean smooth shading with soft gradients, thin reddish brown outlines, saturated warm orange and red with pale mint",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little badger mailman with a big letter bag, full body, standing between orange autumn bushes"
+     "default": "a little badger with natural black and white fur standing upright between bright orange autumn bushes, the whole animal in view, the scene fading softly into white paper at the edges"
     }
    },
    "picture": "autumn-mint-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -36820,22 +36820,22 @@
    "id": "rough-orange-screenprint",
    "cat": "pixa-prints-and-crafts",
    "name": "Rough Orange Screenprint",
-   "style": "a vintage screen printed illustration in rich full color, realistic drawing with coarse halftone grain and rough scratches, vermilion orange, deep red, teal and dark navy with warm browns over worn cream paper, rugged adventurous mood",
-   "rev": 2,
+   "style": "a vintage painted movie poster, realistic smooth painted rendering of figure and face, soft blended shading, light halftone grain and worn paper texture, vermilion orange, deep red, teal and dark navy with warm browns, rugged adventurous mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lumberjack with an axe on the shoulder, half-length"
+     "default": "a lumberjack resting an axe on his right shoulder with his right hand, half-length, in front of tall pine trees and a red sky"
     }
    },
    "picture": "rough-orange-screenprint.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -37461,19 +37461,19 @@
    "id": "navy-and-salmon-eastern-lino",
    "cat": "pixa-prints-and-crafts",
    "name": "Navy and Salmon Eastern Lino",
-   "style": "a modern eastern inspired illustration with linocut texture, bold simplified flat shapes with rough cut white lines and soft speckled gradients, faces and hands in warm white and pale peach with thin navy lines, deep navy blue and salmon pink with sky blue and bright red on clothing, witty calm mood",
+   "style": "a modern eastern inspired linocut, flat solid shapes with no outlines, rough carved white gouges, visible lino grain and speckled ink, deep navy blue and salmon pink with sky blue and bright red accents, faces in warm white, witty calm mood",
    "ground": "in front of navy waves and a salmon pink sky",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fisherman with a straw hat holding a big carp, half-length"
+     "default": "a fisherman with a straw hat holding a big carp in both hands, half-length, in front of navy waves and a salmon sky, the artwork itself filling the whole picture"
     }
    },
    "picture": "navy-and-salmon-eastern-lino.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
