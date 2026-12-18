@@ -18846,8 +18846,9 @@
    "id": "geometric-abstract-on-black",
    "cat": "pixa-paintings",
    "name": "Geometric Abstract on Black",
-   "style": "a modern abstract acrylic painting, bold geometric color blocks and thin sketchy lines, smooth glossy highlights, red, orange, ochre and pale blue colors on a deep black ground",
-   "rev": 1,
+   "style": "a modern abstract acrylic painting, bold geometric color blocks and thin sketchy lines, smooth glossy highlights, red, orange, ochre and pale blue colors",
+   "ground": "on a deep black ground",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19038,12 +19039,12 @@
    "id": "golden-hills-gouache",
    "cat": "pixa-paintings",
    "name": "Golden Hills Gouache",
-   "style": "a textured flat gouache illustration, simple stylized shapes, grainy dry brush and speckled textures, warm golden ochre, lavender purple and dark teal colors, a soft peach sky",
-   "rev": 1,
+   "style": "a textured flat gouache illustration, simple stylized shapes, grainy dry brush and speckled textures, warm golden ochre, lavender purple and dark teal colors",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small train crossing a stone bridge over a green valley"
+     "default": "a small train crossing a stone bridge over a green valley, a soft peach sky"
     }
    },
    "picture": "golden-hills-gouache.avif",
@@ -19166,12 +19167,12 @@
    "id": "bright-surreal-painting",
    "cat": "pixa-paintings",
    "name": "Bright Surreal Painting",
-   "style": "a dreamy surreal storybook painting, smooth stylized painterly brushwork, soft simplified rounded forms, a bright clear blue sky, crisp daylight, vivid saturated colors",
-   "rev": 1,
+   "style": "a dreamy surreal storybook painting, smooth stylized painterly brushwork, soft simplified rounded forms, crisp daylight, vivid saturated colors",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a giant seashell house resting on a calm sea"
+     "default": "a giant seashell house resting on a calm sea, a bright clear blue sky"
     }
    },
    "picture": "bright-surreal-painting.avif",
@@ -19359,8 +19360,8 @@
    "id": "scratchy-watercolor-pet",
    "cat": "pixa-paintings",
    "name": "Scratchy Watercolor Pet",
-   "style": "a funny loose watercolor and ink cartoon, exaggerated grumpy expressive face, scruffy fluffy brush texture, scratchy fine lines, muted grey and warm brown tones with small bright orange accents, on a white background",
-   "rev": 2,
+   "style": "a funny loose watercolor and ink cartoon, exaggerated grumpy expressive face, scruffy fluffy brush texture, scratchy fine lines, muted grey and warm brown tones with small bright orange accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19455,12 +19456,12 @@
    "id": "pink-and-navy-gouache",
    "cat": "pixa-paintings",
    "name": "Pink and Navy Gouache",
-   "style": "a charming modern gouache illustration, flat matte brushstrokes with visible streaks, simple naive shapes, small playful decorative details, animals in their natural warm browns and tans with deep navy blue for outlines and small markings, candy pink, golden yellow and soft coral on flowers and objects, clean white background",
-   "rev": 2,
+   "style": "a charming modern gouache illustration, flat matte brushstrokes with visible streaks, simple naive shapes, small playful decorative details, animals in their natural warm browns and tans with deep navy blue for outlines and small markings, candy pink, golden yellow and soft coral",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an okapi with a little golden crown among tall flowers, the whole animal in view"
+     "default": "an okapi with a little golden crown among tall flowers, the whole animal in view, on flowers and objects, on a clean white background"
     }
    },
    "picture": "pink-and-navy-gouache.avif",
@@ -19519,8 +19520,9 @@
    "id": "bold-brush-primary",
    "cat": "pixa-paintings",
    "name": "Bold Brush Primary",
-   "style": "a bold contemporary painted illustration, big rough dry brush strokes, paint streaks and speckles, simple flat cut shapes with no outlines, bright red, sky blue, sunny yellow, soft pink and black on white, fresh joyful energy",
-   "rev": 1,
+   "style": "a bold contemporary painted illustration, big rough dry brush strokes, paint streaks and speckles, simple flat cut shapes with no outlines, bright red, sky blue, sunny yellow, soft pink and black, fresh joyful energy",
+   "ground": "on a white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19551,8 +19553,9 @@
    "id": "misty-jade-painting",
    "cat": "pixa-paintings",
    "name": "Misty Jade Painting",
-   "style": "a dreamy digital painting with loose visible brush strokes and splashes, soft hazy edges that dissolve into pale mist, a few sharp precise details, cool jade green, pale turquoise and soft ivory with tiny accents of coral red, bright diffused light, quiet poetic mood",
-   "rev": 1,
+   "style": "a dreamy digital painting with loose visible brush strokes and splashes, a few sharp precise details, cool jade green, pale turquoise and soft ivory with tiny accents of coral red, bright diffused light, quiet poetic mood",
+   "ground": "with soft hazy edges that dissolve into pale mist",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19583,8 +19586,9 @@
    "id": "scratchy-naive-painting",
    "cat": "pixa-paintings",
    "name": "Scratchy Naive Painting",
-   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, objects and the background, solid black details, uneven handmade edges, quiet quirky mood",
-   "rev": 4,
+   "style": "a naive modern painting, flat simple clumsy shapes, thick dry paint with scratchy crayon marks and visible scraped layers, animals and skin in their natural warm greys, creams and browns, periwinkle blue, ochre yellow and dusty pink on clothing, solid black details, uneven handmade edges, quiet quirky mood",
+   "ground": "on a objects and the background",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -19947,8 +19951,9 @@
    "id": "ivory-and-azure-classical",
    "cat": "pixa-paintings",
    "name": "Ivory and Azure Classical",
-   "style": "a serene neoclassical oil painting, very smooth polished surfaces, pale ivory and sand tones against clear azure blue, small accents of deep red, bright mediterranean daylight, clean simple backdrop, noble quiet mood",
-   "rev": 1,
+   "style": "a serene neoclassical oil painting, very smooth polished surfaces, pale ivory and sand tones against clear azure blue, small accents of deep red, bright mediterranean daylight, noble quiet mood",
+   "ground": "on a clean simple backdrop",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -21482,8 +21487,9 @@
    "id": "game-concept-sketch",
    "cat": "pixa-drawings",
    "name": "Game Concept Sketch",
-   "style": "a stylized game concept art sketch on white paper, confident brown ink outlines, flat muted slate and tan colors with simple cel shading, loose rough pencil guide lines",
-   "rev": 1,
+   "style": "a stylized game concept art sketch, confident brown ink outlines, flat muted slate and tan colors with simple cel shading, loose rough pencil guide lines",
+   "ground": "on white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -21674,12 +21680,12 @@
    "id": "pink-street-grunge",
    "cat": "pixa-drawings",
    "name": "Pink Street Grunge",
-   "style": "a grungy street art illustration, rough black brush outlines, hot pink spray paint splashes and drips, scratchy doodled stars and circles, distressed charcoal black texture",
-   "rev": 1,
+   "style": "rough black brush outlines, hot pink spray paint splashes and drips, distressed charcoal black texture",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a snarling bulldog wearing a crown, full body, on a dark charcoal background"
+     "default": "a snarling bulldog wearing a crown, full body, on a dark charcoal background, a grungy street art illustration, with scratchy doodled stars and circles"
     }
    },
    "picture": "pink-street-grunge.avif",
@@ -22026,8 +22032,9 @@
    "id": "quirky-ink-creature",
    "cat": "pixa-drawings",
    "name": "Quirky Ink Creature",
-   "style": "a quirky pen and ink drawing, fine cross-hatching and stippled shading, wobbly hand-drawn lines, black ink on cream paper",
-   "rev": 1,
+   "style": "a quirky pen and ink drawing, fine cross-hatching and stippled shading, wobbly hand-drawn lines, black ink",
+   "ground": "on cream paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22058,8 +22065,9 @@
    "id": "intricate-machine-drawing",
    "cat": "pixa-drawings",
    "name": "Intricate Machine Drawing",
-   "style": "an intricate pen and ink drawing, everything built from detailed mechanical parts, pipes, gears and rivets, fine precise hatching, black and grey ink on white paper",
-   "rev": 1,
+   "style": "an intricate pen and ink drawing, everything built from detailed mechanical parts, pipes, gears and rivets, fine precise hatching, black and grey ink",
+   "ground": "on white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22314,8 +22322,8 @@
    "id": "gunmetal-illustration",
    "cat": "pixa-drawings",
    "name": "Gunmetal Illustration",
-   "style": "a sleek stylized emblem illustration in polished dark blued steel, sharply sculpted flowing curves, fine engraved line detail, deep navy blue to steel blue and silver tones with crisp white highlights, white background",
-   "rev": 2,
+   "style": "a sleek stylized emblem illustration in polished dark blued steel, sharply sculpted flowing curves, fine engraved line detail, deep navy blue to steel blue and silver tones with crisp white highlights",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22730,8 +22738,9 @@
    "id": "adventure-concept-ink-color",
    "cat": "pixa-drawings",
    "name": "Adventure Concept Ink Color",
-   "style": "a hand-drawn adventure concept illustration, lively varied brush ink lines, rich watercolor and marker shading with white highlights, skin painted in smooth warm gradients, natural warm browns, leaf green and sky blue, a finished drawing on white paper",
-   "rev": 2,
+   "style": "a hand-drawn adventure concept illustration, lively varied brush ink lines, rich watercolor and marker shading with white highlights, skin painted in smooth warm gradients, natural warm browns, leaf green and sky blue, a finished drawing",
+   "ground": "on white paper",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22762,8 +22771,9 @@
    "id": "magenta-sepia-antique-sketch",
    "cat": "pixa-drawings",
    "name": "Magenta Sepia Antique Sketch",
-   "style": "a rich antique painted illustration, full painted color with fine thin dark lines, deep magenta plum and wine red against dark sepia brown grounds, aged warm tones, glowing candle-like highlights, romantic old world mood",
-   "rev": 2,
+   "style": "a rich antique painted illustration, full painted color with fine thin dark lines, deep magenta plum and wine red, aged warm tones, glowing candle-like highlights, romantic old world mood",
+   "ground": "against dark sepia brown backgrounds",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22989,12 +22999,12 @@
    "id": "salmon-and-mustard-ink-crayon",
    "cat": "pixa-drawings",
    "name": "Salmon and Mustard Ink Crayon",
-   "style": "a lively hand-drawn illustration, thick expressive black ink lines and quick hatching over flat grainy crayon color, salmon pink, mustard yellow, tomato red and dusty denim blue on cream, bold contrast, warm cheerful retro mood",
-   "rev": 1,
+   "style": "a lively hand-drawn illustration, thick expressive black ink lines and quick hatching over flat grainy crayon color, salmon pink, mustard yellow, tomato red and dusty denim blue, bold contrast, warm cheerful retro mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fishmonger in an apron holding a big fish in both hands, half-length, at a cheerful seaside market"
+     "default": "a fishmonger in an apron holding a big fish in both hands, half-length, at a cheerful seaside market, on a cream background"
     }
    },
    "picture": "salmon-and-mustard-ink-crayon.avif",
@@ -23053,8 +23063,9 @@
    "id": "delicate-black-pen-drawing",
    "cat": "pixa-drawings",
    "name": "Delicate Black Pen Drawing",
-   "style": "a delicate realistic black pen drawing, very fine hatching and stippled dots, soft smooth grey shading, thin loose flowing lines at the edges, strictly black and grey on clean white paper, elegant refined quiet mood",
-   "rev": 1,
+   "style": "a delicate realistic black pen drawing, very fine hatching and stippled dots, soft smooth grey shading, thin loose flowing lines at the edges, strictly black and grey, elegant refined quiet mood",
+   "ground": "on clean white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23245,8 +23256,9 @@
    "id": "crisp-grey-manga-draft",
    "cat": "pixa-drawings",
    "name": "Crisp Grey Manga Draft",
-   "style": "a detailed black and white manga drawing, confident thin ink lines with lively construction strokes, soft light grey marker shading on white, precise dynamic perspective, clean airy concept look",
-   "rev": 1,
+   "style": "a detailed black and white manga drawing, confident thin ink lines with lively construction strokes, soft light grey marker shading, precise dynamic perspective, clean airy concept look",
+   "ground": "on a white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23565,12 +23577,12 @@
    "id": "tan-and-steel-realist-anime",
    "cat": "pixa-drawings",
    "name": "Tan and Steel Realist Anime",
-   "style": "a detailed realistic anime digital painting, soft painted rendering with fine thin lines, deep warm browns, tan and ivory with cool steel blue, dark shadowy grounds, strong side sunlight, intense quiet mood",
-   "rev": 2,
+   "style": "a detailed realistic anime digital painting, soft painted rendering with fine thin lines, deep warm browns, tan and ivory with cool steel blue, strong side sunlight, intense quiet mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young blacksmith resting on a hammer, half-length, in a dim blacksmith workshop"
+     "default": "a young blacksmith resting on a hammer, half-length, in a dim blacksmith workshop, with dark shadowy backgrounds"
     }
    },
    "picture": "tan-and-steel-realist-anime.avif",
@@ -23597,8 +23609,9 @@
    "id": "loose-marker-design-sketch",
    "cat": "pixa-drawings",
    "name": "Loose Marker Design Sketch",
-   "style": "a fast designer marker sketch, loose overlapping black ink lines with broad transparent marker strokes, cool grey and beige with bright orange and small lime green accents on clean white, energetic confident mood",
-   "rev": 1,
+   "style": "a fast designer marker sketch, loose overlapping black ink lines with broad transparent marker strokes, cool grey and beige with bright orange and small lime green accents, energetic confident mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23629,8 +23642,9 @@
    "id": "copper-and-blue-pop-realism",
    "cat": "pixa-drawings",
    "name": "Copper and Blue Pop Realism",
-   "style": "a glossy realistic digital painting, smooth painted rendering with soft gradients, shapes defined by color and light, warm copper, peach and ivory against clear denim blue and white clouds, strong summer sunlight, stylish relaxed mood",
-   "rev": 2,
+   "style": "a glossy realistic digital painting, smooth painted rendering with soft gradients, shapes defined by color and light, warm copper, peach and ivory, strong summer sunlight, stylish relaxed mood",
+   "ground": "against clear denim blue and white clouds",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23725,9 +23739,9 @@
    "id": "scratchy-grey-ink-grotesque",
    "cat": "pixa-drawings",
    "name": "Scratchy Grey Ink Grotesque",
-   "style": "a sketchy comic concept illustration, scratchy dark ink contours with grey marker washes, mostly greyscale in warm greys, slate and bone white with only small muted touches of rust and olive, angular brush shading, knobbly exaggerated grotesque faces, a plain light grey ground, dry ironic mood",
+   "style": "a sketchy comic concept illustration, scratchy dark ink contours with grey marker washes, mostly greyscale in warm greys, slate and bone white with only small muted touches of rust and olive, angular brush shading, knobbly exaggerated grotesque faces, dry ironic mood",
    "ground": "on a plain light warm-grey background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23982,8 +23996,9 @@
    "id": "gouache-sci-fi-crew",
    "cat": "pixa-drawings",
    "name": "Gouache Sci-Fi Crew",
-   "style": "a stylized sci-fi concept painting with flat chunky gouache brushwork and angular simplified shapes, warm red, sandy yellow and off-white with black and soft blue shadows on clean white, long lean proportions, cool confident mood",
-   "rev": 1,
+   "style": "a stylized sci-fi concept painting with flat chunky gouache brushwork and angular simplified shapes, warm red, sandy yellow and off-white with black and soft blue shadows, long lean proportions, cool confident mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24046,8 +24061,9 @@
    "id": "retro-starship-line-color",
    "cat": "pixa-drawings",
    "name": "Retro Starship Line Color",
-   "style": "a retro sci-fi anime technical illustration with fine precise dark plum outlines and flat muted cel color, sage green, dusty salmon, grey teal and khaki with small glowing turquoise accents, dense fine surface detail, pale grey surroundings, nostalgic mood",
-   "rev": 1,
+   "style": "a retro sci-fi anime technical illustration with fine precise dark plum outlines and flat muted cel color, sage green, dusty salmon, grey teal and khaki with small glowing turquoise accents, dense fine surface detail, nostalgic mood",
+   "ground": "with pale grey surroundings",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24271,12 +24287,12 @@
    "id": "fairy-tale-forest-gouache",
    "cat": "pixa-storybook",
    "name": "Fairy Tale Forest Gouache",
-   "style": "a fairy tale gouache illustration, stylized flat plants and foliage, elegant simplified shapes, rich deep green, rust and warm orange colors, fine dry brush texture, soft matte paint",
-   "rev": 1,
+   "style": "a fairy tale gouache illustration, elegant simplified shapes, rich deep green, rust and warm orange colors, fine dry brush texture, soft matte paint",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a white stag standing in a moonlit forest clearing"
+     "default": "a white stag standing in a moonlit forest clearing, with stylized flat plants and foliage"
     }
    },
    "picture": "fairy-tale-forest-gouache.avif",
@@ -24367,12 +24383,12 @@
    "id": "cute-painted-environment",
    "cat": "pixa-storybook",
    "name": "Cute Painted Environment",
-   "style": "a cute painted fantasy environment illustration, smooth polished painting with soft airbrushed modelling and no outlines, rounded three-dimensional cartoon forms, lush rounded trees and bushes, vivid greens with purple and pink flowers, bright soft daylight, cheerful saturated colors",
-   "rev": 2,
+   "style": "a cute painted fantasy environment illustration, smooth polished painting with soft airbrushed modelling and no outlines, rounded three-dimensional cartoon forms, bright soft daylight, cheerful saturated colors",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a treehouse in a big oak tree beside a winding path"
+     "default": "a treehouse in a big oak tree beside a winding path, with lush rounded trees and bushes, with vivid greens with purple and pink flowers"
     }
    },
    "picture": "cute-painted-environment.avif",
@@ -24495,12 +24511,12 @@
    "id": "cute-hatched-character",
    "cat": "pixa-storybook",
    "name": "Cute Hatched Character",
-   "style": "a cute flat illustration, simple rounded shapes, fine hatched line texture, tiny stars and dots sprinkled around, warm rust orange, deep teal and cream colors, soft grainy shading",
-   "rev": 1,
+   "style": "a cute flat illustration, simple rounded shapes, fine hatched line texture, warm rust orange, deep teal and cream colors, soft grainy shading",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little squirrel wearing a knitted scarf, full body, on a white background"
+     "default": "a little squirrel wearing a knitted scarf, full body, on a white background, with tiny stars and dots sprinkled around"
     }
    },
    "picture": "cute-hatched-character.avif",
@@ -24591,8 +24607,9 @@
    "id": "whimsical-watercolor-on-white",
    "cat": "pixa-storybook",
    "name": "Whimsical Watercolor on White",
-   "style": "a whimsical watercolor and ink illustration, wobbly hand-drawn lines, crooked playful shapes, soft washes of ochre, teal and rust, isolated on a plain white background",
-   "rev": 1,
+   "style": "a whimsical watercolor and ink illustration, wobbly hand-drawn lines, crooked playful shapes, soft washes of ochre, teal and rust",
+   "ground": "isolated on a plain white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24976,13 +24993,13 @@
    "id": "teal-coral-ornate-classic",
    "cat": "pixa-storybook",
    "name": "Teal Coral Ornate Classic",
-   "style": "an elegant ornate classic illustration, crisp detailed digital painting with clean edges, ornate decorative swirls and filigree patterns on clothes, feathers and objects, realistic faces, teal blue and coral orange with warm ivory and gold, rich refined detail, isolated on a clean white background, bright even light",
+   "style": "an elegant ornate classic illustration, crisp detailed digital painting with clean edges, ornate decorative swirls and filigree patterns on clothes, feathers and objects, realistic faces, teal blue and coral orange with warm ivory and gold, rich refined detail, bright even light",
    "ground": "on a clean white background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a proud lyrebird with ornate patterned feathers, the whole bird in view, on a clean white background"
+     "default": "a proud lyrebird with ornate patterned feathers, the whole bird in view, on a clean white background, isolated on a clean white background"
     }
    },
    "picture": "teal-coral-ornate-classic.avif",
@@ -25073,8 +25090,9 @@
    "id": "curious-curly-fantasy",
    "cat": "pixa-storybook",
    "name": "Curious Curly Fantasy",
-   "style": "a whimsical richly detailed fantasy painting, big expressive eyes, fine thin colored lines over soft watercolor and painted shading, intricate playful surface detail, warm red, moss green and aged teal on a pale airy background",
-   "rev": 2,
+   "style": "a whimsical richly detailed fantasy painting, big expressive eyes, fine thin colored lines over soft watercolor and painted shading, intricate playful surface detail, warm red, moss green and aged teal",
+   "ground": "on a pale airy background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25498,8 +25516,9 @@
    "id": "blue-and-vermilion-silk-tale",
    "cat": "pixa-storybook",
    "name": "Blue and Vermilion Silk Tale",
-   "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat gouache color and delicate patterned details, flowing cloud-like curves, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
-   "rev": 3,
+   "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat gouache color and delicate patterned details, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
+   "ground": "with flowing cloud-like curves",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25626,12 +25645,12 @@
    "id": "cozy-orange-scratchy-ink",
    "cat": "pixa-storybook",
    "name": "Cozy Orange Scratchy Ink",
-   "style": "a cozy hand-drawn illustration, scratchy thin ink lines with grainy flat crayon color, small blushing details, warm orange and honey yellow grounds with peach and sage green, gentle nostalgic afternoon mood",
-   "rev": 2,
+   "style": "a cozy hand-drawn illustration, scratchy thin ink lines with grainy flat crayon color, small blushing details, gentle nostalgic afternoon mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sleepy calf with a bell around its neck, the whole animal in view, on a sunny orange hillside"
+     "default": "a sleepy calf with a bell around its neck, the whole animal in view, on a sunny orange hillside, with warm orange and honey yellow backgrounds with peach and sage green"
     }
    },
    "picture": "cozy-orange-scratchy-ink.avif",
@@ -25914,8 +25933,9 @@
    "id": "rosy-cheek-storybook-pencil",
    "cat": "pixa-storybook",
    "name": "Rosy Cheek Storybook Pencil",
-   "style": "an adorable modern storybook illustration, soft painted shading with colored pencil grain, smooth rounded shapes, big shiny eyes and rosy cheeks, fine thin colored lines, warm red, deep navy blue and leafy green on clean white, cozy mood",
-   "rev": 2,
+   "style": "an adorable modern storybook illustration, soft painted shading with colored pencil grain, smooth rounded shapes, big shiny eyes and rosy cheeks, fine thin colored lines, warm red, deep navy blue and leafy green, cozy mood",
+   "ground": "on a clean white background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26171,12 +26191,12 @@
    "id": "lilac-honey-crayon-storybook",
    "cat": "pixa-storybook",
    "name": "Lilac Honey Crayon Storybook",
-   "style": "a softly detailed storybook painting in smooth matte gouache, clean soft-edged shapes with fine detail and no outlines or crayon strokes, cute stylized faces with big round eyes, painted scenic grounds with flowers and hills, rose pink and lilac blue with honey yellow, mint green and cream, warm evening light, sweet wondering mood",
-   "rev": 4,
+   "style": "a softly detailed storybook painting in smooth matte gouache, clean soft-edged shapes with fine detail and no outlines or crayon strokes, cute stylized faces with big round eyes, rose pink and lilac blue with honey yellow, mint green and cream, warm evening light, sweet wondering mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little duckling walking through a meadow of pink and honey flowers, the whole animal in view, under a lilac evening sky"
+     "default": "a little duckling walking through a meadow of pink and honey flowers, the whole animal in view, under a lilac evening sky, with painted scenic backgrounds with flowers and hills"
     }
    },
    "picture": "lilac-honey-crayon-storybook.avif",
@@ -26526,12 +26546,12 @@
    "id": "deep-teal-fairytale-cartoon",
    "cat": "pixa-storybook",
    "name": "Deep Teal Fairytale Cartoon",
-   "style": "a richly painted stylized animated film storybook illustration, smooth gouache-like painting with fine texture and no dark outlines, cute characters with huge round glossy eyes, big heads and small features, detailed cozy scenes, deep teal and blue green with glowing warm amber light and muted coral accents, wistful enchanted evening mood",
-   "rev": 3,
+   "style": "a richly painted stylized animated film storybook illustration, smooth gouache-like painting with fine texture and no dark outlines, cute characters with huge round glossy eyes, big heads and small features, deep teal and blue green with glowing warm amber light and muted coral accents, wistful enchanted evening mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little boy with huge round eyes and messy dark hair carrying a small suitcase, half-length, in a deep teal garden at dusk with glowing windows"
+     "default": "a little boy with huge round eyes and messy dark hair carrying a small suitcase, half-length, in a deep teal garden at dusk with glowing windows, with detailed cozy scenes"
     }
    },
    "picture": "deep-teal-fairytale-cartoon.avif",
@@ -26622,12 +26642,12 @@
    "id": "overgrown-robot-wash",
    "cat": "pixa-storybook",
    "name": "Overgrown Robot Wash",
-   "style": "a weathered painted illustration, detailed watercolour-style painting with layered soft washes and opaque highlights, no ink outlines, worn blue-grey and cream painted metal with brass accents, pale sage green plants growing from the subject, gentle melancholic mood",
-   "rev": 2,
+   "style": "a weathered painted illustration, detailed watercolour-style painting with layered soft washes and opaque highlights, no ink outlines, worn blue-grey and cream painted metal with brass accents, gentle melancholic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old robot dog, full body, on a plain white backdrop"
+     "default": "an old robot dog, full body, on a plain white backdrop, with pale sage green plants growing from the subject"
     }
    },
    "picture": "overgrown-robot-wash.avif",
@@ -26849,12 +26869,12 @@
    "id": "cyber-ink-illustration",
    "cat": "pixa-cartoon",
    "name": "Cyber Ink Illustration",
-   "style": "a dark detailed sci-fi digital painting, smooth painted shading with hard glossy reflections, fine thin lines only in the details, deep navy and black shapes with cyan and glowing coral orange accents, soft pink and cyan smoke, deep navy ground",
-   "rev": 2,
+   "style": "a dark detailed sci-fi digital painting, smooth painted shading with hard glossy reflections, fine thin lines only in the details, deep navy and black shapes with cyan and glowing coral orange accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a futuristic motorcycle, side view, the whole bike in view, on a white background"
+     "default": "a futuristic motorcycle, side view, the whole bike in view, on a white background, with soft pink and cyan smoke, on a deep navy ground"
     }
    },
    "picture": "cyber-ink-illustration.avif",
@@ -27009,12 +27029,12 @@
    "id": "bright-fantasy-landscape",
    "cat": "pixa-cartoon",
    "name": "Bright Fantasy Landscape",
-   "style": "a lush anime-style fantasy landscape painting, bright clear daylight, a vivid blue sky with soft white clouds, rich saturated greens and turquoise, crisp clean painted details",
-   "rev": 1,
+   "style": "bright clear daylight, rich saturated greens and turquoise, crisp clean painted details",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wooden windmill on a green hill above a turquoise river"
+     "default": "a wooden windmill on a green hill above a turquoise river, a lush anime-style fantasy landscape painting, a vivid blue sky with soft white clouds"
     }
    },
    "picture": "bright-fantasy-landscape.avif",
@@ -27105,12 +27125,12 @@
    "id": "glossy-cartoon-nature",
    "cat": "pixa-cartoon",
    "name": "Glossy Cartoon Nature",
-   "style": "a glossy stylized cartoon nature painting like a mobile game splash art, smooth shiny painted volumes with bright highlights and a warm rim light, no outlines, rich saturated turquoise water, lush greens, yellow flowers and violet water lilies, sparkling sunny light, cheerful mood",
-   "rev": 4,
+   "style": "a glossy stylized cartoon nature painting like a mobile game splash art, smooth shiny painted volumes with bright highlights and a warm rim light, no outlines, rich saturated turquoise water, lush greens, sparkling sunny light, cheerful mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a happy little turtle sitting on a wooden dock by a turquoise pond with violet water lilies, the whole animal in view"
+     "default": "a happy little turtle sitting on a wooden dock by a turquoise pond with violet water lilies, the whole animal in view, with yellow flowers and violet water lilies"
     }
    },
    "picture": "glossy-cartoon-nature.avif",
@@ -27201,8 +27221,9 @@
    "id": "wild-street-art-character",
    "cat": "pixa-cartoon",
    "name": "Wild Street Art Character",
-   "style": "a wild spray paint illustration, bold chunky shapes, thick black outlines, vivid neon colors, glossy highlights, paint drips, on a black background",
-   "rev": 1,
+   "style": "a wild spray paint illustration, bold chunky shapes, thick black outlines, vivid neon colors, glossy highlights, paint drips",
+   "ground": "on a black background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27233,8 +27254,8 @@
    "id": "neon-slime-punk-art",
    "cat": "pixa-cartoon",
    "name": "Neon Slime Punk Art",
-   "style": "a bold skate punk illustration, crisp clean outlines, neon green slime drips, purple and cyan cel shading, high contrast, on a black background",
-   "rev": 1,
+   "style": "a bold skate punk illustration, crisp clean outlines, neon green slime drips, purple and cyan cel shading, high contrast",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27265,8 +27286,9 @@
    "id": "cobalt-tech-illustration",
    "cat": "pixa-cartoon",
    "name": "Cobalt Tech Illustration",
-   "style": "a sleek sci-fi digital illustration, smooth soft gradients on glossy hard-surface panels, shapes defined by color and soft shading instead of dark outlines, cobalt blue, white and copper orange, thin geometric line graphics and small floating dots behind the subject, clean white background",
-   "rev": 2,
+   "style": "a sleek sci-fi digital illustration, smooth soft gradients on glossy hard-surface panels, shapes defined by color and soft shading instead of dark outlines, cobalt blue, white and copper orange",
+   "ground": "with thin geometric line graphics and small floating dots behind the subject, on a clean white background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27393,13 +27415,13 @@
    "id": "chibi-sketch-cute",
    "cat": "pixa-cartoon",
    "name": "Chibi Sketch Cute",
-   "style": "a cute chibi sketch illustration, thin loose sketchy dark brown pencil-like lines with small breaks, flat soft muted colour fills with very light shading, a big round head on a tiny body, simple small dark eyes and a tiny blush, muted grey blue, cream and warm brown with soft pink and a small red accent, plain off-white paper background, cool and funny mood",
+   "style": "a cute chibi sketch illustration, thin loose sketchy dark brown pencil-like lines with small breaks, flat soft muted colour fills with very light shading, a big round head on a tiny body, simple small dark eyes and a tiny blush, muted grey blue, cream and warm brown with soft pink and a small red accent, cool and funny mood",
    "ground": "on a plain off-white background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tiny grumpy chibi baker with a big chef hat and his arms crossed, full body, on a plain off-white background"
+     "default": "a tiny grumpy chibi baker with a big chef hat and his arms crossed, full body, on a plain off-white background, on a plain off-white paper background"
     }
    },
    "picture": "chibi-sketch-cute.avif",
@@ -27426,8 +27448,9 @@
    "id": "neon-glow-toon",
    "cat": "pixa-cartoon",
    "name": "Neon Glow Toon",
-   "style": "a painterly stylized 3D-like character illustration, elongated slender limbs, big flowing hair shapes, large expressive eyes, soft airbrushed rendering, natural pale peach skin, glowing hot pink and violet rim light on the edges and clothing against deep purple shadows, pure black background",
-   "rev": 3,
+   "style": "a painterly stylized 3D-like character illustration, elongated slender limbs, big flowing hair shapes, large expressive eyes, soft airbrushed rendering, natural pale peach skin, glowing hot pink and violet rim light on the edges and clothing against deep purple shadows",
+   "ground": "on a pure black background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27458,13 +27481,13 @@
    "id": "jagged-ink-monster",
    "cat": "pixa-cartoon",
    "name": "Jagged Ink Monster",
-   "style": "a bold cartoon monster illustration, confident single black ink contours with spiky jagged edges, clean flat colour fills with simple shading, glowing round eyes and big sharp teeth, a few ink splatters, muted grey blue, charcoal, sand and mossy green, a soft pale green forest wash behind, playful creepy mood",
+   "style": "a bold cartoon monster illustration, confident single black ink contours with spiky jagged edges, clean flat colour fills with simple shading, glowing round eyes and big sharp teeth, a few ink splatters, muted grey blue, charcoal, sand and mossy green, playful creepy mood",
    "ground": "on a pale misty forest wash background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hunched shaggy werewolf monster growling, full body, on a pale misty forest wash background"
+     "default": "a hunched shaggy werewolf monster growling, full body, on a pale misty forest wash background, a soft pale green forest wash behind"
     }
    },
    "picture": "jagged-ink-monster.avif",
@@ -27491,8 +27514,9 @@
    "id": "weathered-comic-grotesque",
    "cat": "pixa-cartoon",
    "name": "Weathered Comic Grotesque",
-   "style": "a smooth painted character design illustration, soft flat color blocks with fine thin lines, lanky elongated grotesque proportions, fully clothed in worn patched layers, chipped paint texture, bone cream, dusty blue and coral red, soft cast shadows, plain pale cream background",
-   "rev": 2,
+   "style": "a smooth painted character design illustration, soft flat color blocks with fine thin lines, lanky elongated grotesque proportions, fully clothed in worn patched layers, chipped paint texture, bone cream, dusty blue and coral red, soft cast shadows",
+   "ground": "on a plain pale cream background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27555,8 +27579,9 @@
    "id": "glossy-orange-toon",
    "cat": "pixa-cartoon",
    "name": "Glossy Orange Toon",
-   "style": "a cute stylized digital illustration, soft painted shading with smooth gradients, fine thin colored line art, glossy highlights, rich small details, chubby rounded proportions, warm orange ground with teal accents and cream",
-   "rev": 2,
+   "style": "a cute stylized digital illustration, soft painted shading with smooth gradients, fine thin colored line art, glossy highlights, rich small details, chubby rounded proportions, warm orange with teal accents and cream",
+   "ground": "on a warm orange background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27619,8 +27644,9 @@
    "id": "red-and-teal-street-ink",
    "cat": "pixa-cartoon",
    "name": "Red and Teal Street Ink",
-   "style": "an energetic street art illustration, bold brushy black ink lines, rough splashes and drips, dynamic distorted shapes, strict palette of bright red, teal, black and off-white, flat screen print color with gritty texture, loud rebellious mood",
-   "rev": 1,
+   "style": "bold brushy black ink lines, rough splashes and drips, dynamic distorted shapes, strict palette of bright red, teal, black and off-white, flat screen print color with gritty texture, loud rebellious mood",
+   "ground": "an energetic street art illustration",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27651,12 +27677,12 @@
    "id": "classic-cel-anime-film",
    "cat": "pixa-cartoon",
    "name": "Classic Cel Anime Film",
-   "style": "a classic hand-drawn anime film look, thin clean outlines, flat cel colors with one simple shadow tone, richly painted gouache scenery, big soft white clouds, natural greens, sky blue and warm earthy tones, calm nostalgic daylight",
-   "rev": 2,
+   "style": "a classic hand-drawn anime film look, thin clean outlines, flat cel colors with one simple shadow tone, natural greens, sky blue and warm earthy tones, calm nostalgic daylight",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old paddle steamer boat crossing a calm lake under big clouds"
+     "default": "an old paddle steamer boat crossing a calm lake under big clouds, with richly painted gouache scenery, with big soft white clouds"
     }
    },
    "picture": "classic-cel-anime-film.avif",
@@ -27683,9 +27709,9 @@
    "id": "polished-cartoon-realism",
    "cat": "pixa-cartoon",
    "name": "Polished Cartoon Realism",
-   "style": "a polished cartoon caricature in crisp clean digital painting, big glossy cartoon eyes, exaggerated cute proportions with realistic detailed rendering of hair and materials, smooth shading with glossy highlights, natural warm browns, soft greens and cool blue shadows, the subject on a clean white background",
+   "style": "a polished cartoon caricature in crisp clean digital painting, big glossy cartoon eyes, exaggerated cute proportions with realistic detailed rendering of hair and materials, smooth shading with glossy highlights, natural warm browns, soft greens and cool blue shadows, the subject",
    "ground": "on a clean white background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27719,8 +27745,9 @@
    "id": "bold-blue-red-mascot-ink",
    "cat": "pixa-cartoon",
    "name": "Bold Blue Red Mascot Ink",
-   "style": "a detailed bold cartoon illustration, thick confident black outlines, rich glossy cel shading with many tones and sharp shiny highlights, energetic curves, animals and skin in their natural colors with warm tones, royal blue and deep red only on clothing, objects and accents, clean white, fresh greens and touches of orange, plain white background, powerful polished look",
-   "rev": 3,
+   "style": "a detailed bold cartoon illustration, thick confident black outlines, rich glossy cel shading with many tones and sharp shiny highlights, energetic curves, animals and skin in their natural colors with warm tones, royal blue and deep red only on clothing, objects and accents, clean white, fresh greens and touches of orange, powerful polished look",
+   "ground": "on a plain white background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27815,8 +27842,9 @@
    "id": "golden-hour-film-cartoon",
    "cat": "pixa-cartoon",
    "name": "Golden Hour Film Cartoon",
-   "style": "a classic animated feature film look, expressive clean line drawing, cel shading with strong warm golden light and deep navy blue shadows, rich orange, cream and dark teal colors, softly painted scenery, romantic dramatic mood",
-   "rev": 3,
+   "style": "a classic animated feature film look, expressive clean line drawing, cel shading with strong warm golden light and deep navy blue shadows, rich orange, cream and dark teal colors, romantic dramatic mood",
+   "ground": "with softly painted scenery",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28051,8 +28079,9 @@
    "id": "shadowy-red-fantasy-anime",
    "cat": "pixa-cartoon",
    "name": "Shadowy Red Fantasy Anime",
-   "style": "a dark fantasy anime painting, detailed painted rendering on deep dark grounds, fine thin lines, large black shadows, muted red and warm parchment yellow against deep green and night blue, low dramatic light, brooding adventurous mood",
-   "rev": 2,
+   "style": "a dark fantasy anime painting, detailed painted rendering, fine thin lines, large black shadows, muted red and warm parchment yellow against deep green and night blue, low dramatic light, brooding adventurous mood",
+   "ground": "on deep a dark background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28183,9 +28212,9 @@
    "id": "clear-day-soft-anime",
    "cat": "pixa-cartoon",
    "name": "Clear Day Soft Anime",
-   "style": "a polished semi-realistic anime illustration, fine thin dark lines, crisp clean cel shading with smooth soft gradients on the skin, refined realistic faces with detailed eyes and glossy lips, saturated natural colours with clear sky blue and warm tan skin, the subject cut out on a clean white ground, cool confident mood",
+   "style": "a polished semi-realistic anime illustration, fine thin dark lines, crisp clean cel shading with smooth soft gradients on the skin, refined realistic faces with detailed eyes and glossy lips, saturated natural colours with clear sky blue and warm tan skin, the subject cut out, cool confident mood",
    "ground": "on a clean white background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28248,8 +28277,9 @@
    "id": "ash-grey-eastern-ink-fantasy",
    "cat": "pixa-cartoon",
    "name": "Ash Grey Eastern Ink Fantasy",
-   "style": "a rich full-color dark fantasy anime painting, detailed painted rendering with fine thin lines, deep charcoal and moss green, warm browns and cream skin tones, strong red accents, dramatic dark shadowy grounds, swirling painted mist, haunting legendary mood",
-   "rev": 2,
+   "style": "a rich full-color dark fantasy anime painting, detailed painted rendering with fine thin lines, deep charcoal and moss green, warm browns and cream skin tones, strong red accents, haunting legendary mood",
+   "ground": "with dramatic dark shadowy backgrounds, with swirling painted mist",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28280,8 +28310,9 @@
    "id": "amber-hard-shadow-comic",
    "cat": "pixa-cartoon",
    "name": "Amber Hard Shadow Comic",
-   "style": "a dramatic detailed graphic novel painting on dark grounds, rich painted color with fine thin lines, deep black shadows, warm amber, burnt orange and tan, strong side light with bright edge highlights, intense action mood",
-   "rev": 2,
+   "style": "a dramatic detailed graphic novel painting, rich painted color with fine thin lines, deep black shadows, warm amber, burnt orange and tan, strong side light with bright edge highlights, intense action mood",
+   "ground": "on a dark background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29049,12 +29080,12 @@
    "id": "bright-hiker-comic",
    "cat": "pixa-cartoon",
    "name": "Bright Hiker Comic",
-   "style": "a clean modern european comic illustration, thin precise ink outlines with crisp two-tone shadows, fresh grass green, warm orange and red with cool light grey, bright midday sun, open optimistic mood",
-   "rev": 1,
+   "style": "a clean modern european comic illustration, thin precise ink outlines with crisp two-tone shadows, fresh grass green, warm orange and red with cool light grey, open optimistic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a paraglider pilot folding a colorful wing, full body, large in the picture, on a grassy mountain top"
+     "default": "a paraglider pilot folding a colorful wing, full body, large in the picture, on a grassy mountain top, with bright midday sun"
     }
    },
    "picture": "bright-hiker-comic.avif",
@@ -29274,8 +29305,9 @@
    "id": "electric-blue-goofy-cartoon",
    "cat": "pixa-cartoon",
    "name": "Electric Blue Goofy Cartoon",
-   "style": "a loud contemporary illustration, flat highly saturated color, wobbly black lines with tiny ink dashes, goofy stretched characters, electric blue and cyan grounds with hot orange, magenta pink and golden yellow, loud energetic mood",
-   "rev": 2,
+   "style": "a loud contemporary illustration, flat highly saturated color, wobbly black lines with tiny ink dashes, goofy stretched characters, magenta pink and golden yellow, loud energetic mood",
+   "ground": "with electric blue and cyan backgrounds with hot orange",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29434,8 +29466,8 @@
    "id": "creamy-character-painting",
    "cat": "pixa-cartoon",
    "name": "Creamy Character Painting",
-   "style": "a refined painterly character design illustration, soft brush edges over realistic light and shadow, slightly stylized features, in the whimsical stylized animated film cartoon manner, warm terracotta, umber and olive green on clean white, gentle thoughtful mood",
-   "rev": 1,
+   "style": "a refined painterly character design illustration, soft brush edges over realistic light and shadow, slightly stylized features, in the whimsical stylized animated film cartoon manner, warm terracotta, umber and olive green, gentle thoughtful mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29498,12 +29530,12 @@
    "id": "wild-scribble-dark-cartoon",
    "cat": "pixa-cartoon",
    "name": "Wild Scribble Dark Cartoon",
-   "style": "a dark funny cartoon painting with frantic black pencil scribbles over smudged charcoal grey paint filling the whole picture edge to edge, big bulging cartoon eyes, long crooked shapes, black, grey and dirty white with vivid scarlet red accents, gloomy nervous humor",
-   "rev": 2,
+   "style": "a dark funny cartoon painting with frantic black pencil scribbles, big bulging cartoon eyes, long crooked shapes, black, grey and dirty white with vivid scarlet red accents, gloomy nervous humor",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a worried man holding a small black umbrella in his right hand in the rain, full body, on a dark smudged grey street"
+     "default": "a worried man holding a small black umbrella in his right hand in the rain, full body, on a dark smudged grey street, over smudged charcoal grey paint filling the whole picture edge to edge"
     }
    },
    "picture": "wild-scribble-dark-cartoon.avif",
@@ -29595,8 +29627,9 @@
    "id": "wild-sharp-vector-toon",
    "cat": "pixa-cartoon",
    "name": "Wild Sharp Vector Toon",
-   "style": "a wild whimsical digital cartoon in the stylized animated film manner, stretched and squashed shapes with smooth airbrushed shading and bright edge light, natural warm peach and tan skin, teal blue on clothing against a golden orange background with hot red and pink accents, frantic comic energy",
-   "rev": 2,
+   "style": "a wild whimsical digital cartoon in the stylized animated film manner, stretched and squashed shapes with smooth airbrushed shading and bright edge light, natural warm peach and tan skin, teal blue, frantic comic energy",
+   "ground": "on clothing against a golden orange background with hot red and pink accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29659,8 +29692,9 @@
    "id": "purple-yellow-graffiti-toon",
    "cat": "pixa-cartoon",
    "name": "Purple Yellow Graffiti Toon",
-   "style": "a loud street art cartoon, bold black ink outlines with dense doodled detail, paint splashes and flat cel shading, vivid purple and acid yellow on cool grey with touches of teal and magenta, rebellious funny mood",
-   "rev": 1,
+   "style": "bold black ink outlines with dense doodled detail, paint splashes and flat cel shading, vivid purple and acid yellow on cool grey with touches of teal and magenta, rebellious funny mood",
+   "ground": "a loud street art cartoon",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29819,8 +29853,9 @@
    "id": "sunny-coral-teal-animated-film",
    "cat": "pixa-cartoon",
    "name": "Sunny Coral Teal Animated Film",
-   "style": "a polished painterly animated film illustration in detailed fully painted scenes, rich soft brushwork with glowing rim light, appealing stylized characters with big expressive eyes, detailed warm backgrounds, coral orange and candy pink against fresh teal green, warm golden sunlight, carefree summer mood",
-   "rev": 2,
+   "style": "rich soft brushwork with glowing rim light, appealing stylized characters with big expressive eyes, detailed warm backgrounds, coral orange and candy pink against fresh teal green, warm golden sunlight, carefree summer mood",
+   "ground": "a polished painterly animated film illustration in detailed fully painted scenes",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29915,12 +29950,12 @@
    "id": "blush-dusk-animated-vector",
    "cat": "pixa-cartoon",
    "name": "Blush Dusk Animated Vector",
-   "style": "a stylized animated film still, soft painted 3D-like shapes with smooth gradients and gentle rim light, a softly blurred painted background with depth, stylized characters with big expressive eyes, warm blush pink, coral and peach dusk light with sky blue and cream, cinematic shallow depth, tender cheerful mood",
-   "rev": 4,
+   "style": "a stylized animated film still, soft painted 3D-like shapes with smooth gradients and gentle rim light, stylized characters with big expressive eyes, warm blush pink, coral and peach dusk light with sky blue and cream, cinematic shallow depth, tender cheerful mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little white goat with big expressive eyes, the whole animal in view, on a grassy hill at golden dusk with a softly blurred background"
+     "default": "a little white goat with big expressive eyes, the whole animal in view, on a grassy hill at golden dusk with a softly blurred background, a softly blurred painted background with depth"
     }
    },
    "picture": "blush-dusk-animated-vector.avif",
@@ -29979,8 +30014,9 @@
    "id": "scratchy-orange-film-toon",
    "cat": "pixa-cartoon",
    "name": "Scratchy Orange Film Toon",
-   "style": "in the whimsical stylized animated film cartoon manner, loose scratchy ink lines over flat painterly color, dry brush edges, burnt orange, leaf green, cool grey and black on clean white, simplified lanky shapes, light humorous mood",
-   "rev": 1,
+   "style": "in the whimsical stylized animated film cartoon manner, loose scratchy ink lines over flat painterly color, dry brush edges, burnt orange, leaf green, cool grey and black, simplified lanky shapes, light humorous mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30171,12 +30207,12 @@
    "id": "tender-sepia-ink-cartoon",
    "cat": "pixa-cartoon",
    "name": "Tender Sepia Ink Cartoon",
-   "style": "a tender humorous caricature in loose scratchy pen lines and watercolour washes, exaggerated drooping shapes, a big round nose, tiny eyes behind round glasses, long sloping shoulders and a pear-shaped body, warm ochre, tobacco brown and cream with small rose red accents, dry-brush texture, a light warm paper ground, sweet shy sentimental mood",
-   "rev": 3,
+   "style": "a tender humorous caricature in loose scratchy pen lines and watercolour washes, exaggerated drooping shapes, a big round nose, tiny eyes behind round glasses, long sloping shoulders and a pear-shaped body, warm ochre, tobacco brown and cream with small rose red accents, dry-brush texture, sweet shy sentimental mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a shy old postman with a big nose and round glasses with both hands behind his back, three-quarter length, on warm ivory paper"
+     "default": "a shy old postman with a big nose and round glasses with both hands behind his back, three-quarter length, on warm ivory paper, on a light warm paper background"
     }
    },
    "picture": "tender-sepia-ink-cartoon.avif",
@@ -30203,8 +30239,9 @@
    "id": "dry-brush-retro-cartoon",
    "cat": "pixa-cartoon",
    "name": "Dry Brush Retro Cartoon",
-   "style": "a lively retro cartoon illustration with flat shapes, streaky dry brush texture and thin loose ink details, deep crimson and plum against faded blue and cream yellow on clean white, bouncy mischievous mood",
-   "rev": 1,
+   "style": "a lively retro cartoon illustration with flat shapes, streaky dry brush texture and thin loose ink details, deep crimson and plum against faded blue and cream yellow, bouncy mischievous mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30235,8 +30272,9 @@
    "id": "khaki-and-rust-adventure-toon",
    "cat": "pixa-cartoon",
    "name": "Khaki and Rust Adventure Toon",
-   "style": "in the whimsical stylized animated film cartoon manner, crisp angular shapes with soft painterly shading and fine pencil lines, rust red, khaki and warm brown on clean white, warm edge light, bright curious mood",
-   "rev": 1,
+   "style": "in the whimsical stylized animated film cartoon manner, crisp angular shapes with soft painterly shading and fine pencil lines, rust red, khaki and warm brown, warm edge light, bright curious mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30462,12 +30500,12 @@
    "id": "cute-folk-flat-portrait",
    "cat": "pixa-portraits",
    "name": "Cute Folk Flat Portrait",
-   "style": "a cute flat vector illustration, simple rounded shapes, rosy cheeks, little feathers, flowers and folk dot motifs, warm orange, coral, mustard and teal colors, soft grain texture",
-   "rev": 1,
+   "style": "a cute flat vector illustration, simple rounded shapes, rosy cheeks, little feathers, warm orange, coral, mustard and teal colors, soft grain texture",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a portrait of a cheerful old gardener with a straw hat, on a white background"
+     "default": "a portrait of a cheerful old gardener with a straw hat, on a white background, with flowers and folk dot motifs"
     }
    },
    "picture": "cute-folk-flat-portrait.avif",
@@ -30590,8 +30628,9 @@
    "id": "angular-caricature-painting",
    "cat": "pixa-portraits",
    "name": "Angular Caricature Painting",
-   "style": "a stylized caricature painting, sharp angular shapes, exaggerated long proportions, smooth painterly shading, muted earthy colors, a plain warm backdrop",
-   "rev": 1,
+   "style": "a stylized caricature painting, sharp angular shapes, exaggerated long proportions, smooth painterly shading, muted earthy colors",
+   "ground": "a plain warm backdrop",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30654,8 +30693,9 @@
    "id": "pop-art-cartoon-portrait",
    "cat": "pixa-portraits",
    "name": "Pop Art Cartoon Portrait",
-   "style": "a bold pop art cartoon illustration, clean thick outlines, flat vivid colors, natural warm peach skin tones, hot pink, turquoise and sunny yellow only on clothing, hair, accessories and the background, playful dot accents",
-   "rev": 2,
+   "style": "a bold pop art cartoon illustration, clean thick outlines, flat vivid colors, natural warm peach skin tones, hot pink, turquoise and sunny yellow only on clothing, hair, playful dot accents",
+   "ground": "on a accessories and the background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30686,8 +30726,9 @@
    "id": "flat-caricature-on-white",
    "cat": "pixa-portraits",
    "name": "Flat Caricature on White",
-   "style": "a flat vector caricature, bold simple shapes, exaggerated features, warm coral and salmon skin tones, clean minimal shading, on a white background",
-   "rev": 1,
+   "style": "a flat vector caricature, bold simple shapes, exaggerated features, warm coral and salmon skin tones, clean minimal shading",
+   "ground": "on a white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30750,8 +30791,9 @@
    "id": "classic-pinup-painting",
    "cat": "pixa-portraits",
    "name": "Classic Pinup Painting",
-   "style": "a classic 1950s gouache painting, rich confident brushwork, a warm vintage look, teal and coral colors, a plain sage backdrop",
-   "rev": 1,
+   "style": "a classic 1950s gouache painting, rich confident brushwork, a warm vintage look, teal and coral colors",
+   "ground": "a plain sage backdrop",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -30910,8 +30952,9 @@
    "id": "scribble-paint-caricature",
    "cat": "pixa-portraits",
    "name": "Scribble Paint Caricature",
-   "style": "a quirky caricature painting with strongly exaggerated proportions, thick textured brush marks, wild thin scribbled lines, paint splatters, saturated vivid yellow and orange grounds with teal and blue",
-   "rev": 2,
+   "style": "a quirky caricature painting with strongly exaggerated proportions, thick textured brush marks, wild thin scribbled lines, paint splatters",
+   "ground": "with saturated vivid yellow and orange backgrounds with teal and blue",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31009,9 +31052,9 @@
    "id": "soft-retro-caricature",
    "cat": "pixa-portraits",
    "name": "Soft Retro Caricature",
-   "style": "a soft caricature painting, a large head with a giant toothy grin and narrowed eyes, smooth airbrushed shading on the face, the whole figure finished in soft colour with thin loose sketch lines, muted grey blue, cream and peach, a softly painted grey textured background, cheeky funny mood",
-   "ground": "on a softly painted grey textured background",
-   "rev": 4,
+   "style": "a soft caricature painting, a large head with a giant toothy grin and narrowed eyes, smooth airbrushed shading on the face, the whole figure finished in soft colour with thin loose sketch lines, muted grey blue, cream and peach, cheeky funny mood",
+   "ground": "a softly painted grey textured background, on a softly painted grey textured background",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31109,8 +31152,9 @@
    "id": "hot-magenta-night",
    "cat": "pixa-portraits",
    "name": "Hot Magenta Night",
-   "style": "a sleek modern digital painting, smooth polished shading with crisp hard shadow shapes, natural warm skin tones lit by hot magenta and violet light, deep indigo shadows, magenta and violet on clothing and the background, clean simple background",
-   "rev": 2,
+   "style": "a sleek modern digital painting, smooth polished shading with crisp hard shadow shapes, natural warm skin tones lit by hot magenta and violet light, deep indigo shadows, magenta and violet",
+   "ground": "on clothing and the background, on a clean simple background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31141,8 +31185,9 @@
    "id": "soft-blossom-illustration",
    "cat": "pixa-portraits",
    "name": "Soft Blossom Illustration",
-   "style": "a delicate modern anime-style illustration, smooth flat color with soft gradients, glossy jet black hair shapes, pale pink and ivory with deep solid black accents, fine thin graceful lines, soft blush shading, pale pink background",
-   "rev": 2,
+   "style": "a delicate modern anime-style illustration, smooth flat color with soft gradients, glossy jet black hair shapes, pale pink and ivory with deep solid black accents, fine thin graceful lines, soft blush shading",
+   "ground": "on a pale pink background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31173,8 +31218,9 @@
    "id": "clean-teal-portrait",
    "cat": "pixa-portraits",
    "name": "Clean Teal Portrait",
-   "style": "a clean minimal digital illustration, smooth simple shapes, softly painted faces, crisp light, navy and white colors on a flat turquoise background",
-   "rev": 1,
+   "style": "a clean minimal digital illustration, smooth simple shapes, softly painted faces, crisp light, navy and white colors",
+   "ground": "on a flat turquoise background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31205,8 +31251,9 @@
    "id": "gritty-caricature-painting",
    "cat": "pixa-portraits",
    "name": "Gritty Caricature Painting",
-   "style": "a gritty caricature painting with strongly exaggerated comic shapes, rough detailed texture, scratchy visible brush strokes, strong warm ochre and brown colors, small ink flecks, plain white background",
-   "rev": 1,
+   "style": "a gritty caricature painting with strongly exaggerated comic shapes, rough detailed texture, scratchy visible brush strokes, strong warm ochre and brown colors, small ink flecks",
+   "ground": "on a plain white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31784,8 +31831,9 @@
    "id": "white-and-crimson-android",
    "cat": "pixa-portraits",
    "name": "White and Crimson Android",
-   "style": "a photorealistic futuristic render with smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light against a deep crimson field, sparse two-color palette, serene cold elegance",
-   "rev": 1,
+   "style": "a photorealistic futuristic render with smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, sparse two-color palette, serene cold elegance",
+   "ground": "against a deep crimson field",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -31880,8 +31928,9 @@
    "id": "plum-and-ochre-geometric-toon",
    "cat": "pixa-portraits",
    "name": "Plum and Ochre Geometric Toon",
-   "style": "a witty retro cartoon illustration with tall geometric simplified shapes, crisp two-tone shading and fine thin lines, deep plum, ochre yellow and warm pink on pale cream, subtle paper grain, smug vaudeville humor",
-   "rev": 1,
+   "style": "a witty retro cartoon illustration with tall geometric simplified shapes, crisp two-tone shading and fine thin lines, deep plum, ochre yellow and warm pink, subtle paper grain, smug vaudeville humor",
+   "ground": "on a pale cream background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32270,8 +32319,9 @@
    "id": "glossy-game-icon",
    "cat": "pixa-3d-and-games",
    "name": "Glossy Game Icon",
-   "style": "a glossy casual game icon painting, simple chunky rounded shapes, smooth soft gradients, bright saturated colors, glossy highlights and soft inner shading, a soft drop shadow, on a smooth soft gradient colored backdrop",
-   "rev": 1,
+   "style": "a glossy casual game icon painting, simple chunky rounded shapes, smooth soft gradients, bright saturated colors, glossy highlights and soft inner shading, a soft drop shadow",
+   "ground": "on a smooth soft gradient colored backdrop",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32558,8 +32608,9 @@
    "id": "glowing-3d-game-prop",
    "cat": "pixa-3d-and-games",
    "name": "Glowing 3D Game Prop",
-   "style": "a stylized 3D fantasy game prop render, ornate exaggerated shapes, glowing magical light inside, wisps of blue smoke, warm orange glow against cool blue, rich saturated colors, on a black background",
-   "rev": 1,
+   "style": "a stylized 3D fantasy game prop render, ornate exaggerated shapes, glowing magical light inside, warm orange glow against cool blue, rich saturated colors",
+   "ground": "with wisps of blue smoke, on a black background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32686,9 +32737,9 @@
    "id": "fluffy-3d-creature-painting",
    "cat": "pixa-3d-and-games",
    "name": "Fluffy 3D Creature Painting",
-   "style": "a cute painterly 3D-look creature illustration, soft rounded painted volumes with no outlines, long fluffy dry-brushed fur in one clean colour, smooth skin areas in another colour, big round eyes, gentle soft lighting, saturated sunny orange fur with turquoise skin and lilac horns, a white background, rich vivid colour",
+   "style": "a cute painterly 3D-look creature illustration, soft rounded painted volumes with no outlines, long fluffy dry-brushed fur in one clean colour, smooth skin areas in another colour, big round eyes, gentle soft lighting, saturated sunny orange fur with turquoise skin and lilac horns, rich vivid colour",
    "ground": "on a white background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32786,8 +32837,9 @@
    "id": "whimsical-painted-asset",
    "cat": "pixa-3d-and-games",
    "name": "Whimsical Painted Asset",
-   "style": "a stylized painted game asset illustration, whimsical simplified shapes, soft airbrushed shading, warm mustard, teal, coral and plum colors, isolated on a plain white background",
-   "rev": 1,
+   "style": "a stylized painted game asset illustration, whimsical simplified shapes, soft airbrushed shading, warm mustard, teal, coral and plum colors",
+   "ground": "isolated on a plain white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32917,8 +32969,9 @@
    "id": "enchanted-game-item",
    "cat": "pixa-3d-and-games",
    "name": "Enchanted Game Item",
-   "style": "a polished fantasy game painting, crisp painted details, rich dark wood browns against bright glowing turquoise light, smooth glossy highlights, fine wear marks, soft inner glow, plain dark background",
-   "rev": 1,
+   "style": "a polished fantasy game painting, crisp painted details, rich dark wood browns against bright glowing turquoise light, smooth glossy highlights, fine wear marks, soft inner glow",
+   "ground": "on a plain dark background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32949,8 +33002,9 @@
    "id": "low-poly-game-prop",
    "cat": "pixa-3d-and-games",
    "name": "Low Poly Game Prop",
-   "style": "a stylized low poly 3D render, chunky faceted shapes, hand-painted wood, leather and dark steel textures, soft studio light, clean white background",
-   "rev": 1,
+   "style": "a stylized low poly 3D render, chunky faceted shapes, hand-painted wood, leather and dark steel textures, soft studio light",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -32981,8 +33035,9 @@
    "id": "soft-coral-3d-toy",
    "cat": "pixa-3d-and-games",
    "name": "Soft Coral 3D Toy",
-   "style": "a cute polished 3D render, smooth matte clay and soft plastic materials, rounded puffy simplified shapes, warm soft studio light with gentle glow and delicate shadows, coral red, blush pink and cream with small lavender blue accents, clean pastel background",
-   "rev": 1,
+   "style": "a cute polished 3D render, smooth matte clay and soft plastic materials, rounded puffy simplified shapes, warm soft studio light with gentle glow and delicate shadows, coral red, blush pink and cream with small lavender blue accents",
+   "ground": "on a clean pastel background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33013,8 +33068,9 @@
    "id": "crimson-and-bone-minimal",
    "cat": "pixa-3d-and-games",
    "name": "Crimson and Bone Minimal",
-   "style": "a minimal surreal studio look, everything in matte crimson red with pale bone white accents, simple clean geometric shapes, smooth plaster and velvet surfaces, hard directional light with long crisp shadows, elegant silent mood",
-   "rev": 1,
+   "style": "everything in matte crimson red with pale bone white accents, simple clean geometric shapes, smooth plaster and velvet surfaces, hard directional light with long crisp shadows, elegant silent mood",
+   "ground": "a minimal surreal studio look",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33080,8 +33136,9 @@
    "id": "sharp-light-painted-realism",
    "cat": "pixa-3d-and-games",
    "name": "Sharp Light Painted Realism",
-   "style": "a semi-realistic digital painting with crisp flat planes of color, hard-edged shadows and sharp bright highlights, thin dark contour accents, cool slate grey backdrop with natural warm colors, strong directional studio light, clean modern mood",
-   "rev": 1,
+   "style": "a semi-realistic digital painting with crisp flat planes of color, hard-edged shadows and sharp bright highlights, thin dark contour accents, natural warm colors with cool slate grey, strong directional studio light, clean modern mood",
+   "ground": "on a cool slate grey backdrop",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33208,13 +33265,13 @@
    "id": "crisp-shadow-digital-realism",
    "cat": "pixa-3d-and-games",
    "name": "Crisp Shadow Digital Realism",
-   "style": "a crisp detailed realistic digital illustration, finely painted textures and hair with clean sharp edges, crisp planes of light and shadow, no loose streaky brushwork, rich natural colours, isolated on a pure white background with a soft ground shadow, strong clear sunlight",
+   "style": "a crisp detailed realistic digital illustration, finely painted textures and hair with clean sharp edges, crisp planes of light and shadow, no loose streaky brushwork, rich natural colours, strong clear sunlight",
    "ground": "on a pure white background with a soft ground shadow",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a red squirrel with natural red-brown fur sitting on its hind legs, the whole animal in view, on a pure white background with a soft ground shadow"
+     "default": "a red squirrel with natural red-brown fur sitting on its hind legs, the whole animal in view, on a pure white background with a soft ground shadow, isolated on a pure white background with a soft ground shadow"
     }
    },
    "picture": "crisp-shadow-digital-realism.avif",
@@ -33273,8 +33330,9 @@
    "id": "glowing-amber-3d-tale",
    "cat": "pixa-3d-and-games",
    "name": "Glowing Amber 3D Tale",
-   "style": "a glowing painterly 3D animated film look, soft rounded character design, in the whimsical stylized animated film cartoon manner, sparkling backlight and drifting golden dust, amber orange and poppy red with touches of soft blue, joyful autumn evening mood",
-   "rev": 1,
+   "style": "a glowing painterly 3D animated film look, soft rounded character design, in the whimsical stylized animated film cartoon manner, amber orange and poppy red with touches of soft blue, joyful autumn evening mood",
+   "ground": "with sparkling backlight and drifting golden dust",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33401,8 +33459,9 @@
    "id": "pastel-block-set-design",
    "cat": "pixa-3d-and-games",
    "name": "Pastel Block Set Design",
-   "style": "a surreal pastel set design photograph, everything built from clean geometric blocks in matte plaster and concrete, powder pink, baby blue and pale sand, soft even studio light with gentle shadows, quiet playful modernist mood",
-   "rev": 1,
+   "style": "everything built from clean geometric blocks in matte plaster and concrete, powder pink, baby blue and pale sand, soft even studio light with gentle shadows, quiet playful modernist mood",
+   "ground": "a surreal pastel set design photograph",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33625,8 +33684,9 @@
    "id": "white-armor-amber-tech",
    "cat": "pixa-3d-and-games",
    "name": "White Armor Amber Tech",
-   "style": "an intricate high-tech sci-fi 3D render, glossy white enamel surfaces with dark precise seams, warm amber light glowing from thin channels, deep black surroundings, sharp reflections, powerful futuristic mood",
-   "rev": 1,
+   "style": "an intricate high-tech sci-fi 3D render, glossy white enamel surfaces with dark precise seams, warm amber light glowing from thin channels, sharp reflections, powerful futuristic mood",
+   "ground": "with deep black surroundings",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33849,8 +33909,9 @@
    "id": "battle-worn-white-mech",
    "cat": "pixa-3d-and-games",
    "name": "Battle Worn White Mech",
-   "style": "a photorealistic gritty military sci-fi look, scuffed pale grey painted metal with tiny stenciled markings, matte black rubber and small orange red details, dark neutral surroundings, hard side light, intense mood",
-   "rev": 1,
+   "style": "a photorealistic gritty military sci-fi look, scuffed pale grey painted metal with tiny stenciled markings, matte black rubber and small orange red details, hard side light, intense mood",
+   "ground": "with dark neutral surroundings",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34041,12 +34102,12 @@
    "id": "mauve-and-gold-skull-design",
    "cat": "pixa-3d-and-games",
    "name": "Mauve and Gold Skull Design",
-   "style": "a fantasy game design drawing, clean dark maroon outlines, flat mauve grey shading with pale gold accents, small skull motifs, soft simple shadows, sinister playful mood",
-   "rev": 1,
+   "style": "a fantasy game design drawing, clean dark maroon outlines, flat mauve grey shading with pale gold accents, soft simple shadows, sinister playful mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a war drum with two drumsticks, on a plain pale grey-blue backdrop"
+     "default": "a war drum with two drumsticks, on a plain pale grey-blue backdrop, with small skull motifs"
     }
    },
    "picture": "mauve-and-gold-skull-design.avif",
@@ -34329,12 +34390,12 @@
    "id": "coral-navy-flat-art",
    "cat": "pixa-flat-and-vector",
    "name": "Coral Navy Flat Art",
-   "style": "a playful flat vector illustration, bold flat shapes with fine scale and line patterns, coral red, navy blue, warm yellow and white colors, small confetti dots and squiggles around the shapes, a subtle grainy print texture",
-   "rev": 1,
+   "style": "a playful flat vector illustration, bold flat shapes with fine scale and line patterns, coral red, navy blue, warm yellow and white colors, a subtle grainy print texture",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fierce little tiger leaping, on a plain white background"
+     "default": "a fierce little tiger leaping, on a plain white background, with small confetti dots and squiggles around the shapes"
     }
    },
    "picture": "coral-navy-flat-art.avif",
@@ -34425,8 +34486,9 @@
    "id": "neon-floral-on-black",
    "cat": "pixa-flat-and-vector",
    "name": "Neon Floral on Black",
-   "style": "a vibrant glowing digital painting, soft airbrushed gradients and luminous detail, delicate stylized forms among dense flowers, glowing hot pink, coral orange, sky blue and lavender on a solid deep black background",
-   "rev": 2,
+   "style": "a vibrant glowing digital painting, soft airbrushed gradients and luminous detail, delicate stylized forms, glowing hot pink, coral orange, sky blue and lavender",
+   "ground": "among dense flowers, on a solid deep black background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34489,12 +34551,12 @@
    "id": "layered-vector-landscape",
    "cat": "pixa-flat-and-vector",
    "name": "Layered Vector Landscape",
-   "style": "a flat vector landscape illustration, layered simple shapes with smooth soft gradients, warm golden light, a palette of teal, sage green, peach and mustard yellow",
-   "rev": 1,
+   "style": "layered simple shapes with smooth soft gradients, warm golden light, a palette of teal, sage green, peach and mustard yellow",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tiny camper van on a winding canyon road"
+     "default": "a tiny camper van on a winding canyon road, a flat vector landscape illustration"
     }
    },
    "picture": "layered-vector-landscape.avif",
@@ -34553,12 +34615,12 @@
    "id": "round-vignette-illustration",
    "cat": "pixa-flat-and-vector",
    "name": "Round Vignette Illustration",
-   "style": "a vibrant digital illustration composed as a round vignette, the scene shaped into a circle on a plain white background, lush magenta, violet, red and orange colors, glowing warm light, soft painterly shading",
-   "rev": 1,
+   "style": "a vibrant digital illustration composed as a round vignette, lush magenta, violet, red and orange colors, glowing warm light, soft painterly shading",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small cabin by a campfire under a starry night sky"
+     "default": "a small cabin by a campfire under a starry night sky, on a the scene shaped into a circle on a plain white background"
     }
    },
    "picture": "round-vignette-illustration.avif",
@@ -34585,8 +34647,9 @@
    "id": "clean-vector-whimsy",
    "cat": "pixa-flat-and-vector",
    "name": "Clean Vector Whimsy",
-   "style": "a clean whimsical vector illustration, simple soft rounded shapes, smooth subtle gradients, a muted rose, berry and mauve palette, minimal elegant details, a plain soft background",
-   "rev": 1,
+   "style": "a clean whimsical vector illustration, simple soft rounded shapes, smooth subtle gradients, a muted rose, berry and mauve palette, minimal elegant details",
+   "ground": "a plain soft background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34681,12 +34744,12 @@
    "id": "bold-logo-mark",
    "cat": "pixa-flat-and-vector",
    "name": "Bold Logo Mark",
-   "style": "a bold minimal emblem, flat solid black shapes, clean geometric negative space, crisp smooth curves, centered on a plain white background with wide empty margins",
-   "rev": 1,
+   "style": "a bold minimal emblem, flat solid black shapes, clean geometric negative space, crisp smooth curves, centered",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bear head, front view, filling the middle of the picture with white space around it"
+     "default": "a bear head, front view, filling the middle of the picture with white space around it, on a plain white background with wide empty margins"
     }
    },
    "picture": "bold-logo-mark.avif",
@@ -34809,8 +34872,9 @@
    "id": "simple-red-accent-flat",
    "cat": "pixa-flat-and-vector",
    "name": "Simple Red Accent Flat",
-   "style": "a simple friendly flat illustration, clean rounded shapes without outlines, tiny hand-drawn line details, light speckled grain texture, bright tomato red and orange accents with soft black and cream, plain white background, sweet minimal look",
-   "rev": 1,
+   "style": "a simple friendly flat illustration, clean rounded shapes without outlines, tiny hand-drawn line details, light speckled grain texture, bright tomato red and orange accents with soft black and cream, sweet minimal look",
+   "ground": "on a plain white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34841,8 +34905,8 @@
    "id": "quiet-green-minimal",
    "cat": "pixa-flat-and-vector",
    "name": "Quiet Green Minimal",
-   "style": "a quiet minimal illustration, plain pale cream background, small precise details, flat soft textured colour shapes with no outlines and no pen lines, deep forest green and grey green with a tiny accent of warm red, calm poetic mood",
-   "rev": 2,
+   "style": "a quiet minimal illustration, small precise details, flat soft textured colour shapes with no outlines and no pen lines, deep forest green and grey green with a tiny accent of warm red, calm poetic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34873,8 +34937,9 @@
    "id": "geometric-red-and-black",
    "cat": "pixa-flat-and-vector",
    "name": "Geometric Red and Black",
-   "style": "a bold geometric graphic illustration, thick clean black lines with even width, simplified angular shapes, flat bright red, black and white only, fine stipple dots for shading, plain white background, modern logo-like clarity",
-   "rev": 1,
+   "style": "a bold geometric graphic illustration, thick clean black lines with even width, simplified angular shapes, flat bright red, black and white only, fine stipple dots for shading, modern logo-like clarity",
+   "ground": "on a plain white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34905,12 +34970,12 @@
    "id": "coral-grain-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Coral Grain Vector",
-   "style": "a polished modern vector illustration, smooth simplified curved shapes without outlines, soft grainy gradients for shading, coral pink, peach and cream with deep charcoal navy contrast, a few simple circles and rounded shapes as accents, warm clean pale background",
-   "rev": 1,
+   "style": "a polished modern vector illustration, smooth simplified curved shapes without outlines, soft grainy gradients for shading, coral pink, peach and cream with deep charcoal navy contrast, a few simple circles and rounded shapes as accents",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling gardener with a big watering can among round pink bushes, full body"
+     "default": "a smiling gardener with a big watering can among round pink bushes, full body, on a warm clean pale background"
     }
    },
    "picture": "coral-grain-vector.avif",
@@ -35132,8 +35197,9 @@
    "id": "sage-and-poppy-doodle-folk",
    "cat": "pixa-flat-and-vector",
    "name": "Sage and Poppy Doodle Folk",
-   "style": "a mid-century naive folk illustration, flat solid color shapes packed with small leaf, dash and dot patterns, thin scribbled black and white doodle lines on top, light chalky texture, sage green, poppy red, sunny yellow, orange and olive on off-white",
-   "rev": 2,
+   "style": "a mid-century naive folk illustration, flat solid color shapes packed with small leaf, dash and dot patterns, thin scribbled black and white doodle lines on top, light chalky texture, sage green, poppy red, sunny yellow, orange and olive",
+   "ground": "on an off-white background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35356,8 +35422,9 @@
    "id": "lemon-and-coral-summer-light",
    "cat": "pixa-flat-and-vector",
    "name": "Lemon and Coral Summer Light",
-   "style": "a sunny modern digital painting, soft painterly shading over clean simplified shapes, saturated lemon yellow grounds with coral red, sky blue and white, luminous shadows, happy vibrant summer mood",
-   "rev": 2,
+   "style": "a sunny modern digital painting, soft painterly shading over clean simplified shapes, sky blue and white, luminous shadows, happy vibrant summer mood",
+   "ground": "with saturated lemon yellow backgrounds with coral red",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35420,8 +35487,9 @@
    "id": "orange-nordic-cutout",
    "cat": "pixa-flat-and-vector",
    "name": "Orange Nordic Cutout",
-   "style": "a bold mid-century scandinavian illustration, flat simple shapes with slightly uneven hand-cut edges, small white dashes and dots, bright orange grounds with solid black, ivory white and golden yellow, cheerful graphic mood",
-   "rev": 2,
+   "style": "a bold mid-century scandinavian illustration, flat simple shapes with slightly uneven hand-cut edges, small white dashes and dots, bright orange with solid black, ivory white and golden yellow, cheerful graphic mood",
+   "ground": "on a bright orange background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35580,8 +35648,9 @@
    "id": "autumn-folk-dash-ink",
    "cat": "pixa-flat-and-vector",
    "name": "Autumn Folk Dash Ink",
-   "style": "a lively folk style illustration, bold black brush ink with countless small hand-drawn dashes, dots and leaf marks, flat warm color, burnt orange and golden ochre with black and pale cream, joyful harvest mood",
-   "rev": 1,
+   "style": "a lively folk style illustration, bold black brush ink with countless small hand-drawn dashes, flat warm color, burnt orange and golden ochre with black and pale cream, joyful harvest mood",
+   "ground": "with dots and leaf marks",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35676,13 +35745,13 @@
    "id": "quiet-cream-autumn-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Quiet Cream Autumn Vector",
-   "style": "a refined quiet editorial illustration, very fine thin lines, soft textured flat colour with light grain, detailed natural faces with a soft blush, small delicate leaf details, warm cream with navy blue, dusty red, ochre and sage green, calm tidy mood",
+   "style": "a refined quiet editorial illustration, very fine thin lines, soft textured flat colour with light grain, detailed natural faces with a soft blush, warm cream with navy blue, dusty red, ochre and sage green, calm tidy mood",
    "ground": "on a warm cream background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young gardener with a soft blush carrying a basket of autumn apples in both arms, half-length, on a warm cream background"
+     "default": "a young gardener with a soft blush carrying a basket of autumn apples in both arms, half-length, on a warm cream background, with small delicate leaf details"
     }
    },
    "picture": "quiet-cream-autumn-vector.avif",
@@ -35709,8 +35778,9 @@
    "id": "coral-filigree-on-midnight",
    "cat": "pixa-flat-and-vector",
    "name": "Coral Filigree on Midnight",
-   "style": "a richly detailed decorative illustration, flowing engraved lines and smooth glowing shading, coral orange and warm cream with deep teal blue on a solid midnight black background, crisp polished detail, elegant festive mood",
-   "rev": 1,
+   "style": "a richly detailed decorative illustration, flowing engraved lines and smooth glowing shading, coral orange and warm cream with deep teal blue, crisp polished detail, elegant festive mood",
+   "ground": "on a solid midnight black background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35741,8 +35811,9 @@
    "id": "red-black-elegant-minimal",
    "cat": "pixa-flat-and-vector",
    "name": "Red Black Elegant Minimal",
-   "style": "an elegant minimal vector illustration, stylized tapered shapes with sharp points and thin accent lines, flat black, signal red and warm beige on pale cream with a faint soft shade, refined mid-century mood",
-   "rev": 1,
+   "style": "an elegant minimal vector illustration, stylized tapered shapes with sharp points and thin accent lines, flat black, signal red and warm beige, refined mid-century mood",
+   "ground": "on pale cream with a faint soft shade",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35966,8 +36037,8 @@
    "id": "warm-dark-studio-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Warm Dark Studio Vector",
-   "style": "a refined vector character illustration on a dark ground, smooth simplified flat shapes with no outlines, crisp two-step shading and warm rim light, deep charcoal and espresso brown with cream, peach and small red accents, quiet low light, elegant mood",
-   "rev": 3,
+   "style": "a refined vector character illustration, smooth simplified flat shapes with no outlines, crisp two-step shading and warm rim light, deep charcoal and espresso brown with cream, peach and small red accents, quiet low light, elegant mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36094,8 +36165,9 @@
    "id": "crimson-black-sleek-deco",
    "cat": "pixa-flat-and-vector",
    "name": "Crimson Black Sleek Deco",
-   "style": "a sleek futuristic art deco illustration, smooth sculpted silhouettes with glowing airbrushed gradients and no outlines, a few fine parallel lines in the background only, hot crimson red and soft rose fading into deep black with warm ivory, seductive dramatic mood",
-   "rev": 2,
+   "style": "a sleek futuristic art deco illustration, smooth sculpted silhouettes with glowing airbrushed gradients and no outlines, hot crimson red and soft rose fading into deep black with warm ivory, seductive dramatic mood",
+   "ground": "with a few fine parallel lines in the background only",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36190,8 +36262,9 @@
    "id": "blush-and-fern-gouache",
    "cat": "pixa-flat-and-vector",
    "name": "Blush and Fern Gouache",
-   "style": "a fresh loose gouache and ink illustration with flat brushy shapes, blush pink, coral, deep sage green and soft grey green with lively black ink details on clean white, light cheerful mood",
-   "rev": 1,
+   "style": "a fresh loose gouache and ink illustration with flat brushy shapes, blush pink, coral, deep sage green and soft grey green with lively black ink details, light cheerful mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36254,8 +36327,9 @@
    "id": "sky-blue-clean-flat",
    "cat": "pixa-flat-and-vector",
    "name": "Sky Blue Clean Flat",
-   "style": "a clean modern flat vector illustration with smooth simple shapes and subtle shading, soft sky blue and deep blue with warm golden yellow and orange accents on clean white, thin precise details, calm fresh optimistic mood",
-   "rev": 1,
+   "style": "a clean modern flat vector illustration with smooth simple shapes and subtle shading, soft sky blue and deep blue with warm golden yellow and orange accents, thin precise details, calm fresh optimistic mood",
+   "ground": "on a clean white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36318,8 +36392,9 @@
    "id": "cozy-country-flat",
    "cat": "pixa-flat-and-vector",
    "name": "Cozy Country Flat",
-   "style": "a cute simple flat illustration with rounded soft shapes, fine ink details and light grainy texture, bright warm red, olive green, mustard yellow and dusty blue on pale cream, sweet homely countryside mood",
-   "rev": 1,
+   "style": "a cute simple flat illustration with rounded soft shapes, fine ink details and light grainy texture, bright warm red, olive green, mustard yellow and dusty blue, sweet homely countryside mood",
+   "ground": "on a pale cream background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36350,8 +36425,9 @@
    "id": "cozy-christmas-flat",
    "cat": "pixa-flat-and-vector",
    "name": "Cozy Christmas Flat",
-   "style": "a cozy Christmas illustration with soft flat shapes, gentle gradients and light paper grain, warm red, deep pine green, golden orange and cream, thin delicate lines and small floating confetti dots, peaceful merry winter mood",
-   "rev": 1,
+   "style": "a cozy Christmas illustration with soft flat shapes, gentle gradients and light paper grain, warm red, deep pine green, golden orange and cream, thin delicate lines, peaceful merry winter mood",
+   "ground": "and small floating confetti dots",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36478,8 +36554,9 @@
    "id": "symmetrical-teal-sun-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Symmetrical Teal Sun Vector",
-   "style": "a sleek symmetrical vector illustration, sharp angular color planes, deep teal and turquoise with burnt orange and golden yellow, thin geometric lines and a large sun disc behind the subject, cream tones, futuristic mythic mood",
-   "rev": 1,
+   "style": "a sleek symmetrical vector illustration, sharp angular color planes, deep teal and turquoise with burnt orange and golden yellow, thin geometric lines, cream tones, futuristic mythic mood",
+   "ground": "and a large sun disc behind the subject",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36542,12 +36619,12 @@
    "id": "vintage-ornament",
    "cat": "pixa-prints-and-crafts",
    "name": "Vintage Ornament",
-   "style": "a vintage black and white engraving, fine line hatching and cross-hatching, ornate baroque acanthus leaf scrolls and curls, high contrast",
-   "rev": 1,
+   "style": "a vintage black and white engraving, fine line hatching and cross-hatching, high contrast",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a nautilus shell framed by curling leaves, on a white background"
+     "default": "a nautilus shell framed by curling leaves, on a white background, with ornate baroque acanthus leaf scrolls and curls"
     }
    },
    "picture": "vintage-ornament.avif",
@@ -36638,12 +36715,12 @@
    "id": "folk-floral-on-dark",
    "cat": "pixa-prints-and-crafts",
    "name": "Folk Floral on Dark",
-   "style": "a flat folk art illustration, simple stylized shapes with fine line details, a muted palette of coral pink, burnt orange, teal and olive green with cream accents, on a deep dark brown ground",
-   "rev": 1,
+   "style": "a flat folk art illustration, simple stylized shapes with fine line details, a muted palette of coral pink, burnt orange, teal and olive green with cream accents",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hedgehog among mushrooms and ferns"
+     "default": "a hedgehog among mushrooms and ferns, on a deep dark brown ground"
     }
    },
    "picture": "folk-floral-on-dark.avif",
@@ -36670,12 +36747,12 @@
    "id": "red-and-green-nouveau",
    "cat": "pixa-prints-and-crafts",
    "name": "Red and Green Nouveau",
-   "style": "an Art Nouveau decorative illustration, elegant stylized shapes and flowers drawn with flowing curved lines, solid flat deep red and leaf green color fills, thin golden brown outlines, ornamental symmetry, soft gold accents on warm cream paper",
-   "rev": 2,
+   "style": "an Art Nouveau decorative illustration, elegant stylized shapes drawn with flowing curved lines, solid flat deep red and leaf green color fills, thin golden brown outlines, ornamental symmetry, soft gold accents",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a swan gliding among water lilies"
+     "default": "a swan gliding among water lilies, with stylized Art Nouveau flowers, on warm cream paper"
     }
    },
    "picture": "red-and-green-nouveau.avif",
@@ -36734,12 +36811,12 @@
    "id": "vibrant-folk-botanical",
    "cat": "pixa-prints-and-crafts",
    "name": "Vibrant Folk Botanical",
-   "style": "a vibrant flat botanical illustration, bold stylized leaves and plants, fine dotted details and thin gold lines, hot pink, cobalt blue, coral and teal colors, rich deep purple tones, soft gouache texture",
-   "rev": 1,
+   "style": "a vibrant flat botanical illustration, fine dotted details and thin gold lines, hot pink, cobalt blue, coral and teal colors, rich deep purple tones, soft gouache texture",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a blooming lotus surrounded by big leaves and berries, on a deep purple background"
+     "default": "a blooming lotus surrounded by big leaves and berries, on a deep purple background, with bold stylized leaves and plants"
     }
    },
    "picture": "vibrant-folk-botanical.avif",
@@ -37025,8 +37102,9 @@
    "id": "indigo-dash-linocut",
    "cat": "pixa-prints-and-crafts",
    "name": "Indigo Dash Linocut",
-   "style": "a one-color linocut print illustration, deep indigo blue ink on warm cream paper, every surface filled with small carved dashes, dots and leaf-like marks, strong simple shapes, flat light without grey tones, charming handmade look",
-   "rev": 1,
+   "style": "a one-color linocut print illustration, deep indigo blue ink on warm cream paper, every surface filled with small carved dashes, strong simple shapes, flat light without grey tones, charming handmade look",
+   "ground": "with dots and leaf-like marks",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -37730,8 +37808,9 @@
    "id": "navy-and-salmon-eastern-lino",
    "cat": "pixa-prints-and-crafts",
    "name": "Navy and Salmon Eastern Lino",
-   "style": "a modern eastern inspired illustration with linocut texture, bold simplified flat shapes with rough cut white lines and soft speckled gradients, faces and hands in warm white and pale peach with thin navy lines, deep navy blue and salmon pink with sky blue and bright red on clothing, objects and the background, witty calm mood",
-   "rev": 2,
+   "style": "a modern eastern inspired illustration with linocut texture, bold simplified flat shapes with rough cut white lines and soft speckled gradients, faces and hands in warm white and pale peach with thin navy lines, deep navy blue and salmon pink with sky blue and bright red on clothing, witty calm mood",
+   "ground": "on a objects and the background",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38115,8 +38194,9 @@
    "id": "painted-creature-concept",
    "cat": "pixa-fantasy",
    "name": "Painted Creature Concept",
-   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors, isolated on a plain white background",
-   "rev": 1,
+   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors",
+   "ground": "isolated on a plain white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38179,9 +38259,9 @@
    "id": "orange-sci-fi-painting",
    "cat": "pixa-fantasy",
    "name": "Orange Sci-Fi Painting",
-   "style": "a glossy detailed sci-fi digital painting, highly rendered hard-surface armour with reflections, panel lines and fine mechanical detail, smooth realistic shading, vivid orange, black and white with grey, small white markings, high contrast studio light, a white and orange graphic backdrop",
-   "ground": "on a plain white and orange background",
-   "rev": 4,
+   "style": "a glossy detailed sci-fi digital painting, highly rendered hard-surface armour with reflections, panel lines and fine mechanical detail, smooth realistic shading, vivid orange, black and white with grey, small white markings, high contrast studio light",
+   "ground": "a white and orange graphic backdrop, on a plain white and orange background",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38500,8 +38580,9 @@
    "id": "plum-and-gold-on-black",
    "cat": "pixa-fantasy",
    "name": "Plum and Gold on Black",
-   "style": "an ornate dark illustration, fine engraved ink lines and delicate highlights on a plain black background, deep plum purple, burgundy, olive green and antique gold colors, flowing organic line rhythm, mysterious rich mood",
-   "rev": 1,
+   "style": "an ornate dark illustration, fine engraved ink lines and delicate highlights, deep plum purple, burgundy, olive green and antique gold colors, flowing organic line rhythm, mysterious rich mood",
+   "ground": "on a plain black background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -38628,12 +38709,12 @@
    "id": "rusty-orange-machine-surreal",
    "cat": "pixa-fantasy",
    "name": "Rusty Orange Machine Surreal",
-   "style": "a surreal machine-hybrid painting, every figure and object half made of mechanical parts, gears, pipes, dials and enamelled metal plates, smooth airbrushed volumes with fine scratches, bright burnt orange and dusty teal over bone cream, olive and khaki, a hazy olive backdrop, strange elegant mood",
-   "rev": 3,
+   "style": "a surreal machine-hybrid painting, every figure and object half made of mechanical parts, gears, pipes, dials and enamelled metal plates, smooth airbrushed volumes with fine scratches, bright burnt orange and dusty teal over bone cream, olive and khaki, strange elegant mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a peacock whose body and open tail are built from gears, pipes and enamelled metal plates, whole body, on a muted olive backdrop"
+     "default": "a peacock whose body and open tail are built from gears, pipes and enamelled metal plates, whole body, on a muted olive backdrop, a hazy olive backdrop"
     }
    },
    "picture": "rusty-orange-machine-surreal.avif",
@@ -39365,8 +39446,9 @@
    "id": "noble-creature-oil-portrait",
    "cat": "pixa-fantasy",
    "name": "Noble Creature Oil Portrait",
-   "style": "a richly detailed fantasy oil painting with fine leathery texture, deep russet, umber and charcoal with muted gold glints, classical side light, loose scumbled grey brown surroundings, dignified old world mood",
-   "rev": 2,
+   "style": "a richly detailed fantasy oil painting with fine leathery texture, deep russet, umber and charcoal with muted gold glints, classical side light, dignified old world mood",
+   "ground": "with loose scumbled grey brown surroundings",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -39400,12 +39482,12 @@
    "id": "enchanted-forest-anime-game",
    "cat": "pixa-fantasy",
    "name": "Enchanted Forest Anime Game",
-   "style": "a polished anime fantasy game splash art, clean smooth glossy shading with crisp highlights and no brush texture, thin clean dark lines, cute chibi proportions, big glossy eyes with a mischievous smile, rich crimson, violet and gold against a luminous turquoise green forest, whimsical fantasy mood",
-   "rev": 2,
+   "style": "a polished anime fantasy game splash art, clean smooth glossy shading with crisp highlights and no brush texture, thin clean dark lines, cute chibi proportions, big glossy eyes with a mischievous smile, rich crimson, violet and gold, whimsical fantasy mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little fox wizard with a big red pointed hat, full body, standing in an enchanted forest clearing"
+     "default": "a little fox wizard with a big red pointed hat, full body, standing in an enchanted forest clearing, against a luminous turquoise green forest"
     }
    },
    "picture": "enchanted-forest-anime-game.avif",
@@ -39502,13 +39584,13 @@
    "id": "azure-warpaint-fantasy-art",
    "cat": "pixa-fantasy",
    "name": "Azure Warpaint Fantasy Art",
-   "style": "a highly detailed fantasy concept painting of a creature portrait, smooth airbrushed painted volumes with sharp individual hair strokes and no outlines, vivid azure blue and emerald green skin with burnt orange and bronze accents, ornate beads and metal rings, sharp crisp highlights, isolated on a plain warm cream ground, fierce proud mood",
+   "style": "a highly detailed fantasy concept painting of a creature portrait, smooth airbrushed painted volumes with sharp individual hair strokes and no outlines, vivid azure blue and emerald green skin with burnt orange and bronze accents, ornate beads and metal rings, sharp crisp highlights, fierce proud mood",
    "ground": "on a plain warm cream background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fierce blue-skinned troll warrior with tusks and braided green hair, head and shoulders, on a plain warm cream background"
+     "default": "a fierce blue-skinned troll warrior with tusks and braided green hair, head and shoulders, on a plain warm cream background, isolated on a plain warm cream background"
     }
    },
    "picture": "azure-warpaint-fantasy-art.avif",
@@ -39567,8 +39649,9 @@
    "id": "pale-moon-dark-folk-comic",
    "cat": "pixa-fantasy",
    "name": "Pale Moon Dark Folk Comic",
-   "style": "a dark fantasy folk illustration, fine angular sketch lines with soft muted color, slate blue, dusty mauve, olive and ochre on a pale grey ground, a large pale moon disc behind, wild windswept shapes, eerie folk tale mood",
-   "rev": 2,
+   "style": "a dark fantasy folk illustration, fine angular sketch lines with soft muted color, slate blue, dusty mauve, olive and ochre, wild windswept shapes, eerie folk tale mood",
+   "ground": "on a pale grey ground, a large pale moon disc behind",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -39599,8 +39682,9 @@
    "id": "amber-woodland-game-painting",
    "cat": "pixa-fantasy",
    "name": "Amber Woodland Game Painting",
-   "style": "a polished fantasy game painting, bold chiseled brush strokes, warm amber brown and leaf green against misty blue-grey, small glowing orange and blue lights, soft forest haze, epic fairy tale mood",
-   "rev": 2,
+   "style": "a polished fantasy game painting, bold chiseled brush strokes, warm amber brown and leaf green against misty blue-grey, small glowing orange and blue lights, epic fairy tale mood",
+   "ground": "with soft forest haze",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -39634,8 +39718,9 @@
    "id": "magenta-showman-game-painting",
    "cat": "pixa-fantasy",
    "name": "Magenta Showman Game Painting",
-   "style": "a vibrant painterly game illustration, smooth glossy brushwork, magenta pink and deep violet against electric cyan, floating purple light orbs, strong rim light, theatrical whimsical mood",
-   "rev": 2,
+   "style": "a vibrant painterly game illustration, smooth glossy brushwork, magenta pink and deep violet against electric cyan, strong rim light, theatrical whimsical mood",
+   "ground": "with floating purple light orbs",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
