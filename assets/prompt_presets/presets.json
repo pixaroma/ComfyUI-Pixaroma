@@ -26881,7 +26881,7 @@
    "picture": "glossy-cartoon-nature.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
