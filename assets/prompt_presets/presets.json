@@ -22728,8 +22728,8 @@
    "id": "adventure-concept-ink-color",
    "cat": "pixa-drawings",
    "name": "Adventure Concept Ink Color",
-   "style": "a hand-drawn adventure concept illustration, lively varied brush ink lines, rich watercolor and marker shading with white highlights, natural warm browns, leaf green and sky blue, parts fading into loose unfinished lines on white paper",
-   "rev": 1,
+   "style": "a hand-drawn adventure concept illustration, lively varied brush ink lines, rich watercolor and marker shading with white highlights, skin painted in smooth warm gradients, natural warm browns, leaf green and sky blue, a finished drawing on white paper",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22859,12 +22859,12 @@
    "id": "mossy-macabre-ink-anime",
    "cat": "pixa-drawings",
    "name": "Mossy Macabre Ink Anime",
-   "style": "a dark macabre gothic anime illustration, extremely fine dense pen lines fully rendered with painted shading, deep blacks with moss green, olive and sickly sepia tones, pale bone highlights, intricate eerie detail, tired melancholic mood",
-   "rev": 2,
+   "style": "a dark macabre gothic anime illustration, extremely fine dense pen lines fully rendered with painted shading, deep blacks with moss green, olive and sepia tones warmed by amber candlelight, pale bone highlights, intricate eerie detail, tired melancholic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a pale organist in a dusty frock coat, half-length"
+     "default": "a pale organist in a dusty frock coat seated at an old pipe organ in a candlelit chapel, his whole head in view, half-length"
     }
    },
    "picture": "mossy-macabre-ink-anime.avif",
@@ -23147,12 +23147,12 @@
    "id": "angular-dusty-concept-ink",
    "cat": "pixa-drawings",
    "name": "Angular Dusty Concept Ink",
-   "style": "a stylized animation concept illustration, thin scratchy angular ink lines, flat muted washes of color, sharp elongated proportions, dusty slate blue, bone white and dark wine red, cool overcast light, grim adventurous mood",
-   "rev": 1,
+   "style": "a rough pen and ink animation concept illustration, sharp broken angular contours with scratchy hatching and heavy near-black shadows, skin in flat angular patches of ochre tan, muted peach and brick red, opaque matte color blocks with dry brush marks, dusty blue, dark teal, olive, rust red and cream",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a one-eyed harbor captain with a long coat, half-length"
+     "default": "a one-eyed harbor captain with a long coat, half-length, a pale misty harbor with ship masts behind him"
     }
    },
    "picture": "angular-dusty-concept-ink.avif",
@@ -23307,12 +23307,12 @@
    "id": "elegant-pencil-and-pale-wash",
    "cat": "pixa-drawings",
    "name": "Elegant Pencil and Pale Wash",
-   "style": "an elegant semi-realistic drawing, fine loose dark pencil lines with soft pale watercolor-like shading, mostly ivory and light grey with touches of warm brown, soft green and deep red, delicate airy mood",
-   "rev": 1,
+   "style": "a fine graphite drawing with pale watercolor washes, light flowing contours with delicate hatching and darker pencil accents, skin in smooth painted gradients of ivory, warm beige and peach with soft rose blush and taupe shadows, thin translucent layers of cream, sage green, slate blue, amber and terracotta, airy and elegant",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a ballet dancer tying a shoe, full body"
+     "default": "a ballet dancer in a deep red dress standing on one pointe with her arms raised, full body, on a plain white background"
     }
    },
    "picture": "elegant-pencil-and-pale-wash.avif",
@@ -23403,12 +23403,12 @@
    "id": "adventure-film-sketch-color",
    "cat": "pixa-drawings",
    "name": "Adventure Film Sketch Color",
-   "style": "a concept drawing for an adventure film, confident loose pencil and ink lines with soft digital color washes, cool grey blue shadows with warm rust, sand and moss green, clear natural light, grounded heroic mood",
-   "rev": 1,
+   "style": "a cinematic concept drawing for an adventure film, confident dark pencil and ink contours with loose sketch lines, skin painted in smooth gradients of peach, honey beige and warm tan with brown shadows and cream highlights, broad blocks of light and dark with brush texture, burnt orange, ochre, olive green, slate blue and cream",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a desert scout leaning on a spear, half-length"
+     "default": "a desert scout in a long-sleeved canvas jacket and scarf holding a spear upright at his side, half-length, sand dunes and a pale sky behind him"
     }
    },
    "picture": "adventure-film-sketch-color.avif",
