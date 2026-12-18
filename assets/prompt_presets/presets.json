@@ -34881,19 +34881,19 @@
    "id": "sage-and-poppy-doodle-folk",
    "cat": "pixa-flat-and-vector",
    "name": "Sage and Poppy Doodle Folk",
-   "style": "a mid-century naive folk illustration, flat solid color shapes packed with small leaf, dash and dot patterns, thin scribbled black and white doodle lines on top, light chalky texture, sage green, poppy red, sunny yellow, orange and olive",
+   "style": "a mid-century naive illustration, flat cut-paper colour shapes with fine black lines and scratchy white lines, light chalky texture, sage green, bright poppy red, sunny yellow, orange and olive",
    "ground": "on an off-white background",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hen with three chicks, the whole birds in view"
+     "default": "a hen with three chicks among a few big stylised plants on sage green ground panels, the whole birds in view"
     }
    },
    "picture": "sage-and-poppy-doodle-folk.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -38008,18 +38008,18 @@
    "id": "emerald-comic-fantasy",
    "cat": "pixa-fantasy",
    "name": "Emerald Comic Fantasy",
-   "style": "a stylized fantasy comic illustration, bold dark outlines, crisp cel shading, chunky simplified shapes, deep emerald green light, warm ochre colors and glowing cyan accents",
-   "rev": 1,
+   "style": "a stylized fantasy comic illustration, clean confident tapered ink lines drawn once, painterly shading with warm rim light and glow, chunky simplified shapes, deep emerald green light, warm ochre colors and glowing cyan accents",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a big mossy stone golem holding a glowing crystal, full body"
+     "default": "a big mossy stone golem with plain stone arms and one glowing crystal in its chest, full body, in an emerald-lit cave"
     }
    },
    "picture": "emerald-comic-fantasy.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
