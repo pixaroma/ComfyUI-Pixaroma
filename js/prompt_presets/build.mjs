@@ -151,24 +151,33 @@ export const EMPTY_BG = [
   ["The background fills", "large in the picture, on a plain one-color background"],
   ["The scene fills", "in an environment that fits the subject and the mood"],
 ];
+// A style can carry its OWN fallback background (`ground`, 12-18: "on a soft cream-to-turquoise gradient background"):
+// its originals have a gradient / coloured / textured ground, so the plain one-color words were wrong for it. It replaces
+// only the plain words of "The background fills"; "The scene fills" keeps its place words (a ground there would fight
+// the environment the sentence asks for). The style words themselves never hold a background (the user's rule).
+export const GROUND_LEAD = "large in the picture, ";
+export const MAX_GROUND = 300;
 // -> those words, or "" when none are needed. A template with its own {background} has its own words around it ("on
 // {background}"): an empty box drops them, nothing is added. No Latin letter at all (Chinese, Cyrillic): the place words cannot be read
 // there, so nothing is added.
-export function emptyBackground(template, subject, background) {
+export function emptyBackground(template, subject, background, ground = "") {
   if (typeof template !== "string" || !template.includes("{subject}") || template.includes("{background}") || cleanValue(background)) return "";
   if (!/[A-Za-z]/.test(cleanValue(subject)) || namesPlace(subject)) return "";
-  return EMPTY_BG.find(([sentence]) => template.includes(sentence))?.[1] || "";
+  const hit = EMPTY_BG.find(([sentence]) => template.includes(sentence));
+  if (!hit) return "";
+  const g = typeof ground === "string" ? cleanValue(ground.slice(0, MAX_GROUND)) : "";
+  return g && hit === EMPTY_BG[0] ? GROUND_LEAD + g : hit[1];
 }
 
 // What a Run sends for one preset -> its final text. `bg` = this text takes a background (Text to image);
 // `bgAuto` = the background is the preset's example AND the subject is the user's own (typed or wired): the example
 // subject and the example background always belong together. `noFill` = the face with a WIRED subject: it cannot know
-// if that text names a place, so it adds nothing.
-export function buildPrompt(template, values, bg, bgAuto, noFill = false) {
+// if that text names a place, so it adds nothing. `ground` = the style's own fallback background (above).
+export function buildPrompt(template, values, bg, bgAuto, noFill = false, ground = "") {
   const v = { ...(values && typeof values === "object" ? values : {}) };
   const hasSubject = typeof template === "string" && template.includes("{subject}");
   if (bgAuto && hasSubject && exampleStepsAside(v.subject)) v.background = "";
-  if (bg && !noFill) v.background = cleanValue(v.background) || emptyBackground(template, v.subject, v.background);
+  if (bg && !noFill) v.background = cleanValue(v.background) || emptyBackground(template, v.subject, v.background, ground);
   if (bg && hasSubject && !template.includes("{background}")) {
     if (cleanValue(v.background)) v.subject = joinBackground(v.subject, v.background);
   }

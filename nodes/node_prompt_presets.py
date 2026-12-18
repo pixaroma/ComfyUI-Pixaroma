@@ -85,7 +85,7 @@ class PixaromaPromptPresets:
             auto = wired_bg is None and it["bgEx"] and (wired is not None or not it["subjEx"])
             if wired_bg is not None:
                 values["background"] = wired_bg
-            text = build_prompt(it["template"], values, it["bg"], auto)
+            text = build_prompt(it["template"], values, it["bg"], auto, it["ground"])
             if text:
                 prompts.append(text)
                 names.append(it["name"])

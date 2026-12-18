@@ -20,7 +20,7 @@ import {
   allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, secondFits, keepSnap, isMixOutdated,
   mixSnap, mixRandom, mixCatName, secondPool, drawSecond,
 } from "./state.mjs";
-import { mixPart, canMix } from "./build.mjs";
+import { mixPart, canMix, GROUND_LEAD, EMPTY_BG } from "./build.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
 import { openGallery } from "./gallery.mjs";
@@ -382,7 +382,9 @@ const BG_HINT = "optional: a place, or a plain color";
 // Empty is not always nothing: say what this preset adds for a subject that names no place
 const bgHint = (node, st) => {
   const words = emptyBgWords(st, isWired(node, "background"), isWired(node, "subject"));
-  return !words ? BG_HINT : words.includes("on a plain") ? "empty: a plain background" : "empty: a place that fits the mood";
+  // the plain words exactly: a style's own ground may start "on a plain ..." too (review 12-18)
+  return !words ? BG_HINT : words === EMPTY_BG[0][1] ? "empty: a plain background"
+    : words.startsWith(GROUND_LEAD) ? "empty: " + words.slice(GROUND_LEAD.length) : "empty: a place that fits the mood";
 };
 
 // The preset's example background steps aside while your own subject says where it is ("a wolf on a snowy

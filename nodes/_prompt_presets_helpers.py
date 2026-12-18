@@ -192,16 +192,26 @@ EMPTY_BG = (
 )
 
 
-def empty_background(template, subject, background):
+# A style's own fallback background (build.mjs GROUND_LEAD, `ground`): replaces only the plain words of "The background
+# fills"; "The scene fills" keeps its place words.
+GROUND_LEAD = "large in the picture, "
+MAX_GROUND = 300
+
+
+def empty_background(template, subject, background, ground=""):
     """Those words, or "" when none are needed (a template with its own {background} has its own words around it)."""
     if not isinstance(template, str) or "{subject}" not in template or "{background}" in template or clean_value(background):
         return ""
     if not re.search("[A-Za-z]", clean_value(subject)) or names_place(subject):
         return ""
-    return next((words for sentence, words in EMPTY_BG if sentence in template), "")
+    hit = next((i for i, (sentence, _w) in enumerate(EMPTY_BG) if sentence in template), None)
+    if hit is None:
+        return ""
+    g = clean_value(ground[:MAX_GROUND]) if isinstance(ground, str) else ""
+    return GROUND_LEAD + g if g and hit == 0 else EMPTY_BG[hit][1]
 
 
-def build_prompt(template, values, bg=False, bg_auto=False):
+def build_prompt(template, values, bg=False, bg_auto=False, ground=""):
     """One item of a Run -> its final text. bg = this text takes a background (Text to image); bg_auto = the
     background is the preset's example AND the subject is the user's own (typed or wired)."""
     v = dict(values) if isinstance(values, dict) else {}
@@ -209,7 +219,7 @@ def build_prompt(template, values, bg=False, bg_auto=False):
     if bg_auto and has_subject and _example_steps_aside(v.get("subject")):
         v["background"] = ""
     if bg:
-        v["background"] = clean_value(v.get("background")) or empty_background(template, v.get("subject"), v.get("background"))
+        v["background"] = clean_value(v.get("background")) or empty_background(template, v.get("subject"), v.get("background"), ground)
     if bg and has_subject and "{background}" not in template:
         if clean_value(v.get("background")):
             v["subject"] = join_background(v.get("subject"), v.get("background"))
@@ -217,7 +227,7 @@ def build_prompt(template, values, bg=False, bg_auto=False):
 
 
 def parse_state(raw):
-    """The injected run state -> [{"name", "template", "values", "bg", "bgEx", "subjEx"}] (at most MAX_ITEMS).
+    """The injected run state -> [{"name", "template", "values", "bg", "bgEx", "subjEx", "ground"}] (at most MAX_ITEMS).
 
     The browser decides WHAT runs (one preset, a random one picked at Run, or every
     visible one of a category) and sends each item's template and box values. Python
@@ -242,7 +252,8 @@ def parse_state(raw):
         vals = {str(k)[:40]: (v if isinstance(v, str) else "") for k, v in list(vals.items())[:60]}
         name = it.get("name") if isinstance(it.get("name"), str) else ""
         out.append({"name": name[:2 * MAX_NAME + 3], "template": tpl[:MAX_TEXT], "values": vals,
-                    "bg": it.get("bg") is True, "bgEx": it.get("bgEx") is True, "subjEx": it.get("subjEx") is True})
+                    "bg": it.get("bg") is True, "bgEx": it.get("bgEx") is True, "subjEx": it.get("subjEx") is True,
+                    "ground": it["ground"][:MAX_GROUND] if isinstance(it.get("ground"), str) else ""})
     return out
 
 
@@ -342,6 +353,9 @@ def _norm_preset(p):
         v = _s(p.get(k), 200).strip()
         if v:
             out[k] = v
+    # the style's own fallback background; an EMPTY one is kept too: on an edited copy of ours it switches ours off
+    if isinstance(p.get("ground"), str):
+        out["ground"] = _s(p["ground"], MAX_GROUND).strip()
     pic = p.get("picture_data")
     if isinstance(pic, str) and len(pic) <= MAX_PICTURE and _PICTURE_RE.match(pic):
         out["picture_data"] = pic

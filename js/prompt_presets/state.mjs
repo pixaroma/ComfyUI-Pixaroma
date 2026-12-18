@@ -62,13 +62,19 @@ function validSnap(s) {
 
 export function makeSnap(p) {
   if (!p) return null;
-  return {
+  const s = {
     id: p.id, rev: p.rev || 1, name: p.name, cat: p.cat, catName: p.catName || catLabel(p.cat),
     src: p.src, style: p.style || "",
     tpl: { t2i: templateFor(p, "t2i"), edit: templateFor(p, "edit") },
     fdefs: presetDefs(p),
   };
+  // The style's own fallback background (12-18), copied like its words so an old workflow keeps its prompt. The key
+  // only when there is one: a copy of a preset without it is saved exactly as before.
+  if (groundOf(p)) s.ground = groundOf(p);
+  return s;
 }
+// A preset's (or a copy's) own fallback background, or ""
+export const groundOf = (p) => (typeof p?.ground === "string" ? p.ground.trim() : "");
 
 // The node's own copy, taken with the first thing the user does on it, whatever that is (12-17: a fresh node where only
 // the Subject was typed had none, so a later improvement of the style changed the saved workflow's prompt without the
@@ -107,8 +113,8 @@ export function isOutdated(st) {
   const live = makeSnap(findPreset(st.snap.id));
   if (!live) return false;
   // boxDefs: a copy made before the Background box (its backdrop still inside the subject) is the same text
-  const a = JSON.stringify([st.snap.style, st.snap.tpl, boxDefs(st.snap.fdefs, st.snap.tpl.edit)]);
-  const b = JSON.stringify([live.style, live.tpl, live.fdefs]);
+  const a = JSON.stringify([st.snap.style, st.snap.tpl, boxDefs(st.snap.fdefs, st.snap.tpl.edit), groundOf(st.snap)]);
+  const b = JSON.stringify([live.style, live.tpl, live.fdefs, groundOf(live)]);
   return a !== b;
 }
 
@@ -202,13 +208,13 @@ export function bgStandsDown(st, fdefs) {
 }
 
 // One preset's text for the face, Copy and the gallery. wired = { subject, background } stand-ins for the wires.
-export function finalText(st, tpl, fdefs, style, mode, wired = null, mix = null) {
+export function finalText(st, tpl, fdefs, style, mode, wired = null, mix = null, ground = "") {
   const vals = valuesFor(st, tpl, fdefs, style, mode);
   const auto = !wired?.background && !wired?.subject && bgStandsDown(st, fdefs);
   if (wired?.subject) vals.subject = wired.subject;
   if (wired?.background) vals.background = wired.background;
   if (mix) vals.style_b = secondStyle(mix.style);
-  return buildPrompt(mix ? mixTemplate(tpl) : tpl, vals, takesBg(tpl, mode), auto, !!wired?.subject);
+  return buildPrompt(mix ? mixTemplate(tpl) : tpl, vals, takesBg(tpl, mode), auto, !!wired?.subject, ground);
 }
 
 // The words this node's empty Background box brings in, or "" (the box says so in grey).
@@ -218,7 +224,7 @@ export function emptyBgWords(st, bgWired, subjWired) {
   const tpl = snap?.tpl?.[mode];
   if (!takesBg(tpl, mode)) return "";
   const v = valuesFor(st, tpl, snap.fdefs, snap.style, mode);
-  return emptyBackground(tpl, v.subject, bgStandsDown(st, snap.fdefs) ? "" : v.background);
+  return emptyBackground(tpl, v.subject, bgStandsDown(st, snap.fdefs) ? "" : v.background, groundOf(snap));
 }
 
 export function previewText(st, wired) {
@@ -226,7 +232,7 @@ export function previewText(st, wired) {
   if (!snap) return "";
   const mode = effectiveMode(snap, st.mode);
   const tpl = snap.tpl?.[mode];
-  return tpl ? finalText(st, tpl, snap.fdefs, snap.style, mode, wired, mixState(st, snap, mode).on) : "";
+  return tpl ? finalText(st, tpl, snap.fdefs, snap.style, mode, wired, mixState(st, snap, mode).on, groundOf(snap)) : "";
 }
 
 // The mode All / Random run in = the mode the face SHOWS (effectiveMode of the picked preset): Edit prompts
@@ -241,31 +247,35 @@ export function allRunList(st) {
   return presetsOf(st.cat).filter((p) => templateFor(p, mode));
 }
 
-// What graphToPrompt injects: [{name, template, values, bg, bgEx, subjEx}]. Python joins the Background, because only
+// What graphToPrompt injects: [{name, template, values, bg, bgEx, subjEx, ground?}]. Python joins the Background, because only
 // Python sees the wires: bg = this text takes one, bgEx / subjEx = the box still holds its example.
 // With the dice on in All, every preset of the list gets its own random second style here (`rand`), so the name
 // output carries the pair that really ran. This one / Random draw theirs in the graphToPrompt pre-pass, on the node.
 export function runItems(st, bgWired = false, rand = Math.random) {
   const pool = st.run === "all" && mixRandom(st) ? secondPool(st) : null;
-  const item = (id, name, tpl, fdefs, style, mode) => {
+  // ground: the FIRST style's own fallback background (a mix keeps the first style's subject and ending, #56)
+  const item = (id, name, tpl, fdefs, style, mode, ground) => {
     // no "last pick" to avoid in All: the style shown on the row must come up too (review 12-18: it never did)
     const drawn = pool && mode === "t2i" && canMix(tpl, style) ? drawSecond({ ...st, mix: null }, id, rand, pool) : null;
     const mix = mixFor(drawn ? { ...st, mix: makeSnap(drawn) } : st, id, tpl, style, mode);
     const values = valuesFor(st, tpl, fdefs, style, mode);
     if (mix) values.style_b = secondStyle(mix.style);
-    return {
+    const out = {
       name: pairName(name, mix), template: mix ? mixTemplate(tpl) : tpl, values, bg: takesBg(tpl, mode),
       bgEx: !typed(st, "background"), subjEx: !typed(st, "subject") || st.fields.subject === (fdefs?.subject?.default || ""),
     };
+    // only when there is one: a preset without it sends exactly what it sent before (ComfyUI's cache stays valid)
+    if (ground && out.bg) out.ground = ground;
+    return out;
   };
   if (st.run === "all") {
     const mode = runMode(st);
     return allRunList(st).slice(0, MAX_RUN).map((p) =>
-      item(p.id, p.name, templateFor(p, mode), presetDefs(p, mode), p.style, mode));
+      item(p.id, p.name, templateFor(p, mode), presetDefs(p, mode), p.style, mode, groundOf(p)));
   }
   const snap = currentSnap(st, bgWired);
   if (!snap) return [];
   const mode = effectiveMode(snap, st.mode);
   const tpl = snap.tpl?.[mode];
-  return tpl ? [item(snap.id, snap.name, tpl, snap.fdefs, snap.style, mode)] : [];
+  return tpl ? [item(snap.id, snap.name, tpl, snap.fdefs, snap.style, mode, groundOf(snap))] : [];
 }

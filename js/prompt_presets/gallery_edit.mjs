@@ -7,7 +7,7 @@ import {
   categories, category, presetsOf, findPreset, pictureUrl, saveUser, newUserId, lib, toast, templateFor, fieldDefsFor,
   loadLibrary, T2I_NEW, EDIT_NEW, SUBJ_NEW,
 } from "./store.mjs";
-import { readState, finalText, presetDefs } from "./state.mjs";
+import { readState, finalText, presetDefs, groundOf } from "./state.mjs";
 import { openPopup } from "./popup.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -38,7 +38,7 @@ function closeDrawer(g) { g.drawerNo = (g.drawerNo || 0) + 1; g.drawer.hidden = 
 function sampleValues(g, p, mode) {
   const st = g.node ? readState(g.node) : { fields: {} };
   const tpl = templateFor(p, mode);
-  return tpl ? finalText(st, tpl, presetDefs(p, mode), p.style, mode) : "";
+  return tpl ? finalText(st, tpl, presetDefs(p, mode), p.style, mode, null, null, groundOf(p)) : "";
 }
 
 export async function copyPresetText(g, p) {
@@ -89,6 +89,7 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
   const f = {
     name: duplicate ? base.name + " copy" : base.name, cat: base.cat, style: base.style || "",
     t2i: base.text?.t2i || "", edit: base.text?.edit || "", pic: base.picture_data || "", fields: base.fields || null,
+    ground: groundOf(base),
   };
   const title = isNew ? (duplicate ? `Duplicate "${esc(base.name)}"` : "New preset")
     : base.src === "ours" ? `Your copy of "${esc(base.name)}"` : `Edit "${esc(base.name)}"`;
@@ -102,6 +103,8 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
     </div>
     <label>Style words<textarea data-f="style" rows="3">${esc(f.style)}</textarea></label>
     <div class="pix-pgal-hint">They go where {style} is in the category's template. Name what you SEE: marks, colors, the material, a background.</div>
+    <label>Fallback background (optional)<input type="text" data-f="ground" maxlength="300" value="${esc(f.ground)}" placeholder="on a soft cream-to-turquoise gradient background"></label>
+    <div class="pix-pgal-hint">For drawn and graphic styles: used instead of the plain one-color background when the Background box is empty and the subject names no place. Start it with on, against or in.</div>
     <label>Own Text to image text (optional)<textarea data-f="t2i" rows="2">${esc(f.t2i)}</textarea></label>
     <label>Own Edit text (optional)<textarea data-f="edit" rows="2">${esc(f.edit)}</textarea></label>
     <div class="pix-pgal-hint">Empty = the category's template. Use {subject} and {style}; any other {word} becomes a box on the node. In Text to image the Background box goes right after {subject}; write {background} to put it somewhere else.</div>
@@ -116,15 +119,15 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
   const catBtn = $("[data-f=cat]");
   const sync = () => {
     f.name = $("[data-f=name]").value; f.style = $("[data-f=style]").value;
-    f.t2i = $("[data-f=t2i]").value; f.edit = $("[data-f=edit]").value;
+    f.t2i = $("[data-f=t2i]").value; f.edit = $("[data-f=edit]").value; f.ground = $("[data-f=ground]").value;
     const isNewCat = f.cat === NEW_CAT;
     catBtn.textContent = (isNewCat ? "New category" : category(f.cat)?.name || "Pick a category") + "  ▼";
     $("[data-newcat]").style.display = isNewCat ? "flex" : "none";
     // a category that does not exist yet: preview with the words and the Subject example it will get
     const probe = isNewCat
-      ? { ...base, cat: null, style: f.style, text: { t2i: f.t2i || T2I_NEW, edit: f.edit || EDIT_NEW },
+      ? { ...base, cat: null, style: f.style, ground: f.ground, text: { t2i: f.t2i || T2I_NEW, edit: f.edit || EDIT_NEW },
         fields: { subject: { label: "Subject", default: SUBJ_NEW }, ...(f.fields || {}) } }
-      : { ...base, cat: f.cat, style: f.style, text: { t2i: f.t2i, edit: f.edit }, fields: f.fields || undefined };
+      : { ...base, cat: f.cat, style: f.style, ground: f.ground, text: { t2i: f.t2i, edit: f.edit }, fields: f.fields || undefined };
     const lines = [];
     for (const [m, label] of [["t2i", "Text to image"], ["edit", "Edit"]]) {
       const t = sampleValues(g, probe, m);
@@ -174,6 +177,8 @@ export function openEditor(g, p, { duplicate = false, cat = null } = {}) {
       if (f.edit.trim()) text.edit = f.edit.trim();
       if (Object.keys(text).length) entry.text = text;
       if (f.fields) entry.fields = f.fields;
+      // an emptied one is kept as "" only where it must switch OUR preset's ground off (a copy of ours lays over it)
+      if (f.ground.trim() || groundOf(base.ours || base)) entry.ground = f.ground.trim();
       if (base.sub) entry.sub = base.sub;
       // A copy of ours takes our picture along (an own preset keeps its picture inside the file); without it if that fails
       if (duplicate && f.pic === "" && pictureUrl(base)) {
@@ -300,7 +305,7 @@ function download(name, data) {
 
 const plain = (p) => {
   const o = { id: p.id, cat: p.cat, name: p.name, style: p.style || "" };
-  for (const k of ["text", "fields", "sub", "picture_data", "replaces", "base_rev"]) if (p[k] != null) o[k] = p[k];
+  for (const k of ["text", "fields", "sub", "ground", "picture_data", "replaces", "base_rev"]) if (p[k] != null) o[k] = p[k];
   return o;
 };
 
@@ -386,12 +391,13 @@ export async function importFile(g) {
         }
         newCats.set(r.id, target);
         for (const p of byCat.get(r.id)) {
-          const words = JSON.stringify([p.style || "", p.text || {}]);
+          const words = JSON.stringify([p.style || "", p.text || {}, groundOf(p)]);   // a changed ground is not "already there"
           const existing = [...presetsOf(target, { includeHidden: true }),
             ...u.presets.filter((x) => x.cat === target && !findPreset(x.id))].find((x) => x.name.toLowerCase() === p.name.toLowerCase());
-          if (existing && JSON.stringify([existing.style || "", existing.text || {}]) === words) { newIds.set(p.id, existing.id); skipped++; continue; }
+          if (existing && JSON.stringify([existing.style || "", existing.text || {}, groundOf(existing)]) === words) { newIds.set(p.id, existing.id); skipped++; continue; }
           const entry = { cat: target, name: p.name.slice(0, 80), style: String(p.style || "") };
           for (const k of ["text", "fields", "sub"]) if (p[k] != null) entry[k] = p[k];
+          if (typeof p.ground === "string" && p.ground.trim()) entry.ground = p.ground.trim().slice(0, 300);
           // only an embedded picture: a link to another site would be loaded by the gallery (a tracking pixel)
           if (typeof p.picture_data === "string" && p.picture_data.length <= MAX_PIC && PICTURE_RE.test(p.picture_data)) entry.picture_data = p.picture_data;
           if (existing && dup === "skip") { newIds.set(p.id, existing.id); skipped++; continue; }
