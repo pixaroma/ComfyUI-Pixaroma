@@ -21832,12 +21832,12 @@
    "id": "toned-paper-study",
    "cat": "pixa-drawings",
    "name": "Toned Paper Study",
-   "style": "a fantasy character study in colored pencil and pastel, fully rendered rich painterly shading, loose red-brown sketch lines at the edges, saturated olive green, warm ochre and rust with cream highlights, tan toned paper",
-   "rev": 2,
+   "style": "a fantasy character study in coloured pencil and soft pastel on tan toned paper, fully blended painterly shading with opaque cream highlights, soft thin pencil contours, a few loose red-brown strokes only around the shoulders, no hatching, saturated olive green, warm ochre and rust with cream highlights",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young elf ranger with a hood, head and shoulders"
+     "default": "a young elf ranger with a hood, head and shoulders, on a plain warm-tan paper background"
     }
    },
    "picture": "toned-paper-study.avif",
@@ -22477,7 +22477,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a confident samurai woman in a teal and orange robe holding a sword, half-length"
+     "default": "a confident samurai woman in a teal and orange robe holding a sword in both hands, half-length"
     }
    },
    "picture": "teal-orange-sketch.avif",
@@ -22536,12 +22536,12 @@
    "id": "airy-amber-line-art",
    "cat": "pixa-drawings",
    "name": "Airy Amber Line Art",
-   "style": "an airy modern digital illustration, very thin warm brown lines, soft flat amber and orange color filling the shapes, delicate light shading, amber, tangerine and pale peach with plenty of white, fresh sunny feel",
-   "rev": 2,
+   "style": "an airy modern digital illustration, very thin warm brown lines on faces, hair and clothing edges only, soft flat amber and orange color filling the shapes, delicate light cel shading, coral blush on the cheeks, amber, tangerine and pale peach with plenty of white, fresh sunny feel",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful florist hugging a big bunch of sunflowers, half-length"
+     "default": "a cheerful florist in an orange apron, half-length, on a clean white background"
     }
    },
    "picture": "airy-amber-line-art.avif",
@@ -22896,7 +22896,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young fishmonger woman with a patterned headscarf, half-length, in a busy fish market"
+     "default": "a young woman with a patterned headscarf, half-length, on a warm cream background with a coral geometric panel"
     }
    },
    "picture": "indigo-coral-ink-print.avif",
@@ -22992,7 +22992,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fishmonger in an apron holding a big fish, half-length, at a cheerful seaside market"
+     "default": "a fishmonger in an apron holding a big fish in both hands, half-length, at a cheerful seaside market"
     }
    },
    "picture": "salmon-and-mustard-ink-crayon.avif",
@@ -23723,12 +23723,12 @@
    "id": "scratchy-grey-ink-grotesque",
    "cat": "pixa-drawings",
    "name": "Scratchy Grey Ink Grotesque",
-   "style": "a sketchy comic concept drawing, thin quick scratchy ink lines with rough hatching and flat grey washes, knobbly exaggerated shapes, cool greys and bone white with small orange and olive accents, dry ironic mood",
-   "rev": 2,
+   "style": "a sketchy comic concept illustration, scratchy dark ink contours with rough marker washes in full muted colour, angular brush shading, knobbly exaggerated shapes, warm greys and slate with burnt orange, olive green, warm ochre and bone white, dry ironic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grumpy old wizard with a crooked staff, half-length, in a cluttered tower room"
+     "default": "a grumpy old wizard with a long white moustache, half-length, on a muted warm-grey painted background"
     }
    },
    "picture": "scratchy-grey-ink-grotesque.avif",
@@ -23915,12 +23915,12 @@
    "id": "peach-and-white-line-comic",
    "cat": "pixa-drawings",
    "name": "Peach and White Line Comic",
-   "style": "a minimal hand-drawn comic illustration with thin uneven black ink lines and sparse flat tints, clean white with pale peach, light grey and soft green, lots of untouched white, simple understated drawing, calm everyday slice of life mood",
-   "rev": 1,
+   "style": "a minimal hand-drawn comic illustration, thin uneven black ink lines with flat pastel fills, pale peach colour blocks, soft olive green and powder blue, coral blush on the cheeks, lots of untouched white, simple understated drawing, calm everyday slice of life mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman in a long coat watering a potted tree"
+     "default": "a woman in a long coat watering a potted tree from a watering can in her right hand, on a white background with a pale peach colour block"
     }
    },
    "picture": "peach-and-white-line-comic.avif",
