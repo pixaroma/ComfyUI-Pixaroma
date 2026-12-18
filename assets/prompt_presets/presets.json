@@ -26934,18 +26934,18 @@
    "id": "warm-retro-cartoon",
    "cat": "pixa-cartoon",
    "name": "Warm Retro Cartoon",
-   "style": "a mid-century retro character illustration, stylized elegant proportions with big expressive eyes, clean shapes with smooth soft gradient shading, fine dark outlines, muted mustard, rust orange, teal and cream colors, a cozy nostalgic mood",
-   "rev": 2,
+   "style": "a mid-century retro cartoon illustration, flat-shape digital painting, long stylised faces, no outlines and no glow around the figure, shapes defined by colour and soft gradient shading, warm mustard and rust orange figures against cool grey-teal settings, cozy nostalgic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a librarian pushing a cart of books, full body, in a warm old library with tall shelves"
+     "default": "a librarian pushing a cart of books, full body, in an old library with tall grey-teal shelves"
     }
    },
    "picture": "warm-retro-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -27587,12 +27587,12 @@
    "id": "golden-hour-film-cartoon",
    "cat": "pixa-cartoon",
    "name": "Golden Hour Film Cartoon",
-   "style": "a classic animated feature film look, expressive clean line drawing, cel shading with strong warm golden light and deep navy blue shadows, rich orange, cream and dark teal colors, romantic dramatic mood",
-   "rev": 5,
+   "style": "a modern animated feature film cel illustration, clean crisp lines, saturated cel colour, strong warm golden light falling on the figure itself with deep navy blue shadows on the figure, rich orange, cream and dark teal, romantic dramatic mood",
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young violin maker with rolled up sleeves and a worried look, half-length, with softly painted scenery"
+     "default": "a young violin maker with rolled up sleeves playing a violin with the bow on the strings, half-length, in a workshop lit by a low golden sunbeam"
     }
    },
    "text": {
@@ -27601,7 +27601,7 @@
    "picture": "golden-hour-film-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -27613,7 +27613,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -30081,18 +30081,18 @@
    "id": "wild-screaming-head-cartoon",
    "cat": "pixa-cartoon",
    "name": "Wild Screaming Head Cartoon",
-   "style": "a wildly exaggerated cartoon painting, stretched rubbery proportions, round bulging eyes, loose digital brush strokes with fine hair lines, bright saturated colors, hilarious shocked mood",
-   "rev": 1,
+   "style": "a wildly exaggerated cartoon acrylic painting, stretched rubbery proportions, round bulging eyes, soft painted volume with edges dissolving into soft colour, no outlines at all, fine hair lines, bright saturated colours, hilarious shocked mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "the head of a purple hippo screaming with a giant open mouth, on a plain white backdrop"
+     "default": "only the head of a cartoon purple hippo screaming with a giant open mouth, the whole head floating in the middle with space all around it, no body, a soft shadow below, on a plain white backdrop"
     }
    },
    "picture": "wild-screaming-head-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -30276,18 +30276,18 @@
    "id": "cartoon-portrait-painting",
    "cat": "pixa-portraits",
    "name": "Cartoon Portrait Painting",
-   "style": "a stylized cartoon painting, exaggerated cartoon proportions with a big head and big expressive features, big bold simplified shapes, smooth painterly shading, bright clean colors, soft warm light",
-   "rev": 2,
+   "style": "a smooth digital caricature painting, wildly exaggerated cartoon proportions with a huge head, big ears and squashed features, every shape modelled only by soft painted colour and light, no lines at all, smooth digital brush shading, bright clean colors, soft warm light",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a portrait of a laughing girl with freckles and braids, head and shoulders with space above her head, on a plain warm backdrop"
+     "default": "a portrait of a laughing girl with braids, head and shoulders with space above her head, on a plain warm yellow backdrop"
     }
    },
    "picture": "cartoon-portrait-painting.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
