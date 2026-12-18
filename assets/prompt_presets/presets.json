@@ -26716,7 +26716,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baby panda eating bamboo, full body, on a white backdrop"
+     "default": "a baby panda sitting, full body, on a plain white background"
     }
    },
    "picture": "adorable-cartoon.avif",
@@ -27063,12 +27063,12 @@
    "id": "cute-soft-cartoon-character",
    "cat": "pixa-cartoon",
    "name": "Cute Soft Cartoon Character",
-   "style": "a cute stylized cartoon illustration, clean soft painterly rendering, the subject drawn with cute rounded stubby proportions, smooth soft shading, warm muted reds, gold and cream",
-   "rev": 1,
+   "style": "a cute stylized cartoon illustration, soft painted rendering with no outlines, features, hair and clothing built from coloured shapes with soft airbrushed shading, fine grainy paper texture, cute rounded stubby proportions, warm peach skin with a coral blush on the nose, warm muted reds, gold and cream",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little Viking warrior with a horned helmet and a round shield, full body, on a plain cream background"
+     "default": "a little Viking warrior with a horned helmet, both arms at his sides, full body, on a plain warm-cream background"
     }
    },
    "picture": "cute-soft-cartoon-character.avif",
@@ -27095,12 +27095,12 @@
    "id": "glossy-cartoon-nature",
    "cat": "pixa-cartoon",
    "name": "Glossy Cartoon Nature",
-   "style": "a bright stylized digital painting, soft painterly rendering with smooth gradients, shapes defined by color and soft shading, vivid saturated greens, blues and purples, glossy highlights, cheerful sunny mood",
-   "rev": 2,
+   "style": "a bright stylized digital painting, smooth airbrushed modelling with soft gradients and no dark outlines, only a few thin marks on eyes and mouth, shapes defined by color and soft shading, glossy highlights, vivid saturated greens, blues and purples, cheerful sunny mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a happy duckling paddling among water lilies"
+     "default": "a happy duckling paddling among water lilies, the whole bird in view, on a luminous turquoise pond"
     }
    },
    "picture": "glossy-cartoon-nature.avif",
@@ -27228,7 +27228,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a slimy zombie frog playing an electric guitar, full body"
+     "default": "a slimy grinning zombie frog standing on its hind legs, full body, on a black background"
     }
    },
    "picture": "neon-slime-punk-art.avif",
@@ -27388,7 +27388,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a tiny grumpy chibi baker with a big chef hat holding a bread roll, full body"
+     "default": "a tiny grumpy chibi baker with a big chef hat and his arms crossed, full body"
     }
    },
    "picture": "chibi-sketch-cute.avif",
@@ -27447,8 +27447,8 @@
    "id": "jagged-ink-monster",
    "cat": "pixa-cartoon",
    "name": "Jagged Ink Monster",
-   "style": "a loose expressive ink drawing with watercolor painted in, sharp jagged brush lines, heavy black ink shadows, ink splatters, many muted colors, grey blue, rust, olive, sand and mossy green, pale misty green background",
-   "rev": 2,
+   "style": "a loose expressive hand-inked comic illustration, heavy irregular black brush contours, flat angular colour shapes with subtle mottled texture, thin scratchy marks for fur, scattered ink splatters, muted grey blue, rust, olive, sand and mossy green",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27676,7 +27676,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful old cobbler with a huge moustache holding a leather boot, half-length"
+     "default": "a cheerful old cobbler with a huge moustache holding a leather boot in both hands, half-length"
     }
    },
    "text": {
@@ -27775,7 +27775,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fisherman's daughter with a yellow raincoat holding a big fish, half-length, on a sunlit fishing pier"
+     "default": "a fisherman's daughter in a yellow raincoat, half-length, on a sunlit fishing pier"
     }
    },
    "picture": "warm-blue-animated-film.avif",
@@ -28070,12 +28070,12 @@
    "id": "grim-sepia-dark-anime",
    "cat": "pixa-cartoon",
    "name": "Grim Sepia Dark Anime",
-   "style": "a grim dark fantasy anime illustration, dense scratchy ink lines with heavy brown black shadows, dull sepia and khaki tones with faded blood red accents, weathered rough detail, gloomy low light, cold desperate mood",
-   "rev": 3,
+   "style": "a grim dark fantasy anime illustration, textured digital painting with fine pen contours, light hatching only in the deepest shadows, muted warm beige skin, dull sepia, khaki, charcoal and olive with faded blood red accents, weathered detail, gloomy low light, cold desperate mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a one-eyed gravedigger with a shovel over the shoulder, half-length"
+     "default": "a one-eyed gravedigger resting a shovel on his right shoulder with his right hand, half-length, on an aged parchment-beige background"
     }
    },
    "text": {
@@ -28105,12 +28105,12 @@
    "id": "orange-magenta-sketch-anime",
    "cat": "pixa-cartoon",
    "name": "Orange Magenta Sketch Anime",
-   "style": "a stylish concept anime illustration, loose sharp ink lines with flat angular color planes, bright orange and vivid magenta over cool greys, small violet glow, clean white background, confident energetic mood",
-   "rev": 1,
+   "style": "a stylish concept anime illustration, fine expressive ink contours with flat angular cel-shaded color planes, natural skin with smooth warm shading, bright orange and vivid magenta over cool greys, small violet glow, confident energetic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a roller skater with a shaved head jumping, full body"
+     "default": "a roller skater girl with a shaved head and warm brown skin jumping, full body, on a clean white background"
     }
    },
    "picture": "orange-magenta-sketch-anime.avif",
@@ -28174,7 +28174,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a surfer boy with wet hair holding a surfboard, half-length, on a bright summer beach"
+     "default": "a surfer boy with wet hair holding a surfboard under his right arm, half-length, on a bright summer beach"
     }
    },
    "picture": "clear-day-soft-anime.avif",
@@ -28430,7 +28430,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bakery girl carrying a tray of croissants, half-length, in a sunny bakery with a blue window"
+     "default": "a bakery girl carrying a tray of croissants in both hands, half-length, in a sunny bakery with a blue window"
     }
    },
    "picture": "peach-and-cornflower-anime.avif",
@@ -28718,7 +28718,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a nervous librarian carrying a tall pile of books, full body, in an autumn town street"
+     "default": "a nervous librarian carrying a tall pile of books in both arms, full body, in an autumn town street"
     }
    },
    "picture": "rust-and-olive-textured-cartoon.avif",
@@ -28814,7 +28814,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman with headphones holding a houseplant, half-length"
+     "default": "a woman with headphones holding a houseplant in both hands, half-length"
     }
    },
    "picture": "fresh-blue-line-illustration.avif",
@@ -28841,12 +28841,12 @@
    "id": "pink-and-leaf-green-cartoon",
    "cat": "pixa-cartoon",
    "name": "Pink and Leaf Green Cartoon",
-   "style": "a whimsical naive modern cartoon, uneven dark brown pencil outlines, soft grainy gouache color, simple chunky shapes, blush pink and leaf green with peach and cream, sweet everyday humor",
-   "rev": 1,
+   "style": "a whimsical naive modern cartoon, thin uneven brown pencil outlines, soft grainy gouache color with visible paper grain, simple chunky shapes, blush pink and leaf green with peach and cream, sweet everyday humor",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crocodile with a shopping bag, full body, on a pink town street with green trees"
+     "default": "a cheerful crocodile standing on its hind legs, full body, on a textured salmon-pink painted background"
     }
    },
    "picture": "pink-and-leaf-green-cartoon.avif",
@@ -29230,7 +29230,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baker girl carrying a basket of bread, half-length, on a sunny country road"
+     "default": "a baker girl carrying a basket of bread in both arms, half-length, on a sunny country road"
     }
    },
    "picture": "golden-afternoon-soft-anime.avif",
@@ -29326,7 +29326,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young treasure hunter girl holding a map, half-length, in a golden jungle ruin"
+     "default": "a young treasure hunter girl holding a map in both hands, half-length, in a golden jungle ruin"
     }
    },
    "picture": "golden-violet-adventure-cartoon.avif",
@@ -29422,7 +29422,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young shepherd boy with a lamb in the arms, full body"
+     "default": "a young shepherd boy with a wooden crook in his right hand, full body, on a clean white background"
     }
    },
    "picture": "creamy-character-painting.avif",
@@ -29486,13 +29486,13 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a worried man holding a tiny umbrella in the rain, full body"
+     "default": "a worried man holding a tiny umbrella in his right hand in the rain, full body"
     }
    },
    "picture": "wild-scribble-dark-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -29513,12 +29513,12 @@
    "id": "red-orange-sweet-film-cartoon",
    "cat": "pixa-cartoon",
    "name": "Red Orange Sweet Film Cartoon",
-   "style": "a charming painterly animated film illustration, smooth polished shading with fine loose pencil lines, in the whimsical stylized animated film cartoon manner, vivid red orange accents with warm cream, soft sky blue and fresh green, gentle sunlight, tender humorous mood",
-   "rev": 1,
+   "style": "a charming painterly animated film illustration, smooth polished dimensional shading and loose painterly brushwork, only a few fine detail lines, animals in their natural colours, vivid red orange accents with warm cream, soft sky blue and fresh green, gentle sunlight, tender humorous mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a clumsy baby camel with a long neck, half-length"
+     "default": "a clumsy baby camel with a long neck and sandy fur, half-length, on a plain warm-cream background"
     }
    },
    "picture": "red-orange-sweet-film-cartoon.avif",
@@ -29673,12 +29673,12 @@
    "id": "hot-pink-glossy-airbrush-toon",
    "cat": "pixa-cartoon",
    "name": "Hot Pink Glossy Airbrush Toon",
-   "style": "a super glossy airbrushed cartoon, big shiny highlights and plump smooth volumes with crisp dark contours, hot pink and magenta against bright turquoise with deep purple shadows, dazzling candy color, playful diva mood",
-   "rev": 1,
+   "style": "a super glossy airbrushed cartoon, big shiny highlights and plump smooth volumes with no dark outlines, forms built from saturated airbrushed gradients, hot pink and magenta against bright turquoise with deep purple shadows, dazzling candy color, playful diva mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a glamorous poodle, half-length"
+     "default": "a glamorous poodle, half-length, on a luminous cyan-to-pink gradient background"
     }
    },
    "picture": "hot-pink-glossy-airbrush-toon.avif",
@@ -29806,7 +29806,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a boy with a big dog, both in full view"
+     "default": "a boy in a straw hat running, full body, on a bright turquoise background with golden light"
     }
    },
    "picture": "sunny-coral-teal-animated-film.avif",
@@ -29902,7 +29902,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little goat with a bell, half-length, in a hazy pink dusk meadow"
+     "default": "a little white goat with a bell, half-length, in a hazy dusk meadow under a pale blue and peach sky"
     }
    },
    "picture": "blush-dusk-animated-vector.avif",
@@ -30153,12 +30153,12 @@
    "id": "tender-sepia-ink-cartoon",
    "cat": "pixa-cartoon",
    "name": "Tender Sepia Ink Cartoon",
-   "style": "a tender humorous cartoon in scratchy ink lines and loose watercolor washes, warm ochre, tobacco brown and cream with small accents of rose red, rough dry brush edges, simple exaggerated silhouettes, sweet shy sentimental mood",
-   "rev": 1,
+   "style": "a tender humorous cartoon in fine loose pen lines and coloured pencil with transparent watercolour washes, light uneven contours and no heavy ink, warm peach skin with a coral blush, warm ochre, tobacco brown and cream with small accents of rose red, dry-brush texture, simple exaggerated silhouettes, sweet shy sentimental mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a shy postman holding a letter behind his back"
+     "default": "a shy postman with both hands behind his back, full body, on warm ivory paper with pale beige washes"
     }
    },
    "picture": "tender-sepia-ink-cartoon.avif",
@@ -30350,7 +30350,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old explorer with a walking stick and a parrot, full body"
+     "default": "an old explorer with a walking stick in his right hand, full body, in a misty turquoise jungle"
     }
    },
    "text": {
