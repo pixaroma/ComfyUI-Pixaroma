@@ -37205,12 +37205,12 @@
    "id": "orange-and-green-cut-print",
    "cat": "pixa-prints-and-crafts",
    "name": "Orange and Green Cut Print",
-   "style": "a bold two-color graphic illustration, simple solid shapes with clean white contour lines and fine stippled texture, vivid orange and dark forest green with white highlights, strong high-contrast 1970s look",
-   "rev": 1,
+   "style": "a two-colour screen print of solid flat shapes, fine carved and stippled detail inside the shapes, shapes meeting each other directly with no white or dark outline, vivid orange and dark forest green, uneven hand-printed ink, high-contrast 1970s look",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mountain goat on a rock, the whole animal in view"
+     "default": "a mountain goat standing on a rock in front of green mountains and one orange sun, the whole animal in view"
     }
    },
    "picture": "orange-and-green-cut-print.avif",
@@ -37228,7 +37228,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
