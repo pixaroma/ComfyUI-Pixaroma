@@ -25816,12 +25816,12 @@
    "id": "steel-blue-nostalgic-gouache",
    "cat": "pixa-storybook",
    "name": "Steel Blue Nostalgic Gouache",
-   "style": "a nostalgic mid-century storybook painting in matte dry-brush gouache, elegant stylized proportions with calm expressions, shapes with soft painted edges and no outlines, forms built from colour and dry-brush shading, visible brush grain on worn paper, pale warm peach skin with dusty rose cheeks, steel blue and grey teal with muted brick red and reddish brown accents, soft overcast light, calm bookish mood",
-   "rev": 3,
+   "style": "a refined detailed gouache illustration, matte paint with fine visible brush texture, carefully painted faces with detailed dark eyes, defined brows and rosy cheeks, slightly stylised elegant proportions, steel blue and grey teal with brick red and cream accents, painted backgrounds with simple detail, calm bookish mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young woman in a brick-red sweater with a white collar, half-length, on a textured steel-blue painted background"
+     "default": "a young woman with dark wavy hair in a brick-red sweater with a white collar, half-length, in front of a softly painted steel-blue wall with a window"
     }
    },
    "picture": "steel-blue-nostalgic-gouache.avif",
@@ -27103,18 +27103,18 @@
    "id": "glossy-cartoon-nature",
    "cat": "pixa-cartoon",
    "name": "Glossy Cartoon Nature",
-   "style": "a bright stylized digital painting, smooth airbrushed modelling with soft gradients and no dark outlines, only a few thin marks on eyes and mouth, shapes defined by color and soft shading, glossy highlights, vivid saturated greens, blues and purples, cheerful sunny mood",
-   "rev": 3,
+   "style": "a glossy stylized cartoon nature painting like a mobile game splash art, smooth shiny painted volumes with bright highlights and a warm rim light, no outlines, rich saturated turquoise water, lush greens, yellow flowers and violet water lilies, sparkling sunny light, cheerful mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a happy duckling paddling among water lilies, the whole bird in view, on a luminous turquoise pond"
+     "default": "a happy little turtle sitting on a wooden dock by a turquoise pond with violet water lilies, the whole animal in view"
     }
    },
    "picture": "glossy-cartoon-nature.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -28081,12 +28081,12 @@
    "id": "grim-sepia-dark-anime",
    "cat": "pixa-cartoon",
    "name": "Grim Sepia Dark Anime",
-   "style": "a grim dark fantasy anime illustration, textured digital painting with fine pen contours, light hatching only in the deepest shadows, muted warm beige skin, dull sepia, khaki, charcoal and olive with faded blood red accents, weathered detail, gloomy low light, cold desperate mood",
-   "rev": 4,
+   "style": "a dark gritty anime illustration, dense painterly texture with fine dark lines, deep brown and black shadows, sepia, umber and dull ochre with small dark red accents, a dramatic warm low light, semi-realistic anime faces with sharp eyes, gloomy brooding mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a one-eyed gravedigger resting a shovel on his right shoulder with his right hand, half-length, on an aged parchment-beige background"
+     "default": "a young woman with dark messy hair in a black coat with a high collar, half-length, against a dim brown wall"
     }
    },
    "text": {
@@ -28181,12 +28181,13 @@
    "id": "clear-day-soft-anime",
    "cat": "pixa-cartoon",
    "name": "Clear Day Soft Anime",
-   "style": "a fresh modern anime digital painting, soft painted shading with smooth gradients, fine thin colored line art, finely rendered features, bright clear cyan blue with peach skin tones and small orange accents, airy clean summer mood",
-   "rev": 2,
+   "style": "a polished semi-realistic anime illustration, fine thin dark lines, crisp clean cel shading with smooth soft gradients on the skin, refined realistic faces with detailed eyes and glossy lips, saturated natural colours with clear sky blue and warm tan skin, the subject cut out on a clean white ground, cool confident mood",
+   "ground": "on a clean white background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a surfer boy with wet hair holding a surfboard under his right arm, half-length, on a bright summer beach"
+     "default": "a young woman with dark wavy hair tied up and light blue eyes in a white tank top, head and shoulders, on a clean white background"
     }
    },
    "picture": "clear-day-soft-anime.avif",
@@ -28822,12 +28823,12 @@
    "id": "fresh-blue-line-illustration",
    "cat": "pixa-cartoon",
    "name": "Fresh Blue Line Illustration",
-   "style": "a refined modern japanese illustration, very fine even ink lines, flat clean color with minimal shading, clear sky blue and deep denim blue with leaf green, ivory and small vivid orange accents, fresh calm daylight",
-   "rev": 1,
+   "style": "a delicate modern japanese illustration, very fine thin grey pen lines, clear flat soft colour fills with light paper texture, gentle detailed faces with small features, much white paper, clear sky blue and denim blue with fresh green and small orange accents, quiet airy daylight",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman with headphones holding a houseplant in both hands, half-length"
+     "default": "a young woman in a blue wide-brim hat and a white shirt resting her chin on her hand, half-length, on white paper with a small sky blue block behind her"
     }
    },
    "picture": "fresh-blue-line-illustration.avif",
@@ -31006,18 +31007,19 @@
    "id": "soft-retro-caricature",
    "cat": "pixa-portraits",
    "name": "Soft Retro Caricature",
-   "style": "a charming exaggerated cartoon caricature, soft airbrushed painted shading with only a few thin brown lines on the face, no heavy outlines, muted dusty blue, cream and peach colors, dry brush paper texture",
-   "rev": 2,
+   "style": "a soft caricature painting, a large head with a giant toothy grin and narrowed eyes, smooth airbrushed shading on the face, the whole figure finished in soft colour with thin loose sketch lines, muted grey blue, cream and peach, a softly painted grey textured background, cheeky funny mood",
+   "ground": "on a softly painted grey textured background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful pilot with a giant toothy grin and an aviator cap, half-length, on a dusty blue-grey painted background"
+     "default": "a cheerful woman with long white hair and a giant toothy grin, head and shoulders, on a softly painted grey textured background"
     }
    },
    "picture": "soft-retro-caricature.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -39230,12 +39232,13 @@
    "id": "pale-teal-sculpted-fantasy-ink",
    "cat": "pixa-fantasy",
    "name": "Pale Teal Sculpted Fantasy Ink",
-   "style": "an inventive fantasy illustration, softly painted clay-like 3D forms with only faint fine pencil contours, matte pastel finish, in the whimsical stylized animated film cartoon manner, light creamy peach skin with a warm blush, dusty pale teal and warm sand yellow with peach accents, hazy golden light, curious adventurous mood",
-   "rev": 2,
+   "style": "a whimsical sculpted fantasy illustration, every form looks carved from pale plaster and stone with fine engraved detail and a soft painted tint, slightly caricatured gentle faces, a matte muted finish, dusty teal, sage and warm sand with peach accents, hazy soft light, curious dreamy mood",
+   "ground": "on a plain dusty teal background",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lanky lighthouse inventor with round glasses, half-length, on a plain dusty teal background"
+     "default": "a smiling old woman with round glasses and curly hair, half-length, alone, on a plain dusty teal background"
     }
    },
    "picture": "pale-teal-sculpted-fantasy-ink.avif",
