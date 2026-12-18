@@ -2962,41 +2962,6 @@
    }
   },
   {
-   "id": "rainbow-impasto-cubism",
-   "cat": "painting",
-   "name": "Rainbow Impasto Cubism",
-   "style": "a vivid cubist oil painting, forms broken into many angular color facets, thick cracked impasto texture, rich rainbow of orange, crimson, violet, cobalt and turquoise with dark outlines, warm glowing energy",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an accordion player, half-length"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The background fills the whole picture."
-   },
-   "picture": "rainbow-impasto-cubism.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "forest-green-and-pink-gouache",
    "cat": "painting",
    "name": "Forest Green and Pink Gouache",
@@ -9716,12 +9681,12 @@
    "id": "sepia-pencil-caricature",
    "cat": "drawing",
    "name": "Sepia Pencil Caricature",
-   "style": "an expressive caricature drawing in soft graphite pencil, strongly exaggerated features, fine soft hatching and blended tones, no ink and no outlines, monochrome warm sepia brown on ochre toned paper, light from the upper left with deep soft shadows, wry character mood",
-   "rev": 4,
+   "style": "an expressive caricature drawing in soft brown pencil, strongly exaggerated features, fine soft hatching and blended tones, no ink and no outlines, warm golden tan toned paper, dark warm sepia brown pencil in the darks, soft white chalk highlights, no olive, no grey-green and no red, light from the upper left with deep soft shadows, wry character mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a caricature of a grumpy old professor with wild hair, a long beard and tiny glasses, head and shoulders, in three-quarter view turned to the side, on plain ochre paper"
+     "default": "a caricature of a grumpy old professor with wild hair, a long beard and tiny glasses, head and shoulders, in three-quarter view turned to the side, on plain warm golden tan paper"
     }
    },
    "picture": "sepia-pencil-caricature.avif",
@@ -9812,12 +9777,12 @@
    "id": "weathered-pencil-warrior-portrait",
    "cat": "drawing",
    "name": "Weathered Pencil Warrior Portrait",
-   "style": "a fantasy drawing in dense coloured pencil, fine layered pencil strokes building rich modelled detail, powder blue, rust red and umber brown on warm beige paper, finely modeled weathered detail, brooding shaman mood",
-   "rev": 2,
+   "style": "a realistic fantasy character drawing in dense coloured pencil, a lifelike detailed human face with deep shadows, natural warm tan skin, fine layered pencil strokes fully rendering the face and costume, earthy browns with strong red and turquoise accents, warm beige paper, the edges fading into loose sketchy strokes, brooding shaman mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old dwarf woman with braids and a bone necklace, bust"
+     "default": "an old tribal warrior woman with braids and natural warm tan human skin on her forehead, cheeks, nose and chin, only a narrow band of blue-grey war paint across the eyes, small red paint marks at the corners of the eyes, a necklace of red and turquoise beads and bone, bust, in three-quarter view turned to the side, looking down"
     }
    },
    "picture": "weathered-pencil-warrior-portrait.avif",
@@ -12972,38 +12937,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "happy-yellow-and-blue-crayon",
-   "cat": "illustration",
-   "name": "Happy Yellow and Blue Crayon",
-   "style": "a whimsical naive watercolor drawing, loose wobbly black ink lines with bright clean washes, lots of white paper, golden yellow, orange and clear blue with fresh green, carefree funny holiday mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a mustached cook with a frying pan, full body"
-    }
-   },
-   "picture": "happy-yellow-and-blue-crayon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -22638,38 +22571,6 @@
    }
   },
   {
-   "id": "orange-manga",
-   "cat": "animation-and-cartoons",
-   "name": "Orange Manga",
-   "style": "a detailed modern anime illustration, fine crisp ink lines, soft cel shading with smooth gradients and glossy highlights, finely drawn features with large bright eyes, bright orange, white and light grey with pink and black accents, cream paper",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a fierce young woman with a high ponytail in an orange racing jacket, arms crossed, seen from the waist up, the whole head in view with empty space above it"
-    }
-   },
-   "picture": "orange-manga.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "cyber-ink-illustration",
    "cat": "animation-and-cartoons",
    "name": "Cyber Ink Illustration",
@@ -23327,39 +23228,6 @@
     }
    },
    "picture": "crisp-blue-anime.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "glossy-orange-toon",
-   "cat": "animation-and-cartoons",
-   "name": "Glossy Orange Toon",
-   "style": "a cute stylized digital illustration, soft painted shading with smooth gradients, fine thin colored line art, glossy highlights, rich small details, chubby rounded proportions, warm orange with teal accents and cream",
-   "ground": "on a warm orange background",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a chubby axolotl with a tiny backpack, full body"
-    }
-   },
-   "picture": "glossy-orange-toon.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -24077,38 +23945,6 @@
    }
   },
   {
-   "id": "turquoise-red-pop-anime",
-   "cat": "animation-and-cartoons",
-   "name": "Turquoise Red Pop Anime",
-   "style": "a vibrant pop anime digital painting, soft painted shading with smooth gradients and glossy highlights, fine thin colored line art, saturated color filling every area, bright turquoise, tomato red and sunny yellow with fresh green and sky blue, playful energetic mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a basketball player leaping up with the ball held high, full body"
-    }
-   },
-   "picture": "turquoise-red-pop-anime.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "thick-line-clean-anime",
    "cat": "animation-and-cartoons",
    "name": "Thick Line Clean Anime",
@@ -24378,38 +24214,6 @@
     }
    },
    "picture": "pink-and-leaf-green-cartoon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "sunny-storybook-film-cartoon",
-   "cat": "animation-and-cartoons",
-   "name": "Sunny Storybook Film Cartoon",
-   "style": "a warm hand-painted 2D animated feature film illustration, natural proportions, soft painted shading with smooth gradients, shapes defined by color, painted textured details, fresh leaf green, terracotta, golden yellow and cream with clear turquoise, cheerful adventurous mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a brave little knight with a wooden sword, full body, in a green meadow near a castle"
-    }
-   },
-   "picture": "sunny-storybook-film-cartoon.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -25022,39 +24826,6 @@
     }
    },
    "picture": "neon-dream-garden-cartoon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "purple-yellow-graffiti-toon",
-   "cat": "animation-and-cartoons",
-   "name": "Purple Yellow Graffiti Toon",
-   "style": "a loud street art cartoon, bold black ink outlines with dense doodled detail, paint splashes and flat cel shading, vivid purple and acid yellow on cool grey with touches of teal and magenta, rebellious funny mood",
-   "ground": "on a cool grey wall with purple and yellow paint splashes",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a gorilla with big headphones, half-length"
-    }
-   },
-   "picture": "purple-yellow-graffiti-toon.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -26667,38 +26438,6 @@
    }
   },
   {
-   "id": "mossy-macabre-ink-anime",
-   "cat": "comics-and-manga",
-   "name": "Mossy Macabre Ink Anime",
-   "style": "a dark macabre gothic anime illustration, extremely fine dense pen lines fully rendered with painted shading, deep blacks with moss green, olive and sepia tones warmed by amber candlelight, pale bone highlights, intricate eerie detail, tired melancholic mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a pale organist in a dusty frock coat seated at an old pipe organ in a candlelit chapel, his whole head in view, half-length"
-    }
-   },
-   "picture": "mossy-macabre-ink-anime.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "crisp-grey-manga-draft",
    "cat": "comics-and-manga",
    "name": "Crisp Grey Manga Draft",
@@ -26855,39 +26594,6 @@
     },
     "krea2": {
      "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "amber-hard-shadow-comic",
-   "cat": "comics-and-manga",
-   "name": "Amber Hard Shadow Comic",
-   "style": "a dramatic detailed graphic novel painting, rich painted color with fine thin lines, deep black shadows, warm amber, burnt orange and tan, strong side light with bright edge highlights, intense action mood",
-   "ground": "on a dark background",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a stunt woman in a racing jacket, half-length"
-    }
-   },
-   "picture": "amber-hard-shadow-comic.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -28338,38 +28044,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "sage-grey-ember-game-icon",
-   "cat": "games-and-pixel",
-   "name": "Sage Grey Ember Game Icon",
-   "style": "a hand-painted game icon illustration, soft dark green outlines, muted sage grey shading with glowing amber orange accents, soft painted edges, gentle shadows, earthy shaman fantasy mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an old hunting horn with a carved band, on a plain off-white backdrop"
-    }
-   },
-   "picture": "sage-grey-ember-game-icon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -30794,38 +30468,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "magenta-and-ultramarine-pop-flat",
-   "cat": "graphic-design-and-posters",
-   "name": "Magenta and Ultramarine Pop Flat",
-   "style": "a loud modern pop illustration, flat angular color shapes with sharp shadow blocks and thin dark accents, light grain, hot magenta, ultramarine blue and violet with small lemon yellow and emerald touches, sassy urban mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a roller derby player with crossed arms, half-length"
-    }
-   },
-   "picture": "magenta-and-ultramarine-pop-flat.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -34033,38 +33675,6 @@
    }
   },
   {
-   "id": "black-and-gold-fantasy",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Black and Gold Fantasy",
-   "style": "a dark fantasy illustration drawn entirely in metallic gold on pure black, fine engraved lines, glowing golden highlights, deep black shadows",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an ornate elven warrior mask with short horns, front view, the whole mask in view with black space around it"
-    }
-   },
-   "picture": "black-and-gold-fantasy.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "orange-sci-fi-painting",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Orange Sci-Fi Painting",
@@ -34081,38 +33691,6 @@
    "tested": {
     "ideogram-4.6": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "clean-sci-fi-concept",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Clean Sci-Fi Concept",
-   "style": "a detailed sci-fi concept painting, layered hard-surface panels, crisp thin dark lines, smooth matte cel shading, pale grey, charcoal and burnt orange colors, clean uncluttered look",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a futuristic flying bike with no wheels, floating above the ground, side view, the whole bike in view, on a plain white background"
-    }
-   },
-   "picture": "clean-sci-fi-concept.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -34386,38 +33964,6 @@
    }
   },
   {
-   "id": "plum-and-gold-on-black",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Plum and Gold on Black",
-   "style": "an ornate dark illustration, fine engraved ink lines and delicate highlights on a plain black background, deep plum purple, burgundy, olive green and antique gold colors, flowing organic line rhythm, mysterious rich mood",
-   "rev": 4,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a fortune teller with a golden veil holding a crystal ball, half-length"
-    }
-   },
-   "picture": "plum-and-gold-on-black.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "violet-sunset-flow",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Violet Sunset Flow",
@@ -34445,38 +33991,6 @@
     },
     "krea2": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "ivory-orange-baroque-surreal",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Ivory Orange Baroque Surreal",
-   "style": "an elegant surreal painting in full color, refined realistic proportions with slightly large eyes and an elongated neck, smooth porcelain-like painted surfaces with no outlines, lavish fine antique ornament, pale ivory skin with a soft peach blush, burnt orange, ivory and dark olive brown, eccentric theatrical mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a ballet dancer in a ruffled costume, full body, on a clean white background"
-    }
-   },
-   "picture": "ivory-orange-baroque-surreal.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -34578,38 +34092,6 @@
    }
   },
   {
-   "id": "black-gold-occult-ink",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Black Gold Occult Ink",
-   "style": "a mystical dark illustration, the subject richly painted and emerging from deep black, fine golden and parchment colored line work with delicate engraved detail, warm amber, ochre and gold glow, faint starry sparkle, secretive occult mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a fortune telling moth woman with golden eye makeup, half-length"
-    }
-   },
-   "picture": "black-gold-occult-ink.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "old-world-steampunk-ink",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Old World Steampunk Ink",
@@ -34622,38 +34104,6 @@
     }
    },
    "picture": "old-world-steampunk-ink.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "lilac-teal-night-sci-fi",
-   "cat": "sci-fi-fantasy-and-cinema",
-   "name": "Lilac Teal Night Sci-Fi",
-   "style": "an atmospheric science fiction night illustration, loose painterly brush with fine ink lines, dark teal shadows and luminous lilac pink light, soft glowing haze, cold quiet dreamy futuristic mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an android nurse with a transparent visor, half-length"
-    }
-   },
-   "picture": "lilac-teal-night-sci-fi.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
