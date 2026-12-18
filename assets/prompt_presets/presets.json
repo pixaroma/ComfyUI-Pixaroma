@@ -31544,9 +31544,9 @@
    "id": "white-and-crimson-android",
    "cat": "pixa-portraits",
    "name": "White and Crimson Android",
-   "style": "a photorealistic futuristic render, an android with exposed mechanical parts at the face and neck, smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, sparse two-color palette, serene cold elegance",
+   "style": "a photorealistic futuristic render, an android with exposed mechanical parts at the face and neck, smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, warm red bounce light and warm skin tones in the light, cool blue-grey shadows, warm against cold contrast, white and crimson palette, serene elegance",
    "ground": "against a deep crimson field",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
