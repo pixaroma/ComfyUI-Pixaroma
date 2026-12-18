@@ -13,7 +13,7 @@ import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { labelFromNodeTitle } from "../shared/widget_label.mjs";
 import {
   loadLibrary, onLibraryChange, categories, presetsOf, findPreset, catLabel, pictureUrl, worksOn, weakOn, testedTip, worksOnBoth,
-  toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, ALL, favorites, recent, MAX_RUN, lib, foldText,
+  toggleFavorite, pushRecent, templateFor, toast, FAV, RECENT, ALL, favorites, recent, MAX_RUN, lib, foldText, isListCat,
 } from "./store.mjs";
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
@@ -53,13 +53,15 @@ function commit(node, st, { notify = true } = {}) {
   if (notify) notifyGraphChanged();
 }
 
-export function selectPreset(node, p, { keepCat = false, noRecent = false } = {}) {
+export function selectPreset(node, p, { keepCat = false, noRecent = false, fromCat = null } = {}) {
   if (!p) return;
   const st = readState(node);
   st.id = p.id;
   const inList = presetsOf(st.cat).some((x) => x.id === p.id);
   // A list that is not a category (All presets, Favorites, Recent) is kept while the pick is in it
-  if (!keepCat || !inList) st.cat = inList && (st.cat === ALL || st.cat === FAV || st.cat === RECENT) ? st.cat : p.cat;
+  if (!keepCat || !inList) st.cat = inList && (st.cat === ALL || st.cat === FAV || st.cat === RECENT || isListCat(st.cat)) ? st.cat : p.cat;
+  // picked in the gallery's Pixa Favorites (a list category, 12-18): the node shows that list, the preset keeps its id
+  if (!keepCat && fromCat && fromCat !== st.cat && isListCat(fromCat) && presetsOf(fromCat).some((x) => x.id === p.id)) st.cat = fromCat;
   st.snap = makeSnap(p);
   if (!noRecent) pushRecent(p.id);
   commit(node, st);
@@ -735,7 +737,7 @@ function wire(node) {
   P.rAll.addEventListener("click", () => setRun("all"));
   P.fav.addEventListener("click", () => { const s = readState(node); if (findPreset(s.id)) toggleFavorite(s.id); });
   P.copy.addEventListener("click", () => copyText(previewText(readState(node), wiredBoxes(node)), P.copy));
-  P.browse.addEventListener("click", () => openGallery(node, { select: (p) => selectPreset(node, p, { keepCat: false }) }));
+  P.browse.addEventListener("click", () => openGallery(node, { select: (p, from) => selectPreset(node, p, { keepCat: false, fromCat: from }) }));
   P.updUse.addEventListener("click", () => {
     const s = readState(node);
     const p = findPreset(s.id);

@@ -6,7 +6,7 @@ import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { pixConfirm } from "../shared/confirm_dialog.mjs";
 import {
-  loadLibrary, onLibraryChange, categories, presetsOf, category, findPreset, allPresets, pictureUrl, worksOn, weakOn,
+  loadLibrary, onLibraryChange, categories, presetsOf, category, findPreset, allPresets, pictureUrl, worksOn, weakOn, isListCat,
   toggleFavorite, setHidden, saveUser, lib, FAV, RECENT, favorites, recent, orderMode, presetOrder, toast,
   setToastSink, foldText,
 } from "./store.mjs";
@@ -274,7 +274,7 @@ export function renderGrid(g) {
       : hid ? "No hidden presets. A hidden category is in the list on the left." : "Nothing here.") : "Loading..."}</div>`;
     return;
   }
-  const showCat = !!g.q || g.cat === "all" || g.cat === FAV || g.cat === RECENT || g.cat === HIDDEN;
+  const showCat = !!g.q || g.cat === "all" || g.cat === FAV || g.cat === RECENT || g.cat === HIDDEN || isListCat(g.cat);
   g.grid.innerHTML = shown.map((p) => {
     const url = pictureUrl(p);
     const dot = p.src === "mine" ? "mine" : p.src === "edited" ? "edited" : "ours";
@@ -316,7 +316,7 @@ export function renderGrid(g) {
 function use(g, p) {
   if (p.hidden) { toast("This preset is hidden. Show it again first (right-click it).", "info"); return; }
   if (category(p.cat)?.hidden) { toast(`Its category "${p.catName}" is hidden. Show the category first (right-click it).`, "info"); return; }
-  if (g.select?.(p) === false) return;
+  if (g.select?.(p, g.q ? null : g.cat) === false) return;
   g.close();
 }
 

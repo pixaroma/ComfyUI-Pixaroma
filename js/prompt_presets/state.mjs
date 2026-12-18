@@ -29,11 +29,12 @@ export function readState(node) {
   const home = catLabel(cat) ? null : findPreset(st.id)?.cat;
   if (home) cat = home;
   const run = RUNS.includes(st.run) ? st.run : "one";
-  // 12-18 Pixa Favorites: the category still exists but its picked preset MOVED out of it; on "one" the node follows
-  // its preset, so the arrows walk the list it is in. Random / All keep the category: that IS what they run.
+  // The category still exists but no longer lists the picked preset (a preset moved): on "one" the node follows its
+  // preset, so the arrows walk a list it is in. Random / All keep the category: that IS what they run. A list category
+  // (Pixa Favorites, members by id) counts as holding its members.
   if (run === "one" && !home && cat !== ALL && cat !== FAV && cat !== RECENT) {
     const p = findPreset(st.id);
-    if (p && p.cat && p.cat !== cat && catLabel(p.cat)) cat = p.cat;
+    if (p && p.cat && p.cat !== cat && catLabel(p.cat) && !presetsOf(cat, { includeHidden: true }).some((x) => x.id === p.id)) cat = p.cat;
   }
   const out = {
     v: 1,

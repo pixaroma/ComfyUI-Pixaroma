@@ -188,10 +188,22 @@ export function presetsOf(catId, { includeHidden = false } = {}) {
   if (catId === FAV) return favorites();
   if (catId === RECENT) return recent();
   // Every shown category in its list order, each A-Z: a hidden category or preset stays out, like the node's search
-  if (catId === ALL) return categories().flatMap((c) => presetsOf(c.id, { includeHidden }));
-  const list = build().presets.filter((p) => p.cat === catId && (includeHidden || !p.hidden));
+  // A list category (Pixa Favorites) adds only its OWN presets here: its members already come from their home
+  // category, so All / Mix never run a favourite twice (the user, 12-18: favourites are copies, not moved).
+  if (catId === ALL) return categories().flatMap((c) => presetsOf(c.id, { includeHidden, ownOnly: true }));
+  const m = build();
+  const ok = (p) => includeHidden || !p.hidden;
+  let list = m.presets.filter((p) => p.cat === catId && ok(p));
+  const mem = arguments[1]?.ownOnly ? null : m.catById.get(catId)?.members;
+  if (Array.isArray(mem)) {
+    // 12-18 a category that LISTS presets of other categories by id; each keeps its home (template, fields, rev)
+    const seen = new Set(list.map((p) => p.id));
+    list = [...mem.map((id) => m.byId.get(id)).filter((p) => p && !seen.has(p.id) && ok(p) && !m.catById.get(p.cat)?.hidden), ...list];
+  }
   return presetOrder() === "az" ? [...list].sort((a, b) => a.name.localeCompare(b.name)) : list;
 }
+// A category that lists presets of other categories by id (Pixa Favorites)
+export const isListCat = (id) => Array.isArray(build().catById.get(id)?.members);
 
 // Search text without accents, for the gallery's search AND the node's (12-15, prompts in other languages): marks
 // dropped after NFD on both sides ("acuarela" finds "acuarelă"), plus the letters that carry no separate mark
