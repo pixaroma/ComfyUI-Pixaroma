@@ -9423,12 +9423,12 @@
    "id": "grey-green-coral-fine-pencil",
    "cat": "drawing",
    "name": "Grey Green Coral Fine Pencil",
-   "style": "a refined pencil and ink illustration, extremely fine hatching with soft transparent tints, cool grey green and slate with pale ivory and small glowing coral orange accents, airy open space, poetic calm mood",
-   "rev": 1,
+   "style": "a refined pencil and ink illustration, extremely fine hatching with soft transparent tints, cool grey green and slate against warm cream paper, glowing coral orange in the skin, hair, fruit and flowers, airy open space, poetic calm mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a crane bird standing on one leg, the whole animal in view, on pale ivory paper with a faint ink-wash marsh"
+     "default": "a young woman with coral orange hair holding a branch of small orange fruits, half-length, on plain warm cream paper"
     }
    },
    "picture": "grey-green-coral-fine-pencil.avif",
@@ -9519,13 +9519,13 @@
    "id": "retro-starship-line-color",
    "cat": "drawing",
    "name": "Retro Starship Line Color",
-   "style": "a retro sci-fi anime technical illustration with fine precise dark plum outlines and flat muted cel color, sage green, dusty salmon, grey teal and khaki with small glowing turquoise accents, dense fine surface detail, nostalgic mood",
+   "style": "a retro sci-fi anime technical illustration, very thin delicate dark plum lines only on fine details, forms modelled by soft muted shading, sage green, dusty salmon, grey teal and khaki with small glowing turquoise accents, dense fine surface detail, nostalgic mood",
    "ground": "with pale grey surroundings",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a heavy cargo starship with twin engines"
+     "default": "a heavy cargo starship with twin engines, on a very pale off-white background"
     }
    },
    "picture": "retro-starship-line-color.avif",
@@ -9552,13 +9552,13 @@
    "id": "rosy-sepia-prop-sketch",
    "cat": "drawing",
    "name": "Rosy Sepia Prop Sketch",
-   "style": "a hand-drawn concept sketch sheet, thin sketchy dark brown ink lines with light hatching, flat two-tone shading in dusty rose brown and cream, worn scuffed details, casual designer mood",
+   "style": "a hand-drawn concept sketch sheet of many props, very thin fine sketchy brown ink lines with light hatching, lots of small detail, flat two-tone shading in dusty rose tan and soft cream, worn scuffed details, casual designer mood",
    "ground": "on a tan paper background",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chunky handheld radio with a long antenna, drawn twice from two angles"
+     "default": "a sheet of camping props, a handheld radio, a cooking pot, a knife and a gas lantern, on warm tan paper with a pale cream panel behind them"
     }
    },
    "picture": "rosy-sepia-prop-sketch.avif",
@@ -22964,7 +22964,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a slimy grinning zombie frog standing on its hind legs, full body, on a black background"
+     "default": "a slimy grinning zombie frog wearing a messy hot pink wig, standing on its hind legs, full body, on a black background"
     }
    },
    "picture": "neon-slime-punk-art.avif",
@@ -25364,13 +25364,13 @@
    "id": "khaki-and-rust-adventure-toon",
    "cat": "animation-and-cartoons",
    "name": "Khaki and Rust Adventure Toon",
-   "style": "in the whimsical stylized animated film cartoon manner, crisp angular shapes with soft painterly shading and fine pencil lines, rust red, khaki and warm brown, warm edge light, bright curious mood",
+   "style": "in the whimsical stylized animated film cartoon manner, crisp angular shapes with soft painterly shading, rough dry-brush texture in the hair and small details, fine pencil lines, warm peach skin, rust red, khaki and warm brown, warm edge light, bright curious mood",
    "ground": "on a clean white background",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an archaeologist brushing dust off a vase"
+     "default": "a young explorer with a big backpack reading a map, standing, full body, on a plain white background"
     }
    },
    "picture": "khaki-and-rust-adventure-toon.avif",
