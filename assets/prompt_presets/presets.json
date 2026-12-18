@@ -19718,38 +19718,6 @@
    }
   },
   {
-   "id": "red-black-swirl-expression",
-   "cat": "pixa-paintings",
-   "name": "Red Black Swirl Expression",
-   "style": "an expressive hand-painted illustration, scratchy black ink lines that swirl and follow the form, thick uneven paint, burning red, deep black and egg yolk yellow orange, raw folk art energy, intense uneasy mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a violinist with long dark hair playing the violin, half-length"
-    }
-   },
-   "picture": "red-black-swirl-expression.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "bold-slash-color-painting",
    "cat": "pixa-paintings",
    "name": "Bold Slash Color Painting",
@@ -20319,39 +20287,6 @@
    }
   },
   {
-   "id": "turquoise-red-cracked-collage",
-   "cat": "pixa-paintings",
-   "name": "Turquoise Red Cracked Collage",
-   "style": "a bold contemporary mixed media painting, dense overlapping angular colour pieces, heavy cracked and scraped weathered paint texture, thin black contour lines, bright turquoise, strong red, black and bone white with warm tan, confident graphic mood",
-   "ground": "filling the whole picture edge to edge",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a flamenco dancer holding a fan in her right hand, half-length, in front of a dense cracked collage of turquoise and red shapes"
-    }
-   },
-   "picture": "turquoise-red-cracked-collage.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "rainbow-impasto-cubism",
    "cat": "pixa-paintings",
    "name": "Rainbow Impasto Cubism",
@@ -20428,38 +20363,6 @@
     }
    },
    "picture": "gold-and-red-naive-impasto.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "cobalt-blue-gouache-story",
-   "cat": "pixa-paintings",
-   "name": "Cobalt Blue Gouache Story",
-   "style": "a refined stylised gouache illustration, smooth flat confident shapes with fine dry-brush texture and no outlines, elegant stylised faces painted in natural warm peach skin tones with rosy cheeks, decorative pattern details on the clothes, cobalt, periwinkle and lavender blue with ink black, white and a few warm rust orange accents, cool breezy modern mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a young sailor in a blue and white sailor shirt, half-length, in a small seaside harbour painted in cobalt blues"
-    }
-   },
-   "picture": "cobalt-blue-gouache-story.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -20643,41 +20546,6 @@
    }
   },
   {
-   "id": "crimson-melancholy-surreal-oil",
-   "cat": "pixa-paintings",
-   "name": "Crimson Melancholy Surreal Oil",
-   "style": "a melancholic surrealist oil painting, smooth pale doll-like figures with simplified stylised faces, fine aged canvas texture, deep crimson red against murky grey green and dark umber, dim diffused light, silent uncanny fairy tale mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a doll-like girl with a red pointed hood and a pale round face, half-length, in a misty grey-green field"
-    }
-   },
-   "text": {
-    "t2i": "{style}, showing {subject}. The scene fills the whole picture."
-   },
-   "picture": "crimson-melancholy-surreal-oil.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "crimson-storybook-realism",
    "cat": "pixa-paintings",
    "name": "Crimson Storybook Realism",
@@ -20818,38 +20686,6 @@
     }
    },
    "picture": "polished-chestnut-realism.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "thick-peach-and-blue-impasto",
-   "cat": "pixa-paintings",
-   "name": "Thick Peach and Blue Impasto",
-   "style": "a lush contemporary oil painting, thick buttery impasto strokes that model every form, realistic confident drawing, warm peach and terracotta against clear cobalt blue with cream highlights, strong natural sunlight, sensual fresh mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a brown horse turning its head, close portrait"
-    }
-   },
-   "picture": "thick-peach-and-blue-impasto.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -21368,38 +21204,6 @@
     }
    },
    "picture": "terracotta-and-cream-plein-air.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "nostalgic-eastern-brush-realism",
-   "cat": "pixa-paintings",
-   "name": "Nostalgic Eastern Brush Realism",
-   "style": "a nostalgic whimsical storybook painting, painterly gouache with realistic soft shading and textured dry brush, no outlines, stylized proportions, warm ivory skin with a coral blush, chocolate brown, grey green and warm cream with faded red accents, weathered vintage print finish, quiet old neighborhood mood",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an old man in a grey cardigan, half-length, on a textured sage green background"
-    }
-   },
-   "picture": "nostalgic-eastern-brush-realism.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -22465,38 +22269,6 @@
     }
    },
    "picture": "confident-pencil-hatching.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "sepia-charcoal-sweep",
-   "cat": "pixa-drawings",
-   "name": "Sepia Charcoal Sweep",
-   "style": "an expressive sepia charcoal and charcoal pencil drawing on lightly mottled cream paper with warm tan grain, broad loose diagonal sweeps made with the side of the charcoal leaving streaks of paper between them, fine looping lines and short tightly packed hatching that follow the forms, shadows built from dusty taupe through smoky sepia to near-black brown, some edges smudged into the paper and others sharpened with firm dark strokes",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "an old jazz musician in a flat cap playing a saxophone, half-length"
-    }
-   },
-   "picture": "sepia-charcoal-sweep.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -23786,39 +23558,6 @@
     }
    },
    "picture": "sharp-ink-wash-character-sketch.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "scratchy-grey-ink-grotesque",
-   "cat": "pixa-drawings",
-   "name": "Scratchy Grey Ink Grotesque",
-   "style": "a sketchy comic concept illustration, scratchy dark ink contours with grey marker washes, mostly greyscale in warm greys, slate and bone white with only small muted touches of rust and olive, angular brush shading, knobbly exaggerated grotesque faces, dry ironic mood",
-   "ground": "on a plain light warm-grey background",
-   "rev": 6,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a grumpy old wizard with a long white moustache, half-length, on a plain light warm-grey background"
-    }
-   },
-   "picture": "scratchy-grey-ink-grotesque.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -25776,38 +25515,6 @@
    }
   },
   {
-   "id": "gentle-apricot-gouache",
-   "cat": "pixa-storybook",
-   "name": "Gentle Apricot Gouache",
-   "style": "a gentle modern storybook painting in smooth matte gouache, simplified calm shapes with soft painted edges and no outlines, forms built from colour and soft shading, faces and fur fully painted, only a few fine lines in clothing folds, subtle warm paper grain, light creamy peach skin with a warm pink blush, soft orange and warm peach with muted slate green and cream, blushing tender quiet mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a young woman with short dark brown hair in a mustard knitted sweater with a sleepy smile, half-length, on a soft apricot-to-peach gradient background"
-    }
-   },
-   "picture": "gentle-apricot-gouache.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "quirky-red-and-teal-tale",
    "cat": "pixa-storybook",
    "name": "Quirky Red and Teal Tale",
@@ -26045,38 +25752,6 @@
     }
    },
    "picture": "teal-sky-brushy-storybook.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "golden-folk-bloom-gouache",
-   "cat": "pixa-storybook",
-   "name": "Golden Folk Bloom Gouache",
-   "style": "a whimsical folk gouache illustration, simplified flat shapes with fine brush lines and rich small botanical patterning, mustard gold and cream with coral red, sage teal and deep black, warm glowing light, abundant romantic mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a woman playing the accordion, half-length, in a dark flowering folk garden"
-    }
-   },
-   "picture": "golden-folk-bloom-gouache.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -29319,38 +28994,6 @@
     }
    },
    "picture": "crimson-and-gold-festive-cartoon.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "golden-afternoon-soft-anime",
-   "cat": "pixa-cartoon",
-   "name": "Golden Afternoon Soft Anime",
-   "style": "a soft painterly anime film look, fine brown contour lines with warm watercolor-like shading, honey beige, terracotta and fresh green with a pale blue hint, hazy golden afternoon sunlight, gentle countryside nostalgia",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a baker girl carrying a basket of bread in both arms, half-length, on a sunny country road"
-    }
-   },
-   "picture": "golden-afternoon-soft-anime.avif",
    "tested": {
     "ideogram-4.6": {
      "t2i": "works",
@@ -34971,38 +34614,6 @@
    }
   },
   {
-   "id": "quiet-green-minimal",
-   "cat": "pixa-flat-and-vector",
-   "name": "Quiet Green Minimal",
-   "style": "a quiet minimal illustration, small precise details, flat soft textured colour shapes with no outlines and no pen lines, deep forest green and grey green with a tiny accent of warm red, calm poetic mood",
-   "rev": 3,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a small monk climbing a long stone stairway to a little temple beside one tall pine tree, on a plain pale cream background"
-    }
-   },
-   "picture": "quiet-green-minimal.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "geometric-red-and-black",
    "cat": "pixa-flat-and-vector",
    "name": "Geometric Red and Black",
@@ -37801,38 +37412,6 @@
     },
     "ming-0.2": {
      "t2i": "weak",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
-   "id": "inlaid-wood-grain-mosaic",
-   "cat": "pixa-prints-and-crafts",
-   "name": "Inlaid Wood Grain Mosaic",
-   "style": "a rich stylized illustration made of layered flowing color areas with engraved wood grain lines, deep purple, honey gold, moss green and deep teal with dark brown, warm side light, earthy handcrafted mood",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a great horned owl with spread wings, the whole bird in view"
-    }
-   },
-   "picture": "inlaid-wood-grain-mosaic.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
      "date": "2026-12-17"
     },
     "krea2": {
