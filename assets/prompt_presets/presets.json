@@ -18811,38 +18811,6 @@
    }
   },
   {
-   "id": "rainbow-watercolor-whimsy",
-   "cat": "pixa-paintings",
-   "name": "Rainbow Watercolor Whimsy",
-   "style": "a whimsical richly painted watercolor illustration, crooked wonky shapes, dense saturated multicolored washes covering every shape, many small details, soft watercolor blooms, fine thin brown lines, white paper",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a curly-tailed chameleon on a twisting branch"
-    }
-   },
-   "picture": "rainbow-watercolor-whimsy.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "raw-mixed-media",
    "cat": "pixa-paintings",
    "name": "Raw Mixed Media",
@@ -19905,38 +19873,6 @@
    }
   },
   {
-   "id": "yellow-magenta-grunge-paint",
-   "cat": "pixa-paintings",
-   "name": "Yellow Magenta Grunge Paint",
-   "style": "a moody expressive painting, loose broad brush strokes, saturated golden yellow and hot magenta pink against deep black and dark brown, glowing yellow grounds, grainy worn texture, dramatic smoky atmosphere",
-   "rev": 2,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a skinny alley dog with one torn ear, whole body"
-    }
-   },
-   "picture": "yellow-magenta-grunge-paint.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "golden-sunset-romantic-oil",
    "cat": "pixa-paintings",
    "name": "Golden Sunset Romantic Oil",
@@ -20411,7 +20347,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a stilt walker with a little drum, full body"
+     "default": "a villager in a patterned tunic holding a single flower, standing on a dirt path, full body, small round hills and a little white house far away behind"
     }
    },
    "picture": "gold-and-red-naive-impasto.avif",
@@ -21119,38 +21055,6 @@
    }
   },
   {
-   "id": "orange-pink-jungle-gouache",
-   "cat": "pixa-paintings",
-   "name": "Orange Pink Jungle Gouache",
-   "style": "an exuberant modern gouache painting, big flat organic shapes with bold brush marks, leafy rhythms filling everything, blazing orange, hot pink and golden yellow with deep navy blue and black, joyful tropical energy",
-   "rev": 1,
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a woman in a long flowing dress dancing with a fan, full body"
-    }
-   },
-   "picture": "orange-pink-jungle-gouache.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-17"
-    }
-   }
-  },
-  {
    "id": "sage-grey-knife-portraiture",
    "cat": "pixa-paintings",
    "name": "Sage Grey Knife Portraiture",
@@ -21319,7 +21223,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman in a long coat with a small suitcase, full body"
+     "default": "a lone tree with mountains behind it in the fog"
     }
    },
    "picture": "deep-blue-solitude-painting.avif",
@@ -21864,12 +21768,12 @@
    "id": "blue-concept-sketch",
    "cat": "pixa-drawings",
    "name": "Blue Concept Sketch",
-   "style": "a loose concept sketch, light thin blue pencil lines with quick construction strokes, flat light teal marker shading in one color, airy and unfinished, white paper",
-   "rev": 2,
+   "style": "a whimsical fantasy concept sketch, confident dark teal blue ink lines over light construction pencil, quick hatching and small quirky details, two flat tones of soft teal and pale aqua marker shading, airy and unfinished, white paper",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a funny little steam train with a big smokestack"
+     "default": "a whimsical fantasy steam train with a crooked smokestack and round windows"
     }
    },
    "picture": "blue-concept-sketch.avif",
@@ -22216,8 +22120,8 @@
    "id": "sepia-line-fantasy",
    "cat": "pixa-drawings",
    "name": "Sepia Line Fantasy",
-   "style": "a light loose pencil sketch in thin faint reddish brown lines, delicate unfinished construction strokes, a few flat pale beige grey shadow shapes, only sepia tones, lots of empty white paper",
-   "rev": 2,
+   "style": "a clean fantasy character sketch in crisp flowing dark reddish brown lines that taper from hairline to bold, a few flat shadow shapes in rust brown and warm taupe, broad light gray-beige fills and pale ivory light shading, near-white paper with lots of empty space",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22239,7 +22143,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -22381,7 +22285,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a big scorpion with a curled tail, seen from above, the whole scorpion in view with black space around it"
+     "default": "a big scorpion with a curled tail standing on cracked dry earth, a pale full moon behind it"
     }
    },
    "picture": "dark-engraved-ink.avif",
@@ -22408,8 +22312,8 @@
    "id": "gunmetal-illustration",
    "cat": "pixa-drawings",
    "name": "Gunmetal Illustration",
-   "style": "a sleek stylized illustration with the whole subject made of smooth polished gunmetal, sharply sculpted flowing edges, strong silver highlights, black to silver tones only, white background",
-   "rev": 1,
+   "style": "a sleek stylized emblem illustration in polished dark blued steel, sharply sculpted flowing curves, fine engraved line detail, deep navy blue to steel blue and silver tones with crisp white highlights, white background",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -22431,7 +22335,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -22504,8 +22408,8 @@
    "id": "sepia-charcoal-sweep",
    "cat": "pixa-drawings",
    "name": "Sepia Charcoal Sweep",
-   "style": "an expressive sepia charcoal drawing, sweeping dark diagonal strokes, loose flowing contour lines, strong light and shadow, warm aged paper",
-   "rev": 1,
+   "style": "an expressive sepia charcoal and charcoal pencil drawing on lightly mottled cream paper with warm tan grain, broad loose diagonal sweeps made with the side of the charcoal leaving streaks of paper between them, fine looping lines and short tightly packed hatching that follow the forms, shadows built from dusty taupe through smoky sepia to near-black brown, some edges smudged into the paper and others sharpened with firm dark strokes",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
