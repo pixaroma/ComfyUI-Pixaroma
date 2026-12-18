@@ -4264,13 +4264,13 @@
    "id": "soft-retro-caricature",
    "cat": "painting",
    "name": "Soft Retro Caricature",
-   "style": "a soft caricature painting, a large head with a giant toothy grin and narrowed eyes, smooth airbrushed shading on the face, the whole figure finished in soft colour with thin loose sketch lines, muted grey blue, cream and peach, cheeky funny mood",
+   "style": "a soft cartoon caricature painting, a huge head turned in three-quarter view with a giant toothy grin and stylised narrowed eyes with long lashes, smooth airbrushed gradient shading on the skin, rough brushy hair that fades out into the background, the whole figure finished in soft colour with thin loose sketch lines, muted grey blue, cream and peach, cheeky funny mood",
    "ground": "on a softly painted grey textured background",
-   "rev": 6,
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful woman with long white hair and a giant toothy grin, head and shoulders, on a softly painted grey textured background"
+     "default": "a cheerful woman with long white hair and a giant toothy grin, head and shoulders in three-quarter view, on a softly painted grey blue background"
     }
    },
    "text": {
@@ -9295,12 +9295,12 @@
    "id": "sharp-ink-wash-character-sketch",
    "cat": "drawing",
    "name": "Sharp Ink Wash Character Sketch",
-   "style": "a dynamic character design sketch, bold crisp solid black ink shapes with sharp angular edges, a few loose lines and transparent grey washes, black, cool grey and off-white with a rare ochre accent, stylish dramatic mood",
-   "rev": 2,
+   "style": "a playful dynamic character design painting made almost entirely of bold black brush masses and a few flat grey ink washes, sharp angular brush-cut edges, almost no lines, strong silhouettes on clean white paper, black, cool grey and off-white with a rare ochre accent, stylish witty mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a thief in a long cloak, full body, on white paper"
+     "default": "a sly cartoon thief in a long cloak and a hat, full body, on clean white paper"
     }
    },
    "picture": "sharp-ink-wash-character-sketch.avif",
@@ -15410,12 +15410,12 @@
    "id": "vermilion-retro-surf-ink",
    "cat": "printmaking",
    "name": "Vermilion Retro Surf Ink",
-   "style": "a bold retro graphic print, detailed black ink hatching over flat vermilion orange red and warm cream, crisp high contrast, light halftone grain, energetic 1970s summer mood",
-   "rev": 3,
+   "style": "a bold retro graphic print, detailed dark green-black ink hatching over vermilion orange red and lots of warm cream, soft orange gradients on the skin, crisp high contrast, light halftone grain, energetic 1970s summer mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a surfer girl in a long-sleeved wetsuit holding her board under her right arm, half-length, in front of a big setting sun with rays over the sea, a big sun with rays and a scene behind"
+     "default": "a surfer girl in a full-length long-sleeved dark wetsuit with red side panels that covers her from neck to ankles, holding one surfboard upright beside her, half-length, in front of a big setting sun with rays over the sea"
     }
    },
    "picture": "vermilion-retro-surf-ink.avif",
@@ -25331,9 +25331,9 @@
    "id": "dry-brush-retro-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Dry Brush Retro Cartoon",
-   "style": "a lively retro cartoon illustration with flat shapes, streaky dry brush texture and thin loose ink details, deep crimson and plum against faded blue and cream yellow, bouncy mischievous mood",
+   "style": "a lively retro cartoon illustration with flat shapes, streaky dry brush texture and thin loose ink details, warm peach pink skin with rough red dry-brush blush on the cheeks and a small peach nose, deep crimson and plum against faded blue and cream yellow, bouncy mischievous mood",
    "ground": "on a clean white background",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -28300,12 +28300,12 @@
    "id": "toxic-green-teal-game-painting",
    "cat": "games-and-pixel",
    "name": "Toxic Green Teal Game Painting",
-   "style": "a painterly fantasy game illustration, chunky confident brushwork, acid green glow against deep teal and navy, golden yellow highlights, strong cool rim light, misty turquoise air, fierce heroic mood",
-   "rev": 2,
+   "style": "a painterly fantasy game illustration, chunky confident brushwork, acid green glow against deep teal and navy, heavy warm gold armour spikes and trim, warm orange lantern light in a few places, golden yellow highlights, strong cool rim light, misty turquoise air, fierce heroic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a goblin blacksmith lifting a heavy hammer, half-length"
+     "default": "a goblin blacksmith in a dynamic three-quarter action pose swinging a heavy hammer overhead, gold-trimmed armour, half-length"
     }
    },
    "text": {
@@ -34446,12 +34446,12 @@
    "id": "wild-ink-watercolor-adventure",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Wild Ink Watercolor Adventure",
-   "style": "an energetic fantasy ink and watercolor painting, splashed black ink with loose transparent washes and dry brush, earthy umber, moss green and cobalt blue with rusty red accents, bright windy daylight, rugged pirate adventure mood",
-   "rev": 1,
+   "style": "an energetic fantasy ink and watercolor painting, confident loose black ink drawing with ink splatter, transparent washes and dry brush, white paper showing through, earthy umber, moss green and cobalt blue sky washes with rusty orange accents, bright windy daylight, rugged wild mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old sea captain with a telescope, half-length"
+     "default": "a gnarled twisted old tree on rocks beside a crooked stone tower with smoke, under a windy cobalt sky with white clouds"
     }
    },
    "picture": "wild-ink-watercolor-adventure.avif",
@@ -34607,12 +34607,12 @@
    "id": "noble-creature-oil-portrait",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Noble Creature Oil Portrait",
-   "style": "a richly detailed fantasy oil painting with fine leathery texture, deep russet, umber and charcoal with muted gold glints, classical side light, dignified old world mood",
-   "rev": 4,
+   "style": "a richly detailed fantasy oil painting with fine leathery texture, deep russet, umber and charcoal with warm ochre light and muted gold glints, classical side light, dignified old world mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a noble tortoise captain in a brocade coat, with loose scumbled grey brown surroundings"
+     "default": "an anthropomorphic tortoise captain dressed like a person in a gold brocade coat, a chest-up bust portrait with no hands in view, with loose scumbled ochre and grey brown surroundings"
     }
    },
    "picture": "noble-creature-oil-portrait.avif",
@@ -34677,13 +34677,13 @@
    "id": "azure-warpaint-fantasy-art",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Azure Warpaint Fantasy Art",
-   "style": "a highly detailed fantasy concept painting of a creature portrait, smooth airbrushed painted volumes with sharp individual hair strokes and no outlines, vivid azure blue and emerald green skin with burnt orange and bronze accents, ornate beads and metal rings, sharp crisp highlights, fierce proud mood",
+   "style": "a highly detailed fantasy concept painting of a creature portrait, smooth airbrushed painted volumes with sharp individual hair strokes and no outlines, light turquoise azure skin with nuanced colour shifts, bold white and cream warpaint bands, red-orange inner ears, emerald green hair, burnt orange and bronze accents, ornate beads and metal rings, sharp crisp highlights, fierce proud mood",
    "ground": "on a plain warm cream background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fierce blue-skinned troll warrior with tusks and braided green hair, head and shoulders, on a plain warm cream background, isolated on a plain warm cream background"
+     "default": "a fierce troll warrior with tusks and braided green hair, head and shoulders, the whole head with space around it, on a plain white background"
     }
    },
    "picture": "azure-warpaint-fantasy-art.avif",
