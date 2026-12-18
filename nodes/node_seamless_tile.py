@@ -6,6 +6,10 @@ the normal KSampler and the normal VAE Decode. The math is in _seamless_helpers;
 - Krea 2, Z-Image, FLUX.2 Klein, FLUX 3 Klein (transformers): for each model call, the position code is swapped for a "torus" one (every
   height / width frequency makes a whole number of turns per tile), so the last column is the first column's
   neighbour. Nothing is added to the weights, nothing is downloaded, the speed is the same.
+- Z-Image on ComfyUI 0.49+: ComfyUI's own seamless wrap (`seamless_tiling`) is used instead of ours. Z-Image puts its
+  text at position 0 of the picture grid, so with our torus the tile's first row and column of tokens came out a
+  little brighter or darker: a faint cross at the join on flat materials (measured 2026-12-18, seamless.md top).
+  ComfyUI's wrap moves the text with every block of the picture, so no row is special.
 - SDXL / SD 1.5 (UNets): the model's convolutions wrap around the edges during each call.
 - The VAE: a light copy whose decode wraps its convolutions around the edges. If ComfyUI has to decode in tiles
   (low memory), the latent is wrapped around by a margin first and cut back after: very close, not exact.
@@ -14,6 +18,7 @@ Everything is put on a CLONE of the model and a COPY of the VAE, for the length 
 `finally`; the model and VAE other nodes use are untouched.
 """
 import copy
+import importlib
 import logging
 
 import torch
@@ -36,6 +41,9 @@ VAE_FACTOR = 8   # px per latent px when the model does not say (Krea 2, Z-Image
 # image_last = snap only the picture's tokens, the LAST in the sequence, for a model that puts its text on the height
 # and width axes too (no family uses it now: Qwen Image 2.1 joined with it but lost its big motifs, seamless.md #17e).
 # FLUX.2 / FLUX 3 decode with the FLUX.2 VAE, whose fused fast path WrapPadding switches off (seamless.md #17e).
+# core_wrap = the model module that, from ComfyUI 0.49, reads transformer_options["seamless_tiling"] itself: when it
+# does, that family uses ComfyUI's wrap instead of our torus (our VAE copy stays). Only Z-Image so far: there ours left
+# a faint cross on flat materials and core's looked better (seamless.md top); Krea 2 / FLUX 3 tie and ours is faster.
 _ROPE_FAMILIES = {
     ("comfy.ldm.krea2.model", "SingleStreamDiT"):
         dict(label="Krea 2", attr="pe_embedder", patch="patch", min_turns=0.5),
@@ -43,7 +51,7 @@ _ROPE_FAMILIES = {
     # image_model "ming_image"): untested, so only Z-Image's exact code is taken (seamless.md #20)
     ("comfy.ldm.lumina.model", "NextDiT"):
         dict(label="Z-Image", attr="rope_embedder", patch="patch_size", min_turns=1.0,
-             axes_dim=[32, 48, 48], theta=256.0, skip_models=("ming_image",)),
+             axes_dim=[32, 48, 48], theta=256.0, skip_models=("ming_image",), core_wrap="comfy.ldm.lumina.model"),
     ("comfy.ldm.flux.model", "Flux"):
         dict(label="FLUX.2", attr="pe_embedder", patch="patch_size", min_turns=0.5, axes=4),
     ("comfy.ldm.flux3.model", "Flux3"):
@@ -147,6 +155,34 @@ def make_rope_wrapper(attr, patch, wrap_h, wrap_w, label, min_turns=0.5, factor=
     return seamless_rope_wrapper
 
 
+def core_wrap_ready(module_name):
+    """True when this ComfyUI wraps the model itself (0.49+): the model module uses core's torus layout and the
+    attention knows how to run it. False on an older ComfyUI (or anything unexpected): then our own torus is used."""
+    try:
+        model_mod = importlib.import_module(module_name)
+        attn_mod = importlib.import_module("comfy.ldm.modules.attention")
+    except Exception:
+        return False
+    return hasattr(model_mod, "torus_layout") and hasattr(attn_mod, "torus_joint_attention")
+
+
+def make_core_wrap_wrapper(patch, wrap_h, wrap_w, label, factor=VAE_FACTOR):
+    """ComfyUI's own wrap does the work (transformer_options["seamless_tiling"]); this only checks the size and that it
+    really ran: core skips it silently for a case it does not handle (an edit model's reference pictures, a video
+    latent), and a silent no-op is the one thing this node must never be."""
+    def seamless_core_wrap_check(executor, *args, **kwargs):
+        x = args[0] if args else kwargs.get("x")
+        _check_size(x, patch, wrap_h, wrap_w, label, factor)
+        out = executor(*args, **kwargs)
+        to = kwargs.get("transformer_options")
+        if not (isinstance(to, dict) and to.get("torus")):
+            raise RuntimeError(f"Seamless Tile: ComfyUI's own wrap did not run for this {label} call (text to "
+                               "picture only; ComfyUI may have changed), so the picture would not join. Please "
+                               "report it.")
+        return out
+    return seamless_core_wrap_check
+
+
 def make_conv_wrapper(multiple, wrap_h, wrap_w, label):
     def seamless_conv_wrapper(executor, *args, **kwargs):
         x = args[0] if args else kwargs.get("x")
@@ -245,7 +281,9 @@ class SeamlessTilePixaroma:
         "Makes the picture repeat with no edge: it joins on all four sides, every time, not only on a lucky seed. "
         "Put it between the model and VAE loaders and the sampler, then use the normal KSampler and the normal VAE "
         "Decode with the model and VAE that come out of it. Works with Krea 2, Z-Image, FLUX.2 Klein, FLUX 3 Klein, "
-        "SDXL and SD 1.5, text to picture. Same speed, nothing downloaded, the loaded models are not changed. The "
+        "SDXL and SD 1.5, text to picture. On ComfyUI 0.49 or newer, Z-Image uses ComfyUI's own seamless wrap (no "
+        "faint cross on flat materials, about half a second slower). Nothing downloaded, the loaded models are not "
+        "changed. The "
         "size must be a multiple of 16 px (32 px for SDXL, 64 px for SD 1.5). Licences: Krea 2 is free for "
         "companies under US$1M a year, Z-Image is Apache-2.0, the FLUX models have their own. The idea of snapping "
         "the position code follows the SpheRoPE paper (Hirschorn et al., 2026); the code is our own."
@@ -294,8 +332,11 @@ class SeamlessTilePixaroma:
             patched.remove_wrappers_with_key(pe.WrappersMP.DIFFUSION_MODEL, WRAPPER_KEY)
         to = patched.model_options.setdefault("transformer_options", {})
         to.get("wrappers", {}).get(pe.WrappersMP.DIFFUSION_MODEL, {}).pop(WRAPPER_KEY, None)
-        if kind == "rope":
-            entry = _family(model.get_model_object("diffusion_model"), _image_model(model))
+        entry = _family(model.get_model_object("diffusion_model"), _image_model(model)) if kind == "rope" else None
+        if entry and entry.get("core_wrap") and core_wrap_ready(entry["core_wrap"]):
+            to["seamless_tiling"] = (wrap_h, wrap_w)      # core's order: (tile_y, tile_x)
+            wrapper = make_core_wrap_wrapper(unit, wrap_h, wrap_w, label, px_per_latent(model))
+        elif kind == "rope":
             wrapper = make_rope_wrapper(attr, unit, wrap_h, wrap_w, label, entry["min_turns"], px_per_latent(model),
                                         entry.get("pos_scale"), entry.get("image_last", False))
         else:

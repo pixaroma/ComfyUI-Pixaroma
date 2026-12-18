@@ -2222,7 +2222,7 @@ const HELP = {
     sections: [
       {
         heading: "What it does",
-        body: "A seamless pattern or texture has to join on all four sides: its right edge continues into its left edge, its bottom edge into its top edge. Newer models never learned that, so you only get it on a lucky seed.\n\nThis node changes the model and the VAE so the picture they make has no edge at all. It joins on every seed, with any prompt. Same speed, nothing downloaded, and the loaded models are not changed: it works on a copy inside the run.",
+        body: "A seamless pattern or texture has to join on all four sides: its right edge continues into its left edge, its bottom edge into its top edge. Newer models never learned that, so you only get it on a lucky seed.\n\nThis node changes the model and the VAE so the picture they make has no edge at all. It joins on every seed, with any prompt. Nothing downloaded, and the loaded models are not changed: it works on a copy inside the run.\n\nOn ComfyUI 0.49 or newer, Z-Image uses ComfyUI's own seamless wrap instead of ours, about half a second slower per picture. Ours left a faint cross where the tiles meet on flat materials like plain fabric; ComfyUI's does not. The other models keep ours, which is as good there and faster.",
       },
       {
         heading: "Where it goes",
