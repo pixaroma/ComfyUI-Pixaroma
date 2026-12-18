@@ -25283,8 +25283,8 @@
    "id": "teal-and-vermilion-film-light",
    "cat": "animation-and-cartoons",
    "name": "Teal and Vermilion Film Light",
-   "style": "a painterly 2D animated film illustration, cute stylised characters with big expressive eyes and soft rounded shapes, visible paint grain, crisp clear daylight, deep teal dominant with small warm vermilion accents, cheerful cinematic mood",
-   "rev": 2,
+   "style": "a painterly 2D animated film illustration, playfully simplified soft rounded shapes, visible paint grain, crisp clear daylight, deep teal dominant with small warm vermilion accents, cheerful cinematic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25704,8 +25704,8 @@
    "id": "cartoon-portrait-painting",
    "cat": "animation-and-cartoons",
    "name": "Cartoon Portrait Painting",
-   "style": "a smooth digital caricature painting, wildly exaggerated cartoon proportions with a huge head, big ears and squashed features, every shape modelled only by soft painted colour and light, no lines at all, smooth digital brush shading, bright clean colors, soft warm light",
-   "rev": 3,
+   "style": "a smooth digital caricature painting, playfully exaggerated chunky rounded shapes with a humorous squashed look, every shape modelled only by soft painted colour and light, no lines at all, smooth digital brush shading, bright clean colors, soft warm light",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
