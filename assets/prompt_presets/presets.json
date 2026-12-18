@@ -29516,39 +29516,6 @@
    }
   },
   {
-   "id": "enamel-badge",
-   "cat": "graphic-design-and-posters",
-   "name": "Enamel Badge",
-   "style": "a studio product photo of a hard enamel pin, thick raised gold metal outlines, glossy flat colored enamel sections, rich saturated colors, a small soft shadow under the metal",
-   "rev": 4,
-   "picture": "enamel-badge.avif",
-   "tested": {
-    "ideogram-4.6": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "flux2-klein": {
-     "t2i": "works",
-     "edit": "works",
-     "date": "2026-12-15"
-    },
-    "ming-0.2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    },
-    "krea2": {
-     "t2i": "works",
-     "date": "2026-12-15"
-    }
-   },
-   "fields": {
-    "subject": {
-     "label": "Subject",
-     "default": "a wolf's head, from the front, on a soft blurred colored backdrop"
-    }
-   }
-  },
-  {
    "id": "clashing-neon-grain",
    "cat": "graphic-design-and-posters",
    "name": "Clashing Neon Grain",
