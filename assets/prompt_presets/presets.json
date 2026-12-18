@@ -11804,8 +11804,8 @@
    "id": "sage-antique-storybook",
    "cat": "illustration",
    "name": "Sage Antique Storybook",
-   "style": "a nostalgic fairy tale painting, stylized animated film character design, caricature proportions with an oversized head and large soft eyes, soft grainy brush texture, gentle detailed shading, deep teal, muted sage green and warm ochre with antique cream, misty vintage light",
-   "rev": 3,
+   "style": "a nostalgic fairy tale painting of the subject alone in a stylized animated film manner, softly simplified shapes, soft grainy brush texture, gentle detailed shading, deep teal, muted sage green and warm ochre with antique cream, misty vintage light",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -12326,9 +12326,9 @@
    "id": "scratched-folk-collage-tale",
    "cat": "illustration",
    "name": "Scratched Folk Collage Tale",
-   "style": "a whimsical naive folk collage illustration, flat textured colour-block shapes like cut painted paper, a scratched weathered surface texture, elongated faces with a long nose and big round staring eyes, soft round cheek marks, rich muted teal, blue-grey, mustard ochre, burnt orange and aged cream, odd warm humor",
+   "style": "a whimsical naive folk collage illustration of the subject alone, flat textured colour-block shapes like cut painted paper, a scratched weathered surface texture, elongated simplified shapes, rich muted teal, blue-grey, mustard ochre, burnt orange and aged cream, odd warm humor",
    "ground": "on a weathered blue-grey background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -12520,8 +12520,8 @@
    "id": "chunky-crayon-orange-grove",
    "cat": "illustration",
    "name": "Chunky Crayon Orange Grove",
-   "style": "a mid-century children's picture book illustration, textured flat gouache shapes with waxy crayon grain, detailed simple forms, stylized proportions with big eyes, vivid orange red, leafy green and golden yellow with charcoal and cream, lively tender mood",
-   "rev": 3,
+   "style": "a mid-century children's picture book illustration of the subject alone, textured flat gouache shapes with waxy crayon grain, detailed simple forms, stylized chunky proportions, vivid orange red, leafy green and golden yellow with charcoal and cream, lively tender mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -12937,9 +12937,9 @@
    "id": "wooly-grey-pencil-storybook",
    "cat": "illustration",
    "name": "Wooly Grey Pencil Storybook",
-   "style": "a whimsical storybook illustration in soft coloured pencil, fine pencil strokes building fluffy woolly textures, no black outlines, soft grainy shading, cute faces with big dark round eyes and rosy cheeks, pale aqua and dusty blue with stone grey, warm peach skin and small red, orange and green accents, shy tender humor",
+   "style": "a whimsical storybook illustration of the subject alone in soft coloured pencil, fine fuzzy pencil strokes with soft grainy shading, no black outlines, pale aqua and dusty blue with stone grey, warm peach and small red, orange and green accents, shy tender humor",
    "ground": "on a pale aqua background with small wildflowers",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -13293,8 +13293,8 @@
    "id": "deep-teal-fairytale-cartoon",
    "cat": "illustration",
    "name": "Deep Teal Fairytale Cartoon",
-   "style": "a richly painted stylized animated film storybook illustration, smooth gouache-like painting with fine texture and no dark outlines, cute characters with huge round glossy eyes, big heads and small features, deep teal and blue green with glowing warm amber light and muted coral accents, wistful enchanted evening mood",
-   "rev": 4,
+   "style": "a richly painted stylized animated film storybook illustration of the subject alone, smooth gouache-like painting with fine texture and no dark outlines, softly simplified shapes, deep teal and blue green with glowing warm amber light and muted coral accents, wistful enchanted evening mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -13357,8 +13357,8 @@
    "id": "dusty-blue-fairytale-pencil",
    "cat": "illustration",
    "name": "Dusty Blue Fairytale Pencil",
-   "style": "a fairytale storybook illustration in fine coloured pencil over smooth gouache, soft blended surfaces with delicate pencil detail and no visible brush strokes, gentle faces with big clear eyes, deep dusty blue and teal throughout with warm brown, muted gold and glowing peach candle light, nostalgic tender bedtime mood",
-   "rev": 3,
+   "style": "a fairytale storybook illustration in fine coloured pencil over smooth gouache, soft blended surfaces with delicate pencil detail and no visible brush strokes, deep dusty blue and teal throughout with warm brown, muted gold and a glowing warm peach light, nostalgic tender bedtime mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -13421,8 +13421,8 @@
    "id": "golden-classroom-storybook",
    "cat": "illustration",
    "name": "Golden Classroom Storybook",
-   "style": "a textured digital painting in the whimsical stylized animated film cartoon manner, slim elongated figures, dry brush grain, warm ochre, chocolate brown and muted teal, slanting golden light, gentle nostalgic mood",
-   "rev": 2,
+   "style": "a textured digital painting of the subject alone in the whimsical stylized animated film cartoon manner, gently stretched proportions, dry brush grain, warm ochre, chocolate brown and muted teal, slanting golden light, gentle nostalgic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23006,8 +23006,8 @@
    "id": "warm-retro-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Warm Retro Cartoon",
-   "style": "a mid-century retro cartoon illustration, flat-shape digital painting, long stylised faces, no outlines and no glow around the figure, shapes defined by colour and soft gradient shading, warm mustard and rust orange figures against cool grey-teal settings, cozy nostalgic mood",
-   "rev": 3,
+   "style": "a mid-century retro cartoon illustration of the subject alone, flat-shape digital painting, simplified elongated geometry, no outlines and no glow around the subject, shapes defined by colour and soft gradient shading, warm mustard and rust orange on the subject against cool grey-teal settings, cozy nostalgic mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23232,9 +23232,9 @@
    "id": "neon-glow-toon",
    "cat": "animation-and-cartoons",
    "name": "Neon Glow Toon",
-   "style": "a smooth glossy stylized 3D-like character illustration, polished airbrushed rendering with no visible brush strokes, elongated slender limbs, big flowing hair shapes, large expressive eyes, natural pale peach skin, glowing hot pink and violet rim light against deep purple shadows",
+   "style": "a smooth glossy stylized 3D-like illustration of the subject alone, polished airbrushed rendering with no visible brush strokes, sleek slender stylised forms, natural pale peach tones, glowing hot pink and violet rim light against deep purple shadows",
    "ground": "on a pure black background",
-   "rev": 6,
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23298,9 +23298,9 @@
    "id": "weathered-comic-grotesque",
    "cat": "animation-and-cartoons",
    "name": "Weathered Comic Grotesque",
-   "style": "a smooth painted character design illustration, soft flat color blocks with fine thin lines, lanky elongated grotesque proportions, fully clothed in worn patched layers, chipped paint texture, bone cream, dusty blue and coral red, soft cast shadows",
+   "style": "a smooth painted illustration of the subject alone in a quirky weathered comic manner, soft flat color blocks with fine thin lines, slightly stretched angular proportions, worn patched surfaces, chipped paint texture, bone cream, dusty blue and coral red, soft cast shadows",
    "ground": "on a plain pale cream background",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24220,9 +24220,9 @@
    "id": "rust-and-olive-textured-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Rust and Olive Textured Cartoon",
-   "style": "a quirky mid-century textured cartoon illustration, flat simple shapes painted in grainy matte gouache with dry speckled texture, no outlines and no carved lines, characters with huge round cute eyes and tiny features, deep rust red, olive green and mustard with chocolate brown and cream, funny expressive autumn mood",
+   "style": "a quirky mid-century textured cartoon illustration of the subject alone, flat simple chunky rounded shapes painted in grainy matte gouache with dry speckled texture, no outlines and no carved lines, deep rust red, olive green and mustard with chocolate brown and cream, funny expressive autumn mood",
    "ground": "on a rust red background with simple autumn trees",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24863,9 +24863,9 @@
    "id": "red-orange-sweet-film-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Red Orange Sweet Film Cartoon",
-   "style": "a charming polished animated film illustration, soft painterly 3D-like rendering with no outlines, big glossy expressive eyes and cute exaggerated faces, fine realistic detail in hair and fur, natural colours with vivid red orange accents in clothes and objects, warm cream, soft sky blue and fresh green, gentle bright sunlight, clean light backgrounds, tender humorous mood",
+   "style": "a charming polished animated film illustration of the subject alone, soft painterly 3D-like rendering with no outlines, gently rounded appealing shapes, fine realistic detail, natural colours with vivid red orange accents, warm cream, soft sky blue and fresh green, gentle bright sunlight, clean light backgrounds, tender humorous mood",
    "ground": "on a clean pale cream background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
