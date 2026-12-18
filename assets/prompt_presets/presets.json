@@ -15058,12 +15058,12 @@
    "id": "slate-and-amber-woodland-lino",
    "cat": "printmaking",
    "name": "Slate and Amber Woodland Lino",
-   "style": "a lively illustration with linocut texture, carved marks and bold black shapes, layered grainy color, slate blue grey, golden amber and soft terracotta with pale cream lights, earthy autumn countryside mood",
-   "rev": 1,
+   "style": "a lively illustration with linocut texture, carved marks and bold black shapes, layered flat colour with soft printed grain, golden amber yellow, slate blue, muted teal green and soft terracotta with pale cream lights, earthy autumn countryside mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a red kite bird with wings spread, the whole bird in view"
+     "default": "a red kite bird with wings spread flying over autumn fields, the whole bird in view, a pale cream sky with soft clouds and golden hills below"
     }
    },
    "picture": "slate-and-amber-woodland-lino.avif",
@@ -15159,7 +15159,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a patterned camel among dense flowers and trees filling the picture, the whole animal in view, with dense ornament filling the whole picture edge to edge"
+     "default": "a patterned camel with exactly four legs, standing in side view among dense flowers and trees filling the picture, the whole animal in view, with dense ornament filling the whole picture edge to edge"
     }
    },
    "picture": "teal-and-orange-folk-ornament.avif",
@@ -15314,12 +15314,12 @@
    "id": "deadpan-black-dot-cartoon",
    "cat": "printmaking",
    "name": "Deadpan Black Dot Cartoon",
-   "style": "a deadpan retro cartoon print, solid black shapes with even thin lines and halftone dot shading, a thin black frame around the picture, black and warm beige with tiny touches of yellow and red, dry quiet humor",
-   "rev": 3,
+   "style": "a deadpan retro cartoon print, solid black shapes with even thin lines and a little halftone dot shading, a thin black frame around the picture, black and warm beige with small flat touches of sage green, pink, yellow and red, dry quiet humor",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a very long cat stretched out on a garden wall, the whole animal in view, in a small framed scene with a dotted sky, with patterned backgrounds with dots and checks"
+     "default": "a very long cat stretched out on a garden wall, the whole animal in view, a simple garden behind with one green bush, a few red flowers and a small sun"
     }
    },
    "picture": "deadpan-black-dot-cartoon.avif",
@@ -15378,8 +15378,8 @@
    "id": "marigold-and-black-print",
    "cat": "printmaking",
    "name": "Marigold and Black Print",
-   "style": "a bold two-color retro illustration, dense black scratchy hatching and solid shadows over glowing golden yellow with small cream highlights, rough worn grain, moody vintage concert mood",
-   "rev": 1,
+   "style": "a bold retro illustration, dense black scratchy hatching and solid shadows over warm marigold orange-yellow, soft cream and warm grey tones, rough worn grain, moody vintage concert mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33806,8 +33806,8 @@
    "id": "opulent-dark-palace",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Opulent Dark Palace",
-   "style": "a richly detailed dark digital illustration, realistic fine rendering, surfaces glinting with delicate aged gold detail, deep charcoal black and dark bronze with muted coral red accents, soft dramatic light, solemn luxurious mood",
-   "rev": 1,
+   "style": "a richly detailed dark digital illustration, realistic fine rendering, surfaces glinting with delicate aged gold detail, deep charcoal black and dark bronze with vivid warm amber, glowing gold and coral red accents, warm dramatic candle light with strong contrast, solemn luxurious mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33838,8 +33838,8 @@
    "id": "sea-green-fine-ink",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Sea Green Fine Ink",
-   "style": "a refined science fiction style ink illustration, very fine precise contour lines and delicate hatching, flat muted colors with soft gradients, sea green, aqua and pale lime with small rusty orange accents, quiet mysterious atmosphere",
-   "rev": 1,
+   "style": "a refined science fiction style ink illustration, very fine precise contour lines and delicate hatching, flat muted colors with soft gradients, sea green, aqua and pale lime with warm peach skin, rusty orange details and warm cream lights, quiet mysterious atmosphere",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34158,12 +34158,12 @@
    "id": "smoky-graphite-graphic-novel",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Smoky Graphite Graphic Novel",
-   "style": "a dark elegant graphic novel illustration, fine ink lines with soft painterly shading, charcoal and smoky grey tones with pale cool highlights and faint warm skin color, dim moody light, quiet tense atmosphere",
-   "rev": 1,
+   "style": "a dark elegant graphic novel illustration, fine ink lines with soft painterly shading, charcoal and smoky grey tones with pale cool highlights, warm natural skin colour and a warm amber light falling on the subject, dim moody light, quiet tense atmosphere",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a black panther lying on a rock, the whole animal in view"
+     "default": "a woman with long pale blonde hair holding a cup of tea, half-length"
     }
    },
    "picture": "smoky-graphite-graphic-novel.avif",
