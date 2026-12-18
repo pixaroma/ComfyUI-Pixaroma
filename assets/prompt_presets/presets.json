@@ -4371,13 +4371,13 @@
    "id": "gritty-caricature-painting",
    "cat": "painting",
    "name": "Gritty Caricature Painting",
-   "style": "a gritty caricature painting with strongly exaggerated comic shapes, smooth digital paint with no ink lines and no splatter, rough detailed texture, visible brush strokes, strong warm ochre and brown colors",
+   "style": "a highly rendered digital caricature painting with strongly exaggerated comic shapes and a fierce expression, smooth detailed modelling of the face with fine wrinkles and deep values, no ink lines, natural ruddy pink and warm red skin tones, rough unfinished dry brush edges only on hair and clothes fading into the white paper, mustard yellow and dark brown accents",
    "ground": "against a warm brown painted backdrop",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a furious chef with a tiny tall chef hat, a gigantic hooked nose, a huge jutting chin and a big curled moustache, head and shoulders"
+     "default": "a furious chef with a tiny tall chef hat, a gigantic hooked nose, a huge jutting chin and a big curled moustache, head and shoulders, on plain white paper"
     }
    },
    "text": {
@@ -9681,12 +9681,12 @@
    "id": "sepia-pencil-caricature",
    "cat": "drawing",
    "name": "Sepia Pencil Caricature",
-   "style": "an expressive caricature drawing in sepia pencil and charcoal, strongly exaggerated features with a huge nose, deep wrinkles and a small chin, loose sketchy hatching, warm brown tones on strong orange-tan toned paper",
-   "rev": 3,
+   "style": "an expressive caricature drawing in soft graphite pencil, strongly exaggerated features, fine soft hatching and blended tones, no ink and no outlines, monochrome warm sepia brown on ochre toned paper, light from the upper left with deep soft shadows, wry character mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a caricature of a cheeky old professor with wild hair and tiny glasses, head and shoulders"
+     "default": "a caricature of a grumpy old professor with wild hair, a long beard and tiny glasses, head and shoulders, in three-quarter view turned to the side, on plain ochre paper"
     }
    },
    "picture": "sepia-pencil-caricature.avif",
