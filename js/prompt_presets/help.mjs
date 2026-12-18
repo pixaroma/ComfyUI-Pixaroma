@@ -98,6 +98,11 @@ export const PROMPT_PRESETS_HELP = {
         + "not tested, so try a few.\n\n"
         + "Random and All change the first style and keep the second. The name output gives both names, like "
         + "Linocut + Synthwave.\n\n"
+        + "The dice button on the Mix with row makes the second style random too: every Run picks a new one from "
+        + "the category of the second style you picked (pick a style of another category to draw from there). The "
+        + "row then says Random from Painting, and the text under the picture says which style is fixed and which "
+        + "is random. With All on, every preset gets its own random second style. Click the dice again to keep the "
+        + "last one.\n\n"
         + "Mixing works in Text to image, with the styles. Edit prompts, and a preset of your own that has its own "
         + "sentence, cannot be mixed: the button is then grey and says why. A second style that cannot be used "
         + "right now stays on the node, marked (not used).",

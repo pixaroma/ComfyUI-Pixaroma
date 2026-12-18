@@ -58,6 +58,8 @@ const FACE_CSS = `
   user-select:none;font:inherit;white-space:nowrap}
 .pix-presets-btn:hover{border-color:${A};color:#ddd}
 .pix-presets-btn.is-on{color:${A}}
+/* a toggle that is ON (the Mix with dice): accent fill, white glyph (UI#13 selected) */
+.pix-presets-btn.is-sel{background:${A};border-color:${A};color:#fff}
 .pix-presets-btn.is-flashing{background:#3ec371;border-color:#3ec371;color:#fff}
 .pix-presets-btn:disabled{opacity:.4;cursor:default;border-color:#444;color:#aaa}
 .pix-presets-icon{padding:0;width:24px;font-size:13px}
@@ -218,11 +220,17 @@ export function buildFace() {
   const mixAdd = h("button", "pix-presets-btn pix-presets-mixadd", { text: "+ Mix with a second style" });
   const mix = h("div", "pix-presets-mix");
   const mixSel = h("div", "pix-presets-combo", { role: "button", tabindex: "0", "aria-label": "Second style" });
-  mixSel.append(h("span", "pix-presets-dot"), h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
+  const mixRnd = h("span", "pix-presets-rnd", { "aria-hidden": "true" });
+  mixRnd.innerHTML = DICE_SVG;
+  mixSel.append(h("span", "pix-presets-dot"), mixRnd, h("span", "pix-presets-combo-l"), h("span", "pix-presets-combo-a", { text: "▼" }));
+  // The dice (12-18): a random second style on every Run, drawn from the category of the one picked
+  const mixDice = h("button", "pix-presets-btn pix-presets-icon", { title: "Pick a random second style on every Run",
+    "aria-label": "Random second style", "aria-pressed": "false" });
+  mixDice.innerHTML = DICE_SVG;
   const mixSwap = h("button", "pix-presets-btn pix-presets-icon", { title: "Swap the two styles: the first one draws, the second gives colors and mood", "aria-label": "Swap the two styles" });
   mixSwap.innerHTML = SWAP_SVG;
   const mixX = h("button", "pix-presets-btn pix-presets-icon", { title: "Take the second style out", "aria-label": "Take the second style out", text: "×" });
-  mix.append(h("span", "pix-presets-mixlab", { text: "Mix with" }), mixSel, mixSwap, mixX);
+  mix.append(h("span", "pix-presets-mixlab", { text: "Mix with" }), mixSel, mixDice, mixSwap, mixX);
   mix.hidden = true;
   r3.append(mixAdd, mix);
 
@@ -264,7 +272,7 @@ export function buildFace() {
 
   const pv = h("div", "pix-presets-prev", { title: "The finished prompt" });
   root.append(band, r1, r2, r3, mid, fields, upd, pv);
-  return { root, q, qi, cat, prev, preset, next, pic, mixAdd, mix, mixSel, mixSwap, mixX, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updT, updUse, pv };
+  return { root, q, qi, cat, prev, preset, next, pic, mixAdd, mix, mixSel, mixDice, mixSwap, mixX, bT2i, bEdit, fields, works, best, browse, fav, copy, rOne, rRnd, rAll, upd, updT, updUse, pv };
 }
 
 // The label comes back as the same NODES (Copy keeps its "prompt" part, which a narrow node hides). A second click

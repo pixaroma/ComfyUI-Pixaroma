@@ -42,7 +42,12 @@ export function readState(node) {
   };
   // The second style (Mix with): its own copy, like `snap`. The key exists only while one is picked, so a node
   // without it is saved exactly as before.
-  if (validSnap(st.mix) && typeof st.mix.style === "string") out.mix = st.mix;
+  if (validSnap(st.mix) && typeof st.mix.style === "string") {
+    out.mix = st.mix;
+    // The dice on its row (12-18): a random second style on every Run. Only `true` counts, and the key is only there
+    // while it is on, so a node that never used it is saved as before.
+    if (out.mix.rnd !== true) delete out.mix.rnd;
+  }
   return out;
 }
 
@@ -113,6 +118,13 @@ export function isMixOutdated(st) {
   return !!live && (live.style || "") !== st.mix.style;
 }
 
+// A copy of the second style that keeps the dice as it was
+export function mixSnap(p, rnd) {
+  const m = makeSnap(p);
+  if (m && rnd) m.rnd = true;
+  return m;
+}
+
 // ---- Mix with -------------------------------------------------------------------------------------------------
 // Both styles need the plain form "{style}, showing {subject}" in Text to image. A preset with its own sentence, an Edit
 // prompt or a changed template has no safe place for a second style, so it is not offered (never a guess).
@@ -132,6 +144,26 @@ export function mixState(st, snap, mode) {
   return { on: mixFor(st, snap.id, snap.tpl?.[mode], snap.style, mode), why };
 }
 const pairName = (name, mix) => (mix ? name + " + " + mix.name : name);
+
+// ---- The random second style (the dice, 12-18) ---------------------------------------------------------------------
+// It is drawn from the CATEGORY of the second style picked (pick a style of another category to draw from there),
+// from the presets that can be mixed, never the first style itself. The category of a copy that is gone: the one
+// its preset lives in now.
+export const mixRandom = (st) => !!st.mix?.rnd;
+export function mixCat(st) {
+  if (!st.mix) return "";
+  return catLabel(st.mix.cat) ? st.mix.cat : findPreset(st.mix.id)?.cat || st.mix.cat;
+}
+export const mixCatName = (st) => catLabel(mixCat(st)) || st.mix?.catName || "its category";
+export const secondPool = (st) => presetsOf(mixCat(st)).filter(mixable);
+// One random second style for the first style `firstId`, or null when there is none to draw (the copy on the node
+// then stays). Not the last pick again while there is another one.
+export function drawSecond(st, firstId, rand = Math.random, pool = secondPool(st)) {
+  let list = pool.filter((p) => p.id !== firstId);
+  const fresh = list.filter((p) => p.id !== st.mix?.id);
+  if (fresh.length) list = fresh;
+  return list.length ? list[Math.floor(rand() * list.length)] : null;
+}
 
 // The mode that really runs: the chosen one if this preset has it, else the other one.
 export function effectiveMode(snap, mode) {
@@ -211,9 +243,14 @@ export function allRunList(st) {
 
 // What graphToPrompt injects: [{name, template, values, bg, bgEx, subjEx}]. Python joins the Background, because only
 // Python sees the wires: bg = this text takes one, bgEx / subjEx = the box still holds its example.
-export function runItems(st, bgWired = false) {
+// With the dice on in All, every preset of the list gets its own random second style here (`rand`), so the name
+// output carries the pair that really ran. This one / Random draw theirs in the graphToPrompt pre-pass, on the node.
+export function runItems(st, bgWired = false, rand = Math.random) {
+  const pool = st.run === "all" && mixRandom(st) ? secondPool(st) : null;
   const item = (id, name, tpl, fdefs, style, mode) => {
-    const mix = mixFor(st, id, tpl, style, mode);
+    // no "last pick" to avoid in All: the style shown on the row must come up too (review 12-18: it never did)
+    const drawn = pool && mode === "t2i" && canMix(tpl, style) ? drawSecond({ ...st, mix: null }, id, rand, pool) : null;
+    const mix = mixFor(drawn ? { ...st, mix: makeSnap(drawn) } : st, id, tpl, style, mode);
     const values = valuesFor(st, tpl, fdefs, style, mode);
     if (mix) values.style_b = secondStyle(mix.style);
     return {

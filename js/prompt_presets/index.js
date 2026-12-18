@@ -18,8 +18,9 @@ import {
 import {
   readState, writeState, makeSnap, currentSnap, isOutdated, effectiveMode, boxesFor, previewText,
   allRunList, runItems, runMode, bgStandsDown, emptyBgWords, mixState, mixable, secondFits, keepSnap, isMixOutdated,
+  mixSnap, mixRandom, mixCatName, secondPool, drawSecond,
 } from "./state.mjs";
-import { mixPart } from "./build.mjs";
+import { mixPart, canMix } from "./build.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
 import { openGallery } from "./gallery.mjs";
@@ -78,8 +79,8 @@ function randomPick(st, avoidId) {
   const list = allRunList(st);
   if (!list.length) return null;
   let pool = list;
-  // never the second style itself (while mixing counts), then not the last pick again
-  for (const id of [runMode(st) === "t2i" && secondFits(st) ? st.mix.id : null, avoidId]) {
+  // never the second style itself (while mixing counts; with the dice it is drawn again anyway), then not the last pick again
+  for (const id of [runMode(st) === "t2i" && secondFits(st) && !mixRandom(st) ? st.mix.id : null, avoidId]) {
     const rest = pool.filter((p) => p.id !== id);
     if (rest.length) pool = rest;
   }
@@ -113,10 +114,15 @@ function render(node) {
 
   const { on: mix, why: noMix } = mixState(st, snap, em);
   const mixLive = mix && findPreset(mix.id);
+  // The dice (12-18): the second style is drawn on every Run from the category of the one picked
+  const rndMix = mixRandom(st);
+  const pool = rndMix ? secondPool(st) : [];
+  const hasOther = (id) => pool.some((q) => q.id !== id);
+  const rndOn = rndMix && em === "t2i" && !!snap && canMix(snap.tpl?.t2i, snap.style) && hasOther(snap.id);
   // Random / All: the second style counts for every preset of the list that takes it, also when the one shown does not
-  const runList = st.run !== "one" && em === "t2i" && (!st.mix || secondFits(st)) ? allRunList(st).slice(0, st.run === "all" ? MAX_RUN : undefined) : [];
-  const mixed = runList.filter((p) => p.id !== st.mix?.id && mixable(p)).length;
-  renderMix(P, st, snap, mix, noMix, mixed);
+  const runList = st.run !== "one" && em === "t2i" && (!st.mix || secondFits(st) || rndMix) ? allRunList(st).slice(0, st.run === "all" ? MAX_RUN : undefined) : [];
+  const mixed = runList.filter((p) => (rndMix ? hasOther(p.id) : p.id !== st.mix?.id) && mixable(p)).length;
+  renderMix(P, st, snap, mix, noMix, mixed, rndOn);
 
   const url = pictureUrl(live);
   const url2 = url && mixLive ? pictureUrl(mixLive) : "";
@@ -137,12 +143,15 @@ function render(node) {
     }
   }
 
-  const both = mix ? worksOnBoth(live, mixLive, em) : null;
-  const w = mix ? both : worksOn(live, em);
-  const weak = w || mix ? "" : weakOn(live, em);
+  // With the dice the second style changes on every Run: the line speaks for the first one only
+  const mixW = rndMix ? null : mix;
+  const both = mixW ? worksOnBoth(live, mixLive, em) : null;
+  const w = mixW ? both : worksOn(live, em);
+  const weak = w || mixW ? "" : weakOn(live, em);
   P.works.textContent = w ? "Works on: " + w : weak ? "Weak on: " + weak : both === "" ? "No model does both well" : (live ? "Not tested yet" : "");
   // One line with an ellipsis; the tooltip has the full model names and the models where it came out weak.
-  P.works.title = mix
+  P.works.title = rndMix && mix ? (testedTip(live, em) || P.works.textContent) + "\nThe first style only: the second one changes on every Run."
+    : mixW
     ? "The models that draw both styles well, each tested on its own.\n"
       + [[snap.name, live], [mix.name, mixLive]].map(([n, p]) => n + ": " + (testedTip(p, em).replace("\n", ". ") || "not tested yet")).join("\n")
     : testedTip(live, em) || P.works.textContent;
@@ -171,7 +180,7 @@ function render(node) {
   P.rAll.classList.toggle("is-sel", st.run === "all");
 
   const old1 = st.run === "one" && isOutdated(st);
-  const old2 = !!st.mix && (!!mix || mixed > 0) && isMixOutdated(st);
+  const old2 = !!st.mix && !rndMix && (!!mix || mixed > 0) && isMixOutdated(st);   // the dice always draws the live presets
   P.upd.hidden = !old1 && !old2;
   P.updT.textContent = old1 && old2 ? "Both styles have a newer version." : old2 ? "The second style has a newer version." : "This preset has a newer version.";
 
@@ -180,12 +189,16 @@ function render(node) {
 
   let text = previewText(st, wired);
   P.pv.classList.remove("is-warn");
+  // Which style is fixed and which is random, in words (12-18: the user could not tell what Random does to the second)
+  const second = !st.mix ? "" : rndMix ? "a random style from " + mixCatName(st) : st.mix.name;
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
-    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${st.mix.name}, ` : ""}one picture each.`
-      + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + "\nFirst one:\n" + (text || "");
+    text = `Runs all ${Math.min(nAll, MAX_RUN)} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${second}${rndMix ? "" : " (the same for all)"}, ` : ""}one picture each.`
+      + (nAll > MAX_RUN ? ` (Only the first ${MAX_RUN}.)` : "") + (rndMix && mixed ? "\nFirst one (its second style is drawn on each Run):\n" : "\nFirst one:\n") + (text || "");
   } else if (st.run === "random") {
-    text = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + st.mix.name : "") + ".\nLast pick:\n" + (text || "");
+    text = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + second + (rndMix ? "" : " (the same every Run)") : "") + ".\nLast pick:\n" + (text || "");
+  } else if (rndOn) {
+    text = `Every Run uses ${snap.name}, mixed with ${second}.\nLast pick:\n` + (text || "");
   }
   if (!snap) { text = lib()?.failed ? "The presets could not be loaded. Trying again..." : lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
   setPreview(P.pv, text, mix);
@@ -193,10 +206,13 @@ function render(node) {
 
 // The second style's row. A second style that does not count right now (Edit mode, a preset that cannot be mixed) stays
 // on the node, greyed, with the reason in words. `mixed` = how many presets of a Random / All list take it.
-function renderMix(P, st, snap, mix, why, mixed) {
+function renderMix(P, st, snap, mix, why, mixed, rndOn) {
   const has = !!st.mix;
+  const rnd = mixRandom(st);
   if (!has && mixed) why = "";
-  const used = !!mix || mixed > 0;
+  // the dice draws another second style than the first one, so "the same style twice" does not stop it
+  if (rnd && (rndOn || why === "Both styles are the same")) why = "";
+  const used = rnd ? rndOn || mixed > 0 : !!mix || mixed > 0;
   P.mixAdd.hidden = has;
   P.mix.hidden = !has;
   if (!has) {
@@ -207,14 +223,24 @@ function renderMix(P, st, snap, mix, why, mixed) {
     return;
   }
   P.mix.classList.toggle("is-off", !used);
-  P.mixSel.querySelector(".pix-presets-combo-l").textContent = st.mix.name + (used ? "" : " (not used)");
+  const cat = mixCatName(st);
+  // The dice: the row says "Random from <category>" with a dice where the dot is, like the preset row in Run: Random
+  P.mixSel.querySelector(".pix-presets-combo-l").textContent = (rnd ? "Random from " + cat : st.mix.name) + (used ? "" : " (not used)");
+  P.mixSel.classList.toggle("is-random", rnd);
   const src = findPreset(st.mix.id)?.src;
   P.mixSel.querySelector(".pix-presets-dot").className = "pix-presets-dot is-" + (src === "mine" || src === "edited" ? src : "ours");
-  P.mixSel.title = (mix ? `${st.mix.name} (${st.mix.catName}) gives the colors and the mood`
-    : used ? `${st.mix.name} gives the colors and the mood to the others in the list. ${why}: the preset shown runs without it`
-    : `${why}, so ${st.mix.name} is not used now`)
-    + "\nClick to pick another";
-  P.mixSwap.disabled = !mix;
+  P.mixSel.title = rnd
+    ? `A random style from ${cat} gives the colors and the mood, a new one on every Run. The last pick: ${st.mix.name}`
+      + (used ? "" : `\n${why}, so it is not used now`) + "\nClick to pick a style of another category: the dice then draws from that one"
+    : (mix ? `${st.mix.name} (${st.mix.catName}) gives the colors and the mood`
+      : used ? `${st.mix.name} gives the colors and the mood to the others in the list. ${why}: the preset shown runs without it`
+      : `${why}, so ${st.mix.name} is not used now`)
+      + "\nClick to pick another";
+  P.mixDice.classList.toggle("is-sel", rnd);
+  P.mixDice.setAttribute("aria-pressed", String(rnd));
+  P.mixDice.title = rnd ? `On: a random second style from ${cat} on every Run.\nClick to keep ${st.mix.name} instead` : "Pick a random second style on every Run";
+  P.mixSwap.disabled = !mix || rnd;
+  P.mixSwap.title = rnd ? "Turn the dice off to swap the two styles" : "Swap the two styles: the first one draws, the second gives colors and mood";
 }
 
 function secondPic(url) {
@@ -284,7 +310,8 @@ function renderFields(node, st, snap, mode, wired) {
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
         if (b.key === "subject" || b.key === "background") showBackground(node, s);
-        if (s.run === "one") setPreview(P.pv, previewText(s, wiredBoxes(node)), mixNow(node, s));
+        // with the dice the preview has its first line ("Every Run uses ..."): render builds it (the box in focus is kept)
+        if (s.run === "one") { if (mixRandom(s)) render(node); else setPreview(P.pv, previewText(s, wiredBoxes(node)), mixNow(node, s)); }
         fitOpen(inp);
       });
       inp.addEventListener("focus", () => { inp.classList.add("is-open"); fitOpen(inp); });
@@ -550,7 +577,7 @@ function setMix(node, p) {
   if (!mixable(p)) { toast(`${p.name} cannot be mixed. Pick a style.`, "info"); return false; }
   const s = readState(node);
   if (p.id === s.id) { toast("That is already the first style. Pick another one.", "info"); return false; }
-  s.mix = makeSnap(p);
+  s.mix = mixSnap(p, mixRandom(s));   // the dice stays on: it now draws from this style's category
   pushRecent(p.id);
   commit(node, s);
   return true;
@@ -585,7 +612,7 @@ function openMixMenu(node) {
 function swapMix(node) {
   const s = readState(node);
   const first = s.snap?.id === s.id ? s.snap : makeSnap(findPreset(s.id));
-  if (!s.mix || !first) return;
+  if (!s.mix || !first || s.mix.rnd) return;   // greyed with the dice on
   const p = s.mix;
   if (!presetsOf(s.cat).some((x) => x.id === p.id)) s.cat = p.cat;
   s.id = p.id;
@@ -684,6 +711,12 @@ function wire(node) {
   P.mixSel.addEventListener("click", () => openMixMenu(node));
   key(P.mixSel, () => openMixMenu(node));
   P.mixSwap.addEventListener("click", () => swapMix(node));
+  P.mixDice.addEventListener("click", () => {
+    const s = readState(node);
+    if (!s.mix) return;
+    if (s.mix.rnd) delete s.mix.rnd; else s.mix.rnd = true;
+    commit(node, s);
+  });
   P.mixX.addEventListener("click", () => { const s = readState(node); delete s.mix; commit(node, s); });
   P.prev.addEventListener("click", () => step(node, -1));
   P.next.addEventListener("click", () => step(node, 1));
@@ -703,7 +736,7 @@ function wire(node) {
     const p = findPreset(s.id);
     const p2 = s.mix && findPreset(s.mix.id);
     if (p && s.run === "one") s.snap = makeSnap(p);   // Random / All run the live presets: the bar is about the second style
-    if (p2) s.mix = makeSnap(p2);
+    if (p2) s.mix = mixSnap(p2, mixRandom(s));
     if (p || p2) commit(node, s);
   });
 }
@@ -827,13 +860,25 @@ app.graphToPrompt = async function (...args) {
       for (const node of index.values()) {
         if (node.mode === 2 || node.mode === 4) continue;
         const st = readState(node);
-        if (st.run !== "random") continue;
-        // The pick runs in the mode the face SHOWED (Quick rule 6): randomPick filters by it, so it must also be the
-        // stored mode, or a style picked while an Edit prompt showed Edit ran its Text to image text (review 12-16:
-        // All presets mixes edit prompts and styles, 29 of 30 Runs sent t2i)
-        st.mode = runMode(st);
-        const p = randomPick(st, st.id);
-        if (p) { st.id = p.id; st.snap = makeSnap(p); writeState(node, st); render(node); }
+        // The dice on the Mix with row (12-18): This one and Random draw the second style here too, on the node, so the
+        // saved workflow says which pair made the picture. All draws one per preset in runItems.
+        const dice = mixRandom(st) && st.run !== "all";
+        if (st.run !== "random" && !dice) continue;
+        let changed = false;
+        if (st.run === "random") {
+          // The pick runs in the mode the face SHOWED (Quick rule 6): randomPick filters by it, so it must also be the
+          // stored mode, or a style picked while an Edit prompt showed Edit ran its Text to image text (review 12-16:
+          // All presets mixes edit prompts and styles, 29 of 30 Runs sent t2i)
+          st.mode = runMode(st);
+          const p = randomPick(st, st.id);
+          if (p) { st.id = p.id; st.snap = makeSnap(p); changed = true; }
+        }
+        const first = dice && runMode(st) === "t2i" ? currentSnap(st) : null;
+        if (first && canMix(first.tpl?.t2i, first.style)) {
+          const m = drawSecond(st, st.id);
+          if (m) { st.mix = mixSnap(m, true); changed = true; }
+        }
+        if (changed) { writeState(node, st); render(node); }
       }
     }
   } catch (e) {

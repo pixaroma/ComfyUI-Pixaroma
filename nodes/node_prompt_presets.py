@@ -20,7 +20,7 @@ class PixaromaPromptPresets:
         "choose Text to image or Edit, and type your Subject and, if you like, a Background. The node outputs the finished prompt. It only "
         "makes text, so it works with any model.\n\n"
         "Mix with a second style puts two styles in one picture: the first one draws, the second gives the "
-        "colors and the mood.\n\n"
+        "colors and the mood. The dice on that row picks a random second style on every Run.\n\n"
         "Run: This one runs the preset shown. Random picks one preset of the chosen list each Run (a "
         "category, or All presets for every category) and keeps it on the node, so you can see which one "
         "made the picture. All runs every preset of the category in one Run, one picture each: wire the name "
