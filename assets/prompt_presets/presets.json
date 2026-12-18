@@ -24363,8 +24363,8 @@
    "id": "cute-painted-environment",
    "cat": "pixa-storybook",
    "name": "Cute Painted Environment",
-   "style": "a cute painted fantasy environment illustration, soft painterly 2D, lush rounded trees and bushes, vivid greens with purple and pink flowers, bright soft daylight, cheerful saturated colors",
-   "rev": 1,
+   "style": "a cute painted fantasy environment illustration, smooth polished painting with soft airbrushed modelling and no outlines, rounded three-dimensional cartoon forms, lush rounded trees and bushes, vivid greens with purple and pink flowers, bright soft daylight, cheerful saturated colors",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -24386,7 +24386,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -24651,12 +24651,12 @@
    "id": "whimsical-painted-cartoon",
    "cat": "pixa-storybook",
    "name": "Whimsical Painted Cartoon",
-   "style": "a whimsical character illustration, fine thin colored line art with soft painterly shading, huge round eyes and oversized wild hair shapes, playful exaggerated proportions, bright orange, sage green, sky blue and cream colors, small doodled details",
-   "rev": 2,
+   "style": "a whimsical character illustration, textured gouache and watercolour with soft painted shading and only a few coloured-pencil details, no outlines around shapes, huge round eyes and oversized wild hair shapes, playful exaggerated proportions, bright orange, sage green, sky blue and cream colors",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little boy explorer with a big backpack and binoculars, full body"
+     "default": "a little boy explorer with a big backpack, full body, on a plain warm ivory background with a small grassy vignette"
     }
    },
    "picture": "whimsical-painted-cartoon.avif",
@@ -24715,12 +24715,12 @@
    "id": "cozy-picture-cartoon",
    "cat": "pixa-storybook",
    "name": "Cozy Picture Cartoon",
-   "style": "a cozy painted cartoon illustration, soft rounded slightly stretched shapes, smooth digital gouache with light dry brush texture, fine loose line accents, fresh leafy greens, creamy whites and warm red accents, gentle sunny daylight, friendly peaceful mood",
-   "rev": 1,
+   "style": "a cozy painted cartoon illustration, soft rounded slightly stretched shapes, smooth digital gouache with soft dimensional shading and light dry brush texture, no outlines, fresh leafy greens, creamy whites and warm red accents, gentle sunny daylight, friendly peaceful mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mole in round glasses watering tomatoes in front of a cozy cottage, full body"
+     "default": "a mole in round glasses standing in a vegetable garden in front of a cozy cottage, full body"
     }
    },
    "picture": "cozy-picture-cartoon.avif",
@@ -24811,12 +24811,12 @@
    "id": "vintage-meadow-pencil",
    "cat": "pixa-storybook",
    "name": "Vintage Meadow Pencil",
-   "style": "a charming retro colored pencil and gouache illustration, scratchy layered pencil strokes on every surface, slightly crooked playful shapes, grainy paper texture, muted mint green, tomato red, mustard yellow and soft pink, warm nostalgic mood",
-   "rev": 1,
+   "style": "a charming retro children's book illustration, dry gouache with soft coloured pencil texture inside the shapes and no outlines, slightly crooked playful shapes, grainy cream paper, muted mint green, tomato red, mustard yellow and soft pink, warm nostalgic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a porcupine in colorful trousers carrying a bunch of wild flowers, full body, in a hilly green meadow with a little cottage far behind"
+     "default": "a porcupine in colorful trousers standing in a hilly green meadow, full body, with a little cottage far behind"
     }
    },
    "picture": "vintage-meadow-pencil.avif",
@@ -24971,12 +24971,12 @@
    "id": "teal-coral-ornate-classic",
    "cat": "pixa-storybook",
    "name": "Teal Coral Ornate Classic",
-   "style": "an elegant whimsical illustration, fine colored ink lines over soft detailed watercolor, ornate decorative swirls inside clothes and leaves, teal blue and coral orange with warm ivory, rich refined detail, bright even light",
-   "rev": 2,
+   "style": "an elegant whimsical illustration, smooth realistic painted modelling with translucent watercolour washes and only delicate fine ink accents, ornate decorative swirls inside clothes and feathers, teal blue and coral orange with warm ivory, rich refined detail, bright even light",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a proud lyrebird with ornate feathers, the whole bird in view"
+     "default": "a proud lyrebird with ornate feathers, the whole bird in view, on a warm ivory background with pale aqua and peach washes"
     }
    },
    "picture": "teal-coral-ornate-classic.avif",
@@ -25104,7 +25104,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small bat reading a book by candlelight, full body"
+     "default": "a small bat with folded wings sitting beside a lit candle, full body"
     }
    },
    "text": {
@@ -25117,7 +25117,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -25230,12 +25230,12 @@
    "id": "sunny-blue-grain-gouache",
    "cat": "pixa-storybook",
    "name": "Sunny Blue Grain Gouache",
-   "style": "a charming storybook gouache illustration, simple rounded shapes with soft grainy gradients and speckled paper texture, clear blue and warm glowing yellow with bright red accents, playful sunny mood",
-   "rev": 1,
+   "style": "a charming storybook gouache illustration, simple rounded shapes with no outlines, soft grainy gradients and speckled paper texture, clear blue and warm glowing yellow with bright red accents, playful sunny mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chubby mole gardener pushing a wheelbarrow, full body"
+     "default": "a chubby mole gardener in a red scarf standing, full body, under a sky-blue to butter-yellow gradient"
     }
    },
    "picture": "sunny-blue-grain-gouache.avif",
@@ -25489,12 +25489,12 @@
    "id": "blue-and-vermilion-silk-tale",
    "cat": "pixa-storybook",
    "name": "Blue and Vermilion Silk Tale",
-   "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat gouache color and delicate patterned details, flowing cloud-like curves, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
-   "rev": 1,
+   "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat opaque gouache colour filling every area, delicate patterned details, flowing cloud-like curves, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a dragon boat drummer in an embroidered jacket, half-length"
+     "default": "a dragon boat drummer in an embroidered jacket, half-length, in front of curling blue clouds"
     }
    },
    "picture": "blue-and-vermilion-silk-tale.avif",
@@ -25504,7 +25504,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -26097,12 +26097,12 @@
    "id": "grey-and-coral-nursery-pencil",
    "cat": "pixa-storybook",
    "name": "Grey and Coral Nursery Pencil",
-   "style": "a whimsical nursery cartoon in colored pencil and soft watercolor, fluffy fine strokes on lightly grained paper, small simple cute shapes, pale grey and misty blue green with coral red accents, quiet tender mood",
-   "rev": 1,
+   "style": "a whimsical nursery illustration, soft watercolour washes with gentle coloured pencil grain and no pencil outlines, small simple cute shapes, pale grey and misty blue green with coral red accents, quiet tender mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a baby elephant sitting, the whole animal in view"
+     "default": "a baby elephant sitting, the whole animal in view, on bare warm off-white paper"
     }
    },
    "picture": "grey-and-coral-nursery-pencil.avif",
@@ -26129,12 +26129,12 @@
    "id": "wooly-grey-pencil-storybook",
    "cat": "pixa-storybook",
    "name": "Wooly Grey Pencil Storybook",
-   "style": "a whimsical storybook cartoon in fine colored pencil and ink, thousands of tiny scratchy hatching strokes, plump simple shapes, stone grey and charcoal with pale blue and small warm red accents, shy tender humor",
-   "rev": 1,
+   "style": "a whimsical storybook cartoon, dense woolly coloured pencil texture over muted gouache washes, plump simple shapes, pale aqua, dusty blue and stone grey with warm peach skin and small warm red accents, shy tender humor",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old postman with a big bag, full body"
+     "default": "an old postman with a big bag over his shoulder, full body, on a pale aqua textured background"
     }
    },
    "picture": "wooly-grey-pencil-storybook.avif",
@@ -26166,7 +26166,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a little duck family walking, all of them in view"
+     "default": "a little duckling walking, the whole animal in view, on a blush pink textured background"
     }
    },
    "picture": "lilac-honey-crayon-storybook.avif",
@@ -26516,8 +26516,8 @@
    "id": "deep-teal-fairytale-cartoon",
    "cat": "pixa-storybook",
    "name": "Deep Teal Fairytale Cartoon",
-   "style": "in the whimsical stylized animated film cartoon manner, richly painted with clean dark outlines, deep teal and blue green tones with glowing warm amber light and muted coral accents, soft painterly depth, wistful enchanted evening mood",
-   "rev": 1,
+   "style": "in the whimsical stylized animated film cartoon manner, richly painted with expressive gouache brushwork and no dark outlines, deep teal and blue green tones with glowing warm amber light and muted coral accents, soft painterly depth, wistful enchanted evening mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26580,8 +26580,8 @@
    "id": "dusty-blue-fairytale-pencil",
    "cat": "pixa-storybook",
    "name": "Dusty Blue Fairytale Pencil",
-   "style": "a delicate fairytale illustration in fine colored pencil and soft pastel with visible tooth, dusty blue, warm brown, muted gold and gentle peach light, finely hatched volumes, nostalgic tender bedtime mood",
-   "rev": 1,
+   "style": "a delicate fairytale illustration, rich soft pastel painting with coloured pencil grain on toothy paper, fully coloured volumes with no outlines, dusty blue, warm brown, muted gold and gentle peach light, nostalgic tender bedtime mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -26612,8 +26612,8 @@
    "id": "overgrown-robot-wash",
    "cat": "pixa-storybook",
    "name": "Overgrown Robot Wash",
-   "style": "a weathered painted illustration, fine ink contours, loose soft washes, worn blue-grey and cream painted metal with brass accents, pale sage green plants growing from the subject, gentle melancholic mood",
-   "rev": 1,
+   "style": "a weathered painted illustration, detailed watercolour-style painting with layered soft washes and opaque highlights, no ink outlines, worn blue-grey and cream painted metal with brass accents, pale sage green plants growing from the subject, gentle melancholic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -29193,12 +29193,12 @@
    "id": "crimson-and-gold-festive-cartoon",
    "cat": "pixa-cartoon",
    "name": "Crimson and Gold Festive Cartoon",
-   "style": "a lively polished digital painting, shapes defined by color and soft shading, glossy highlights, dynamic painted brush accents, crimson red, bright orange and golden yellow with small turquoise touches, celebratory new year mood",
-   "rev": 2,
+   "style": "a lively polished digital painting, soft painted fur and shapes defined by color and soft shading, no dark outlines, glossy highlights, a few loose painted brush accents around the subject, animals in their natural colours, crimson red, bright orange and golden yellow with small turquoise touches, celebratory new year mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a dancing lion cub with a lantern, the whole animal in view"
+     "default": "a playful lion cub with natural tawny fur and a small fluffy mane, sitting, the whole animal in view, wearing a red silk ribbon, on a warm ivory background with a few red and gold brush accents"
     }
    },
    "picture": "crimson-and-gold-festive-cartoon.avif",
@@ -30991,12 +30991,12 @@
    "id": "soft-retro-caricature",
    "cat": "pixa-portraits",
    "name": "Soft Retro Caricature",
-   "style": "a charming exaggerated cartoon caricature, thin sketchy brown outlines, soft airbrushed shading, muted dusty blue, cream and peach colors, dry brush paper texture",
-   "rev": 1,
+   "style": "a charming exaggerated cartoon caricature, soft airbrushed painted shading with only a few thin brown lines on the face, no heavy outlines, muted dusty blue, cream and peach colors, dry brush paper texture",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful pilot with a giant toothy grin and an aviator cap, half-length"
+     "default": "a cheerful pilot with a giant toothy grin and an aviator cap, half-length, on a dusty blue-grey painted background"
     }
    },
    "picture": "soft-retro-caricature.avif",
@@ -31055,8 +31055,8 @@
    "id": "stylized-villain-painting",
    "cat": "pixa-portraits",
    "name": "Stylized Villain Painting",
-   "style": "a stylized digital painting, exaggerated elegant shapes, smooth sculpted shading, cool teal and deep navy shadows, warm skin light and crimson accents",
-   "rev": 3,
+   "style": "a stylized digital painting, exaggerated elegant shapes, smooth sculpted painted shading with no ink outlines, cool teal and deep navy shadows, warm skin light and crimson accents",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34820,12 +34820,12 @@
    "id": "quiet-green-minimal",
    "cat": "pixa-flat-and-vector",
    "name": "Quiet Green Minimal",
-   "style": "a quiet minimal illustration, plain pale cream background, small precise details, flat soft textured color, deep forest green and grey green with a tiny accent of warm red, thin delicate lines, calm poetic mood",
-   "rev": 1,
+   "style": "a quiet minimal illustration, plain pale cream background, small precise details, flat soft textured colour shapes with no outlines and no pen lines, deep forest green and grey green with a tiny accent of warm red, calm poetic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small monk climbing a long stone stairway to a little temple beside one tall pine tree"
+     "default": "a small monk climbing a long stone stairway to a little temple beside one tall pine tree, on a plain pale cream background"
     }
    },
    "picture": "quiet-green-minimal.avif",
@@ -35207,12 +35207,12 @@
    "id": "coral-and-teal-retro-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Coral and Teal Retro Vector",
-   "style": "a vintage retro poster illustration, solid flat color shapes filling every area with grainy print shading, fine thin teal contours, coral pink, turquoise, red and warm cream, cheerful vintage americana mood",
-   "rev": 2,
+   "style": "a vintage retro poster illustration, solid flat color shapes filling every area including the background, grainy print shading, fine thin teal contours, coral pink, turquoise, red and warm cream, cheerful vintage americana mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a roller skating waitress carrying a milkshake, full body"
+     "default": "a roller skating waitress carrying a milkshake in her right hand, full body, on a coral and cream banded poster background"
     }
    },
    "picture": "coral-and-teal-retro-vector.avif",
@@ -35655,12 +35655,12 @@
    "id": "quiet-cream-autumn-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Quiet Cream Autumn Vector",
-   "style": "a refined vector illustration with delicate hand-drawn ink detail and flat muted color, lots of soft texture, warm cream with navy blue, dusty red, ochre and sage green, calm tidy editorial mood",
-   "rev": 1,
+   "style": "a refined vector illustration, flat muted colour shapes with soft grain texture and no outlines, only tiny ink detail on the face and hair, warm cream with navy blue, dusty red, ochre and sage green, calm tidy editorial mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bookseller carrying a pile of books, full body"
+     "default": "a bookseller carrying a pile of books in both arms, full body, on a warm cream background"
     }
    },
    "picture": "quiet-cream-autumn-vector.avif",
@@ -35751,12 +35751,12 @@
    "id": "black-geometric-grain-minimal",
    "cat": "pixa-flat-and-vector",
    "name": "Black Geometric Grain Minimal",
-   "style": "a strict minimal graphic illustration, pure geometric black shapes with fine grain shading and thin parallel lines, black, soft grey and warm white only, precise balance, calm modernist mood",
-   "rev": 1,
+   "style": "a strict minimal graphic illustration, pure solid geometric black shapes and flat soft grey planes, fine grain shading, no hatching and no line work, black, soft grey and warm white only, precise balance, calm modernist mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cat sitting with the tail curled, the whole animal in view"
+     "default": "a cat sitting with the tail curled, the whole animal in view, on a warm white background"
     }
    },
    "picture": "black-geometric-grain-minimal.avif",
@@ -35943,12 +35943,12 @@
    "id": "warm-dark-studio-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Warm Dark Studio Vector",
-   "style": "a refined vector character illustration on a dark ground, smooth simplified shapes with crisp two-step shading and warm rim light, deep charcoal and espresso brown with cream, peach and small red accents, quiet low light, elegant mood",
-   "rev": 2,
+   "style": "a refined vector character illustration on a dark ground, smooth simplified flat shapes with no outlines, crisp two-step shading and warm rim light, deep charcoal and espresso brown with cream, peach and small red accents, quiet low light, elegant mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a jazz singer with an old microphone, half-length"
+     "default": "a jazz singer holding an old microphone in her right hand, half-length, on a dark charcoal background"
     }
    },
    "picture": "warm-dark-studio-vector.avif",
@@ -36039,12 +36039,12 @@
    "id": "slate-and-scarlet-calm-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Slate and Scarlet Calm Vector",
-   "style": "a calm modern vector painting, simplified realistic shapes with soft two-step shading and light brush texture, slate grey blue and dark charcoal with scarlet red accents and creamy white, soft overcast light, pensive mood",
-   "rev": 1,
+   "style": "a calm modern vector painting, simplified realistic shapes with soft two-step shading, light brush texture and no outlines, natural warm skin, slate grey blue and dark charcoal with scarlet red accents and creamy white, soft overcast light, pensive mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a lighthouse keeper with a lamp, half-length"
+     "default": "a lighthouse keeper holding a lamp in his right hand, half-length, on a pale slate-blue background"
     }
    },
    "picture": "slate-and-scarlet-calm-vector.avif",
@@ -36071,12 +36071,12 @@
    "id": "crimson-black-sleek-deco",
    "cat": "pixa-flat-and-vector",
    "name": "Crimson Black Sleek Deco",
-   "style": "a sleek futuristic art deco illustration, smooth sculpted curves with glowing airbrushed gradients and fine parallel lines, hot crimson red and soft rose fading into deep black with warm ivory, seductive dramatic mood",
-   "rev": 1,
+   "style": "a sleek futuristic art deco illustration, smooth sculpted silhouettes with glowing airbrushed gradients and no outlines, a few fine parallel lines in the background only, hot crimson red and soft rose fading into deep black with warm ivory, seductive dramatic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a panther sitting upright, the whole animal in view"
+     "default": "a black panther sitting upright, the whole animal in view, against a crimson-to-black gradient"
     }
    },
    "picture": "crimson-black-sleek-deco.avif",
@@ -37066,12 +37066,12 @@
    "id": "retro-matchbox-offset-print",
    "cat": "pixa-prints-and-crafts",
    "name": "Retro Matchbox Offset Print",
-   "style": "a cheerful 1950s advertising illustration, simple lively dark ink outlines with light hatching, slightly misregistered flat color, warm orange red, pale sky blue, soft green and cream, faded vintage charm",
-   "rev": 1,
+   "style": "a cheerful 1950s matchbox label illustration, soft painted colour with only a few fine dark detail lines, slightly misregistered offset print grain on aged card, warm orange red, pale sky blue, soft green and cream, faded vintage charm",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a smiling milkman with a crate of bottles, half-length"
+     "default": "a smiling milkman carrying a crate of bottles in both hands, half-length, on a faded pale blue background"
     }
    },
    "picture": "retro-matchbox-offset-print.avif",
@@ -37081,7 +37081,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -37450,12 +37450,12 @@
    "id": "faded-coral-surreal-lithograph",
    "cat": "pixa-prints-and-crafts",
    "name": "Faded Coral Surreal Lithograph",
-   "style": "a surreal antique lithograph, aged sepia-toned paper with faded print grain, finely shaded realistic forms, strangely stretched proportions and an oversized head, muted coral pink, dusty sea green and cream with warm brown, odd poetic mood",
-   "rev": 2,
+   "style": "a surreal antique lithograph, aged sepia-toned paper with faded print grain, finely painted soft tonal shading with no engraved line work, strangely stretched proportions and an oversized head, muted coral pink, dusty sea green and cream with warm brown, odd poetic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hare in a top hat holding a pocket watch, half-length"
+     "default": "a hare in a top hat and a waistcoat, half-length, on faded cream paper"
     }
    },
    "picture": "faded-coral-surreal-lithograph.avif",
