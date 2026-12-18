@@ -4477,12 +4477,12 @@
    "id": "sickly-green-lowbrow-gothic",
    "cat": "painting",
    "name": "Sickly Green Lowbrow Gothic",
-   "style": "a detailed lowbrow fantasy painting, in a whimsical big-eye cartoon manner, fine ink contours with smooth airbrushed shading, sickly cream green, black and dusty pink, murky theatrical light, creepy elegant mood",
-   "rev": 1,
+   "style": "a dense hyper-detailed lowbrow pop surrealist painting, a doll-like face with huge glossy eyes, smooth airbrushed shading with no outlines, sickly yellow-green and black with dusty pink accents, murky theatrical light, creepy elegant mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a puppet maker grinning over a puppet, half-length"
+     "default": "a single pale girl with black hair and huge dark eyes in a long black dress, half-length, alone in a crowded detailed thicket of twisted branches, small strange flowers and moths"
     }
    },
    "text": {
@@ -4503,7 +4503,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -8523,13 +8523,13 @@
    "id": "adventure-concept-ink-color",
    "cat": "drawing",
    "name": "Adventure Concept Ink Color",
-   "style": "a hand-drawn adventure concept illustration, lively varied brush ink lines, rich watercolor and marker shading with white highlights, skin painted in smooth warm gradients, natural warm browns, leaf green and sky blue, a finished drawing",
+   "style": "a professional adventure concept painting, crisp fine dark brown ink lines of varied weight, smooth soft digital watercolour shading with white highlights, warm skin gradients, natural warm browns, leaf green and sky blue",
    "ground": "on white paper",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a travelling merchant with a loaded donkey, full body"
+     "default": "a travelling merchant with a big backpack and a walking stick in his right hand, full body, on a clean flat white background"
     }
    },
    "picture": "adventure-concept-ink-color.avif",
@@ -9487,12 +9487,12 @@
    "id": "waxy-crayon-pet-portrait",
    "cat": "drawing",
    "name": "Waxy Crayon Pet Portrait",
-   "style": "a humorous hand-drawn illustration in waxy crayon and oil pastel with short stubbly marks, bold black and clean white with a vivid orange red accent, rough textured edges, droll expressive charm",
-   "rev": 1,
+   "style": "a humorous drawing made only of thick waxy oil pastel colour patches, no drawn line anywhere, forms built from short stubbly strokes of black, clean white and vivid orange red, rough broken edges, droll expressive charm",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a worried basset hound looking up"
+     "default": "a worried basset hound looking up, head and shoulders, on clean white paper"
     }
    },
    "picture": "waxy-crayon-pet-portrait.avif",
@@ -9585,8 +9585,8 @@
    "id": "rustic-camping-ink",
    "cat": "drawing",
    "name": "Rustic Camping Ink",
-   "style": "a vintage outdoor illustration, rough dark brown ink hatching, flat muted colours, moss green, rust orange, mustard and sage, rustic outdoorsy mood",
-   "rev": 2,
+   "style": "a vintage outdoor ink illustration, thin fine dark brown pen lines with very little hatching, soft tonal colour fills with gentle painted shading, moss green, rust orange and warm tan with soft pale cream tones, no cast shadows, low contrast, warm cozy camping mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -12761,12 +12761,12 @@
    "id": "blue-orange-enchanted-dusk",
    "cat": "illustration",
    "name": "Blue Orange Enchanted Dusk",
-   "style": "a whimsical storybook cartoon painting full of sparkling small detail, velvety brush texture with tiny dots of light, deep ultramarine and violet night against glowing orange and golden yellow, magical cozy dusk mood",
-   "rev": 1,
+   "style": "a dense painterly storybook gouache painting, rich visible brush texture and many small painted details, soft painted edges with no outlines, deep ultramarine and violet against glowing orange and golden yellow, small sparkling dots of light, magical cozy dusk mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small hedgehog with a lantern, the whole animal in view"
+     "default": "a cute cartoon hedgehog sitting in a glowing autumn garden at dusk, the whole animal in view"
     }
    },
    "picture": "blue-orange-enchanted-dusk.avif",
@@ -13117,12 +13117,12 @@
    "id": "midnight-amber-hush",
    "cat": "illustration",
    "name": "Midnight Amber Hush",
-   "style": "a quiet textured pastel and gouache illustration in near-black brown and glowing burnt amber only, soft grainy strokes, single warm light emerging from deep darkness, simple silhouettes, hushed nocturnal mood",
-   "rev": 1,
+   "style": "a quiet painted gouache illustration with visible paint grain, simple soft shapes, warm brown-black darkness glowing with burnt amber and warm orange, hushed nocturnal mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old clockmaker winding a tall clock"
+     "default": "a lone house glowing amber inside a warm dark night, orange light spilling over the ground and the walls"
     }
    },
    "picture": "midnight-amber-hush.avif",
@@ -13538,13 +13538,13 @@
    "id": "clean-teal-portrait",
    "cat": "illustration",
    "name": "Clean Teal Portrait",
-   "style": "a clean minimal flat vector illustration, smooth simple shapes, flat colour faces with minimal shading, crisp light, navy and white colors",
+   "style": "a clean modern stylised digital illustration, a doll-like face with big blue eyes, a tiny nose and a small mouth, warm painted shading on the cheeks, nose and lips, crisp graphic shapes with soft painted brush shading, finely painted hair strands, muted blue teal, black and white, calm cool mood",
    "ground": "on a flat turquoise background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young man with red curly hair in a navy sweater, half-length"
+     "default": "a young man with red curly hair in a navy sweater, half-length, on a flat turquoise background"
     }
    },
    "picture": "clean-teal-portrait.avif",
@@ -13603,12 +13603,12 @@
    "id": "olive-retro-cafe-chic",
    "cat": "illustration",
    "name": "Olive Retro Cafe Chic",
-   "style": "a stylish mid-century fashion illustration with elegant angular shapes, lightly worn grainy texture and fine scratches, sage and olive green with burnt orange, cream and dark bottle green, sophisticated witty leisure mood",
-   "rev": 1,
+   "style": "a clean stylised mid-century fashion illustration, smooth flat shapes with fine grain texture and no outlines, elongated stylised proportions with a long neck and tiny facial features, oversized dark sunglasses, simple soft shadows, natural warm skin tones against cool sage green, olive green with burnt orange, cream and dark bottle green, sophisticated witty leisure mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an elegant old woman with white curly hair and cat-eye glasses sitting at a small cafe table with a cup of coffee, full body"
+     "default": "an elegant old woman with white curly hair and big dark sunglasses sitting at a small cafe table with a cup of coffee, full body, by a pale green cafe wall with wood panelling"
     }
    },
    "picture": "olive-retro-cafe-chic.avif",
@@ -21260,12 +21260,12 @@
    "id": "fuzzy-realistic-monster-3d",
    "cat": "3d-toys-and-miniatures",
    "name": "Fuzzy Realistic Monster 3D",
-   "style": "a cute yet photorealistic 3D render with soft long fuzzy fibre textures in coral red, fine lifelike surface detail, soft directional studio light on neutral warm grey, shy endearing mood",
-   "rev": 1,
+   "style": "a cute yet photorealistic 3D render, long wild wispy bright coral red fur with fine translucent strands, big cute glossy eyes with coloured irises, fine lifelike surface detail, soft cool light with a cool bounce, shy endearing mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small shaggy monster with one little horn, full body"
+     "default": "a small fluffy monster with two little horns, two pointed ears and two tiny fangs, full body, in three-quarter view in a shy cute pose, on a cool grey studio background"
     }
    },
    "picture": "fuzzy-realistic-monster-3d.avif",
@@ -22542,12 +22542,12 @@
    "id": "retro-anime",
    "cat": "animation-and-cartoons",
    "name": "Retro Anime",
-   "style": "a semi-realistic anime digital painting, smooth soft airbrushed skin shading, delicate thin lines, finely rendered features with large clear eyes, glossy detailed highlights, bold flat red, cream white and mint teal colors, a polished retro finish",
-   "rev": 2,
+   "style": "a glossy 1980s airbrushed anime cel painting, smooth airbrush gradients with bright glossy highlights, very fine thin lines, no heavy black outline, semi-realistic retro anime face with large shiny eyes, saturated red, cream white and mint teal, a polished retro finish",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young pilot in a flight jacket and goggles, head and shoulders, on a plain yellow background"
+     "default": "a young pilot in a flight jacket and goggles, head and shoulders, on a plain red background"
     }
    },
    "picture": "retro-anime.avif",
@@ -23516,12 +23516,12 @@
    "id": "coral-pink-street-ink",
    "cat": "animation-and-cartoons",
    "name": "Coral Pink Street Ink",
-   "style": "a gritty detailed digital painting, rich layered painted color with rough expressive sketch lines, dark deep shadows, coral red, hot pink, burnt orange and dark brown with cream highlights, raw rebellious mood",
-   "rev": 4,
+   "style": "a gritty sketchy ink illustration, fine loose pen lines over painted colour, textured painted shading, no thick contours, deep saturated coral red, burnt orange and black darks with cream highlights, raw rebellious mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old tattooed rocker with a grey mohawk, half-length"
+     "default": "an old rocker with a grey mohawk and pattern tattoos on his bare arms, half-length, in a dim coral-lit backstage room with plain walls"
     }
    },
    "text": {
@@ -23618,12 +23618,12 @@
    "id": "rust-cream-cinematic-anime",
    "cat": "animation-and-cartoons",
    "name": "Rust Cream Cinematic Anime",
-   "style": "a cinematic painted anime illustration, fine confident ink lines with hard edged painterly color blocks, rust orange and warm cream against deep teal and soft blue, strong midday sunlight, worn realistic detail, cool adventurous mood",
-   "rev": 3,
+   "style": "a gritty painterly realistic anime illustration, rich painted texture, crisp cut graphic shadow shapes, no even black outline, rust orange, burnt sienna and warm cream with clear sky blue accents and dark brown shadows, strong warm sunlight, cinematic adventurous mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young ship engineer with a wrench and a canvas overall, half-length"
+     "default": "a young ship engineer with a wrench and a canvas overall, half-length, on a ship deck under a blue sky"
     }
    },
    "text": {
@@ -23884,12 +23884,12 @@
    "id": "crisp-anime-on-black",
    "cat": "animation-and-cartoons",
    "name": "Crisp Anime on Black",
-   "style": "a crisp high contrast anime illustration in full color, clean bold ink lines, glossy cel shading with bright white highlights, vivid red, pink and cool blue emerging from deep black, sharp dramatic mood",
-   "rev": 1,
+   "style": "a crisp high contrast anime illustration in full colour, clean bold ink lines, glossy cel shading with bright white highlights, natural warm skin tones, vivid red, pink and cool blue on the clothes, the figure edges cut sharply into the surrounding black with no glow and no pale rim, sharp dramatic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a drummer in a torn denim vest, half-length"
+     "default": "a drummer in a buttoned denim jacket holding a drumstick in each hand, half-length, on a black background"
     }
    },
    "picture": "crisp-anime-on-black.avif",
@@ -24301,12 +24301,12 @@
    "id": "field-reporter-line-and-color",
    "cat": "animation-and-cartoons",
    "name": "Field Reporter Line and Color",
-   "style": "a modern semi-realistic digital painting, soft painted volume with smooth shading, fine thin lines, natural warm skin tones, warm orange accents against sage green and pale sky blue, honest documentary mood",
-   "rev": 2,
+   "style": "a modern comic illustration, thin clean black ink lines of one fine weight, no heavy outer contour, soft painted colour and simple shading over every area, natural warm skin tones, warm orange accents against sage green and pale sky blue, honest documentary mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mountain guide with a rope over the shoulder, half-length"
+     "default": "a mountain guide with a rope over his right shoulder, half-length, on a sunny mountain trail with pine trees"
     }
    },
    "picture": "field-reporter-line-and-color.avif",
@@ -24333,12 +24333,12 @@
    "id": "blazing-orange-teal-ink-pop",
    "cat": "animation-and-cartoons",
    "name": "Blazing Orange Teal Ink Pop",
-   "style": "a vivid contemporary digital painting, rich painted color with soft shading and fine thin lines, glowing blazing orange against turquoise with violet and crimson accents, hot dramatic light, bold rebellious mood",
-   "rev": 2,
+   "style": "a vivid contemporary digital illustration, fine thin black ink linework over painterly rendered digital colour with visible brush texture and soft modelling, no thick contours, blazing orange with turquoise teal, violet and crimson accents, hot dramatic light, bold rebellious mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a drummer woman with large round earrings, half-length"
+     "default": "a drummer woman with large round earrings playing the drums, half-length, on a painted orange and teal background with soft brush texture"
     }
    },
    "picture": "blazing-orange-teal-ink-pop.avif",
@@ -24365,12 +24365,12 @@
    "id": "bright-blue-scribble-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Bright Blue Scribble Cartoon",
-   "style": "a whimsical painterly cartoon, soft rounded characters with gentle volume, chalky textured brush strokes with thin loose dark lines, vivid sky blue against mustard orange with coral red and cream, rough dry paint texture, playful sunny mood",
-   "rev": 2,
+   "style": "a whimsical painterly cartoon in scratchy dry acrylic, rounded figures shaped by colour, loose black scribble pencil accents, rough dry brush strokes, strong contrast, punchy dusty sky blue against mustard yellow with coral red and cream, playful sunny mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small boy with a paper airplane, half-length"
+     "default": "a small boy holding a paper airplane in his right hand, half-length, on a dusty sky blue background"
     }
    },
    "picture": "bright-blue-scribble-cartoon.avif",
@@ -24397,12 +24397,12 @@
    "id": "raspberry-pink-painted-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Raspberry Pink Painted Cartoon",
-   "style": "a romantic painterly cartoon, lush visible digital brushwork with soft rim light, elegant flowing shapes, in the whimsical stylized animated film cartoon manner, deep pink and magenta with warm cream and slate blue shadows, sweet dreamy mood",
-   "rev": 1,
+   "style": "a romantic painterly cartoon, soft blended digital brushwork, shapes defined only by colour with no outlines, no dark edges and no halo, warm peach skin, elegant flowing shapes, deep pink and magenta with warm cream and slate blue shadows, sweet dreamy mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a flamenco dancer girl with a fan, half-length, on a pink sunset terrace"
+     "default": "a flamenco dancer girl holding a fan in her right hand, half-length, on a pink sunset terrace"
     }
    },
    "picture": "raspberry-pink-painted-cartoon.avif",
@@ -24784,13 +24784,13 @@
    "id": "wild-sharp-vector-toon",
    "cat": "animation-and-cartoons",
    "name": "Wild Sharp Vector Toon",
-   "style": "a wild whimsical digital cartoon in the stylized animated film manner, stretched and squashed shapes with smooth airbrushed shading and bright edge light, natural warm peach and tan skin, teal blue, frantic comic energy",
+   "style": "a wild whimsical vector cartoon, sharp angular wildly stretched shapes, smooth painted gradients, no black lines at all, natural warm peach and tan skin, teal blue, golden orange, hot red and pink, frantic comic energy",
    "ground": "against a golden orange background with hot red and pink accents",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a furious opera singer in full voice, half-length"
+     "default": "a furious opera singer in full voice, half-length, on a stylised theatre stage"
     }
    },
    "picture": "wild-sharp-vector-toon.avif",
@@ -24881,12 +24881,12 @@
    "id": "sparkling-blue-orange-pop-anime",
    "cat": "animation-and-cartoons",
    "name": "Sparkling Blue Orange Pop Anime",
-   "style": "a bright glossy anime film still, thick clean black outlines with crisp cel shading and sharp white highlights, saturated sky blue, golden orange and bright red, sparkling sunny light",
-   "rev": 2,
+   "style": "a glossy polished anime illustration, crisp clean dark outlines, detailed cel shading, white areas shaded in soft blue and lavender, glossy highlights only on the eyes, fur painted matte, saturated sky blue, golden orange and bright red, tiny sparkles and speckles scattered around the subject, warm sunny daylight",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a chubby happy hamster, the whole animal in view"
+     "default": "a chubby happy hamster, the whole animal in view, on a sky blue background"
     }
    },
    "picture": "sparkling-blue-orange-pop-anime.avif",
@@ -24913,12 +24913,12 @@
    "id": "sunshine-pastel-grain-glow",
    "cat": "animation-and-cartoons",
    "name": "Sunshine Pastel Grain Glow",
-   "style": "a dreamy flat pastel cartoon, very simplified rounded shapes, soft airbrushed colour fields melting into each other with sandy grain, no outlines and no pencil lines, butter yellow, peach pink and clear cornflower blue, warm hazy summer glow",
-   "rev": 2,
+   "style": "a dreamy pastel painting with no outlines at all, every edge made by soft colour alone, soft simplified rounded shapes, fine sprayed airbrush grain, a mix of butter yellow, peach pink and soft sky blue melting into each other, warm hazy summer glow",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a round simple cartoon seal on the sand, the whole animal in view"
+     "default": "a round simple cartoon seal resting on a smooth rock by the sea, the whole animal in view, with warm peach cliffs and sunlit clouds behind"
     }
    },
    "picture": "sunshine-pastel-grain-glow.avif",
@@ -24978,12 +24978,12 @@
    "id": "deep-green-red-film-toon",
    "cat": "animation-and-cartoons",
    "name": "Deep Green Red Film Toon",
-   "style": "a stylish modern animation painting, big simple shapes with flat color, hard window light and large dark shadow, a little dry brush texture, deep forest green and black with vivid orange red and soft sky blue, quirky quiet mood",
-   "rev": 1,
+   "style": "a soft textured animated film painting, big-eyed caricature characters with big heads, soft-edged painted shapes with no outlines and a soft grainy texture, hard window light and large dark shadow, deep forest green and black dominate with small vivid red notes and soft sky blue, quirky quiet mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a detective with a trench coat and a cat, full body"
+     "default": "a small round-headed detective with big eyes in a long red trench coat standing by a tall window in a dark green room, full body"
     }
    },
    "picture": "deep-green-red-film-toon.avif",
@@ -25010,12 +25010,12 @@
    "id": "rosy-red-cartoon-adventure",
    "cat": "animation-and-cartoons",
    "name": "Rosy Red Cartoon Adventure",
-   "style": "a lively flat vector cartoon illustration, adult proportions, clean shapes with soft flat shading and no heavy outlines, rosy red and cream against soft teal blue and olive green, cheerful mood",
-   "rev": 3,
+   "style": "a crisp clean digital cartoon illustration, smooth flat colour shapes with soft gradient shading and no outlines, an appealing character design with strong eyebrows, lined eyes and full lips, light peach skin, rosy red, cream and warm terracotta against soft teal blue and olive green, sunny cheerful mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a treasure hunter with a map, half-length, on a sunny village road"
+     "default": "a young woman treasure hunter with long dark hair holding an old map, half-length, on a sunny village road with tiled roofs"
     }
    },
    "picture": "rosy-red-cartoon-adventure.avif",
@@ -25074,12 +25074,12 @@
    "id": "jade-vintage-ink-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Jade Vintage Ink Cartoon",
-   "style": "a whimsical vintage ink cartoon, confident dark brown outlines with soft watercolor shading, simplified shapes, jade green and teal with warm beige and small rusty red accents, old adventure comic mood",
-   "rev": 1,
+   "style": "a whimsical vintage ink cartoon, fine varied dark brown pen lines with light hatching, flat muted colour fills over every area, cute caricature characters, jade green and teal with warm beige and small rusty red accents, old adventure comic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a monk with a round belly, half-length"
+     "default": "a cute round monk in a thick loose jade robe that covers his whole body, half-length, in a painted temple courtyard"
     }
    },
    "picture": "jade-vintage-ink-cartoon.avif",
@@ -25171,12 +25171,12 @@
    "id": "teal-and-vermilion-film-light",
    "cat": "animation-and-cartoons",
    "name": "Teal and Vermilion Film Light",
-   "style": "a polished painterly animated film illustration with softly rounded 3D volumes, saturated vermilion orange against deep teal and blue green, strong warm side light with cool shadows, fine brush texture, expressive adventurous mood",
-   "rev": 1,
+   "style": "a painterly 2D animated film illustration, cute stylised characters with big expressive eyes and soft rounded shapes, visible paint grain, crisp clear daylight, deep teal dominant with small warm vermilion accents, cheerful cinematic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mail pilot standing beside a small propeller plane"
+     "default": "a mail pilot standing beside a small plain propeller plane on a grassy airfield in clear daylight"
     }
    },
    "picture": "teal-and-vermilion-film-light.avif",
@@ -25235,12 +25235,12 @@
    "id": "honey-gold-film-painting",
    "cat": "animation-and-cartoons",
    "name": "Honey Gold Film Painting",
-   "style": "a soft painterly animated film illustration bathed in warm honey gold light, olive green and cream with muted terracotta accents, simplified elegant shapes, broad smooth brushwork with fine dark lines, peaceful nostalgic late afternoon mood",
-   "rev": 1,
+   "style": "a soft painterly animated film painting, big-eyed cartoon characters with rounded faces, shapes defined only by painted colour with no outlines at all, visible brush texture, strong low honey gold sidelight with long warm shadows, olive green and cream with muted terracotta accents, peaceful nostalgic late afternoon mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a beekeeper with his veil lifted carrying a wooden hive, his face in view, in a sunny orchard"
+     "default": "a single beekeeper with his veil lifted carrying a wooden hive in both arms, his face in view, alone in a sunny orchard"
     }
    },
    "picture": "honey-gold-film-painting.avif",
@@ -25560,12 +25560,12 @@
    "id": "wild-tiki-comic-ink",
    "cat": "animation-and-cartoons",
    "name": "Wild Tiki Comic Ink",
-   "style": "a wild tribal cartoon illustration, heavy black ink lines with wood grain hatching, burnt orange, purple, sky blue and leaf green on weathered brown, chunky carved shapes, loud rebellious mood",
-   "rev": 1,
+   "style": "a wild very detailed digital comic ink illustration, many fine ink lines and small carved details, smooth digital gradients with no marker texture, burnt orange, purple, sky blue and leaf green on warm brown, chunky carved shapes, loud rebellious mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grinning crocodile warrior mask with big teeth, the whole mask in view with space around it, on a plain white backdrop"
+     "default": "a carved wooden tiki totem with big fangs, tusks and leaves and fine carved details, the whole totem in view with space around it, on a plain white backdrop"
     }
    },
    "picture": "wild-tiki-comic-ink.avif",
@@ -25817,13 +25817,13 @@
    "id": "plum-and-ochre-geometric-toon",
    "cat": "animation-and-cartoons",
    "name": "Plum and Ochre Geometric Toon",
-   "style": "a witty retro cartoon illustration with tall geometric simplified shapes, soft smooth gradients and almost no lines, deep plum, ochre yellow and warm pink, subtle paper grain, smug vaudeville humor",
+   "style": "a witty retro caricature illustration with tall elongated geometric shapes, smooth digital gradients with fine grain texture and no dark lines, a detailed caricature face with closed smug eyes, fine wrinkles, a long chin and rosy cheeks, a bright warm rim light along the face and shoulders, a soft glow and small sparkles behind the figure, deep plum, ochre yellow and warm pink, smug vaudeville humor",
    "ground": "on a pale cream background",
-   "rev": 4,
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a haughty magician in a purple cape"
+     "default": "a haughty old magician with a long moustache in a purple top hat and a black tailcoat with a bow tie, half-length, in front of a tall ochre panel with a simple ornament on a pale cream background"
     }
    },
    "picture": "plum-and-ochre-geometric-toon.avif",
@@ -26538,12 +26538,12 @@
    "id": "cinematic-ink-adventure",
    "cat": "comics-and-manga",
    "name": "Cinematic Ink Adventure",
-   "style": "a richly detailed adventure anime comic illustration, fine sharp ink lines with detailed painted shading, deep warm shadows, burnt orange, rust and warm brown against clear sky blue, leaf green and bone white, strong hard sunlight, epic cinematic mood",
-   "rev": 2,
+   "style": "a richly detailed adventure comic illustration, sharp ink lines with heavy spotted black shadows and strong chiaroscuro, smooth painted digital colour with soft gradients, no halftone dots, no screentone and no print texture, burnt orange, rust and warm brown against clear sky blue, leaf green and bone white, hard sunlight, epic cinematic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a desert ranger with a wide hat and a long spear, half-length, in a red rock canyon under blue sky"
+     "default": "a desert ranger with a wide hat holding a long spear in his right hand, half-length, in a red rock canyon under blue sky"
     }
    },
    "picture": "cinematic-ink-adventure.avif",
@@ -26634,12 +26634,12 @@
    "id": "teal-and-copper-adventure-comic",
    "cat": "comics-and-manga",
    "name": "Teal and Copper Adventure Comic",
-   "style": "a polished semi-realistic fantasy digital painting, smooth painted rendering with soft gradients and glossy highlights, fine thin lines, turquoise teal and warm copper orange with cream white, rich detailed textures, heroic cheerful mood",
-   "rev": 2,
+   "style": "a polished digital fantasy comic illustration, crisp fine detailed ink lines with no heavy outer contour, smooth rendered digital shading, no marker texture and no hatching, turquoise teal and warm copper orange with cream white, heroic cheerful mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young gnome tinkerer with a copper ear trumpet, half-length, in a cluttered teal workshop"
+     "default": "a young gnome tinkerer in a plain vest holding a copper ear trumpet in his right hand, half-length with both hands in view, on a white background"
     }
    },
    "picture": "teal-and-copper-adventure-comic.avif",
@@ -26698,12 +26698,12 @@
    "id": "bronze-sunlit-graphic-novel",
    "cat": "comics-and-manga",
    "name": "Bronze Sunlit Graphic Novel",
-   "style": "a polished graphic novel illustration, thin confident dark lines, soft painterly cel shading, deep warm brown shadows against bright creamy sunlight, bronze, tan and dark brown with small deep red accents, relaxed cinematic mood",
-   "rev": 1,
+   "style": "a polished graphic novel illustration, fine thin dark lines inside the shapes with no dark outer contour, clean warm cel shading, strong golden sunlight with deep warm brown shadows, rich bronze, tan and dark brown with small deep red accents, warm cinematic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a leather-clad motorcycle mechanic wiping their hands, half-length"
+     "default": "a motorcycle mechanic in a brown jacket wiping a wrench with a cloth, half-length with the whole head in view, in a warm sunlit garage with plain walls"
     }
    },
    "picture": "bronze-sunlit-graphic-novel.avif",
@@ -26730,12 +26730,12 @@
    "id": "orange-and-navy-adventure-comic",
    "cat": "comics-and-manga",
    "name": "Orange and Navy Adventure Comic",
-   "style": "a polished semi-realistic adventure digital painting, smooth painted rendering with realistic form, fine thin lines, deep navy shadows, vivid orange and warm skin tones against cool light grey, bright clear daylight, heroic energetic mood",
-   "rev": 2,
+   "style": "a polished adventure comic illustration, crisp ink lines of one medium weight, the outer edge drawn as thin as the inner lines, anime-leaning faces, smooth cel shading, deep navy shadows, vivid orange and warm skin tones against cool light grey, bright clear daylight, heroic energetic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young archaeologist with a rope and a torch, half-length"
+     "default": "a young archaeologist with a coiled rope over his shoulder holding a torch in his right hand, half-length"
     }
    },
    "picture": "orange-and-navy-adventure-comic.avif",
@@ -27840,12 +27840,12 @@
    "id": "cobalt-and-gold-game-art",
    "cat": "games-and-pixel",
    "name": "Cobalt and Gold Game Art",
-   "style": "a crisp stylized mobile game illustration, sharp clean planes of light and shadow with smooth gradients, cobalt blue and sky blue against golden yellow with orange accents and white, strong sunshine, fresh heroic mood",
-   "rev": 1,
+   "style": "a crisp stylized game splash art painting, hard-edged cel shapes, strong light and deep contrast with sharp clean shadows, adult graphic faces with mature proportions, cobalt blue and sky blue against golden yellow with orange accents and white, strong sunshine, heroic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a blonde sailor princess with a compass, half-length"
+     "default": "a blonde sailor captain holding a brass compass in her right hand, half-length, on a ship deck under a deep blue sky"
     }
    },
    "picture": "cobalt-and-gold-game-art.avif",
@@ -28195,12 +28195,12 @@
    "id": "pearl-and-magenta-splash-art",
    "cat": "games-and-pixel",
    "name": "Pearl and Magenta Splash Art",
-   "style": "a lavish fantasy game illustration with smooth luminous digital painting, pearl white, iridescent lilac and sky blue with rich magenta and old gold accents, soft bright haze, graceful magical mood",
-   "rev": 1,
+   "style": "a lavish fantasy game splash art painting, crisp saturated digital painting with rich detail, high-key pearly pastel daylight, semi-realistic faces, pearl white, iridescent lilac and sky blue with rich magenta and old gold accents, graceful magical mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a moon priestess in long embroidered robes holding a staff"
+     "default": "a single moon priestess in long embroidered robes holding a staff, the whole head in view with space above it, the only figure, in bright pearly daylight clouds"
     }
    },
    "text": {
@@ -28221,7 +28221,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     }
    }
@@ -28370,12 +28370,12 @@
    "id": "amber-woodland-game-painting",
    "cat": "games-and-pixel",
    "name": "Amber Woodland Game Painting",
-   "style": "a polished fantasy game painting, bold chiseled brush strokes, warm amber brown and leaf green against misty blue-grey, small glowing orange and blue lights, epic fairy tale mood",
-   "rev": 4,
+   "style": "a chunky glossy fantasy game painting, bold simplified stylised shapes, smooth blended digital paint with glossy highlights, warm amber and orange light against cool blue shade with glowing blue lights, leaf green, epic fairy tale mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a giant stag beetle, full body, with soft forest haze"
+     "default": "a giant stylised stag beetle with a chunky glossy shell, full body, in a forest with cool blue shade and warm amber light"
     }
    },
    "text": {
@@ -28475,12 +28475,12 @@
    "id": "leaf-green-spirit-game-art",
    "cat": "games-and-pixel",
    "name": "Leaf Green Spirit Game Art",
-   "style": "a stylized fantasy character painting, clean painted planes, fresh leaf green, teal shadows and warm wood brown, glowing yellow-green light, pale seafoam tones, soft canvas texture, mystical nature mood",
-   "rev": 1,
+   "style": "a painted 2D fantasy game concept illustration, visible brush texture, natural lanky proportions, fresh leaf green, teal shadows and warm wood brown, glowing yellow-green light, pale seafoam tones, mystical nature mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a mushroom shaman with a drum, full body"
+     "default": "a tall slender forest spirit made of leaves and roots holding a wooden staff, full body, on plain pale paper"
     }
    },
    "text": {
@@ -30227,12 +30227,12 @@
    "id": "pink-and-green-grain-flat",
    "cat": "graphic-design-and-posters",
    "name": "Pink and Green Grain Flat",
-   "style": "a cozy stylized illustration, clean flat simplified shapes without outlines, grainy paper texture and soft grainy shading, dusty pink, warm beige and sage green with warm brown accents, lots of neat small details, gentle retro charm",
-   "rev": 1,
+   "style": "a cozy stylized illustration, rich saturated flat painted fills with heavy grainy risograph texture, shapes defined by colour with no outlines, deep dusty pink, warm beige and sage green with warm brown accents, gentle retro charm",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cheerful grandmother cooking noodles in a wok, half-length"
+     "default": "a cheerful grandmother cooking noodles in a wok in her small cozy kitchen full of neat little details, half-length"
     }
    },
    "picture": "pink-and-green-grain-flat.avif",
@@ -31262,12 +31262,12 @@
    "id": "clear-daylight-comic-vector",
    "cat": "graphic-design-and-posters",
    "name": "Clear Daylight Comic Vector",
-   "style": "a clean modern digital painting, soft painted shading with smooth gradients, fine thin lines only in the details, slightly exaggerated lively shapes, pale sky blue and white with warm red, tan and fresh green, airy optimistic mood",
-   "rev": 2,
+   "style": "a crisp clean vector illustration, sharp-edged shapes with smooth gradients and no outlines, strong warm sunlight with sharp cool blue shade and high contrast, slightly exaggerated lively shapes, pale sky blue and white with warm red, tan and fresh green, optimistic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a goose running with a hat, the whole animal in view"
+     "default": "a white goose running across a farmyard in bright noon sun with a sharp cool shadow under it, the whole animal in view, the scene filling the whole picture to every edge"
     }
    },
    "picture": "clear-daylight-comic-vector.avif",
@@ -31684,12 +31684,12 @@
    "id": "geometric-monster-flat-art",
    "cat": "graphic-design-and-posters",
    "name": "Geometric Monster Flat Art",
-   "style": "a playful flat illustration, simple geometric bodies, hand-painted line patterns, teal, bright orange, mustard, blush pink and black on off-white, grainy dry edges, quirky childlike mood",
-   "rev": 1,
+   "style": "a playful flat illustration, simple geometric block-bodied monsters each covered in many tiny ink marks, dots, hatching, little teeth and fringe, flat textured fills with no outer outline, teal, bright orange, mustard, blush pink and black on off-white, quirky childlike mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "one small monster with three legs holding an umbrella, full body"
+     "default": "a group of five small different block-shaped monsters with big eyes standing in a row, front view, full body, on off-white paper"
     }
    },
    "picture": "geometric-monster-flat-art.avif",
@@ -33774,12 +33774,12 @@
    "id": "crimson-gothic-fantasy",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Crimson Gothic Fantasy",
-   "style": "a dark gothic fantasy painting, extremely detailed realistic rendering, intricate engraved surface texture, blazing crimson red and glowing ember orange against black and cold steel grey blue, dramatic glowing backlight, heavy ominous mood",
-   "rev": 1,
+   "style": "a dark gothic fantasy poster illustration, hyper-detailed crisp digital rendering with ornamental detail and sharp edges, no canvas texture, saturated colour, blazing crimson red and ember orange against black and cold steel blue, dramatic glowing backlight, heavy ominous mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a plague doctor in a long black coat holding a burning torch, half-length"
+     "default": "a plague doctor in a long black coat holding a burning torch, half-length, framed by a dark ornamental gothic arch with no words"
     }
    },
    "picture": "crimson-gothic-fantasy.avif",
@@ -33789,7 +33789,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -33902,12 +33902,12 @@
    "id": "dreamy-retro-sci-fi-detail",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Dreamy Retro Sci-Fi Detail",
-   "style": "a dreamy retro science fiction illustration, very fine ink contours with dense tiny detail and softly shaded color, clear sky blue and creamy white with muted olive green and rusty red, bright hazy daylight, nostalgic sense of wonder",
-   "rev": 1,
+   "style": "a lush retro science fiction painting, crisp dense detail, saturated colour, deep cool blue against warm sunlit forms, creamy white, olive green and rusty red, bright clear daylight, nostalgic sense of wonder",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old zeppelin mechanic with brass goggles, half-length"
+     "default": "an old zeppelin mechanic with brass goggles, half-length, on a sunny airship dock under a deep blue sky with a big plain zeppelin behind"
     }
    },
    "picture": "dreamy-retro-sci-fi-detail.avif",
@@ -34062,12 +34062,12 @@
    "id": "old-world-steampunk-ink",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Old World Steampunk Ink",
-   "style": "a vintage fantasy illustration, fine dark ink contours with muted painterly shading, murky olive, teal grey and pale cream with small burnt orange accents, smoky hazy light, grim old world mood",
-   "rev": 1,
+   "style": "a vintage fantasy ink illustration, scratchy black ink lines with dark ochre and teal washes over toned old paper, a little burnt orange, grim old world mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old train conductor with a pocket lantern, half-length"
+     "default": "an old train conductor holding a lantern in his right hand, half-length, on a dim station platform"
     }
    },
    "picture": "old-world-steampunk-ink.avif",
@@ -34222,12 +34222,12 @@
    "id": "teal-dusk-fantasy-anime",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Teal Dusk Fantasy Anime",
-   "style": "a painterly fantasy anime illustration, loose confident ink lines with rich shaded color, deep teal and blue green everywhere with small warm amber and rust red accents, soft dusk light, romantic old adventure mood",
-   "rev": 1,
+   "style": "a smooth painted fantasy anime illustration, soft blended shading with no brush texture and no black outlines, strong warm sunlight on the figure with high value contrast, saturated teal and blue green with warm orange light and rust accents, romantic old adventure mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hooded ranger with a longbow, half-length"
+     "default": "a hooded ranger holding a longbow upright in his left hand, half-length, lit by strong low golden sunlight against a saturated teal sky"
     }
    },
    "picture": "teal-dusk-fantasy-anime.avif",
@@ -34318,12 +34318,12 @@
    "id": "turquoise-copper-fairy-realism",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Turquoise Copper Fairy Realism",
-   "style": "a richly detailed fantasy painting, smooth realistic modelling with countless fine lines and tiny textures, turquoise and teal against warm copper and coral, soft luminous light, tender enchanted storybook mood",
-   "rev": 1,
+   "style": "a richly detailed glossy fantasy digital painting, smooth polished hyper-real modelling with countless fine details and intricate ornament, light warm cream and peach daylight, warm copper and coral with small turquoise accents, tender enchanted storybook mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young elf holding a glowing snail, half-length"
+     "default": "a young elf with copper hair holding a small snail, half-length, in a bright warm daylit garden"
     }
    },
    "picture": "turquoise-copper-fairy-realism.avif",
@@ -34382,12 +34382,12 @@
    "id": "steampunk-villain-comic",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Steampunk Villain Comic",
-   "style": "a dynamic fantasy comic illustration, sharp angular ink lines with strong cel shadows, exaggerated expressive shapes, dark teal and dusty ochre with deep crimson accents, dramatic low sunlight, roguish adventure mood",
-   "rev": 1,
+   "style": "a dramatic painterly comic illustration, painterly rendered colour with fine thin ink lines, strong warm sunlight with deep shadows and high contrast, exaggerated expressive shapes, saturated teal, dusty ochre with deep crimson accents, roguish adventure mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a sneering airship pirate with a brass spyglass, half-length"
+     "default": "a sneering airship pirate in a plain dark coat holding one brass spyglass in his right hand, half-length, on a sunlit airship deck"
     }
    },
    "picture": "steampunk-villain-comic.avif",
@@ -34575,12 +34575,12 @@
    "id": "midnight-gold-fairy-engraving",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Midnight Gold Fairy Engraving",
-   "style": "an antique fairy tale illustration, extremely fine ink hatching and flowing hair-thin lines with soft painted tints, deep umber brown, charcoal and midnight blue with glowing amber gold, still mysterious moonlit mood",
-   "rev": 2,
+   "style": "an antique fairy tale engraving, extremely fine crisp ink hatching with clean shapes and soft flat tints, large areas of warm cream and glowing gold light, midnight navy blue shadows, orange accents, still mysterious moonlit mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a wandering knight with a tired horse, full body"
+     "default": "a wandering knight with a tired horse under one big moon, full body, the engraving filling the whole picture to every edge with no border and no margin"
     }
    },
    "picture": "midnight-gold-fairy-engraving.avif",
@@ -34642,12 +34642,12 @@
    "id": "turquoise-dungeon-dark-painting",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Turquoise Dungeon Dark Painting",
-   "style": "a dark fantasy painting with bold loose brushwork, glowing turquoise light against near-black umber shadows, burnt orange edge accents, cool steel grey, rough dry brush texture, ominous heroic mood",
-   "rev": 2,
+   "style": "a loose heroic fantasy oil painting, bold painted figures with no outlines, varied expressive brushwork, big areas of pale sandstone light and a wide glowing turquoise light, near-black umber shadows, burnt orange, ominous heroic mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hooded plague knight with a lantern and a long mace, full body"
+     "default": "a hooded plague knight with a lantern in his left hand in a sandstone dungeon with a wide turquoise glow, full body, the painting filling the whole picture to every edge"
     }
    },
    "picture": "turquoise-dungeon-dark-painting.avif",
@@ -34710,12 +34710,12 @@
    "id": "pale-moon-dark-folk-comic",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Pale Moon Dark Folk Comic",
-   "style": "a dark fantasy folk comic illustration, scratchy loose brush ink with soft grey wash, flat muted colour, slate blue, dusty mauve, olive and ochre, wild windswept shapes, eerie folk tale mood",
-   "rev": 5,
+   "style": "a dark fantasy comic illustration with long stretched lanky proportions, thin sketchy ink lines with a few thick strokes in the shadows, soft painted shading, dark plum purple shadow shapes, muted warm greys, grey blue, olive and brown, wild windswept shapes, eerie folk tale mood",
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hooded witch hunter in a tattered cloak with a crow on his shoulder, full body, in front of a large pale moon disc on a plain white ground"
+     "default": "a hooded witch hunter with a visible pale face in a tattered cloak with a crow on his shoulder, full body, in front of a pale grey moon disc with a thin crescent and a few small clouds, on a plain white background"
     }
    },
    "picture": "pale-moon-dark-folk-comic.avif",
