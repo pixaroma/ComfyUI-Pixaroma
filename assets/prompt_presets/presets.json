@@ -31544,13 +31544,13 @@
    "id": "white-and-crimson-android",
    "cat": "pixa-portraits",
    "name": "White and Crimson Android",
-   "style": "a photorealistic futuristic render, an android with exposed mechanical parts at the face and neck, smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, warm red bounce light and warm skin tones in the light, cool blue-grey shadows, warm against cold contrast, white and crimson palette, serene elegance",
+   "style": "a photorealistic futuristic render, an android with exposed mechanical parts at the face and neck, smooth glossy white and crimson red lacquered surfaces, fine precise seams, soft directional light, white and crimson palette with warm orange accents, warm orange light against cool blue-grey shadows, serene cold elegance",
    "ground": "against a deep crimson field",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a silver-haired android woman with a white visor and exposed mechanical parts at the neck, head and shoulders"
+     "default": "a beautiful warrior woman portrait"
     }
    },
    "picture": "white-and-crimson-android.avif",
