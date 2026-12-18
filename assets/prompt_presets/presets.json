@@ -10346,8 +10346,8 @@
    "cat": "animation-and-cartoons",
    "name": "Magical Transformation",
    "style": "a magical transformation anime frame, flowing ribbons of light, glowing outlines, swirling pastel light, the illustration filling every corner",
-   "ground": "with sparkling geometric stars",
-   "rev": 4,
+   "ground": "on a pale lavender background with sparkling geometric stars",
+   "rev": 5,
    "picture": "magical-transformation.avif",
    "tested": {
     "ideogram-4.6": {
@@ -25326,8 +25326,8 @@
    "cat": "pixa-storybook",
    "name": "Blue and Vermilion Silk Tale",
    "style": "an ornate eastern fairy tale illustration, fine ink outlines with flat gouache color and delicate patterned details, deep indigo and sky blue with vermilion orange and warm cream, festive poetic elegance",
-   "ground": "with flowing cloud-like curves",
-   "rev": 4,
+   "ground": "on a cream paper background with flowing cloud-like curves",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33044,8 +33044,8 @@
    "cat": "pixa-3d-and-games",
    "name": "Glowing Amber 3D Tale",
    "style": "a glowing 3D animated film render, soft rounded cute character with big eyes, sparkling warm backlight, glowing amber orange and poppy red with touches of soft blue, joyful autumn evening mood",
-   "ground": "with sparkling backlight and drifting golden dust",
-   "rev": 4,
+   "ground": "in a glowing autumn street with sparkling backlight and drifting golden dust",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -36240,8 +36240,8 @@
    "cat": "pixa-flat-and-vector",
    "name": "Symmetrical Teal Sun Vector",
    "style": "a sleek symmetrical vector illustration, sharp angular color planes, deep teal and turquoise with burnt orange and golden yellow, thin geometric lines, cream tones, futuristic mythic mood",
-   "ground": "and a large sun disc behind the subject",
-   "rev": 2,
+   "ground": "on a cream background with a large sun disc behind the subject",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
