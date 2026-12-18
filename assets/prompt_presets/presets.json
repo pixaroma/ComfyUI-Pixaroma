@@ -15480,17 +15480,17 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman with a basket on her head, half-length"
+     "default": "a woman holding a woven basket of fruit in front of her with both hands, half-length"
     }
    },
    "picture": "harvest-lino-bloom.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "weak",
+     "t2i": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
