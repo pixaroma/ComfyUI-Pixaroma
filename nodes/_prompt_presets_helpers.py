@@ -3,7 +3,7 @@
 Two jobs:
 
 1. build_text(template, values): the final prompt. A template like
-   "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it."
+   "{style}, showing {subject}. The background fills the whole picture."
    gets its {words} filled. An EMPTY word is dropped together with the comma or
    the small word glued to it ("to", "of", "as"...), so the output never shows a
    literal "{subject}" or a dangling ", as ." (DESIGN.md section 3). The browser

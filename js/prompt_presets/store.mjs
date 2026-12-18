@@ -71,7 +71,7 @@ function emptyUser() {
 // ---- the merged view ---------------------------------------------------------------------
 // = the TESTED template of our own categories (medium first; prompt-presets.md #17): a new category of yours, and one
 // of ours that an update took away while presets of yours are still in it
-export const T2I_NEW = "{style}, showing {subject}. The background fills the whole picture from edge to edge, with no border around it.";
+export const T2I_NEW = "{style}, showing {subject}. The background fills the whole picture.";
 export const EDIT_NEW = "Turn this picture into {style}. Keep the subject, the pose and the composition.";
 export const SUBJ_NEW = "a red fox sitting in the snow";
 
