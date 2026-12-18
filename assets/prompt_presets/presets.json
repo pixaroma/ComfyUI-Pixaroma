@@ -13538,13 +13538,13 @@
    "id": "clean-teal-portrait",
    "cat": "illustration",
    "name": "Clean Teal Portrait",
-   "style": "a clean modern stylised digital illustration, a doll-like face with big blue eyes, a tiny nose and a small mouth, warm painted shading on the cheeks, nose and lips, crisp graphic shapes with soft painted brush shading, finely painted hair strands, muted blue teal, black and white, calm cool mood",
+   "style": "a modern stylised digital painting, crisp graphic shapes with clearly visible soft painted brush strokes shaping the shadows and lights, painted shadows and highlights on the face and neck, finely painted hair strands, large expressive eyes, warm skin, muted blue teal, black and white, calm cool mood",
    "ground": "on a flat turquoise background",
-   "rev": 5,
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a young man with red curly hair in a navy sweater, half-length, on a flat turquoise background"
+     "default": "a young man with red curly hair in a navy sweater, half-length, on a flat bright teal background"
     }
    },
    "picture": "clean-teal-portrait.avif",
@@ -21260,12 +21260,12 @@
    "id": "fuzzy-realistic-monster-3d",
    "cat": "3d-toys-and-miniatures",
    "name": "Fuzzy Realistic Monster 3D",
-   "style": "a cute yet photorealistic 3D render, long wild wispy bright coral red fur with fine translucent strands, big cute glossy eyes with coloured irises, fine lifelike surface detail, soft cool light with a cool bounce, shy endearing mood",
-   "rev": 2,
+   "style": "a cute yet photorealistic 3D render, short spiky vivid coral red fur tufts with fine translucent tips, big round white eyeballs with small coloured irises, fine lifelike surface detail, soft cool light with a cool bounce, shy endearing mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a small fluffy monster with two little horns, two pointed ears and two tiny fangs, full body, in three-quarter view in a shy cute pose, on a cool grey studio background"
+     "default": "a small round fluffy monster, not a cat, with two little horns, two tiny fangs and big round eyeballs, sitting in a shy cute pose with its head tilted, full body, in three-quarter view, on a cool grey studio background"
     }
    },
    "picture": "fuzzy-realistic-monster-3d.avif",
@@ -24881,8 +24881,8 @@
    "id": "sparkling-blue-orange-pop-anime",
    "cat": "animation-and-cartoons",
    "name": "Sparkling Blue Orange Pop Anime",
-   "style": "a glossy polished anime illustration, crisp clean dark outlines, detailed cel shading, white areas shaded in soft blue and lavender, glossy highlights only on the eyes, fur painted matte, saturated sky blue, golden orange and bright red, tiny sparkles and speckles scattered around the subject, warm sunny daylight",
-   "rev": 3,
+   "style": "a polished chibi pop anime illustration, crisp clean dark outlines, simple cute cel shading, a small round chibi body with a big head, white areas shaded in soft blue and lavender, glossy highlights only on the eyes, both eyes the same colour, fur painted flat and matte with no shine, saturated sky blue, golden orange and bright red, a few tiny sparkles in the background only, warm sunny daylight",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34510,12 +34510,12 @@
    "id": "opal-glow-night-painting",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Opal Glow Night Painting",
-   "style": "a dreamy luminous digital painting, soft airy brushwork with pearly opal white glow, deep indigo and near black shadows with lilac, blush pink and pale blue highlights, gentle twilight, silent magical mood",
-   "rev": 1,
+   "style": "a dreamy luminous digital painting, a deep navy to near black night, one pale subject glowing with a soft pearly white light, smooth soft gradient glow with a few loose brush splashes, lilac and blush pink rim light, pale blue highlights, one tiny warm candle-like glow, silent magical mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a white peacock resting at night, the whole bird in view"
+     "default": "a white fox sitting alone in the dark night, side view, the whole animal in view with its two slim front legs and paws clearly separate from the chest, a deep navy to black background with a soft glow around it"
     }
    },
    "picture": "opal-glow-night-painting.avif",
