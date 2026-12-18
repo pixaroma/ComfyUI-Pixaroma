@@ -34594,7 +34594,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a happy corgi in a yellow raincoat, standing, the whole dog in view"
+     "default": "a happy corgi with plain fur and no collar standing, the whole dog in view, on a plain white background"
     }
    },
    "picture": "simple-red-accent-flat.avif",
@@ -34621,19 +34621,19 @@
    "id": "geometric-red-and-black",
    "cat": "pixa-flat-and-vector",
    "name": "Geometric Red and Black",
-   "style": "a bold geometric graphic illustration, thick clean black lines with even width, simplified angular shapes, flat bright red, black and white only, fine stipple dots for shading, modern logo-like clarity",
+   "style": "a bold geometric graphic illustration, clean black ink lines, simplified angular shapes, flat bright red, black and white only, light print grain, graphic print look",
    "ground": "on a plain white background",
-   "rev": 2,
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a donkey sitting upright, front view, the whole animal in view"
+     "default": "a donkey with four straight legs standing on a hill under a big red sun, the whole animal in view"
     }
    },
    "picture": "geometric-red-and-black.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -34753,18 +34753,18 @@
    "id": "pink-blue-surreal-engraved-pop",
    "cat": "pixa-flat-and-vector",
    "name": "Pink Blue Surreal Engraved Pop",
-   "style": "a pop-surrealist digital painting, smooth airbrushed sculpted forms with soft glossy 3D-like shading, exaggerated caricature proportions, saturated dusty sky blue, warm sandy orange, bubblegum pink and deep violet blue, fine stippled texture in the shadows, absurd dreamlike humor",
-   "rev": 2,
+   "style": "a pop-surrealist digital painting, smooth glossy airbrushed 3D-like forms, exaggerated caricature proportions, deep blue, warm gold and magenta pink with violet, fine stippled texture in the shadows, absurd dreamlike humor",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a proud pelican wearing a necktie, whole body"
+     "default": "a proud pelican standing on a rock among strange floating clouds, the whole bird in view"
     }
    },
    "picture": "pink-blue-surreal-engraved-pop.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -34785,12 +34785,12 @@
    "id": "candy-pink-cyan-pop-vector",
    "cat": "pixa-flat-and-vector",
    "name": "Candy Pink Cyan Pop Vector",
-   "style": "a bright pop illustration painted with soft airbrushed gradients and smooth glossy shading, thin fine outlines, glamorous big-eyed character design, hot candy pink, turquoise cyan and lemon yellow, pastel pink haze, dreamy cheerful summer energy",
-   "rev": 2,
+   "style": "a bright detailed pop illustration, clean varied lines of different weights, flat saturated colour with simple gradients, big-eyed character design, hot candy pink, turquoise cyan and lemon yellow, dreamy cheerful summer energy",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a flamingo on roller skates, the whole animal in view, on a plain turquoise backdrop"
+     "default": "a pink flamingo standing on one leg in a bright pink and turquoise pool scene, the whole bird in view, the scene filling the whole picture"
     }
    },
    "picture": "candy-pink-cyan-pop-vector.avif",
@@ -35074,12 +35074,12 @@
    "id": "faded-beach-tattoo-line",
    "cat": "pixa-flat-and-vector",
    "name": "Faded Beach Tattoo Line",
-   "style": "a retro tattoo style line illustration, even dark teal and coral contour lines with small stippled dots, flat faded pastel color, aqua blue, salmon pink and pale peach, relaxed sun-bleached mood",
-   "rev": 1,
+   "style": "a retro tattoo style illustration, fine thin teal and coral lines with small stippled dots, no thick outer contour, flat faded pastel color, aqua blue, salmon pink and pale peach, relaxed bleached mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a grinning shark wearing sunglasses, the whole animal in view"
+     "default": "a grinning shark swimming in a gentle curve, the whole animal in view, on pale peach paper"
     }
    },
    "picture": "faded-beach-tattoo-line.avif",
@@ -35236,18 +35236,18 @@
    "id": "baby-pink-and-sky-minimal",
    "cat": "pixa-flat-and-vector",
    "name": "Baby Pink and Sky Minimal",
-   "style": "a sweet minimal flat illustration, clean simple shapes with very soft shading and only a few fine lines, baby pink and pale sky blue with white and small bright red accents, airy gentle mood",
-   "rev": 1,
+   "style": "a sweet minimal flat illustration, clean simple smooth shapes with very soft flat shading and no sketch strokes, baby pink and pale sky blue with white and small bright red accents, airy gentle mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a fluffy white cat with a pink bow, the whole animal in view"
+     "default": "a fluffy white cat with plain white fur sitting, the whole animal in view, on a pale sky blue background"
     }
    },
    "picture": "baby-pink-and-sky-minimal.avif",
    "tested": {
     "ideogram-4.6": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "flux2-klein": {
@@ -35300,12 +35300,12 @@
    "id": "warm-vintage-outdoor-ink",
    "cat": "pixa-flat-and-vector",
    "name": "Warm Vintage Outdoor Ink",
-   "style": "a detailed retro vector illustration, clean dark brown ink outlines with fine engraved hatching, flat warm color, golden yellow, terracotta orange and dusty violet with sage green and cream, nostalgic friendly outdoor mood",
-   "rev": 1,
+   "style": "a detailed retro illustration, thin clean dark brown ink lines with soft flat warm colour, golden yellow, terracotta orange and dusty violet with sage green and cream, nostalgic friendly outdoor mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a bear playing the banjo, the whole animal in view"
+     "default": "a big brown bear standing among a few pine trees, the whole animal in view, a small scene on plain cream paper"
     }
    },
    "picture": "warm-vintage-outdoor-ink.avif",
@@ -38264,12 +38264,12 @@
    "id": "violet-sunset-flow",
    "cat": "pixa-fantasy",
    "name": "Violet Sunset Flow",
-   "style": "a vivid fantasy line illustration, very fine flowing contour lines that swirl like smoke, smooth glowing gradients, natural warm skin tones, deep violet, magenta and warm golden yellow in the hair, clothing and swirling background on a pale bright ground, dreamlike psychedelic energy",
-   "rev": 2,
+   "style": "a vivid intricate fantasy digital illustration, crisp saturated linework with flowing swirl lines, smooth glowing colour, natural warm skin tones, deep violet, magenta and warm golden yellow, dreamlike psychedelic energy",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a cello player with wild hair playing with closed eyes, half-length"
+     "default": "a cello player with wild hair playing with closed eyes, half-length, on a clean white background"
     }
    },
    "picture": "violet-sunset-flow.avif",
@@ -38287,7 +38287,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -38552,12 +38552,12 @@
    "id": "cold-blue-dark-fantasy-comic",
    "cat": "pixa-fantasy",
    "name": "Cold Blue Dark Fantasy Comic",
-   "style": "a dark fantasy comic painting from the 1980s, dense black ink hatching over painted color, gritty weathered texture, cold steel blue and teal with small touches of ochre and rust, hard moody light, grim strange atmosphere",
-   "rev": 1,
+   "style": "a dark fantasy comic painting from the 1980s, detailed fine ink lines with airbrushed painted colour, gritty weathered texture, cold steel blue and teal with ochre and rust red accents, hard moody light, grim strange atmosphere",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old wizard leaning on a twisted staff, half-length"
+     "default": "an old wizard leaning on a twisted staff, half-length, under an airbrushed stormy sky"
     }
    },
    "picture": "cold-blue-dark-fantasy-comic.avif",
@@ -38680,12 +38680,12 @@
    "id": "moonlit-violet-retro-anime",
    "cat": "pixa-fantasy",
    "name": "Moonlit Violet Retro Anime",
-   "style": "a dark 1980s fantasy anime look, intricate ink linework with solid cel shadows, dim moonlit palette of dusty violet, deep green and umber with pale ivory highlights, lonely epic mood",
-   "rev": 1,
+   "style": "a 1980s fantasy anime painted cel illustration, heavy dark shadow shapes on the figure, soft painted volume, deep teal, green and warm brown with dusty violet and pale ivory highlights, lonely epic mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a weary desert prince with a hawk, half-length"
+     "default": "a weary desert prince in a long cloak, half-length, on a rocky green and brown cliff at dusk"
     }
    },
    "picture": "moonlit-violet-retro-anime.avif",
@@ -38840,12 +38840,12 @@
    "id": "pale-grey-sci-fi-concept",
    "cat": "pixa-fantasy",
    "name": "Pale Grey Sci-Fi Concept",
-   "style": "a refined science fiction concept illustration, precise fine pencil-like lines with smooth pale shading, light silver grey and ivory with small rust and moss accents, soft even light, quiet monumental mood",
-   "rev": 1,
+   "style": "a refined clean science fiction concept rendering, crisp fine ink linework over smooth rendered shading, light silver grey and ivory with small rust and moss accents, soft even light, quiet monumental mood",
+   "rev": 2,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old astronaut in a worn suit, half-length"
+     "default": "an old astronaut in a worn plain suit, half-length with both hands in view"
     }
    },
    "picture": "pale-grey-sci-fi-concept.avif",
@@ -38855,7 +38855,7 @@
      "date": "2026-12-17"
     },
     "flux2-klein": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -39299,12 +39299,12 @@
    "id": "pale-moon-dark-folk-comic",
    "cat": "pixa-fantasy",
    "name": "Pale Moon Dark Folk Comic",
-   "style": "a dark fantasy folk illustration, fine angular sketch lines with soft muted color, slate blue, dusty mauve, olive and ochre, wild windswept shapes, eerie folk tale mood",
-   "rev": 4,
+   "style": "a dark fantasy folk comic illustration, scratchy loose brush ink with soft grey wash, flat muted colour, slate blue, dusty mauve, olive and ochre, wild windswept shapes, eerie folk tale mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a hunched crow knight with a long spear, full body, on a pale grey ground, a large pale moon disc behind"
+     "default": "a hooded witch hunter in a tattered cloak with a crow on his shoulder, full body, in front of a large pale moon disc on a plain white ground"
     }
    },
    "picture": "pale-moon-dark-folk-comic.avif",
