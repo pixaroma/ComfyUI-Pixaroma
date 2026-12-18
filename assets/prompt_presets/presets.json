@@ -15507,9 +15507,9 @@
    "id": "amber-and-black-block-art",
    "cat": "printmaking",
    "name": "Amber and Black Block Art",
-   "style": "a warm modern block print illustration, bold flat shapes with rough brushed edges, carved marks and dry ink texture, amber yellow, ochre and rust with solid black on warm cream, relaxed earthy rhythm, cozy autumn mood",
+   "style": "a warm modern flat shape illustration built only from solid filled shapes, no outlines, no strokes and no drawn lines anywhere, leaf veins and details cut out as negative space, simple faces with small solid shape features, amber yellow, ochre and rust with solid black on warm cream, relaxed earthy rhythm, cozy autumn mood",
    "ground": "with decorative leaves and patterns filling the picture",
-   "rev": 3,
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -33742,12 +33742,12 @@
    "id": "dark-fantasy-brushwork",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Dark Fantasy Brushwork",
-   "style": "a dark fantasy digital painting, visible angular brushstrokes, chalky pale lights against murky olive green shadows, bold rust red and orange accents, muted colors, soft diffused light",
-   "rev": 2,
+   "style": "a dark fantasy digital painting, visible angular brushstrokes, chalky pale grey-blue lights against murky dark olive green shadows, bold rust red and blood red accents, small glowing orange eyes as the warm focal note, muted desaturated colours, soft diffused light, grim cold mood",
+   "rev": 3,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "an old orc shaman with bone beads and blue face paint, head and shoulders"
+     "default": "an old orc shaman with red face paint, long rust red braided hair and bone beads, head and shoulders, on a dark olive background"
     }
    },
    "picture": "dark-fantasy-brushwork.avif",
