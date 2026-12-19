@@ -157,6 +157,46 @@
       }
     },
     {
+      "name": "Prompt Presets - scene details from a style (Qwen3-VL 8B)",
+      "note": "Wire the prompt from Prompt Presets Pixaroma into text. It keeps that prompt as it is and writes only two short sentences to add to it: one calm pose for the subject, and three things that belong in the place. Nothing about the style, the light or the colors, so the style stays as strong. Join its answer between two copies of the prompt (Text Join Three). With Ideogram 4.6, wire Ideogram's own text encoder (Qwen3-VL 8B, type ideogram4) into clip: nothing extra to download.",
+      "model_hint": "qwen3vl_8b_int8_convrot.safetensors",
+      "model_bytes": 9350798360,
+      "formula": "You help with a prompt for an image model. The SHORT PROMPT below already names the art style, the subject and the place, and it stays exactly as it is. You write only a few scene details that are added to it.\n\nWrite two short, plain sentences:\n1. The subject: one calm, normal pose. If it is a thing or a vehicle, write only where it stands and which way it faces, whole, closed and in good order.\n2. The place: three things that belong in that place. Two of them are big and fill the background behind the subject, up to the top of the picture, like tall trees or rows of houses. One is small and stands near the subject. If the SHORT PROMPT names no place, leave this sentence out.\n\nRules:\n- Name things and positions only. Never describe how anything looks, what it is made of or how it is painted.\n- If the style names things that are in its pictures, like leaves or plants, use those same things.\n- Never write about the art style, light, shadows, reflections, glow, sunset, sky, weather, mood or the time of day. Use no color words.\n- Never use the words realistic, detailed, depth, distance, blurred, soft, texture, fur, 3D, photo, broken, cracked, old.\n- The subject stays the only subject. Never add another person, animal, vehicle or main object.\n- No letters, signs with words, border or frame.\n\nWrite 25 to 35 words in plain English. Write only these sentences: no title, no list, no quotes, no explanation.\n\nSHORT PROMPT:",
+      "settings": {
+        "temperature": 0.3,
+        "max_length": 1024,
+        "top_k": 64,
+        "top_p": 0.95,
+        "min_p": 0.05,
+        "repetition_penalty": 1.05,
+        "presence_penalty": 0,
+        "do_sample": true,
+        "thinking": false,
+        "use_default_template": true,
+        "system_formula": false
+      }
+    },
+    {
+      "name": "Prompt Presets - blend two styles (Qwen3-VL 8B)",
+      "note": "Wire a MIX prompt from Prompt Presets Pixaroma (a style with Mix with a second style) into text. It writes one new style that melts the two together: the technique of the first, the colors, light and finish of the second. The subject and the place are copied word for word (48 of 48 in our tests). Every seed writes another blend. Temperature 0.7: 0.9 varied a little more but added things like pebbles. In about 1 picture in 8 a blend still adds something, like bubbles: try another seed. With Ideogram 4.6, wire its own text encoder (Qwen3-VL 8B, type ideogram4) into clip.",
+      "model_hint": "qwen3vl_8b_int8_convrot.safetensors",
+      "model_bytes": 9350798360,
+      "formula": "You rewrite a prompt for an image model. The PROMPT below mixes two art styles. Style A is the words before \"with the colors and mood of\". Style B is the words after it, up to \"showing\". Everything from \"showing\" to the end is the subject and the place.\n\nWrite ONE new style description that melts A and B into a single look, as if one artist invented a new technique from both:\n- Open with the words of A that name its medium, as they are.\n- A gives the technique: its marks, its lines and its surface. B gives the colors, the light, the mood and the finish: how glossy, glowing, soft or matte it is.\n- Write four to six short parts. Each part joins something of A with something of B in the same few words, like A's marks made in B's colors or light. Do not list A's words and then B's words.\n- Choose for yourself which parts to join and how: there are many good blends, so make this one your own.\n\nRules for the style description:\n- It says only HOW the picture is made and how it looks.\n- Never write about shapes or forms. Lines may only be A's own marks.\n- It never says WHO or WHAT is in the picture, and it does not mention the subject or the place. Never name a person, a character, a face, eyes, a body, a creature, an animal, a toy, a crowd, or an object of any kind.\n- No framing or camera words, no border, no frame, no paper edge, no letters. Never use the words print, poster or card.\n- Write 25 to 45 words as one phrase, the parts separated by commas.\n\nBefore you go on, check the style description. It must not contain any of these words: shape, shapes, form, forms, rounded, chunky, curves, bubbles, orbs, blobs, grid, circuit, cartoon, cartoonish, anime, comic, game, character, mascot, scribbles, doodles. If it does, rewrite that part without them.\n\nThen write \", showing \" and copy the subject and the place EXACTLY as they are in the PROMPT, word for word, to the end.\n\nWrite only the finished prompt on one line: no title, no quotes, no explanation.\n\nPROMPT:",
+      "settings": {
+        "temperature": 0.7,
+        "max_length": 1024,
+        "top_k": 64,
+        "top_p": 0.95,
+        "min_p": 0.05,
+        "repetition_penalty": 1.05,
+        "presence_penalty": 0.0,
+        "do_sample": true,
+        "thinking": false,
+        "use_default_template": true,
+        "system_formula": false
+      }
+    },
+    {
       "name": "Qwen Image 2.1 - prompt from an idea (Qwen3-VL 8B)",
       "note": "Turns a short idea into the long, detailed prompt Qwen Image 2.1 likes, built from Qwen's own prompt enhancer. It keeps your exact text in quotes, names the style you asked for, and places everything in the frame. Wire the workflow's Load CLIP (the Qwen3-VL 8B text encoder) into the clip input, so one model does both jobs.",
       "model_hint": "qwen3vl_8b_int8_convrot.safetensors",
