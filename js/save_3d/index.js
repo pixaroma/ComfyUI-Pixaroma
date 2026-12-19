@@ -94,6 +94,17 @@ function stageOptions() {
   };
 }
 
+// The WAKE of a node the poll below detached (save-3d.md #17): frontend 1.61 keeps the node objects of a tab
+// you leave and hands the SAME node back (measured 12-19), so its face returned with no engine record and the
+// view froze on "Loading ...". The face back on the page fires the view's ResizeObserver, which lands here.
+function wakeView(node) {
+  const els = node._pixS3dEls;
+  if (!node.graph || !els || !els.canvas.isConnected || canvasAttached(node)) return;
+  attachCanvas(node, els.canvas, () => renderFace(node), stageOptions());
+  syncView(node, false);
+  watchNodes();
+}
+
 /** Point the renderer at the last run's view file. `fresh`: the file was rewritten under the same name. */
 function syncView(node, fresh) {
   const run = readLastRun(node);
@@ -216,7 +227,7 @@ app.registerExtension({
       // so the ResizeObserver stays quiet and the view would go soft.
       node._pixS3dZoomOff = installZoomRepaint(node, null, () => requestDraw(node), "_pixS3dRaf");
       try {
-        node._pixS3dRo = new ResizeObserver(() => requestDraw(node));
+        node._pixS3dRo = new ResizeObserver(() => { wakeView(node); requestDraw(node); });
         node._pixS3dRo.observe(node._pixS3dEls.vp);
       } catch (_e) { /* no ResizeObserver: redraws still come from every change */ }
       attachCanvas(node, node._pixS3dEls.canvas, () => renderFace(node), stageOptions());

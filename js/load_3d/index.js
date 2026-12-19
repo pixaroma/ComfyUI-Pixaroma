@@ -21,7 +21,7 @@ import {
 } from "./ui.mjs";
 import {
   setModel, statusOf, captureModel, detach, requestDraw, modelVersion, clearCaches,
-  knownNodes, canvasAttached, refreshIfReplaced,
+  knownNodes, canvasAttached, refreshIfReplaced, attachCanvas,
 } from "./engine.mjs";
 import { openLoad3DPanel, closeLoad3DPanelFor, isLoad3DPanelOpenFor } from "./settings.mjs";
 import { LOAD_3D_HELP } from "./help.mjs";
@@ -74,6 +74,19 @@ function toggleSettings(node) {
 
 function syncModel(node) {
   setModel(node, String(modelWidget(node)?.value ?? NONE));
+}
+
+// The WAKE of a node the poll below detached (load-3d.md #16): frontend 1.61 keeps the node objects of a tab
+// you leave and hands the SAME node back (measured 12-19), so its face returned with no engine record and the
+// view froze on "Loading ...". The face back on the page fires the view's ResizeObserver, which lands here:
+// a node in a graph whose canvas is on the page but not attached gets its canvas and its model back.
+function wakeView(node) {
+  const els = node._pixL3dEls;
+  if (!node.graph || !els || !els.canvas.isConnected || canvasAttached(node)) return;
+  attachCanvas(node, els.canvas, () => renderFace(node));
+  syncModel(node);
+  renderFace(node);
+  watchModels();
 }
 
 // ── keep the view in step with the widget ──────────────────────────────────
@@ -166,7 +179,7 @@ app.registerExtension({
       // nothing, so the ResizeObserver stays quiet and the view would go soft.
       node._pixL3dZoomOff = installZoomRepaint(node, null, () => requestDraw(node), "_pixL3dRaf");
       try {
-        node._pixL3dRo = new ResizeObserver(() => requestDraw(node));
+        node._pixL3dRo = new ResizeObserver(() => { wakeView(node); requestDraw(node); });
         node._pixL3dRo.observe(node._pixL3dEls.vp);
       } catch (_e) { /* no ResizeObserver: redraws still come from every change */ }
       placeSizeInputs(node, slotHeight());
