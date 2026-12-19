@@ -431,6 +431,9 @@ def lock_shares(rgb8, hexes):
 CHANGE_GROUPS = 16
 CHANGE_IS_NEAR = 0.05     # OKLab: a change belongs to a listed colour this near (state.mjs changeRows uses the same number)
 SHADE_ANGLE = 0.45    # radians: how far a hue may turn in light and shade and still be the same material
+SHADE_FROM = 0.01     # OKLab L: a light step under this is grain and is not made bigger
+EDGE_REACH = 8        # px: how far an anti-aliased edge may spread before its two sides
+FLAT_ART = 0.85       # share of settled pixels from which a picture is flat art (logos 95 %, photos 22 to 71 %)
 
 
 def _same_material(a, b):
@@ -475,19 +478,26 @@ def change_plan(rgb8, changes, count, reach=0.3):
             "soft": min(0.03, max(0.004, far / 4))}      # a narrower blend only when a kept colour is very near
 
 
-def _repaint(lab, a, b):
+def _repaint(lab, a, b, art=False):
     """lab moved from colour a to colour b: a lands on b exactly, darker stays
     darker, a white shine stays white."""
     la, lb = max(float(a[0]), 0.02), float(b[0])
     down = min(lb / la, 3.0)
     up = min((1.0 - lb) / max(1.0 - la, 0.02), 3.0)
     d = lab[:, :1] - float(a[0])      # not la: a pure black must land on b exactly
-    light = np.clip(lb + d * np.where(d < 0, down, up), 0.0, 1.0)
+    gain = np.where(d < 0, down, up)
+    # a wobble of a few levels is the picture's grain, not its shading: it keeps its own size
+    # (navy -> cream multiplied it by 3 and a flat logo came out blotchy); real shade and light scale as before
+    gain = np.where(gain > 1, 1 + (gain - 1) * _ease(np.abs(d), SHADE_FROM, 3 * SHADE_FROM), gain)
+    light = np.clip(lb + d * gain, 0.0, 1.0)
     home = a[1:] / la * lab[:, :1]
     size = float(a[1:] @ a[1:])
     # how much of the old colour is in the pixel (0 = a white shine); a gray has none to measure
     much = np.clip((lab[:, 1:] @ a[1:])[:, None] / max(size, 1e-9) * la / np.maximum(lab[:, :1], 0.05), 0.0, 1.5)
     much = 1.0 + (much - 1.0) * min(1.0, np.sqrt(size) / 0.05)
+    if art:
+        # flat art: a few per cent of strength either way is grain (a photo's cloth keeps every fold)
+        much = 1.0 + (much - 1.0) * _ease(np.abs(much - 1.0), 0.05, 0.2)
     tint = lab[:, 1:] - home * much
     return np.concatenate([light, b[1:] / max(lb, 0.05) * light * much + tint * TINT_KEPT], 1)
 
@@ -500,6 +510,78 @@ def _to_srgb(lab, home_lab):
     room = np.where(d > 1e-6, (1.0 - home) / np.maximum(d, 1e-6),
                     np.where(d < -1e-6, home / np.maximum(-d, 1e-6), 1.0))
     return linear_to_srgb(home + np.clip(room.min(1, keepdims=True), 0.0, 1.0) * d)
+
+
+def _settled(rgb):
+    """Pixels whose neighbours differ by 3 levels at most."""
+    settled = np.ones(rgb.shape[:2], dtype=bool)
+    for ax in (0, 1):
+        d = np.abs(np.diff(rgb, axis=ax)).max(2) > 0.012
+        if ax == 0:
+            settled[1:] &= ~d
+            settled[:-1] &= ~d
+        else:
+            settled[:, 1:] &= ~d
+            settled[:, :-1] &= ~d
+    return settled
+
+
+def _edge_sides(rgb, art=None):
+    """Anti-aliased edge pixels and the two settled areas they mix.
+
+    Returns (index, a, b, t): flat positions of the edge pixels, of the first
+    calm pixel on each side and how far the pixel is from a to b. Unlike
+    `_blends` the sides are looked for past the whole edge, so a wide or
+    sharpened edge (a light ring beside a dark line) is still one mix.
+    Only for FLAT ART: in a photo skin beside a red dress also looks like a
+    mix of red and white, and it turned blue.
+    """
+    h, w = rgb.shape[:2]
+    flat = rgb.reshape(-1, 3)
+    edge = np.zeros((h, w), dtype=bool)
+    for ax in (0, 1):
+        d = np.abs(np.diff(rgb, axis=ax)).max(2) > 0.04
+        if ax == 0:
+            edge[1:] |= d
+            edge[:-1] |= d
+        else:
+            edge[:, 1:] |= d
+            edge[:, :-1] |= d
+    ys, xs = np.nonzero(edge)
+    idx = ys * w + xs
+    p = flat[idx]
+    best = np.zeros(len(idx), dtype=np.float32)
+    ba, bb = idx.copy(), idx.copy()
+    bt = np.zeros(len(idx), dtype=np.float32)
+    # a side is where the colour has SETTLED (a step of 3 levels at most), not where the edge test stops
+    settled = _settled(rgb)
+    if not (settled.mean() >= FLAT_ART if art is None else art):
+        return idx[:0], idx[:0], idx[:0], bt[:0]
+
+    def side(dy, dx, sign):
+        at = np.full(len(idx), -1, dtype=np.int64)
+        for k in range(1, EDGE_REACH + 1):
+            y, x = ys + sign * k * dy, xs + sign * k * dx
+            inside = (y >= 0) & (y < h) & (x >= 0) & (x < w)
+            y, x = np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)
+            new = (at < 0) & inside & settled[y, x]
+            at[new] = (y * w + x)[new]
+        return at
+
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        ia, ib = side(dy, dx, -1), side(dy, dx, 1)
+        found = (ia >= 0) & (ib >= 0)
+        ia, ib = np.where(found, ia, idx), np.where(found, ib, idx)
+        a = flat[ia]
+        ab = flat[ib] - a
+        size2 = (ab * ab).sum(1)
+        t = np.clip(((p - a) * ab).sum(1) / np.maximum(size2, 1e-9), 0.0, 1.0)
+        off = p - a - t[:, None] * ab
+        good = found & (size2 > 0.05) & ((off * off).sum(1) < 0.02 * size2) & (size2 > best * 1.02)
+        best[good] = size2[good]
+        ba[good], bb[good], bt[good] = ia[good], ib[good], t[good]
+    keep = best > 0
+    return idx[keep], ba[keep], bb[keep], bt[keep]
 
 
 def _ease(x, lo, hi):
@@ -541,6 +623,10 @@ def change_colors(rgb, plan):
     src, who, reach = plan["src"], plan["who"], plan["reach"]
     h, w = rgb.shape[:2]
     sure_at, beside_at = 0.8 - 0.6 * reach, 0.28 - 0.26 * reach
+    # flat art or not is decided ONCE per batch (plan["art"], set by the node), or a grainy logo video flickers
+    art = plan.get("art")
+    if art is None:
+        art = bool(_settled(rgb).mean() >= FLAT_ART)
 
     def fn(both):
         own, calm = rgb_to_oklab(both[:, :3]), rgb_to_oklab(both[:, 3:])
@@ -564,7 +650,7 @@ def change_colors(rgb, plan):
             on = np.flatnonzero(np.maximum(k, wide)[:, 0] > 0.004)
             if not len(on):
                 continue
-            lab = _repaint(own[on], plan["frm"][i], plan["dst"][i]).astype(np.float32)
+            lab = _repaint(own[on], plan["frm"][i], plan["dst"][i], art).astype(np.float32)
             gray = np.concatenate([lab[:, :1], np.zeros((len(on), 2), np.float32)], 1)
             step = _to_srgb(lab, gray) - both[on, :3]
             sure = k[on] * _ease(part[on], sure_at, sure_at + 0.3)
@@ -581,12 +667,19 @@ def change_colors(rgb, plan):
     # a big changed area reaches its neighbours; a small spot (lips) does not
     beside = _ease(np.asarray(sure, dtype=np.float32).reshape(-1, 1) / 255, beside_at, beside_at + 0.4 - 0.2 * reach)
     move = res[:, :3] + beside * (res[:, 3:6] - res[:, :3])
-    idx, a, b, t = _blends(rgb)
+    # an edge pixel is the same mix of the two new colours as it was of the old ones (not a gray dotted line):
+    # first the near neighbours (a corner where three colours meet has no settled side), then past the whole edge
+    i0, a0, b0, t0 = _blends(rgb)
     base = move.copy()
-    move[idx] = base[a] + t[:, None] * (base[b] - base[a])
+    move[i0] = base[a0] + t0[:, None] * (base[b0] - base[a0])
     touched = np.abs(move).max(1, keepdims=True) > 1e-4
     flat = rgb.reshape(-1, 3)
-    return np.where(touched, np.clip(flat + move + 2e-5, 0.0, 1.0), flat).astype(np.float32).reshape(rgb.shape)
+    out = np.where(touched, np.clip(flat + move + 2e-5, 0.0, 1.0), flat)
+    idx, a, b, t = _edge_sides(rgb, art)
+    moved = touched[a, 0] | touched[b, 0]
+    idx, a, b, t = idx[moved], a[moved], b[moved], t[moved]
+    out[idx] = out[a] + t[:, None] * (out[b] - out[a])
+    return out.astype(np.float32).reshape(rgb.shape)
 
 
 # ---- the swatches picture --------------------------------------------------

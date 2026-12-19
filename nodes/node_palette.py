@@ -114,6 +114,8 @@ class PixaromaPalette:
             found = shown = P.find_palette(tall, st["count"])
             if mode == "change" and st["changes"]:
                 plan = P.change_plan(tall, st["changes"], st["count"], st["reach"] / 100.0)
+                # flat art (a logo) or a photo: one answer for the whole batch, so a video does not flicker
+                plan["art"] = float(np.mean([P._settled(f).mean() for f in frames])) >= P.FLAT_ART
                 done = self._paint(frames, area, P.change_colors, plan)
                 out = torch.from_numpy(done)
                 found = P.find_palette(self._tall(done, area), st["count"])
