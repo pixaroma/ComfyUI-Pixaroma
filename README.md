@@ -14,7 +14,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
     <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-127K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
-    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.7K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
+    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.6K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
   </p>
 </div>
 
@@ -260,6 +260,14 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 ---
 
 ## 🛠 Changelog
+
+### **December 19, 2026 · v1.4.283**
+- **Prompt Presets (new):** 1239 ready prompts in 19 categories; mix two styles or save your own.
+- **Subject and Background (new):** one subject for several Prompt Presets nodes.
+- **Palette (new):** a picture's main colors and hex codes; change colors or match your brand.
+- **AI Prompt:** presets that add scene details to a style or blend two styles.
+- **Save Mp4 and Load Video:** a whole video saves in seconds; Load Video has a video output.
+- **Fixes:** 3D views after a tab switch, BiRefNet v2, First Last Frame crops, Seamless Tile on Z-Image, Classic heights, Cable Management.
 
 ### **December 16, 2026 · v1.4.282**
 - **XY Plot and Text:** XY Plot can now pick the prompt of Text Pixaroma, and picking the same setting again on a saved axis keeps its values.
