@@ -124,7 +124,7 @@ function render(node) {
   // Random / All: the second style counts for every preset of the list that takes it, also when the one shown does not
   const runList = st.run !== "one" && em === "t2i" && (!st.mix || secondFits(st) || rndMix) ? allRunList(st).slice(0, st.run === "all" ? MAX_RUN : undefined) : [];
   const mixed = runList.filter((p) => (rndMix ? hasOther(p.id) : p.id !== st.mix?.id) && mixable(p)).length;
-  renderMix(P, st, snap, mix, noMix, mixed, rndOn);
+  renderMix(P, st, snap, mix, noMix, mixed, rndOn, em);
 
   const url = pictureUrl(live);
   const url2 = url && mixLive ? pictureUrl(mixLive) : "";
@@ -214,9 +214,13 @@ function render(node) {
 
 // The second style's row. A second style that does not count right now (Edit mode, a preset that cannot be mixed) stays
 // on the node, greyed, with the reason in words. `mixed` = how many presets of a Random / All list take it.
-function renderMix(P, st, snap, mix, why, mixed, rndOn) {
+const MIX_EDIT_TIP = "Mix with works in Text to image. Edit uses one style.";
+function renderMix(P, st, snap, mix, why, mixed, rndOn, em) {
   const has = !!st.mix;
   const rnd = mixRandom(st);
+  // Edit mode never mixes (the edit texts have no place for a second style): the whole row greys out and takes no
+  // clicks, and the second style stays on the node for Text to image (12-19, the user's call)
+  const edit = !!snap && em === "edit";
   if (!has && mixed) why = "";
   // the dice draws another second style than the first one, so "the same style twice" does not stop it
   if (rnd && (rndOn || why === "Both styles are the same")) why = "";
@@ -227,10 +231,17 @@ function renderMix(P, st, snap, mix, why, mixed, rndOn) {
     P.mixAdd.disabled = !snap || !!why;
     P.mixAdd.textContent = why || "+ Mix with a second style";
     P.mixAdd.title = !why ? "Mix two styles in one picture: this one draws, the second gives the colors and the mood"
-      : why === "This preset cannot be mixed" ? "Its text has its own sentence around the style, with no place for a second one" : why;
+      : why === "This preset cannot be mixed" ? "Its text has its own sentence around the style, with no place for a second one"
+      : edit ? MIX_EDIT_TIP : why;
     return;
   }
   P.mix.classList.toggle("is-off", !used);
+  P.mix.classList.toggle("is-edit", edit);
+  P.mix.title = edit ? MIX_EDIT_TIP : "";
+  P.mixSel.tabIndex = edit ? -1 : 0;
+  P.mixSel.setAttribute("aria-disabled", String(edit));
+  P.mixDice.disabled = edit;
+  P.mixX.disabled = edit;
   const cat = mixCatName(st);
   // The dice: the row says "Random from <category>" with a dice where the dot is, like the preset row in Run: Random
   P.mixSel.querySelector(".pix-presets-combo-l").textContent = (rnd ? "Random from " + cat : st.mix.name) + (used ? "" : " (not used)");
@@ -247,7 +258,7 @@ function renderMix(P, st, snap, mix, why, mixed, rndOn) {
   P.mixDice.classList.toggle("is-sel", rnd);
   P.mixDice.setAttribute("aria-pressed", String(rnd));
   P.mixDice.title = rnd ? `On: a random second style from ${cat} on every Run.\nClick to keep ${st.mix.name} instead` : "Pick a random second style on every Run";
-  P.mixSwap.disabled = !mix || rnd;
+  P.mixSwap.disabled = !mix || rnd || edit;
   P.mixSwap.title = rnd ? "Turn the dice off to swap the two styles" : "Swap the two styles: the first one draws, the second gives colors and mood";
 }
 
@@ -726,8 +737,10 @@ function wire(node) {
   P.qi.addEventListener("focus", () => { if (P.qi.value.trim() && !isPopupOpenFor(P.q)) openBandSearch(node); });
   P.qi.addEventListener("keydown", (e) => { if (passComfyShortcut(e, P.qi)) return; e.stopPropagation(); });
   P.mixAdd.addEventListener("click", () => openMixMenu(node));
-  P.mixSel.addEventListener("click", () => openMixMenu(node));
-  key(P.mixSel, () => openMixMenu(node));
+  // a greyed row (Edit mode) takes no clicks: CSS stops the mouse, this the keyboard
+  const mixRowOn = () => !P.mix.classList.contains("is-edit");
+  P.mixSel.addEventListener("click", () => { if (mixRowOn()) openMixMenu(node); });
+  key(P.mixSel, () => { if (mixRowOn()) openMixMenu(node); });
   P.mixSwap.addEventListener("click", () => swapMix(node));
   P.mixDice.addEventListener("click", () => {
     const s = readState(node);

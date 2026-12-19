@@ -70,6 +70,11 @@ const FACE_CSS = `
 .pix-presets-mix{display:flex;gap:4px;align-items:center;flex:1 1 auto;min-width:0}
 .pix-presets-mix.is-off .pix-presets-mixlab{color:#999}
 .pix-presets-mix.is-off .pix-presets-combo-l{color:#999;font-style:italic}
+/* Edit mode never mixes (12-19): the whole row greys out and takes no clicks; the row's own title says why. The
+   buttons are disabled too (keyboard), but the row's opacity is the only dimming. */
+.pix-presets-mix.is-edit{opacity:.45;cursor:default}
+.pix-presets-mix.is-edit > *{pointer-events:none}
+.pix-presets-mix.is-edit .pix-presets-btn:disabled{opacity:1}
 .pix-presets-mid{display:flex;gap:8px;min-width:0}
 .pix-presets-pic{flex:0 0 auto;width:96px;height:96px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.25);
   border:1px solid rgba(255,255,255,.12);cursor:zoom-in;display:flex;align-items:center;justify-content:center;
