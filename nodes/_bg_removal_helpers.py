@@ -118,6 +118,18 @@ BIREFNET_VARIANTS = [
         "vram": "8 GB+",
         "bestFor": "hair, fur, lace, soft fabric (also try for glass/smoke)",
     },
+    {
+        # BiRefNet v2 (DINOv3 backbone). Needs ComfyUI 0.48
+        # or later; core builds the model, we keep our size + CPU fallback.
+        "id": "birefnet-v2",
+        "label": "BiRefNet v2",
+        "filename": "birefnet_v2_dis5k_bf16.safetensors",
+        "sizeMB": 596,
+        "resolution": 1024,
+        "downloadUrl": "https://huggingface.co/Comfy-Org/BiRefNet-v2/tree/main/background_removal",
+        "vram": "2-4 GB",
+        "bestFor": "fine detail: hair strands, wires, mesh (needs ComfyUI 0.48 or newer)",
+    },
 ]
 
 _BIREFNET_IDS = {v["id"] for v in BIREFNET_VARIANTS}
@@ -147,6 +159,20 @@ _BG_NEW_API = _BIREFNET_AVAILABLE and not hasattr(
     comfy.bg_removal_model, "BG_REMOVAL_MODELS"
 )
 
+# BiRefNet v2 (DINOv3 backbone, e.g. birefnet_v2_dis5k_bf16.safetensors) came
+# with that same core change. Core tells the two apart by these state-dict
+# keys (comfy.bg_removal_model.load_background_removal_model); we use the same
+# keys. Only the newer core can build a v2 model.
+_BIREFNET_V2_MARKER = "decoder.pyramid_necks.0.weight"
+_BIREFNET_V2_LITE_MARKER = "bb.layer.0.mlp.gate_proj.weight"
+_BIREFNET_V2_CLASS = None
+if _BG_NEW_API:
+    try:
+        import comfy.background_removal.birefnet_v2
+        _BIREFNET_V2_CLASS = comfy.background_removal.birefnet_v2.BiRefNetV2
+    except (ImportError, AttributeError):
+        _BIREFNET_V2_CLASS = None
+
 # Class definition gated: subclasses comfy.bg_removal_model so it can
 # only exist when that module imported successfully. On older ComfyUI
 # this is None and every function that would build one (_load_bg_model,
@@ -161,23 +187,33 @@ if _BG_NEW_API:
 
         def __init__(self, config, force_cpu=False):
             self.image_size = config.get("image_size", 1024)
-            # Swin-L BiRefNet. _load_bg_model already refused anything else.
-            model_class = comfy.background_removal.birefnet.BiRefNet
+            if config.get("model_type") == "birefnet_v2":
+                # Same class, dtypes and kwargs as core's own v2 loader.
+                model_class = _BIREFNET_V2_CLASS
+                working_dtypes = [torch.bfloat16, torch.float32]
+                kwargs = {"lite": bool(config.get("lite", False))}
+            else:
+                # Swin-L BiRefNet. _load_bg_model already refused anything else.
+                model_class = comfy.background_removal.birefnet.BiRefNet
+                working_dtypes = [torch.float32]
+                kwargs = {}
             if force_cpu:
                 # Mirrors the core constructor with both devices pinned to CPU.
                 cpu = torch.device("cpu")
                 self.load_device = cpu
                 self.dtype = torch.float32
                 self.model = model_class(
-                    dtype=self.dtype, device=cpu, operations=comfy.ops.manual_cast
+                    dtype=self.dtype, device=cpu, operations=comfy.ops.manual_cast,
+                    **kwargs
                 )
                 self.model.eval()
                 self.patcher = comfy.model_patcher.CoreModelPatcher(
                     self.model, load_device=cpu, offload_device=cpu
                 )
             else:
-                # Core picks the devices and the dtype (fp32 for BiRefNet).
-                super().__init__(model_class, [torch.float32])
+                # Core picks the devices and the dtype (fp32 for BiRefNet v1,
+                # bf16 for v2 where the card supports it).
+                super().__init__(model_class, working_dtypes, **kwargs)
 
         def encode_image(self, image, image_size=None):
             return super().encode_image(
@@ -250,12 +286,45 @@ def _load_bg_model(ckpt_path, image_size, force_cpu=False):
     Refuses non-BiRefNet or non-Swin-L weights with a clear message."""
     _need_birefnet()
     sd = comfy.utils.load_torch_file(ckpt_path)
+    if _BIREFNET_V2_MARKER in sd and _BIREFNET_MARKER not in sd:
+        # BiRefNet v2: core builds it (newer core only).
+        if _BIREFNET_V2_CLASS is None:
+            raise ValueError(
+                f"Remove Background Pixaroma: {os.path.basename(ckpt_path)} is a "
+                "BiRefNet v2 model, which needs a newer ComfyUI. Update ComfyUI "
+                "(Manager or 'git pull' inside the ComfyUI folder) and restart, "
+                "or pick a BiRefNet v1 file such as birefnet.safetensors."
+            )
+        config = {
+            "model_type": "birefnet_v2",
+            "image_size": image_size,
+            "lite": _BIREFNET_V2_LITE_MARKER in sd,
+        }
+        bg_model = _PixaromaBgModel(config, force_cpu=force_cpu)
+        m, u = bg_model.load_sd(sd)
+        if m:
+            logging.warning(
+                "Remove Background Pixaroma: %d missing keys when loading %s",
+                len(m),
+                os.path.basename(ckpt_path),
+            )
+        u = set(u)
+        for k in list(sd.keys()):
+            if k not in u:
+                sd.pop(k)
+        return bg_model
     if _BIREFNET_MARKER not in sd:
         raise ValueError(
             f"Remove Background Pixaroma: {os.path.basename(ckpt_path)} does not "
-            "look like a BiRefNet model (missing the expected backbone keys). "
-            "This node only supports BiRefNet variants. Download one from:\n"
-            "  https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal"
+            "look like a BiRefNet model (neither BiRefNet v1 nor v2 backbone keys "
+            "were found). This node only supports BiRefNet models. The file was "
+            f"found at:\n  {ckpt_path}\n"
+            "Folders searched for models (including any added by "
+            "extra_model_paths.yaml):\n"
+            + _roots_block() + "\n"
+            "Download a BiRefNet model from:\n"
+            "  https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal\n"
+            "  https://huggingface.co/Comfy-Org/BiRefNet-v2/tree/main/background_removal"
         )
 
     # ComfyUI's BiRefNet hardcodes a Swin-L backbone (embed_dim=192). The
@@ -388,6 +457,7 @@ def _install_message():
     "  birefnet.safetensors           standard, 1024, hard edges\n"
     "  birefnet-hr.safetensors        HR, 2048, hard edges, more detail\n"
     "  birefnet-matting.safetensors   HR, 2048, soft edges (hair / fur)\n"
+    "  birefnet_v2_dis5k_bf16.safetensors   v2, 1024, fine detail (ComfyUI 0.48+)\n"
     "\n"
     "Filenames containing 'matt' or 'hr' (case-insensitive) preprocess at 2048; "
     "everything else at 1024. 2048 is slower and uses more VRAM.\n"
@@ -395,7 +465,8 @@ def _install_message():
     "Download:\n"
     "  Standard:   https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal\n"
     "  HR:         https://huggingface.co/ZhengPeng7/BiRefNet_HR\n"
-    "  HR-matting: https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting"
+    "  HR-matting: https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting\n"
+    "  v2:         https://huggingface.co/Comfy-Org/BiRefNet-v2/tree/main/background_removal"
 )
 
 

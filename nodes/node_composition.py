@@ -117,7 +117,10 @@ def _remove_background(img, quality="auto"):
     if requested == "auto":
         try:
             for variant in get_birefnet_inventory().get("variants", []):
-                if variant.get("installed"):
+                # BiRefNet v2 is never an "auto" pick, same as the frontend's
+                # pickDefaultModel: on an older ComfyUI it cannot run, and a
+                # v2-only install would then skip the rembg fallback below.
+                if variant.get("installed") and variant["id"] != "birefnet-v2":
                     pick = variant["id"]
                     try:
                         return run_birefnet_on_pil(img.convert("RGB"), pick).convert("RGBA")

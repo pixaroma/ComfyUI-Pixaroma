@@ -1660,7 +1660,7 @@ const HELP = {
         ],
       },
     ],
-    footer: "Common models: `birefnet.safetensors` (standard), `birefnet-hr.safetensors` (high-res), `birefnet-matting.safetensors` (best for hair / fur).",
+    footer: "Common models: `birefnet.safetensors` (standard), `birefnet-hr.safetensors` (high-res), `birefnet-matting.safetensors` (best for hair / fur), `birefnet_v2_dis5k_bf16.safetensors` (BiRefNet v2, fine detail like hair strands and wires; needs ComfyUI 0.48 or newer).",
   },
 
   "PixaromaPauseImage": {

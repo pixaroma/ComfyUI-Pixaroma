@@ -29,7 +29,7 @@ class PixaromaRemoveBackground:
         return {
             "required": {
                 "image": ("IMAGE", {"tooltip": "The image to remove the background from."}),
-                "model": (_list_models(), {"tooltip": "Which BiRefNet model to use. Filenames containing 'matt' or 'hr' run at 2048px (better for hair / fine edges); all others run at 1024px. Models are read from ComfyUI/models/background_removal/ and from any background_removal folder added by extra_model_paths.yaml."}),
+                "model": (_list_models(), {"tooltip": "Which BiRefNet model to use. Filenames containing 'matt' or 'hr' run at 2048px (better for hair / fine edges); all others run at 1024px. BiRefNet v2 files (birefnet_v2_*.safetensors) need ComfyUI 0.48 or newer. Models are read from ComfyUI/models/background_removal/ and from any background_removal folder added by extra_model_paths.yaml."}),
             }
         }
 
@@ -53,11 +53,14 @@ class PixaromaRemoveBackground:
         "(case-insensitive) preprocesses at 2048; all others at 1024. "
         "Recommended names: birefnet.safetensors (standard), "
         "birefnet-hr.safetensors (HR), birefnet-matting.safetensors "
-        "(HR matting for hair / fur).\n\n"
+        "(HR matting for hair / fur), birefnet_v2_dis5k_bf16.safetensors "
+        "(BiRefNet v2, fine detail, needs ComfyUI 0.48 or newer)"
+        ".\n\n"
         "Downloads:\n"
         "  https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal\n"
         "  https://huggingface.co/ZhengPeng7/BiRefNet_HR\n"
-        "  https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting"
+        "  https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting\n"
+        "  https://huggingface.co/Comfy-Org/BiRefNet-v2/tree/main/background_removal"
     )
 
     def execute(self, image, model):

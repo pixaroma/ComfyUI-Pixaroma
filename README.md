@@ -243,6 +243,7 @@ The groups are in order of how much they are used in real workflows, and inside 
 | Standard | `birefnet.safetensors` (424&nbsp;MB) | 4 to 6&nbsp;GB | Objects, products, logos. Fast.&nbsp;[Download](https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal) |
 | High&nbsp;Resolution | `birefnet-hr.safetensors` (444&nbsp;MB) | 8&nbsp;GB+ | Big images with fine edges.&nbsp;[Download](https://huggingface.co/ZhengPeng7/BiRefNet_HR) |
 | Matting | `birefnet-matting.safetensors` (444&nbsp;MB) | 8&nbsp;GB+ | Hair, fur, lace, soft fabric.&nbsp;[Download](https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting) |
+| BiRefNet&nbsp;v2 | `birefnet_v2_dis5k_bf16.safetensors` (596&nbsp;MB) | 2 to 4&nbsp;GB | Fine detail: hair strands, wires, mesh. Needs ComfyUI 0.48 or&nbsp;newer.&nbsp;[Download](https://huggingface.co/Comfy-Org/BiRefNet-v2/tree/main/background_removal) |
 
 **Rename the HR and Matting files after you download them.** They arrive as `model.safetensors`; rename them exactly as in the table, because the name tells Pixaroma which size to work at. [FAQ: which model](https://workflows.pixaroma.com/help/faq/#q-bg-models) · [FAQ: HR or Matting not&nbsp;working](https://workflows.pixaroma.com/help/faq/#q-bg-rename)
 
