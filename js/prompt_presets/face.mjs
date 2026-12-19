@@ -140,6 +140,8 @@ const FACE_CSS = `
 .pix-presets-wired{color:${A}}
 .pix-presets-works{color:#999;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-works.is-ok{color:#9fd8a8}
+/* Random / All: what a Run does, in the green of "Works on", above the prompt itself */
+.pix-presets-prev .pix-presets-note{display:block;margin-bottom:4px;color:#9fd8a8}
 .pix-presets-best{color:#bbb;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-presets-actions{display:flex;gap:4px;align-items:center;min-width:0}
 /* Browse and Copy prompt share the row (the star stays square), so the row ends where the switches above and

@@ -193,20 +193,23 @@ function render(node) {
   renderFields(node, st, snap, em, wired);
 
   let text = previewText(st, wired);
+  // Random / All / the dice say what a Run does: that note is painted green above the prompt (12-19, the user could
+  // not tell where the prompt starts). Only on the face: Copy and the outputs build their own text.
+  let note = "";
   P.pv.classList.remove("is-warn");
   // Which style is fixed and which is random, in words (12-18: the user could not tell what Random does to the second)
   const second = !st.mix ? "" : rndMix ? "a random style from " + mixCatName(st) : st.mix.name;
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
-    text = `Runs ${nAll > MAX_RUN ? `the first ${MAX_RUN} of the ${nAll}` : `all ${nAll}`} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${second}${rndMix ? "" : " (the same for all)"}, ` : ""}one picture each.`
-      + (nAll > MAX_RUN ? ` One Run makes at most ${MAX_RUN} pictures.` : "") + (rndMix && mixed ? "\nFirst one (its second style is drawn on each Run):\n" : "\nFirst one:\n") + (text || "");
+    note = `Runs ${nAll > MAX_RUN ? `the first ${MAX_RUN} of the ${nAll}` : `all ${nAll}`} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${second}${rndMix ? "" : " (the same for all)"}, ` : ""}one picture each.`
+      + (nAll > MAX_RUN ? ` One Run makes at most ${MAX_RUN} pictures.` : "") + (rndMix && mixed ? "\nPrompt of the first picture (its second style is drawn on each Run):" : "\nPrompt of the first picture:");
   } else if (st.run === "random") {
-    text = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + second + (rndMix ? "" : " (the same every Run)") : "") + ".\nLast pick:\n" + (text || "");
+    note = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + second + (rndMix ? "" : " (the same every Run)") : "") + ".\nPrompt of the last Run:";
   } else if (rndOn) {
-    text = `Every Run uses ${snap.name}, mixed with ${second}.\nLast pick:\n` + (text || "");
+    note = `Every Run uses ${snap.name}, mixed with ${second}.\nPrompt of the last Run:`;
   }
-  if (!snap) { text = lib()?.failed ? "The presets could not be loaded. Trying again..." : lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
-  setPreview(P.pv, text, mix);
+  if (!snap) { note = ""; text = lib()?.failed ? "The presets could not be loaded. Trying again..." : lib() ? "Pick a preset." : "Loading the presets..."; P.pv.classList.add("is-warn"); }
+  setPreview(P.pv, text || "", mix, note);
 }
 
 // The second style's row. A second style that does not count right now (Edit mode, a preset that cannot be mixed) stays
@@ -470,13 +473,21 @@ function fitRest(node) {
 // The prompt text, with what a wire brings ("(subject from the wire)") and the second style in the accent colour. Text nodes only, never
 // HTML.
 const WIRE_SPLIT = new RegExp("(" + Object.values(WIRE_LABELS).map((s) => s.replace(/[()]/g, "\\$&")).join("|") + ")");
-function setPreview(el, text, mix = null) {
+// `note` = the green explanation above the prompt (Random / All / the dice), "" for none. It ends its own line, so
+// the box's text stays "note\nprompt" as before (the tests read it so).
+function setPreview(el, text, mix = null, note = "") {
   const part = mix ? mixPart(mix.style) : "";
   const at = part ? text.indexOf(part) : -1;
-  const key = text + "\n" + (at < 0 ? "" : at + ":" + part.length);
+  const key = note + "\u0000" + text + "\n" + (at < 0 ? "" : at + ":" + part.length);
   if (el._pixKey === key) return;
   el._pixKey = key;
   el.textContent = "";
+  if (note) {
+    const n = document.createElement("span");
+    n.className = "pix-presets-note";
+    n.textContent = note + "\n";
+    el.append(n);
+  }
   if (at < 0) { addWords(el, text); return; }
   addWords(el, text.slice(0, at));
   const s = document.createElement("span");
