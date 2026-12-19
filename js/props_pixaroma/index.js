@@ -17,7 +17,7 @@ import { registerNodeHelp } from "../shared/help.mjs";
 import { installNodeAccent, registerNodeAccent } from "../shared/node_settings.mjs";
 import { capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import { stateOf, renderKey } from "./state.mjs";
-import { buildFace, renderFace, requestDraw, destroyFace, setMsg, placeBand, sceneOf, WIDGET_MIN_H } from "./ui.mjs";
+import { buildFace, renderFace, requestDraw, destroyFace, dropScene, setMsg, placeBand, sceneOf, WIDGET_MIN_H } from "./ui.mjs";
 import { loadEngine, capture, cameraFor, onContextRestored } from "./engine.mjs";
 import { propText, cameraText } from "./words.mjs";
 import { openEditor, closeEditorFor } from "./editor.mjs";
@@ -41,15 +41,26 @@ const DEFAULT_H = 620;
 registerNodeHelp(CLASS, PROPS_HELP);
 registerNodeAccent(CLASS, { title: "Props", onChange: (node) => renderFace(node) });
 
-// ── a poll that lets go of nodes that are gone (a tab switch rebuilds every node object, Vue Compat #11) ──
+// ── a poll that lets go of nodes that are gone ──
+// SLEEP, never destroy (props.md "TAB SWITCH: SLEEP, NEVER DESTROY"): frontend 1.61 KEEPS the node objects of a tab you leave and gives the same
+// node back when you return (measured 12-19, onRemoved not called), so a destroyed face stayed an empty grey box.
+// Sleep frees the scene and the hooks but keeps the face and its ResizeObserver; the face coming back on the page
+// fires the observer, which wakes the node. A node really removed is cleaned up by onRemoved.
 const _known = new Set();
 let _poll = 0;
 function isProps(n) { return n?.comfyClass === CLASS || n?.type === CLASS; }
+function sleepNode(n) {
+  releaseLive(n, true);
+  try { cancelAnimationFrame(n._pixPpsRaf); } catch (_e) { /* none */ }
+  n._pixPpsRaf = 0;
+  dropScene(n);
+  _known.delete(n);
+}
 function watchNodes() {
   if (_poll) return;
   _poll = setInterval(() => {
     const live = new Set(buildIndex().values());
-    for (const n of [..._known]) if (!live.has(n) && !n._pixPpsEls?.root?.isConnected) { releaseLive(n); destroyFace(n); _known.delete(n); }
+    for (const n of [..._known]) if (!live.has(n) && !n._pixPpsEls?.root?.isConnected) sleepNode(n);
     if (!live.size && !_known.size) { clearInterval(_poll); _poll = 0; }
   }, 1500);
 }
@@ -67,22 +78,31 @@ function liveSetup(node, tries = 0) {
   const els = node._pixPpsEls;
   node._pixPpsFloorOff = installResizeFloor(els.root, () => WIDGET_MIN_H);
   node._pixPpsZoomOff = installZoomRepaint(node, null, () => requestDraw(node), "_pixPpsZoomRaf");
-  try {
-    node._pixPpsRo = new ResizeObserver(() => requestDraw(node));
-    node._pixPpsRo.observe(els.vp);
-  } catch (_e) { /* no ResizeObserver: every change still redraws */ }
+  if (!node._pixPpsRo) {
+    try {
+      // also the WAKE of a sleeping node (watchNodes): its face back on the page changes the view's size
+      node._pixPpsRo = new ResizeObserver(() => {
+        // placeBand: the renderer may have flipped while it slept (its flip hook was off)
+        if (!node._pixPpsLive && node._pixPpsEls && node.graph) { liveSetup(node); placeBand(node); renderFace(node); return; }
+        requestDraw(node);
+      });
+      node._pixPpsRo.observe(els.vp);
+    } catch (_e) { /* no ResizeObserver: every change still redraws */ }
+  }
   node._pixPpsRendererOff = onRendererChange(() => { placeBand(node); requestDraw(node); });
   node._pixPpsRestoreOff = onContextRestored(() => requestDraw(node));
   watchNodes();
   requestDraw(node);
 }
-function releaseLive(node) {
+function releaseLive(node, keepWake = false) {
   node._pixPpsFloorOff?.(); node._pixPpsFloorOff = null;
   node._pixPpsZoomOff?.(); node._pixPpsZoomOff = null;
   node._pixPpsRendererOff?.(); node._pixPpsRendererOff = null;
   node._pixPpsRestoreOff?.(); node._pixPpsRestoreOff = null;
-  try { node._pixPpsRo?.disconnect(); } catch (_e) { /* already gone */ }
-  node._pixPpsRo = null;
+  if (!keepWake) {
+    try { node._pixPpsRo?.disconnect(); } catch (_e) { /* already gone */ }
+    node._pixPpsRo = null;
+  }
   node._pixPpsLive = false;
 }
 
