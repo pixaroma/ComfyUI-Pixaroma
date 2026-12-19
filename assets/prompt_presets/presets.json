@@ -4376,9 +4376,9 @@
    "id": "soft-retro-caricature",
    "cat": "painting",
    "name": "Soft Retro Caricature",
-   "style": "a soft cartoon caricature-style painting, playfully exaggerated shapes, smooth airbrushed gradient shading, rough brushy edges that fade out into the background, the whole subject finished in soft colour with thin loose sketch lines, muted grey blue, cream and peach, cheeky funny mood",
+   "style": "a soft cartoon caricature-style painting, playfully exaggerated shapes, smooth airbrushed gradient shading, loose brushy texture, soft colour with thin loose sketch lines, muted grey blue, cream and peach, cheeky funny mood",
    "ground": "on a softly painted grey textured background",
-   "rev": 8,
+   "rev": 9,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -4764,8 +4764,8 @@
    "id": "powder-blue-dollhouse-surreal",
    "cat": "painting",
    "name": "Powder Blue Dollhouse Surreal",
-   "style": "a detailed pop surrealist painting, the subject softly stylised with gently exaggerated proportions, ultra smooth porcelain shading, dense tiny ornate details, powder blue, pearl white and rosy red, clear soft daylight, precious strange nursery mood",
-   "rev": 4,
+   "style": "a detailed pop surrealist painting, toy-like stylised shapes, ultra smooth enamel shading, dense tiny ornate patterns, powder blue, pearl white and rosy red, clear soft daylight, precious strange mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -12832,7 +12832,7 @@
      "date": "2026-12-17"
     },
     "krea2": {
-     "t2i": "works",
+     "t2i": "weak",
      "date": "2026-12-17"
     }
    }
@@ -23006,8 +23006,8 @@
    "id": "warm-retro-cartoon",
    "cat": "animation-and-cartoons",
    "name": "Warm Retro Cartoon",
-   "style": "a mid-century retro cartoon illustration of the subject alone, flat-shape digital painting, simplified elongated geometry, no outlines and no glow around the subject, shapes defined by colour and soft gradient shading, warm mustard and rust orange on the subject against cool grey-teal settings, cozy nostalgic mood",
-   "rev": 4,
+   "style": "a mid-century retro cartoon illustration, flat-shape digital painting, simplified elongated geometry, no outlines and no glow, shapes defined by colour and soft gradient shading, warm mustard and rust orange against cool grey-teal, cozy nostalgic mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -23232,9 +23232,9 @@
    "id": "neon-glow-toon",
    "cat": "animation-and-cartoons",
    "name": "Neon Glow Toon",
-   "style": "a smooth glossy stylized 3D-like illustration of the subject alone, polished airbrushed rendering with no visible brush strokes, sleek slender stylised forms, natural pale peach tones, glowing hot pink and violet rim light against deep purple shadows",
+   "style": "a smooth glossy stylized 3D-like illustration, polished airbrushed rendering with no visible brush strokes, sleek slender stylised forms, deep purple and near-black shadows, glowing hot pink and violet rim light, dark moody neon palette",
    "ground": "on a pure black background",
-   "rev": 7,
+   "rev": 8,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25251,8 +25251,8 @@
    "id": "orange-and-slate-film-painting",
    "cat": "animation-and-cartoons",
    "name": "Orange and Slate Film Painting",
-   "style": "a soft painterly animated film illustration, the subject drawn in a simplified rounded cartoon manner, delicate brushwork with no outlines, warm orange red against slate blue, gentle clear daylight, crisp detail fading into loose brush edges, tender wondering mood",
-   "rev": 3,
+   "style": "a soft painterly animated film illustration, simplified rounded cartoon shapes, delicate brushwork with no outlines, warm orange red against slate blue, gentle clear daylight, crisp detail fading into loose brush edges, calm gentle mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -25640,8 +25640,8 @@
    "id": "orange-streetwear-robot-ink",
    "cat": "animation-and-cartoons",
    "name": "Orange Streetwear Robot Ink",
-   "style": "a refined streetwear-style illustration, clean confident black ink lines with fine hatching, glossy shading, saturated bright orange with white highlights, grey only on the metal parts, oversized chunky shapes, cool urban mood",
-   "rev": 4,
+   "style": "a refined glossy ink illustration, clean confident black ink lines with fine hatching, glossy shading, saturated bright orange with white highlights, grey only on the metal parts, oversized chunky shapes, cool urban mood",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34110,8 +34110,8 @@
    "id": "rusty-orange-machine-surreal",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Rusty Orange Machine Surreal",
-   "style": "a surreal machine-hybrid painting, the subject itself half made of mechanical parts, gears, pipes, dials and enamelled metal plates, smooth airbrushed volumes with fine scratches, bright burnt orange and dusty teal over bone cream, olive and khaki, strange elegant mood",
-   "rev": 5,
+   "style": "a surreal machine-hybrid painting, every object partly built from mechanical parts, gears, pipes, dials and enamelled metal plates, smooth airbrushed volumes with fine scratches, bright burnt orange and dusty teal over bone cream, olive and khaki, strange elegant mood",
+   "rev": 6,
    "fields": {
     "subject": {
      "label": "Subject",
