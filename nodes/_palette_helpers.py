@@ -471,8 +471,10 @@ def change_plan(rgb8, changes, count, reach=0.3):
     who = _nearest(src, homes, HUE_WEIGHT)
     who = np.where(who < len(frm), who, -1)
     if reach > 0:
+        # only a change that owns a listed colour takes its shades: one the face marks "not in this list" (a leftover
+        # orange rule, 0.12 away) took the listed red dress through the 26-degree shade angle (EP48 bug hunt, 12-20)
         for g in np.flatnonzero(who < 0):
-            kin = [i for i in range(len(frm)) if _same_material(frm[i], src[g])]
+            kin = [i for i in range(len(frm)) if gap[i].min() <= CHANGE_IS_NEAR and _same_material(frm[i], src[g])]
             if kin:
                 who[g] = min(kin, key=lambda i: ((frm[i] - src[g]) ** 2).sum())
     return {"src": src, "who": who, "frm": frm, "dst": dst, "reach": float(reach),
