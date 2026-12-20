@@ -180,10 +180,21 @@ export function attachVideoSnapshot(video, opts = {}) {
   // its frame). So a picture is made only while the video is on screen, and a
   // fresh one when it comes back into view.
   let onScreen = false;
+  // ⚠️ While the BROWSER shows its own controls (its video menu's "Show all
+  // controls", or the controls attribute), the live video stays: the picture
+  // covered the browser's bar 400 ms after a pause, so its seek bar and buttons
+  // could not be used on a paused clip (2026-12-20). Costs the GPU only while the
+  // user asked for those controls. Never probed while the user types in a field
+  // (the focus test would bounce focus out of it); the attribute still counts.
+  const typingElsewhere = () => {
+    const a = document.activeElement;
+    return !!a && a !== video && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  };
+  const browserBar = () => video.controls || (!typingElsewhere() && browserShowsControls(video));
   const ready = () =>
     !disposed && onScreen && video.isConnected && video.paused && !video.seeking
     && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0
-    && !inFullscreen() && !hiddenByPlayer();
+    && !inFullscreen() && !hiddenByPlayer() && !browserBar();
 
   // Belt and braces for the same trap: a frame the browser has not presented
   // yet draws as pure black, so an all-black frame is refused and retried a few
@@ -326,8 +337,10 @@ export function attachVideoSnapshot(video, opts = {}) {
   const onPress = (e) => {
     // button 2 = right; Ctrl+click is the context menu on a Mac
     if (e.button !== 2 && !(e.button === 0 && e.ctrlKey)) return;
-    if (showing !== "image") return;
-    live();
+    if (showing === "image") live();
+    // A paused live video (the browser's controls were on): its menu may turn them
+    // OFF (Chrome sets no attribute), so try for a picture again after it.
+    else if (!video.paused) return;
     resettleLater();
   };
   box?.addEventListener?.("pointerdown", onPress, true);
