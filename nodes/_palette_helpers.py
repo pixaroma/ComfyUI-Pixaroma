@@ -7,7 +7,6 @@ CIEDE2000 against the XKCD colour survey (CC0). See .claude/patterns/palette.md.
 import json
 import os
 import re
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -270,14 +269,16 @@ TINT_KEPT = 0.35     # how much of an area's own colour wobble stays; its light 
 
 
 def _by_blocks(flat, fn, width):
-    """fn over slices of (N, 3), in threads: numpy lets go of the GIL."""
+    """fn over slices of (N, C), one after the other (small blocks keep memory low).
+
+    NEVER in threads: fn does matrix products (@), and numpy 2.4's OpenBLAS 0.3.31
+    hangs or crashes on Windows when several threads call it at once (numpy issue
+    27989): Palette froze ComfyUI for good (EP48 bug hunt, 2026-12-19). The threads
+    only saved ~20 % (2 MP: 5.5 s vs 6.9 s); the loop gives the same bytes.
+    """
     out = np.empty((len(flat),) + width, dtype=np.float32)
-
-    def work(s):
+    for s in range(0, len(flat), _BLOCK):
         out[s:s + _BLOCK] = fn(flat[s:s + _BLOCK])
-
-    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as ex:
-        list(ex.map(work, range(0, len(flat), _BLOCK)))
     return out
 
 
