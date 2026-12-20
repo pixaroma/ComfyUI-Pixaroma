@@ -72,19 +72,37 @@ const restoreFocus = (prev) => {
     document.activeElement?.blur?.();
   }
 };
+// The test needs focus to WORK right now: while a video is fullscreen, Firefox
+// lets nothing outside it take focus (measured 2026-12-20), so a test run then
+// read "plain videos are not focusable", was remembered, and a click in
+// fullscreen did nothing at all. So a plain button must take focus first; if it
+// cannot, nothing is remembered and only the attribute decides (the old
+// behaviour). The test also runs once at load, before anything is fullscreen.
 function plainVideosFocusable() {
   if (plainVideoFocusable !== null) return plainVideoFocusable;
+  if (!document.body) return true;
   const prev = document.activeElement;
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:-9999px;top:0;width:4px;height:4px;opacity:0;pointer-events:none;";
+  const b = document.createElement("button");
   const t = document.createElement("video");
   t.muted = true;
-  t.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none;";
-  document.body.appendChild(t);
-  try { t.focus({ preventScroll: true }); } catch (_e) { /* not focusable */ }
-  plainVideoFocusable = document.activeElement === t;
-  t.remove();
-  if (plainVideoFocusable) restoreFocus(prev);
-  return plainVideoFocusable;
+  box.append(b, t);
+  document.body.appendChild(box);
+  let canTest = false;
+  let res = false;
+  try { b.focus({ preventScroll: true }); canTest = document.activeElement === b; } catch (_e) { /* cannot test */ }
+  if (canTest) {
+    try { t.focus({ preventScroll: true }); } catch (_e) { /* not focusable */ }
+    res = document.activeElement === t;
+  }
+  box.remove();
+  if (canTest) restoreFocus(prev);
+  if (!canTest) return true;
+  plainVideoFocusable = res;
+  return res;
 }
+try { plainVideosFocusable(); } catch (_e) { /* tried again on the first click */ }
 export function browserShowsControls(video) {
   if (!video) return false;
   if (video.controls) return true;
