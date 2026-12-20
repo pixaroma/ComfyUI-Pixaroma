@@ -261,11 +261,12 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 20, 2026 · v1.4.284-v1.4.285**
+### **December 20, 2026 · v1.4.284-v1.4.286**
 - **Palette:** no more freeze on Windows with a newer numpy; a change marked "not in this list" no longer recolors other colors.
 - **Show Text:** a new text no longer makes the next Run redo the nodes after it.
 - **Prompt Presets:** the preview follows your typing in Random and All, a clearer All label, and search shows each style once.
 - **Prompt Presets styles:** your typed Background now fills the picture on 3 more styles, and 4 more styles are marked as working with Flux 2 Klein Edit.
+- **Video players:** a right-click on a video shows the browser's video menu in Nodes 2.0 again, and with its controls on, one click plays or pauses once, also in fullscreen.
 
 ### **December 19, 2026 · v1.4.283**
 - **Prompt Presets (new):** 1239 ready prompts in 19 categories; mix two styles or save your own.
