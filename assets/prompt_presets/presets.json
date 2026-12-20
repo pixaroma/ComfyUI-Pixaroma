@@ -1936,6 +1936,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
+     "edit": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -8203,6 +8204,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
+     "edit": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -23460,9 +23462,8 @@
    "id": "polished-cartoon-realism",
    "cat": "animation-and-cartoons",
    "name": "Polished Cartoon Realism",
-   "style": "a polished cartoon caricature in crisp clean digital painting, big glossy cartoon eyes, exaggerated cute proportions with realistic detailed rendering of hair and materials, smooth shading with glossy highlights, natural warm browns, soft greens and cool blue shadows, the subject",
-   "ground": "on a clean white background",
-   "rev": 6,
+   "style": "a polished cartoon caricature in crisp clean digital painting, big glossy cartoon eyes, exaggerated cute proportions with realistic detailed rendering of hair and materials, smooth shading with glossy highlights, natural warm browns, soft greens and cool blue shadows",
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -27608,6 +27609,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
+     "edit": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -28291,6 +28293,7 @@
     },
     "flux2-klein": {
      "t2i": "works",
+     "edit": "works",
      "date": "2026-12-17"
     },
     "ming-0.2": {
@@ -33725,13 +33728,17 @@
    "id": "painted-creature-concept",
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Painted Creature Concept",
-   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors, isolated on a plain white background",
-   "rev": 4,
+   "style": "a stylized painted illustration, chunky quirky shapes, rich textured painterly brushwork, muted purple, teal and ochre colors",
+   "ground": "isolated on a plain white background",
+   "rev": 5,
    "fields": {
     "subject": {
      "label": "Subject",
      "default": "a single quirky round bird creature with a long curved beak and tiny legs, full body"
     }
+   },
+   "text": {
+    "t2i": "{style}, showing {subject}. The background fills the whole picture."
    },
    "picture": "painted-creature-concept.avif",
    "tested": {
@@ -33758,8 +33765,7 @@
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Orange Sci-Fi Painting",
    "style": "a glossy detailed sci-fi digital painting, highly rendered hard-surface armour with reflections, panel lines and fine mechanical detail, smooth realistic shading, vivid orange, black and white with grey, small white markings, high contrast studio light",
-   "ground": "on a plain white and orange background",
-   "rev": 6,
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34655,8 +34661,7 @@
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Pale Teal Sculpted Fantasy Ink",
    "style": "a whimsical fantasy illustration in a soft carved plaster relief texture with fine engraved lines and a soft painted tint, a matte muted finish, dusty teal, sage and warm sand with warm peach accents, warm soft light",
-   "ground": "on a plain dusty teal background",
-   "rev": 6,
+   "rev": 7,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -34790,8 +34795,7 @@
    "cat": "sci-fi-fantasy-and-cinema",
    "name": "Azure Warpaint Fantasy Art",
    "style": "a highly detailed fantasy concept painting, smooth airbrushed painted volumes with sharp individual strokes and no outlines, light turquoise azure with nuanced colour shifts, bold white and cream painted bands, emerald green, burnt orange and bronze accents, sharp crisp highlights, fierce proud mood",
-   "ground": "on a plain warm cream background",
-   "rev": 7,
+   "rev": 8,
    "fields": {
     "subject": {
      "label": "Subject",
@@ -35831,8 +35835,8 @@
    "id": "water-droplets",
    "cat": "photo-looks",
    "name": "Water Droplets",
-   "style": "a black and white photograph, surfaces covered with individual sparkling water droplets, sharp side lighting and a deep black background",
-   "rev": 1,
+   "style": "a black and white photograph, surfaces covered with individual sparkling water droplets, sharp side lighting",
+   "rev": 2,
    "picture": "water-droplets.avif",
    "tested": {
     "ideogram-4.6": {
@@ -35856,7 +35860,7 @@
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a rose"
+     "default": "a rose, against a deep black background"
     }
    }
   },
@@ -37430,12 +37434,12 @@
    "id": "sage-peony-portrait-photo",
    "cat": "photo-looks",
    "name": "Sage Peony Portrait Photo",
-   "style": "a dark fine art photograph, soft low key window light, deep muted sage green backdrop with rich contrast, warm glowing peach skin, lush peach, coral and pink peonies and budding branches framing the subject, true-to-life texture, painterly romantic mood",
-   "rev": 3,
+   "style": "a dark fine art photograph, soft low key window light, deep muted sage green tones with rich contrast, warm glowing peach skin, lush peach, coral and pink peonies and budding branches framing the subject, true-to-life texture, painterly romantic mood",
+   "rev": 4,
    "fields": {
     "subject": {
      "label": "Subject",
-     "default": "a woman with silver braided hair in a pale silk dress, holding peonies, flowers in her hair, head tilted, half-length"
+     "default": "a woman with silver braided hair in a pale silk dress, holding peonies, flowers in her hair, head tilted, half-length, on a deep sage green background"
     }
    },
    "picture": "sage-peony-portrait-photo.avif",
