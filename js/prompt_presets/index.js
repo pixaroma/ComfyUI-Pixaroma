@@ -202,7 +202,9 @@ function render(node) {
   if (st.run === "all") {
     // The label on a line of its own: on one line it wrapped and left "pick:" alone (the user, 12-15)
     note = `Runs ${nAll > MAX_RUN ? `the first ${MAX_RUN} of the ${nAll}` : `all ${nAll}`} presets of ${catLabel(st.cat)}, ${st.mix && mixed ? `${mixed === runList.length ? "each" : mixed + " of them"} mixed with ${second}${rndMix ? "" : " (the same for all)"}, ` : ""}one picture each.`
-      + (nAll > MAX_RUN ? ` One Run makes at most ${MAX_RUN} pictures.` : "") + (rndMix && mixed ? "\nPrompt of the first picture (its second style is drawn on each Run):" : "\nPrompt of the first picture:");
+      + (nAll > MAX_RUN ? ` One Run makes at most ${MAX_RUN} pictures.` : "") + (rndMix && mixed ? "\nPrompt of the preset shown (each picture uses its own; the second style is drawn on each Run):" : "\nPrompt of the preset shown (each picture uses its own):");
+    // NOT "the first picture": the text is the SHOWN preset's, and All runs the list A-Z, so the first picture was
+    // another preset (EP48 bug hunt 12-19: 1950s Diner came first, the face showed Glossy Cartoon Nature). #62
   } else if (st.run === "random") {
     note = "Each Run picks a random preset from " + where + (st.mix && mixed ? ", mixed with " + second + (rndMix ? "" : " (the same every Run)") : "") + ".\nPrompt of the last Run:";
   } else if (rndOn) {
@@ -329,8 +331,10 @@ function renderFields(node, st, snap, mode, wired) {
         // greyed, never removed: a button that comes and goes made the box change width while you typed
         rst.disabled = inp.value === P.inputs.get(b.key)?.def;
         if (b.key === "subject" || b.key === "background") showBackground(node, s);
-        // with the dice the preview has its first line ("Every Run uses ..."): render builds it (the box in focus is kept)
-        if (s.run === "one") { if (mixRandom(s)) render(node); else setPreview(P.pv, previewText(s, wiredBoxes(node)), mixNow(node, s)); }
+        // with the dice, Random or All the preview has its green note ("Every Run uses ...", "Runs all ..."): render
+        // builds it (the box in focus is kept). Random / All waited for the blur before (EP48 bug hunt 12-19, olga).
+        if (s.run === "one" && !mixRandom(s)) setPreview(P.pv, previewText(s, wiredBoxes(node)), mixNow(node, s));
+        else render(node);
         fitOpen(inp);
       });
       inp.addEventListener("focus", () => { inp.classList.add("is-open"); fitOpen(inp); });
@@ -564,11 +568,18 @@ function searchHits(q) {
   const words = ql.split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const hits = [];
-  for (const c of categories()) {
+  // a Pixa Favorites member is also in its home category: list it ONCE (EP48 bug hunt 12-19, Semirhaged). The list
+  // categories go LAST, so a hit shows its home category; "pixa favorites" still finds them through the list's name.
+  const seen = new Set();
+  const cats = categories();
+  const isList = (c) => Array.isArray(c.members);
+  for (const c of [...cats.filter((c) => !isList(c)), ...cats.filter(isList)]) {
     for (const p of presetsOf(c.id)) {
+      if (seen.has(p.id)) continue;
       const name = fold(p.name);
       const hay = name + " " + fold((p.style || "") + " " + (p.sub || "") + " " + (p.aka || []).join(" ") + " " + c.name);
       if (!words.every((w) => hay.includes(w))) continue;
+      seen.add(p.id);
       const rank = name.startsWith(ql) ? 0 : words.every((w) => name.includes(w)) ? 1 : 2;
       hits.push({ id: p.id, label: p.name, sub: c.name, dot: dotOf(p), p, rank });
     }
