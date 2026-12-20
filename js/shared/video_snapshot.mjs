@@ -266,6 +266,16 @@ export function attachVideoSnapshot(video, opts = {}) {
   };
   box?.addEventListener?.("pointerdown", onPress, true);
 
+  // ...and the browser must be LET show that menu. In Nodes 2.0 (frontend 1.61)
+  // the node (LGraphNode.vue handleContextMenu) and the widget around our element
+  // (processedWidgetRenderModel.ts widgetContextMenu) answer a right-click with
+  // preventDefault and ComfyUI's own node menu. Both listen ABOVE the video, so
+  // stopping the event on the video itself leaves the browser its video menu (the
+  // user's pick, 2026-12-20). Only the video: the rest of the node keeps ComfyUI's
+  // menu. Classic already showed the video menu. Same rule as installNativeTextMenu.
+  const onVideoMenu = (e) => e.stopPropagation();
+  video.addEventListener("contextmenu", onVideoMenu);
+
   // A video that is already loaded and paused when we attach.
   if (video.readyState >= 2 && video.paused) settle();
 
@@ -285,6 +295,7 @@ export function attachVideoSnapshot(video, opts = {}) {
       video.removeEventListener("fullscreenchange", onFullscreen);
       video.removeEventListener("webkitfullscreenchange", onFullscreen);
       box?.removeEventListener?.("pointerdown", onPress, true);
+      video.removeEventListener("contextmenu", onVideoMenu);
       if (pressMove) window.removeEventListener("pointermove", pressMove, true);
       pressMove = null;
       try { mo?.disconnect(); } catch (_e) { /* ignore */ }
