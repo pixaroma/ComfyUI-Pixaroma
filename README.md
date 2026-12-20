@@ -261,6 +261,11 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 20, 2026 · v1.4.284**
+- **Palette:** no more freeze on Windows with a newer numpy; a change marked "not in this list" no longer recolors other colors.
+- **Show Text:** a new text no longer makes the next Run redo the nodes after it.
+- **Prompt Presets:** the preview follows your typing in Random and All, a clearer All label, and search shows each style once.
+
 ### **December 19, 2026 · v1.4.283**
 - **Prompt Presets (new):** 1239 ready prompts in 19 categories; mix two styles or save your own.
 - **Subject and Background (new):** one subject for several Prompt Presets nodes.
