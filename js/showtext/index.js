@@ -177,7 +177,12 @@ app.registerExtension({
         setValue: (v) => {
           ta.value = v == null ? "" : String(v);
         },
-        serialize: true,
+        // options.serialize = the API PROMPT, widget.serialize = the saved
+        // WORKFLOW (core graphToPrompt). The box is a readout the Python node
+        // never reads; sent with the prompt it joined the cache key, so the Run
+        // after a NEW text re-ran everything downstream (EP48 bug hunt: Snapback
+        // 17-38 s instead of ~0.5 s). Still saved in the workflow (showtext.md #2).
+        serialize: false,
         // WIDGET_MIN_H (not MIN_H) so the DOM widget itself doesn't
         // force ComfyUI's natural floor above the explicit MIN_H clamp.
         getMinHeight: () => WIDGET_MIN_H,
