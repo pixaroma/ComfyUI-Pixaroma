@@ -49,6 +49,54 @@ const NOOP = { wake() {}, dispose() {}, get showing() { return "video"; } };
 // (canvas_snapshot.mjs measured 29 ms at 5 Mpx).
 const MAX_PX = 4e6;
 
+// ── Is the BROWSER showing its own controls on this video? ─────────────────
+// Then a click on the live video is already the browser's own play / pause, and
+// a player that toggles too undoes it (2026-12-20: one click on a playing clip
+// left it playing). The players' click handlers return when this says yes.
+// `video.controls` alone is NOT enough: Chrome's video menu item "Show all
+// controls" sets an internal flag, never the attribute (html_media_element.cc
+// SetUserWantsControlsVisible), and fullscreen shows the controls too. Page code
+// cannot read that flag, but the same check (ShouldShowControls) is what makes a
+// <video> with no tabindex FOCUSABLE in Chrome (SupportsFocus), and focus() can
+// test that: it moves focus only onto a focusable element, so with the controls
+// off (the usual case) it does nothing at all. MEASURED with the REAL menu item,
+// all three players, both renderers: controls false, focusable true.
+// Firefox makes EVERY video focusable (measured, Firefox 159), so the focus test
+// is trusted only where a plain video is not focusable; elsewhere the attribute
+// decides (Firefox's own menu item sets it).
+let plainVideoFocusable = null;
+const restoreFocus = (prev) => {
+  if (prev && prev !== document.body && prev.isConnected && typeof prev.focus === "function") {
+    try { prev.focus({ preventScroll: true }); } catch (_e) { /* keep going */ }
+  } else {
+    document.activeElement?.blur?.();
+  }
+};
+function plainVideosFocusable() {
+  if (plainVideoFocusable !== null) return plainVideoFocusable;
+  const prev = document.activeElement;
+  const t = document.createElement("video");
+  t.muted = true;
+  t.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none;";
+  document.body.appendChild(t);
+  try { t.focus({ preventScroll: true }); } catch (_e) { /* not focusable */ }
+  plainVideoFocusable = document.activeElement === t;
+  t.remove();
+  if (plainVideoFocusable) restoreFocus(prev);
+  return plainVideoFocusable;
+}
+export function browserShowsControls(video) {
+  if (!video) return false;
+  if (video.controls) return true;
+  if (video.hasAttribute("tabindex") || plainVideosFocusable()) return false;
+  const prev = document.activeElement;
+  if (prev === video) video.blur();
+  try { video.focus({ preventScroll: true }); } catch (_e) { return false; }
+  const shows = document.activeElement === video;
+  if (shows && prev !== video) restoreFocus(prev);
+  return shows;
+}
+
 // opts.fills: the caller vouches that the video is position:absolute and fills
 // its parent (inset 0, 100% size) through a CLASS. Needed when the video is
 // built before it is in the page, where its class styles cannot be read yet

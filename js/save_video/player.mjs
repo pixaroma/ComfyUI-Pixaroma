@@ -9,7 +9,7 @@
 
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
 import { buildVolumeControl, applyVideoVolume } from "../shared/video_volume.mjs";
-import { attachVideoSnapshot } from "../shared/video_snapshot.mjs";
+import { attachVideoSnapshot, browserShowsControls } from "../shared/video_snapshot.mjs";
 
 const UI_ICON = "icons/ui/";
 export const PLACEHOLDER_DEFAULT = "Run the workflow to save and play the video here";
@@ -209,6 +209,10 @@ export function buildPlayer(node) {
   });
   // clicking the picture plays/pauses too, like every other player
   media.addEventListener("click", (e) => {
+    // The browser shows its OWN controls (its video menu's "Show all controls", or
+    // fullscreen) and the click is on the live video: the browser plays / pauses it
+    // itself (2026-12-20, a second toggle undid it). See browserShowsControls.
+    if (e.target === video && browserShowsControls(video)) return;
     if (e.target === video || e.target === media) togglePlay();
   });
   fsBtn.addEventListener("click", (e) => {

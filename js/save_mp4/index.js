@@ -7,7 +7,7 @@ import { applyAdaptiveCanvasOnly,
 } from "../shared/index.mjs";
 import { installFilenameTokenResolver } from "../shared/filename_tokens.mjs";
 import { buildVolumeControl, applyVideoVolume } from "../shared/video_volume.mjs";
-import { attachVideoSnapshot } from "../shared/video_snapshot.mjs";
+import { attachVideoSnapshot, browserShowsControls } from "../shared/video_snapshot.mjs";
 import { nodeSetting } from "../shared/node_settings.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 
@@ -489,6 +489,11 @@ app.registerExtension({
       media.addEventListener("click", (e) => {
         if (!video.src) return;
         e.stopPropagation();
+        // The browser shows its OWN controls (its video menu's "Show all controls",
+        // or fullscreen) and the click is on the live video: the browser plays /
+        // pauses it itself, and a second toggle here undid that (2026-12-20). On
+        // the still picture the target is the box, so this toggle still plays.
+        if (e.target === video && browserShowsControls(video)) return;
         if (video.paused) video.play().catch(() => {});
         else video.pause();
       });
