@@ -16,6 +16,7 @@ import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { registerNodeHelp } from "../shared/help.mjs";
 import { installNodeAccent, registerNodeAccent } from "../shared/node_settings.mjs";
 import { capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { uploadRunPictures } from "../shared/run_picture_upload.mjs";
 import { stateOf, renderKey } from "./state.mjs";
 import { buildFace, renderFace, requestDraw, destroyFace, dropScene, setMsg, placeBand, sceneOf, WIDGET_MIN_H } from "./ui.mjs";
 import { loadEngine, capture, cameraFor, onContextRestored } from "./engine.mjs";
@@ -210,18 +211,6 @@ function linked(node, i) {
   return !!(o && Array.isArray(o.links) && o.links.length);
 }
 
-async function uploadPicture(blob, filename) {
-  const body = new FormData();
-  body.append("image", blob, filename);
-  body.append("type", "temp");
-  body.append("subfolder", CAPTURE_SUBFOLDER);
-  body.append("overwrite", "true");
-  const res = await api.fetchApi("/upload/image", { method: "POST", body });
-  if (res.status !== 200) throw new Error(`the upload answered ${res.status}`);
-  const data = await res.json();
-  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${data?.name || filename} [temp]`;
-}
-
 // Only what something downstream reads is sent, so nothing else can change this node's cache key.
 async function runState(node) {
   if (!node) return {};
@@ -246,9 +235,14 @@ async function runState(node) {
       got.prop_text = propText(sc, c);
       got.camera_text = cameraText(sc, st.cam, c.el);
       if (missing.length) {
-        const need = {}; for (const p of missing) need[p] = true;
-        const shot = await capture(sc, st, need);
-        for (const p of missing) got[p] = await uploadPicture(shot[p], `props_${key}${SUFFIX[p]}.png`);
+        // every wired pass is drawn, not only the missing ones: a server that renames a file needs them all again under
+        // one fresh key (run_picture_upload.mjs), and Python refuses pictures of one Run with different keys
+        const wired = PASSES.filter((p) => wants[p]);
+        const shot = await capture(sc, st, Object.fromEntries(wired.map((p) => [p, true])));
+        const sent = await uploadRunPictures(shot, missing, wired, got.fileKey || key,
+          (k, p) => `props_${k}${SUFFIX[p]}.png`, CAPTURE_SUBFOLDER);
+        if (sent.key !== got.fileKey) for (const p of PASSES) delete got[p];
+        Object.assign(got, sent.names, { fileKey: sent.key });
       }
       _uploaded.set(key, got);
       while (_uploaded.size > 64) _uploaded.delete(_uploaded.keys().next().value);
