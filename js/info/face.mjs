@@ -232,10 +232,18 @@ const CSS = [
   // content, as up to 1.61.2.
   ".lg-node:has(.pix-info-root) .lg-node-widget{height:auto!important;grid-template-rows:auto!important;}",
   ".lg-node:has(.pix-info-root) .lg-node-content{padding:0!important;}",
-  ".lg-node:has(.pix-info-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
+  // The node body. Its class was component-node-background up to frontend 1.57 and
+  // is bg-node since 1.58, which brought its padding and grey back around the face.
+  // The test id is on both.
+  ".lg-node:has(.pix-info-root) [class*=\"component-node-background\"],.lg-node:has(.pix-info-root) [data-testid^=\"node-body-\"]{padding:0!important;gap:0!important;background:transparent!important;}",
+  // The pack chip: from frontend 1.61 it floats above the node, not in the footer.
+  ".lg-node:has(.pix-info-root) > [data-testid=\"node-badges\"]{display:none!important;}",
+  // The box around the body keeps its own rounded background, which showed past the
+  // corners of an enlarged face (the face's radius grows with its size).
+  ".lg-node:has(.pix-info-root) [data-testid=\"node-inner-wrapper\"]{background:transparent!important;}",
   // The footer row matched by its OWN class, never a nested descendant :has()
   // (CLAUDE.md convention #36: that form cost 10x on every pan and zoom).
-  ".lg-node:has(.pix-info-root) [class*=\"component-node-background\"] > div.text-muted-foreground,.lg-node:has(.pix-info-root) .bg-node-component-surface{display:none!important;}",
+  ".lg-node:has(.pix-info-root) [class*=\"component-node-background\"] > div.text-muted-foreground,.lg-node:has(.pix-info-root) [data-testid^=\"node-body-\"] > div.text-muted-foreground,.lg-node:has(.pix-info-root) .bg-node-component-surface{display:none!important;}",
   ".lg-node:has(.pix-info-root) > div.absolute.border:not([data-testid]){display:none!important;}",
   ".lg-node:has(.pix-info-root) [data-testid=\"node-state-outline-overlay\"],.lg-node:has(.pix-info-root) > div.absolute.outline-none{inset:-2px!important;}",
   ".lg-node:has(.pix-info-root) .lg-node-widgets,.lg-node:has(.pix-info-root) .lg-node-widgets *{pointer-events:none!important;}",

@@ -1462,7 +1462,15 @@ function injectCSS() {
     // hug its content again, as up to 1.61.2 (pattern #16b).
     ".lg-node:has(.pix-rt-root) .lg-node-widget{height:auto!important;grid-template-rows:auto!important;}",
     ".lg-node:has(.pix-rt-root) .lg-node-content{padding:0!important;}",
-    ".lg-node:has(.pix-rt-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
+    // The node body. Its class was component-node-background up to frontend 1.57 and
+    // is bg-node since 1.58, which brought its padding and grey back around the face.
+    // The test id is on both.
+    ".lg-node:has(.pix-rt-root) [class*=\"component-node-background\"],.lg-node:has(.pix-rt-root) [data-testid^=\"node-body-\"]{padding:0!important;gap:0!important;background:transparent!important;}",
+    // The pack chip: from frontend 1.61 it floats above the node, not in the footer.
+    ".lg-node:has(.pix-rt-root) > [data-testid=\"node-badges\"]{display:none!important;}",
+    // The box around the body keeps its own rounded background, which showed past the
+    // corners of an enlarged face (the face's radius grows with its size).
+    ".lg-node:has(.pix-rt-root) [data-testid=\"node-inner-wrapper\"]{background:transparent!important;}",
     // ⚠️ The footer row is matched by its OWN class, never with a nested
     // descendant ":has(.bg-node-component-surface)". That form has to be
     // re-evaluated against every div in the document on every class change, and
@@ -1471,7 +1479,7 @@ function injectCSS() {
     // 0.33 ms/frame with our CSS off, 7.56 as shipped, 1.01 after this change -
     // this one selector was ~90% of the cost. See label/render.mjs for the full
     // note; Label and Monitor carry the identical rule and the identical fix.
-    ".lg-node:has(.pix-rt-root) [class*=\"component-node-background\"] > div.text-muted-foreground,.lg-node:has(.pix-rt-root) .bg-node-component-surface{display:none!important;}",
+    ".lg-node:has(.pix-rt-root) [class*=\"component-node-background\"] > div.text-muted-foreground,.lg-node:has(.pix-rt-root) [data-testid^=\"node-body-\"] > div.text-muted-foreground,.lg-node:has(.pix-rt-root) .bg-node-component-surface{display:none!important;}",
     ".lg-node:has(.pix-rt-root) > div.absolute.border:not([data-testid]){display:none!important;}",
     ".lg-node:has(.pix-rt-root) [data-testid=\"node-state-outline-overlay\"],.lg-node:has(.pix-rt-root) > div.absolute.outline-none{inset:-2px!important;}",
     ".lg-node:has(.pix-rt-root) .lg-node-widgets,.lg-node:has(.pix-rt-root) .lg-node-widgets *{pointer-events:none!important;}",

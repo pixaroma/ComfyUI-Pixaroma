@@ -171,8 +171,10 @@ export function injectVueLabelCSS() {
 .lg-node:has(.pix-lbl-vue) .lg-node-widget { height: auto !important; grid-template-rows: auto !important; }
 .lg-node:has(.pix-lbl-vue) .lg-node-widget > *:first-child { display: none !important; }
 /* 3. Remove the node body's vertical padding + gap (pt-1 pb-3 gap-1) that adds
-   space below the label. Broad substring match in case the class prefix varies. */
-.lg-node:has(.pix-lbl-vue) [class*="component-node-background"] {
+   space below the label. Broad substring match in case the class prefix varies.
+   The class is bg-node since frontend 1.58, so the test id is matched too. */
+.lg-node:has(.pix-lbl-vue) [class*="component-node-background"],
+.lg-node:has(.pix-lbl-vue) [data-testid^="node-body-"] {
     padding: 0 !important;
     gap: 0 !important;
 }
@@ -216,7 +218,10 @@ export function injectVueLabelCSS() {
    chip below is still hidden, so it degrades to a small gap rather than a
    broken label. */
 .lg-node:has(.pix-lbl-vue) [class*="component-node-background"] > div.text-muted-foreground,
+.lg-node:has(.pix-lbl-vue) [data-testid^="node-body-"] > div.text-muted-foreground,
 .lg-node:has(.pix-lbl-vue) .bg-node-component-surface { display: none !important; }
+/* The same chip on frontend 1.61 and newer: it floats above the node. */
+.lg-node:has(.pix-lbl-vue) > [data-testid="node-badges"] { display: none !important; }
 /* 7. Hide the node's RESTING border. A newer frontend draws it as an absolute
    child overlay (<div class="pointer-events-none absolute border border-solid
    ...">) instead of a border on .lg-node, so the host border:none rule above does
