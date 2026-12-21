@@ -261,6 +261,13 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 21, 2026 · v1.4.287**
+- **Monitor:** the VRAM number now counts other programs that use the card on Windows, not only ComfyUI (NVIDIA).
+- **Show Text and other nodes that show a result:** the box no longer stays empty when a Run is answered from the cache.
+- **Sizes and Resolution:** the batch row stays in place while you zoom or move; Custom Ratio fits its node in Nodes 2.0.
+- **Monitor, Run Timer, Info, Label:** no more grey bands or pack name around them in Nodes 2.0.
+- **Props and Load 3D:** a Run no longer stops with "picture was not found" on hosted ComfyUI services.
+
 ### **December 20, 2026 · v1.4.284-v1.4.286**
 - **Palette:** no more freeze on Windows with a newer numpy; a change marked "not in this list" no longer recolors other colors.
 - **Show Text:** a new text no longer makes the next Run redo the nodes after it.
