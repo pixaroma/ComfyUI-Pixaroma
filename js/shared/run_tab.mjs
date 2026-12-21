@@ -30,6 +30,7 @@
 // keeps its old behaviour.
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
+import { installEarlyResults } from "./early_results.mjs";
 
 const MAX_PENDING = 1000;
 // workflow -> keys of runs that ended while that workflow was not the open
@@ -109,6 +110,27 @@ function ownerOf(output) {
   return null;
 }
 
+// A result `owner` missed: handed out once when that tab opens again.
+function markPending(owner, id, output) {
+  let set = pending.get(owner);
+  if (!set) pending.set(owner, (set = new Set()));
+  const keys = keysOf(id, output);
+  if (keys.length === 1 && keys[0].startsWith("#")) {
+    // Core keeps only a node's NEWEST output, so only its newest content key
+    // can ever come back. An older one left pending matched a LATER run that
+    // gave the same text and re-applied it on a plain tab switch (measured:
+    // a Pause Text edit overwritten). Files never repeat, so file keys are
+    // left alone.
+    let last = lastContent.get(owner);
+    if (!last) lastContent.set(owner, (last = new Map()));
+    const old = last.get(String(id));
+    if (old && old !== keys[0]) set.delete(old);
+    last.set(String(id), keys[0]);
+  }
+  for (const f of keys) set.add(f);
+  while (set.size > MAX_PENDING) set.delete(set.values().next().value);
+}
+
 // Every run, not only the ones a Pixaroma node looks at: the open tab may have
 // no node with that id at all, and then nothing of ours is called for it.
 api.addEventListener("executed", ({ detail }) => {
@@ -117,24 +139,18 @@ api.addEventListener("executed", ({ detail }) => {
   queueMicrotask(() => {
     const owner = ownerOf(output);
     if (!owner || owner === app.extensionManager?.workflow?.activeWorkflow) return;
-    let set = pending.get(owner);
-    if (!set) pending.set(owner, (set = new Set()));
-    const keys = keysOf(detail.node, output);
-    if (keys.length === 1 && keys[0].startsWith("#")) {
-      // Core keeps only a node's NEWEST output, so only its newest content key
-      // can ever come back. An older one left pending matched a LATER run that
-      // gave the same text and re-applied it on a plain tab switch (measured:
-      // a Pause Text edit overwritten). Files never repeat, so file keys are
-      // left alone.
-      let last = lastContent.get(owner);
-      if (!last) lastContent.set(owner, (last = new Map()));
-      const old = last.get(String(detail.node));
-      if (old && old !== keys[0]) set.delete(old);
-      last.set(String(detail.node), keys[0]);
-    }
-    for (const f of keys) set.add(f);
-    while (set.size > MAX_PENDING) set.delete(set.values().next().value);
+    markPending(owner, detail.node, output);
   });
+});
+
+// A result that came before its Run's answer is refused by core and filed
+// nowhere (early_results.mjs). When its tab is not the open one any more, file
+// it where core would have, so it comes back with that tab.
+installEarlyResults((owner, id, output) => {
+  const tracker = owner.changeTracker;
+  if (!tracker) return;
+  (tracker.nodeOutputs ??= {})[id] = output;
+  markPending(owner, id, output);
 });
 
 export function runTab(output) {
