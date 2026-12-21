@@ -23,6 +23,23 @@ import wave
 import numpy as np
 import torch
 
+
+def hidden_window():
+    """Popen arguments that keep ffmpeg from opening a window on Windows.
+
+    Only matters when ComfyUI runs WITHOUT a console of its own (started by
+    another program): Windows then gives ffmpeg a new console, and with Windows
+    Terminal as the default an empty "Terminal" window stayed on the taskbar
+    after every clip. Not CREATE_NO_WINDOW: started from a console, ffmpeg keeps
+    sharing it, so Ctrl+C still stops it.
+    """
+    if os.name != "nt":
+        return {}
+    info = subprocess.STARTUPINFO()
+    info.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # wShowWindow 0 = hidden
+    return {"startupinfo": info}
+
+
 # ── Optional third-party backends (never crash import) ───────────────────────
 try:
     import av  # PyAV — primary decoder (video + accurate metadata)
@@ -835,6 +852,7 @@ def _grab_frame_ffmpeg(path, fps, idx):
     try:
         proc = subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120,
+            **hidden_window(),
         )
     except Exception:
         return None
@@ -946,7 +964,7 @@ def extract_audio(path):
         try:
             proc = subprocess.run(
                 cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                timeout=180,
+                timeout=180, **hidden_window(),
             )
         except subprocess.TimeoutExpired:
             print("[Pixaroma] Load Video — audio extraction timed out; "

@@ -29,7 +29,7 @@ import uuid
 
 import numpy as np
 
-from ._video_helpers import resolve_ffmpeg
+from ._video_helpers import hidden_window, resolve_ffmpeg
 
 # Generous: a long-GOP 4K file can take a while to decode a tail window, and
 # this is a backstop against a wedged process, not a performance target.
@@ -74,7 +74,8 @@ def _run(cmd):
     """Run ffmpeg, swallowing every failure mode into None. Never raises."""
     try:
         return subprocess.run(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_TIMEOUT
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_TIMEOUT,
+            **hidden_window(),
         )
     except Exception:
         return None

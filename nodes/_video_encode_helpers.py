@@ -41,6 +41,8 @@ import numpy as np
 
 import comfy.model_management
 
+from ._video_helpers import hidden_window
+
 
 def _escape_ffmetadata(value):
     """Escape a value for an ffmpeg FFMETADATA file: backslash-escape = ; # \\
@@ -443,6 +445,7 @@ def encode_frames(cmd, frames, out_path, temp_paths=(), label="Save Mp4"):
             stdin=subprocess.PIPE,
             stderr=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
+            **hidden_window(),
         )
     except Exception:
         # Popen failed (e.g. ffmpeg vanished). Don't leak the temp files, and
