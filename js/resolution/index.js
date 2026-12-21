@@ -5,6 +5,7 @@ import { BRAND, hideJsonWidget, applyAdaptiveCanvasOnly,
 import { pixAsset } from "../shared/api_url.mjs";
 import { isComfyTextShortcut } from "../shared/text_shortcuts.mjs";
 import { installLatentBatch } from "../shared/latent_batch.mjs";
+import { isVueNodes } from "../shared/nodes2.mjs";
 import { installScaleSwitch } from "./scale_switch.mjs";
 
 // Node dimensions are LOCKED — width and height. The original "make it
@@ -38,6 +39,12 @@ const NODE_W = 240;
 const CHIP_H = 28;
 const WIDGET_H = 4 * CHIP_H + 3 * 5 + 8 + (8 * 28 + 2) + 8; // 369
 const NODE_H = WIDGET_H + 66; // 435
+// Nodes 2.0 has no DOM widget margin, and from frontend 1.61 it gives the
+// widget exactly the height it asks for instead of following the content: with
+// the margin counted in, a preset list left 8 px empty and the Custom Ratio
+// panel (381 px) ran over the node's bottom padding.
+const CONTENT_H = WIDGET_H - 8; // 361
+const widgetHeight = () => (isVueNodes() ? CONTENT_H : WIDGET_H);
 
 function injectCSS() {
   if (document.getElementById("pixaroma-resolution-css")) return;
@@ -58,6 +65,12 @@ function injectCSS() {
       flex-direction: column;
       gap: 8px;
     }
+    /* Nodes 2.0: every mode has the same height, so the Custom Ratio preview
+       shrinks to fit, as it does in Classic. ComfyUI's App mode moves the panel
+       out of the node, hence the other two places. */
+    .lg-node .pix-res-root,
+    [data-testid="app-mode-widget-item"] .pix-res-root,
+    [data-testid="builder-widget-item"] .pix-res-root { max-height: ${CONTENT_H}px; }
     /* 6-col grid lets us mix 1/3-width ratio chips (span 2) with 1/2-width
        custom chips (span 3) on the same row. */
     .pix-res-chips {
@@ -1392,8 +1405,8 @@ function setupResolutionNode(node) {
     // (out of the Parameters tab), false in Nodes 2.0 (renders in Vue body).
     getValue: () => readState(node),
     setValue: (_v) => {},
-    getMinHeight: () => WIDGET_H,
-    getMaxHeight: () => WIDGET_H,
+    getMinHeight: widgetHeight,
+    getMaxHeight: widgetHeight,
     margin: 4,
     serialize: false, // DOM widget itself does not serialize; the hidden STRING widget owns the state
   });

@@ -82,6 +82,23 @@ function otherWidgetRow(nodeEl, band) {
 }
 
 /**
+ * Classic: where `root` sits inside its node, in node units, or null.
+ *
+ * Taken from the widget's own layout, the same numbers core places the DOM
+ * widget with (DomWidgets.vue: node.pos + margin + widget.y). NOT from the box
+ * on screen: core moves that box one step AFTER the canvas pan / zoom changes,
+ * so a measure taken during an animated zoom or a wheel zoom mixed the two and
+ * the row jumped over the controls below it until the next check (EP48 video,
+ * 2026-12-21: Sizes' batch row over Portrait, wrong on 215 of 218 frames).
+ */
+function classicPlace(node, root) {
+  const w = (node.widgets || []).find((x) => x.element === root);
+  if (!w || !Number.isFinite(w.y)) return null;
+  const margin = w.margin ?? 10;
+  return { top: w.y + margin, left: margin, width: (w.width ?? node.size[0]) - margin * 2 };
+}
+
+/**
  * Sit the band on the level of one slot dot, flush with the widget column.
  *
  * `opts.side`  "right" (beside the INPUT labels) or "left" (beside the OUTPUT
@@ -98,8 +115,7 @@ export function placeSlotBand(node, band, opts = {}) {
     const root = band.parentElement;
     if (!root) return;
     const rootRect = root.getBoundingClientRect();
-    const ds = app?.canvas?.ds;
-    const scale = ds?.scale || 1;
+    const scale = app?.canvas?.ds?.scale || 1;
 
     const nodeEl = band.closest(".lg-node");
     if (nodeEl) {
@@ -139,24 +155,18 @@ export function placeSlotBand(node, band, opts = {}) {
     }
 
     // ── Classic: the canvas paints the dots, so compute from the node box ──
-    const cvs = app?.canvas?.canvas;
-    if (!cvs || !ds) return;
-    const cvsRect = cvs.getBoundingClientRect();
-    const rootTopLocal =
-      (rootRect.top - cvsRect.top) / scale - ds.offset[1] - node.pos[1];
+    const place = classicPlace(node, root);
+    if (!place) return;
     const slotY = CLASSIC_TOP_PAD + index * CLASSIC_SLOT_H + CLASSIC_SLOT_H / 2;
-    band.style.top = Math.round(slotY - rootTopLocal - BAND_H / 2) + "px";
+    band.style.top = Math.round(slotY - place.top - BAND_H / 2) + "px";
 
-    const rootLeftLocal =
-      (rootRect.left - cvsRect.left) / scale - ds.offset[0] - node.pos[0];
-    const rootRightLocal = rootLeftLocal + rootRect.width / scale;
     if (side === "left") {
       band.style.left =
-        Math.round(Math.max(0, CLASSIC_WIDGET_MARGIN - rootLeftLocal)) + "px";
+        Math.round(Math.max(0, CLASSIC_WIDGET_MARGIN - place.left)) + "px";
       band.style.right = "auto";
     } else {
       const wantRight = node.size[0] - CLASSIC_WIDGET_MARGIN;
-      band.style.right = Math.round(Math.max(0, rootRightLocal - wantRight)) + "px";
+      band.style.right = Math.round(Math.max(0, place.left + place.width - wantRight)) + "px";
       band.style.left = "auto";
     }
   } catch (_e) {
