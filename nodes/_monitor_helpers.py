@@ -148,6 +148,39 @@ def parse_visible_devices(env_value):
     return out
 
 
+def same_card(dev, row):
+    """Is this nvidia-smi row really the card torch calls `dev`?
+
+    An index alone cannot tell on a mixed box: CUDA numbers the fastest card
+    first, nvidia-smi goes by slot, and an Intel or AMD card has an index 0 of
+    its own. For the VRAM bar that would be another card's memory, so the name
+    and the size have to agree too (10%: on Linux torch reports a little less).
+    """
+    name = row.get("name") or ""
+    total = row.get("memTotal") or 0
+    return (
+        bool(name)
+        # ComfyUI writes "cuda:0 <name> : <allocator>". Up to the colon, or a
+        # 3090 would match the 3090 Ti beside it (same size).
+        and f" {name} :" in f" {dev.get('name') or ''} :"
+        and abs((dev.get("total") or 0) - total) <= total * 0.1
+    )
+
+
+def card_used(dev, card, card_total):
+    """How full the card is: the driver's number, never less than our own.
+
+    The driver's reading is up to a second old (nvidia-smi runs in the
+    background), while this process's own memory is read right now. During a run
+    a short spike of ours would be missed by the first and seen by the second,
+    and the PEAK mark is there to catch exactly that. Our own share counts what
+    torch keeps parked for reuse too, because the driver counts it.
+    """
+    own = dev.get("used") or 0
+    parked = (dev.get("torchTotal") or 0) - (dev.get("torchUsed") or 0)
+    return min(max(card, own + max(parked, 0)), card_total)
+
+
 def gpu_extras_for(devices, smi_rows, visible=None):
     """Attach the nvidia-smi extras to our device list, matched BY INDEX.
 
@@ -195,11 +228,15 @@ def gpu_extras_for(devices, smi_rows, visible=None):
             d["temp"] = row.get("temp")
             d["power"] = row.get("power")
             # nvidia-smi sees the WHOLE card, including every other program on
-            # the machine. torch's own free/total only covers this process, so
-            # for "how full is my card" the driver's number is the honest one -
-            # a browser or a game holding 3 GB is invisible to torch.
+            # the machine. torch's own free/total only covers this process on
+            # Windows, so for "how full is my card" the driver's number is the
+            # honest one: a second ComfyUI or a game holding 4 GB moves torch's
+            # number by 0.00 GB (measured 2026-12-21, Discord report).
             if row.get("memUsed") is not None and row.get("memTotal"):
                 d["cardUsed"] = row["memUsed"]
                 d["cardTotal"] = row["memTotal"]
+                if same_card(dev, row):
+                    d["used"] = card_used(dev, row["memUsed"], row["memTotal"])
+                    d["total"] = row["memTotal"]
         out.append(d)
     return out

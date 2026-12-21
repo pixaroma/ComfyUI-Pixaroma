@@ -16,7 +16,7 @@ export const HELP = {
       heading: "The peak mark is the useful bit",
       body:
         "The pale line on the VRAM bar is the highest point reached during the last run. Nobody is looking at the number at the exact second it spikes, so without it you never really know how close you came.\n\n" +
-        "It resets when you press Run, so it always means this run. If your peak sits at 21 of 24 GB, you know a slightly bigger model will not fit. If it sits at 12, you have room to raise the resolution or the batch.",
+        "It resets when you press Run, so it always means this run. If your peak sits at 21 of 24 GB, the card was nearly full and a slightly bigger model may not fit. If it sits at 12, you have room to raise the resolution or the batch.",
     },
     {
       heading: "Free VRAM",
@@ -35,11 +35,11 @@ export const HELP = {
       body:
         "Right-click the node, or press the gear on the node toolbar, and switch any readout on or off. Turn most of them off and pick the Strip layout and you get a single thin line, which is the same node wearing less.",
       defs: [
-        ["VRAM", "Video memory in use on the graphics card, out of its total. This is the whole card, so other programs using it are counted too. Memory ComfyUI has finished with but keeps parked for reuse counts as free here, because ComfyUI can use it again straight away. Tools like Crystools or Task Manager count it as used, so they often show a higher number. Free VRAM gives that memory back, and then the numbers come closer."],
+        ["VRAM", "Video memory in use on the graphics card, out of its total. This is the whole card, so other programs using it are counted too, and so is memory ComfyUI has finished with but keeps parked for reuse. Free VRAM gives that memory back. On an NVIDIA card the number comes from the driver, so it should be close to what Crystools or Task Manager show. On other cards it comes from ComfyUI itself: other programs may be missing from it, and parked memory counts as free."],
         ["RAM", "System memory in use, out of what is installed."],
         ["GPU", "How busy the graphics card is. Needs an NVIDIA card."],
         ["CPU", "How busy the processor is."],
-        ["COMFY", "The share of video memory ComfyUI itself is holding, which is mostly the models it has loaded. The gap between this and VRAM is everything else on your machine."],
+        ["COMFY", "The share of video memory ComfyUI itself is using right now, which is mostly the models it has loaded. The gap between this and VRAM is your other programs and, on an NVIDIA card, the memory ComfyUI keeps parked for reuse."],
         ["COMFY R", "System memory the ComfyUI program is using."],
         ["TEMP and PWR", "Temperature and power draw of the graphics card. Needs an NVIDIA card."],
         ["PEAK", "The highest video memory reached during the last run."],

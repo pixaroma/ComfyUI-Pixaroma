@@ -4857,6 +4857,7 @@ _PIX_MON_GPU = {
 }
 _PIX_MON_GPU_MIN_AGE = 0.75   # never spawn a refresh more often than this
 _PIX_MON_GPU_MAX_FAILS = 3    # then stop spawning processes for good
+_PIX_MON_GPU_MEM_MAX_AGE = 10.0  # older than this = nobody was polling
 
 
 def _pix_mon_smi_path():
@@ -4931,13 +4932,19 @@ def _pix_mon_gpu_rows():
     with _PIX_MON_GPU_LOCK:
         if _PIX_MON_GPU["off"]:
             return []
-        stale = (time.monotonic() - _PIX_MON_GPU["at"]) >= _PIX_MON_GPU_MIN_AGE
+        age = time.monotonic() - _PIX_MON_GPU["at"]
+        stale = age >= _PIX_MON_GPU_MIN_AGE
         if stale and not _PIX_MON_GPU["busy"]:
             _PIX_MON_GPU["busy"] = True
             start = True
         else:
             start = False
         rows = list(_PIX_MON_GPU["rows"])
+    # The slowest Monitor asks every 5 s, so an older reading is from before the
+    # tab was hidden: its memory figure would set a peak that never happened.
+    # The next poll has a fresh one.
+    if age > _PIX_MON_GPU_MEM_MAX_AGE:
+        rows = [{**r, "memUsed": None} for r in rows]
     if start:
         # If .start() itself raises (OS thread exhaustion), `busy` must not stay
         # latched True - that would silently end GPU extras for the whole

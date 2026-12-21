@@ -268,8 +268,10 @@ export async function freeMemory({ unloadOnly = false } = {}) {
   }
   // The route only raises a flag; ComfyUI's worker acts on it when it next wakes,
   // which is immediate but not synchronous. Sample twice so the face shows the
-  // memory actually going down instead of the number it had a moment ago.
+  // memory actually going down instead of the number it had a moment ago. The
+  // driver's number is one sample behind, so the third one brings the final value.
   setTimeout(kick, 350);
   setTimeout(kick, 1400);
+  setTimeout(kick, 2600);
   return { ok: true };
 }
