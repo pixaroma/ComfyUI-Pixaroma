@@ -54,6 +54,8 @@ export const PROMPT_PRESETS_HELP = {
         + "three buttons sit under the word Subject. The boxes of an edit prompt are one line each, with their "
         + "buttons on the right. The buttons: paste (green) puts in what you copied and replaces the text, x "
         + "(red) empties the box, and the round arrow brings the example back.\n\n"
+        + "With a bigger text size (right-click the node > Text size) the text in the boxes grows as far as the "
+        + "node has room. Drag the node taller to give it more.\n\n"
         + "Enter finishes typing. Alt+Enter or Shift+Enter starts a new line (handy for a person, then the "
         + "clothes, then the place); the line break goes into the prompt as it is.\n\n"
         + "Your Subject stays when you change category or preset.\n\n"

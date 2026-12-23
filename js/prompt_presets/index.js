@@ -852,7 +852,10 @@ app.registerExtension({
           const PP = node._pixPP;
           const w = PP?.root.offsetWidth || 0;
           const key = w + "x" + (PP?.root.offsetHeight || 0);
-          if (w < 100 || key === last) return;
+          // not drawn (zoomed far out, off screen, inside a subgraph): fitRest could not measure anything that
+          // changed meanwhile, the text size too, so it runs again when the face is back, at the same size as well
+          if (w < 100) { last = ""; return; }
+          if (key === last) return;
           last = key;
           fitRest(node);
         });
