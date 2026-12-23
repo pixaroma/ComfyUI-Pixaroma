@@ -261,6 +261,10 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 23, 2026 · v1.4.288**
+- **Prompt Presets:** the text in the Subject, Background and Edit boxes no longer overlaps when you make ComfyUI's text bigger.
+- **Prompt Presets:** right-click > Text size now works on this node, and a very long text is no longer cut off while you type.
+
 ### **December 21, 2026 · v1.4.287**
 - **Monitor:** the VRAM number now counts other programs that use the card on Windows, not only ComfyUI (NVIDIA).
 - **Show Text and other nodes that show a result:** the box no longer stays empty when a Run is answered from the cache.
