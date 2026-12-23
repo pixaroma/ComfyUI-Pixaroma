@@ -41,8 +41,9 @@ const FACE_CSS = `
 .pix-presets-q:focus-within{border-color:${A}}
 .pix-presets-q-ic{flex:0 0 auto;color:${A};font-size:12px;line-height:1}
 .pix-presets-q input{flex:1 1 auto;width:0;min-width:0;height:100%;margin:0;padding:0;background:none;border:0;outline:none;
-  color:#e0e0e0;font-family:inherit;font-size:${textSize(11)}}
+  color:#e0e0e0;font-family:inherit;font-size:min(15px, ${textSize(11)})}
 .pix-presets-q input::placeholder{color:#888}
+.pix-presets-q input:placeholder-shown{text-overflow:ellipsis}
 .pix-presets-row{display:flex;gap:4px;align-items:center;min-width:0}
 .pix-presets-combo{flex:1 1 auto;min-width:0;height:22px;box-sizing:border-box;display:flex;align-items:center;gap:6px;
   padding:0 8px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#ddd;cursor:pointer;user-select:none}
@@ -92,16 +93,20 @@ const FACE_CSS = `
 .pix-presets-seg button:disabled{opacity:.35;cursor:default;background:transparent;color:#aaa}
 /* The boxes: a grid so the label column is as wide as the LONGEST label (no dead gap after "Subject", 12-15)
    and every box starts on one line. A row is display:contents so its three parts are the grid's cells. */
-.pix-presets-fields{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:6px;row-gap:4px;
+/* One line of a box: 14 px at ComfyUI's normal text size and taller with a bigger one, or the lines run into each other
+   (YouTube EP48, 12-23). cap = the tallest line this node has room for (fitRest): the text stops growing there. */
+.pix-presets-fields{--pix-presets-fs:min(${textSize(11)}, var(--pix-presets-cap, 14px) * 11 / 14);
+  --pix-presets-line:max(14px, min(${textSize(14)}, var(--pix-presets-cap, 14px)));
+  display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:6px;row-gap:4px;
   align-items:center;min-height:0}
 .pix-presets-field{display:contents}
 .pix-presets-flabel{max-width:96px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pix-presets-fcell{position:relative;height:22px;min-width:0}
+.pix-presets-fcell{position:relative;height:calc(var(--pix-presets-line) + 8px);min-width:0}
 /* One line at rest; while you type in it, it opens DOWN over the rows below (up to 5 lines) so a long subject is
    easy to read and select, and closes on blur: the node never grows (UI#39). Newlines are not allowed in it. */
-.pix-presets-finput{position:absolute;left:0;top:0;width:100%;height:22px;box-sizing:border-box;margin:0;padding:3px 6px;
-  resize:none;overflow:hidden;white-space:pre;line-height:14px;background:#1d1d1d;border:1px solid #444;border-radius:4px;
-  color:#e0e0e0;font-family:inherit;font-size:${textSize(11)};outline:none}
+.pix-presets-finput{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;margin:0;padding:3px 6px;
+  resize:none;overflow:hidden;white-space:pre;line-height:var(--pix-presets-line);background:#1d1d1d;border:1px solid #444;border-radius:4px;
+  color:#e0e0e0;font-family:inherit;font-size:var(--pix-presets-fs);outline:none}
 .pix-presets-finput:focus{border-color:${A}}
 .pix-presets-finput.is-open{z-index:6;white-space:pre-wrap;word-break:break-word;overflow-y:auto;
   box-shadow:0 6px 18px rgba(0,0,0,.55)}
@@ -125,16 +130,19 @@ const FACE_CSS = `
 .pix-presets-fields.is-big .pix-presets-flabel{grid-area:l;line-height:12px;max-width:none}
 .pix-presets-fields.is-big .pix-presets-fcell{grid-area:b;height:36px}
 .pix-presets-fields.is-big .pix-presets-fbtns{grid-area:l;margin-top:14px}
-.pix-presets-fields.is-big .pix-presets-finput{height:36px;white-space:pre-wrap;word-break:break-word}
+.pix-presets-fields.is-big .pix-presets-finput{white-space:pre-wrap;word-break:break-word}
 /* A box holding more than it shows says so with a "..." at its end (the user 12-15: a longer subject did not
    show at all). A big box first grows with its text, 2 to 4 lines (fitRest), then gets the mark;
-   the mark's bottom 3 px also hide the next line peeking into the padding. Under the open box (z-index 6). */
-.pix-presets-fcell.is-more::after{content:"…";position:absolute;right:1px;top:1px;bottom:1px;width:34px;box-sizing:border-box;
-  padding-right:6px;text-align:right;line-height:18px;color:${A};font-weight:700;pointer-events:none;border-radius:0 3px 3px 0;
+   the mark's bottom 3 px (+ rest: what is left under the last whole line) also hide the next line peeking into the
+   padding. Under the open box (z-index 6). */
+.pix-presets-fcell.is-more::after{content:"…";position:absolute;right:1px;top:1px;bottom:1px;width:max(34px, var(--pix-presets-fs) * 34 / 11);box-sizing:border-box;
+  padding-right:6px;text-align:right;font-size:max(11px, var(--pix-presets-fs));line-height:calc(var(--pix-presets-line) + 4px);color:${A};font-weight:700;pointer-events:none;border-radius:0 3px 3px 0;
   background:linear-gradient(90deg,rgba(29,29,29,0),#1d1d1d 60%)}
-.pix-presets-fields.is-big .pix-presets-fcell.is-more::after{left:1px;top:auto;width:auto;height:17px;line-height:14px;
-  padding:0 6px 3px 0;border-radius:0 0 3px 3px;background:linear-gradient(#1d1d1d,#1d1d1d) bottom/100% 3px no-repeat,
-  linear-gradient(90deg,rgba(29,29,29,0) calc(100% - 46px),#1d1d1d calc(100% - 26px)) top/100% 14px no-repeat}
+.pix-presets-fields.is-big .pix-presets-fcell.is-more::after{--b:calc(3px + var(--pix-presets-rest, 0px));left:1px;top:auto;width:auto;
+  height:calc(var(--pix-presets-line) + var(--b));line-height:var(--pix-presets-line);
+  padding:0 6px var(--b) 0;border-radius:0 0 3px 3px;background:linear-gradient(#1d1d1d,#1d1d1d) bottom/100% var(--b) no-repeat,
+  linear-gradient(90deg,rgba(29,29,29,0) calc(100% - max(46px, var(--pix-presets-fs) * 46 / 11)),
+  #1d1d1d calc(100% - max(26px, var(--pix-presets-fs) * 26 / 11))) top/100% var(--pix-presets-line) no-repeat}
 /* Paste green, clear red (the user 12-15: easier to tell apart); the example arrow stays grey. */
 .pix-presets-freset.is-paste:not(:disabled):not(.is-flashing){color:#3ec371}
 .pix-presets-freset.is-paste:not(:disabled):not(.is-flashing):hover{border-color:#3ec371}

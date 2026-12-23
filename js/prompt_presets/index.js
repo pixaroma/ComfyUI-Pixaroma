@@ -22,6 +22,7 @@ import {
 } from "./state.mjs";
 import { mixPart, canMix, GROUND_LEAD, EMPTY_BG } from "./build.mjs";
 import { injectCSS, buildFace, flash, WIDGET_MIN_H, PASTE_SVG } from "./face.mjs";
+import { onTextSizeChange } from "../shared/text_size.mjs";
 import { openPopup, closePopup, isPopupOpenFor } from "./popup.mjs";
 import { openGallery } from "./gallery.mjs";
 import { PROMPT_PRESETS_HELP } from "./help.mjs";
@@ -434,7 +435,12 @@ function fieldBtn(content, title, aria, svg = false, cls = "") {
   return b;
 }
 
-// The open box shows all its lines, up to 5 (then it scrolls); one read, one write.
+// One line of a box in px (14 at ComfyUI's normal text size, taller with a bigger one) + 8 = its padding and border.
+const lineOf = (inp) => parseFloat(getComputedStyle(inp).lineHeight) || 14;
+const PAD = 8;
+
+// The open box shows all its lines, up to 5 (then it scrolls); one read, one write. Never past the end of the face,
+// which cuts what is below it (the last lines could not be read there).
 // Small boxes: it also widens to the LEFT over its label (layout px: offsets are not touched by the canvas
 // zoom), so the buttons on its right stay usable while you type. A big box is already full width and its buttons
 // sit under its name on the left, so it only grows down (widening would cover them).
@@ -446,25 +452,39 @@ function fitOpen(inp) {
   const dx = !one && grid && cell ? cell.offsetLeft - grid.offsetLeft : 0;
   inp.style.left = dx ? -dx + "px" : "";
   inp.style.width = dx ? `calc(100% + ${dx}px)` : "";
-  const base = one ? Math.max(36, cell?.offsetHeight || 0) : 22;   // never smaller than it was at rest
+  const line = lineOf(inp);
+  const base = Math.max(one ? REST_MIN : 14 + PAD, cell?.offsetHeight || 0);   // never smaller than it was at rest
   const lines = one ? 8 : 5;   // a big box opens over what is below it, which has room for 8 lines
+  const root = inp.closest(".pix-presets-root");
+  const room = cell && cell.offsetParent === root ? root.offsetHeight - cell.offsetTop - 1 : Infinity;
   inp.style.height = base + "px";
-  inp.style.height = Math.max(base, Math.min(inp.scrollHeight + 2, lines * 14 + 8)) + "px";
+  inp.style.height = Math.max(base, Math.min(inp.scrollHeight + 2, lines * line + PAD, room)) + "px";
 }
 
-// At rest: a BIG box (Subject, Background) grows with its text, 2 to 4 lines (14 px each + 8), and the preview below
+// At rest: a BIG box (Subject, Background) grows with its text, 2 to 4 lines (lineOf each + 8), and the preview below
 // gives up the room, down to PREV_MIN (the face never grows, UI#39); Subject takes the room first. Any box holding
 // more than it shows gets the "..." mark (is-more). DOM style only, nothing saved. Not laid out yet (a fresh face, a
 // zoomed-out Nodes 2.0 canvas) = leave it: the root's ResizeObserver runs it again once it has a size.
-const REST_MIN = 2 * 14 + 8;
-const REST_MAX = 4 * 14 + 8;
+// With a bigger text size (ComfyUI's, or this node's) the lines get taller, first of all up to what the face has room
+// for (the cap): in Nodes 2.0 boxes taller than that would make the node grow, on the load path too (VC#18).
+const REST_MIN = 2 * 14 + PAD;
+const REST_LINES = 4;
 const PREV_MIN = 57;   // 3 lines of the finished prompt
+const PREV_LOW = 28;   // its CSS min-height
 function fitRest(node) {
   const P = node?._pixPP;
   const grid = P?.fields;
   if (!grid || !P.inputs || grid.offsetWidth < 100) return;
   const big = grid.classList.contains("is-big");
   const refs = [...P.inputs.values()].filter((r) => !r.inp.classList.contains("is-open"));
+  // App mode lays the face out in flow (the preview shows all its text), so there is always room there
+  const inFlow = !!P.root.closest('[data-testid="app-mode-widget-item"]');
+  const low = big ? REST_MIN : 14 + PAD;
+  for (const { inp } of refs) inp.parentElement.style.height = low + "px";
+  // the box you are typing in keeps its place (the rows below it would jump): what it has over `low` is room too
+  const open = [...P.inputs.values()].filter((r) => !refs.includes(r)).reduce((h, r) => h + r.inp.parentElement.offsetHeight - low, 0);
+  const spare = inFlow ? 1e6 : Math.max(0, P.pv.offsetHeight + open - PREV_LOW);
+  grid.style.setProperty("--pix-presets-cap", low + Math.floor(spare / Math.max(1, P.inputs.size)) - PAD + "px");
   if (!big) {
     for (const { inp } of refs) {
       inp.parentElement.style.height = "";
@@ -472,16 +492,27 @@ function fitRest(node) {
     }
     return;
   }
-  for (const { inp } of refs) inp.style.height = inp.parentElement.style.height = REST_MIN + "px";
-  // App mode lays the face out in flow (the preview shows all its text), so there is always room there
-  let room = P.root.closest('[data-testid="app-mode-widget-item"]') ? 1e6 : Math.max(0, P.pv.offsetHeight - PREV_MIN);
-  for (const { inp } of refs) {
-    const need = inp.scrollHeight + 2;
-    // whole lines only (14 px each): a short node showed half a line under the last one
-    const h = REST_MIN + 14 * Math.max(0, Math.floor((Math.min(need, REST_MAX, REST_MIN + room) - REST_MIN) / 14));
-    room -= h - REST_MIN;
-    inp.style.height = inp.parentElement.style.height = h + "px";
-    inp.parentElement.classList.toggle("is-more", need > h + 1);
+  if (!refs.length) return;
+  const line = lineOf(refs[0].inp);
+  const tall = (n) => Math.max(REST_MIN, Math.ceil(n * line) + PAD);   // whole lines only: never half a line at the end
+  const boxes = refs.map(({ inp }) => {
+    inp.style.height = "0";   // so scrollHeight is the text alone
+    const lines = Math.max(1, Math.round((inp.scrollHeight - PAD + 2) / line));
+    inp.style.height = "";
+    inp.parentElement.style.height = tall(1) + "px";
+    return { cell: inp.parentElement, lines, n: 1 };
+  });
+  let room = inFlow ? 1e6 : Math.max(0, P.pv.offsetHeight - PREV_MIN);
+  // two lines for each box first, then Subject takes the room before Background
+  for (const most of [2, REST_LINES]) {
+    for (const b of boxes) {
+      while (b.n < Math.min(b.lines, most) && tall(b.n + 1) - tall(b.n) <= room) { room -= tall(b.n + 1) - tall(b.n); b.n++; }
+    }
+  }
+  for (const b of boxes) {
+    b.cell.style.height = tall(b.n) + "px";
+    b.cell.style.setProperty("--pix-presets-rest", Math.max(0, tall(b.n) - Math.ceil(b.n * line) - PAD) + "px");
+    b.cell.classList.toggle("is-more", b.lines > b.n);
   }
 }
 
@@ -826,6 +857,11 @@ app.registerExtension({
           fitRest(node);
         });
         P.ro.observe(P.root);
+        // ComfyUI's text size, or this node's own (right-click > Text size): the lines get taller or shorter
+        onTextSizeChange(P.root, () => {
+          fitRest(node);
+          for (const { inp } of node._pixPP?.inputs?.values() || []) fitOpen(inp);
+        });
         // A fresh drop (never on the load path): core's own height so the first Ctrl+Z cannot grow it (VC#28).
         if (!bornInLoad && !isGraphLoading() && !isVueNodes()) growToCoreMinHeight(node);
         render(node);
