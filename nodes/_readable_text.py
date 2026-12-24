@@ -11,8 +11,9 @@ arrives (server_routes.py), so every saver gets it, and once more where our own 
 saved from the browser.
 
 THE NAME MUST NEVER BE AN INPUT THE NODE DECLARES: ComfyUI would hand it over and the node would work with it (Prompt
-Each would run its prompts twice). Four nodes have a real `text` input, so theirs is `value`, the next name the tools
-try. Guard: D:/Claude Tests/_readable_text_test.py checks every class here against its INPUT_TYPES.
+Each would run its prompts twice). Nor the name of a box the node has in the browser: ComfyUI fills it when it opens a
+file that holds only the prompt. Those nodes use `value`, the next name the tools try. Guards: D:/Claude Tests/
+_readable_text_test.py (every class against its INPUT_TYPES) and _live_readable_text_load_test.mjs (the browser).
 
 Only a text known EXACTLY is written. Part of it from a node we do not know, a model writing it, several prompts in
 one Run: nothing is written and the picture reads as it did before (civitai-meta.md #2: omit, never guess).
@@ -38,7 +39,8 @@ FIELDS = {
     "PixaromaTextJoinFour": ("text", 0),
     "PixaromaSketch": ("text", 1),
     "PixaromaSwitch": ("text", 0),
-    "PixaromaShowText": ("text", 0),
+    # its own box in the browser is called `text`: opening a file that holds only the prompt would type ours into it
+    "PixaromaShowText": ("value", 0),
     # these declare a real `text` input
     "PixaromaPromptEach": ("value", 0),
     "PixaromaReferenceImages": ("value", 0),
