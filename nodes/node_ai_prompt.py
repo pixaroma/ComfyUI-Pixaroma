@@ -35,6 +35,7 @@ from ._ai_prompt_helpers import (
     reasoning_only,
     status_line,
     strip_reasoning,
+    use_model_input,
     will_generate,
     word_count,
 )
@@ -441,7 +442,9 @@ class PixaromaAIPrompt:
                     },
                 ),
             }),
-            "hidden": {"AIPromptState": ("STRING", {"default": "{}"})},
+            "hidden": {"AIPromptState": ("STRING", {"default": "{}"}),
+                       # the model picked on the node, as its own input (js/shared/model_input.mjs)
+                       "clip_name": ("STRING", {"default": ""})},
         }
 
     RETURN_TYPES = ("STRING",)
@@ -460,9 +463,9 @@ class PixaromaAIPrompt:
     CATEGORY = "👑 Pixaroma/💬 Prompt & Text"
 
     def run(self, clip=None, image=None, video=None, audio=None, text=None,
-            AIPromptState="{}", **extra):
+            AIPromptState="{}", clip_name="", **extra):
         started = time.time()
-        st = parse_state(AIPromptState)
+        st = use_model_input(parse_state(AIPromptState), clip_name)
 
         wired = as_text(text)
         has_clip = clip is not None

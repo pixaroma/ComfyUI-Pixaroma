@@ -17,6 +17,7 @@ import { registerNodeHelp } from "../shared/help.mjs";
 import { registerNodeSettings, repaintAccent } from "../shared/node_settings.mjs";
 import { isVueNodes } from "../shared/nodes2.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
+import { sendModelAsInput } from "../shared/model_input.mjs";
 import {
   CLASS, DEFAULT_H, DEFAULT_W, HIDDEN_INPUT, MIN_H, MIN_W, injectedState,
 } from "./core.mjs";
@@ -261,7 +262,7 @@ app.graphToPrompt = async function (...args) {
         const node = findNode(index, id);
         if (!node) continue;
         entry.inputs = entry.inputs || {};
-        entry.inputs[HIDDEN_INPUT] = JSON.stringify(injectedState(node));
+        entry.inputs[HIDDEN_INPUT] = JSON.stringify(sendModelAsInput(entry.inputs, injectedState(node)));
       }
     }
   } catch (e) {

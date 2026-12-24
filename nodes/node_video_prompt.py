@@ -27,6 +27,7 @@ import comfy.sd
 import comfy.utils
 import folder_paths
 
+from ._ai_prompt_helpers import use_model_input
 from ._duration_helpers import frames_from_seconds
 from ._video_prompt_helpers import (
     FIRST_LAST,
@@ -353,7 +354,9 @@ class PixaromaVideoPrompt:
                     },
                 ),
             },
-            "hidden": {"VideoPromptState": ("STRING", {"default": "{}"})},
+            "hidden": {"VideoPromptState": ("STRING", {"default": "{}"}),
+                       # the model picked on the node, as its own input (js/shared/model_input.mjs)
+                       "clip_name": ("STRING", {"default": ""})},
         }
 
     RETURN_TYPES = ("STRING", "INT", "FLOAT")
@@ -391,8 +394,8 @@ class PixaromaVideoPrompt:
         """
         return formulas_fingerprint()
 
-    def run(self, first_frame=None, last_frame=None, clip=None, VideoPromptState="{}"):
-        st = parse_state(VideoPromptState)
+    def run(self, first_frame=None, last_frame=None, clip=None, VideoPromptState="{}", clip_name=""):
+        st = use_model_input(parse_state(VideoPromptState), clip_name)
         # Coerce BEFORE mode_for, or a junk input silently selects the wrong
         # formula (see _img).
         first_frame = _img(first_frame)

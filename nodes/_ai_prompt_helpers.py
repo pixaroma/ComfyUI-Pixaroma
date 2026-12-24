@@ -198,6 +198,15 @@ def parse_state(raw):
     return st
 
 
+def use_model_input(st, clip_name):
+    """The parsed state with the model that arrived as its own input (AI, Music and Video Prompt). The browser sends it
+    as `clip_name` so services that run the workflow see which file it needs (js/shared/model_input.mjs). Without it
+    (a file exported before 2026-12-24, or a CLIP on the wire) the name in the state is used, as always."""
+    if isinstance(clip_name, str) and clip_name.strip():
+        st["model"] = clip_name.strip()
+    return st
+
+
 def generate_kwargs(st, accepts_mtp):
     """Extra keyword arguments for clip.generate: only `mtp=False`, and only when
     the switch is off AND this ComfyUI's generate takes `mtp`.

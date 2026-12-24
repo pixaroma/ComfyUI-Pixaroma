@@ -23,6 +23,7 @@ from ._ai_prompt_helpers import (
     as_text,
     reasoning_only,
     strip_reasoning,
+    use_model_input,
     word_count,
 )
 from ._music_prompt_helpers import (
@@ -104,7 +105,9 @@ class PixaromaMusicPrompt:
                     },
                 ),
             },
-            "hidden": {"MusicPromptState": ("STRING", {"default": "{}"})},
+            "hidden": {"MusicPromptState": ("STRING", {"default": "{}"}),
+                       # the model picked on the node, as its own input (js/shared/model_input.mjs)
+                       "clip_name": ("STRING", {"default": ""})},
         }
 
     # duration is a FLOAT because that is what MiniMaxMusic3TextEncode's
@@ -189,13 +192,13 @@ class PixaromaMusicPrompt:
         # not reason.
         return strip_reasoning(raw), reasoning_only(raw)
 
-    def run(self, clip=None, text=None, MusicPromptState="{}"):
+    def run(self, clip=None, text=None, MusicPromptState="{}", clip_name=""):
         started = time.time()
         # ComfyUI reuses this object across runs, so the pass counter is reset
         # here rather than in __init__ - a value left over from the last run
         # would make the FIRST generation pay for a reset it does not need.
         self._passes = 0
-        st = parse_state(MusicPromptState)
+        st = use_model_input(parse_state(MusicPromptState), clip_name)
 
         wired = as_text(text)
         has_clip = clip is not None

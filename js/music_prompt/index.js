@@ -9,6 +9,7 @@ import { api } from "../../../scripts/api.js";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { isVueNodes } from "../shared/nodes2.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
+import { sendModelAsInput } from "../shared/model_input.mjs";
 
 import {
   CLASS,
@@ -275,7 +276,7 @@ app.graphToPrompt = async function (...args) {
           const res = expandAll(st.idea, makeRunResolvers());
           st.idea = res.out;
           entry.inputs = entry.inputs || {};
-          entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
+          entry.inputs[HIDDEN_INPUT] = JSON.stringify(sendModelAsInput(entry.inputs, st));
         } catch (nodeErr) {
           // Per-node guard: one bad node must not stop the others being injected.
           console.error("[Pixaroma.MusicPrompt] inject failed for node", id, nodeErr);

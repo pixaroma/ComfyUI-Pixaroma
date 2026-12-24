@@ -22,6 +22,7 @@ import {
 } from "./core.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { registerSeedRoller } from "../shared/seed_roll.mjs";
+import { sendModelAsInput } from "../shared/model_input.mjs";
 // The @tag layer, shared with Prompt Pixaroma. beginPickBuild + makeRunResolvers are
 // what let a *category / #list in the idea roll a fresh pick per run and still be
 // held until a queue is actually accepted (prompt.md #31).
@@ -369,7 +370,7 @@ app.graphToPrompt = async function (...args) {
           const res = expandAll(st.idea, makeRunResolvers());
           st.idea = res.out;
           entry.inputs = entry.inputs || {};
-          entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
+          entry.inputs[HIDDEN_INPUT] = JSON.stringify(sendModelAsInput(entry.inputs, st));
         } catch (nodeErr) {
           // Per-node guard: one bad node must not stop the others being injected.
           console.error("[Pixaroma.AIPrompt] inject failed for node", id, nodeErr);
