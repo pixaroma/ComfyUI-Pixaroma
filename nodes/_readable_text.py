@@ -17,6 +17,8 @@ try. Guard: D:/Claude Tests/_readable_text_test.py checks every class here again
 Only a text known EXACTLY is written. Part of it from a node we do not know, a model writing it, several prompts in
 one Run: nothing is written and the picture reads as it did before (civitai-meta.md #2: omit, never guess).
 """
+import json
+
 if __package__:
     from . import _civitai_graph_walk as walk
 else:   # a test that puts nodes/ on sys.path
@@ -43,7 +45,9 @@ FIELDS = {
     "PixaromaFindReplace": ("value", 0),
     "PixaromaPauseText": ("value", 0),
     # None = whichever output is wired. A tool does not look at which output it came from, so with two of them wired
-    # one name would be the wrong text for the other, and nothing is written.
+    # one name would be the wrong text for the other, and nothing is written. On a Run only a Dropdown with ONE output
+    # gets it: the text is part of what ComfyUI caches by, so if it hung on the wiring, connecting the second output
+    # somewhere would make the sampler behind the first one run again.
     "PixaromaDropdown": ("text", None),
     "PixaromaSubjectBackground": ("text", None),
 }
@@ -91,6 +95,18 @@ def _wired_slot(prompt, node_id):
     return slots.pop() if len(slots) == 1 else None
 
 
+def _one_output(node):
+    """True for a Dropdown that has only one output by its own state, whatever is wired to it."""
+    try:
+        state = json.loads(node["inputs"].get("DropdownState") or "")
+    except Exception:
+        return False
+    if not isinstance(state, dict) or isinstance(state.get("values"), list):
+        return False
+    outs = state.get("outs")
+    return not isinstance(outs, list) or len(outs) < 2
+
+
 def _spec(node):
     ct = node.get("class_type") if isinstance(node, dict) else None
     return FIELDS.get(ct) if isinstance(ct, str) else None
@@ -110,8 +126,9 @@ def exact_text(prompt, node_id, slot):
     return text if isinstance(text, str) and text.strip() else None
 
 
-def write_readable_text(prompt):
-    """Write each prompt node's finished text into `prompt` (an API prompt), in place. Never raises."""
+def write_readable_text(prompt, running=False):
+    """Write each prompt node's finished text into `prompt` (an API prompt), in place. Never raises.
+    `running` = the prompt is about to run: nothing that hangs on where the outputs go (see FIELDS)."""
     if not isinstance(prompt, dict):
         return prompt
     for node_id, node in prompt.items():
@@ -120,7 +137,10 @@ def write_readable_text(prompt):
             continue
         name, slot = spec
         try:
-            text = exact_text(prompt, node_id, slot)
+            if running and slot is None:
+                text = exact_text(prompt, node_id, 0) if _one_output(node) else None
+            else:
+                text = exact_text(prompt, node_id, slot)
         except Exception:
             text = None
         if text is not None:
@@ -131,10 +151,25 @@ def write_readable_text(prompt):
     return prompt
 
 
+def _copy(prompt):
+    return {k: dict(n, inputs=dict(n["inputs"])) if isinstance(n, dict) and isinstance(n.get("inputs"), dict) else n
+            for k, n in prompt.items()}
+
+
 def with_readable_text(prompt):
     """A copy of `prompt` with the texts written in, for a file about to be saved. The Run's own dict is not touched."""
     if not isinstance(prompt, dict) or not any(_spec(n) for n in prompt.values()):
         return prompt
-    return write_readable_text({
-        k: dict(n, inputs=dict(n["inputs"])) if isinstance(n, dict) and isinstance(n.get("inputs"), dict) else n
-        for k, n in prompt.items()})
+    return write_readable_text(_copy(prompt))
+
+
+def without_readable_text(prompt):
+    """A copy of `prompt` without the texts, for a file with no room for them (a JPG)."""
+    if not isinstance(prompt, dict) or not any(_spec(n) for n in prompt.values()):
+        return prompt
+    out = _copy(prompt)
+    for node in out.values():
+        spec = _spec(node)
+        if spec and isinstance(node.get("inputs"), dict):
+            node["inputs"].pop(spec[0], None)
+    return out

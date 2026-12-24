@@ -873,7 +873,7 @@ def _pix_source_text(prompt, node, slot, nesting, node_id=None):
         fn = inputs.get("filename")
         if is_link(fn) or (isinstance(fn, str) and fn.strip()):
             return None
-        return prh._chase_pixaroma_prompt_reader(node, 0)
+        return prh._chase_pixaroma_prompt_reader(node)
     return None   # run-time text (AI / Video / Music Prompt)
 
 
@@ -994,7 +994,9 @@ def read_text(prompt, cond_id, avoid=(), max_depth=_MAX_DEPTH, _slot=None, _nest
                     seen.add(str(row[0]))
                     nxt.append((str(row[0]), depth + 1, int(row[1]), via))
                 continue
-            for key in _TEXT_KEYS:
+            # A Switch / Show Text can carry the text it passed on (_readable_text.py), also when it sits on a LoRA's
+            # name: it is followed down its wire, which knows what it was reached for.
+            for key in () if ct in _PASS_THROUGH_SWITCHES else _TEXT_KEYS:
                 v = inputs.get(key)
                 if isinstance(v, str) and v.strip():
                     return v

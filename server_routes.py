@@ -470,7 +470,7 @@ def _read_pixaroma_version():
 # nodes goes in beside their hidden state, so other tools can read it in the saved picture (nodes/_readable_text.py).
 def _readable_prompt_text(json_data):
     try:
-        write_readable_text(json_data.get("prompt"))
+        write_readable_text(json_data.get("prompt"), running=True)
     except Exception as e:
         print("[Pixaroma] prompt text for other tools skipped: %s" % e)
     return json_data

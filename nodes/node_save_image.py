@@ -29,6 +29,7 @@ from ._path_guard import (
 from ._save_helpers import (
     _build_pnginfo,
     _with_readable_text,
+    _without_readable_text,
     _expand_date_tokens,
     _json_safe,
     _metadata_disabled,
@@ -230,7 +231,10 @@ def _build_jpeg_exif(prompt=None, workflow=None, parameters=None, max_bytes=None
     # hold for PNG and leak for JPG.
     if _metadata_disabled():
         return None
-    prompt = _with_readable_text(prompt)
+    # The bare one second: the texts are a help for other tools and must never cost the file its prompt.
+    prompts = [_with_readable_text(prompt), _without_readable_text(prompt)]
+    if prompts[0] == prompts[1]:
+        prompts.pop()
 
     def _user_comment(exif, include=True):
         if not include or not (isinstance(parameters, str) and parameters.strip()):
@@ -254,17 +258,17 @@ def _build_jpeg_exif(prompt=None, workflow=None, parameters=None, max_bytes=None
         # every workflow rung, so a file that fitted before embeds exactly
         # what it did before.
         attempts = (
-            (workflow, prompt, True),
+            *((workflow, p, True) for p in prompts),
             (workflow, None, True),
-            (None, prompt, True),
+            *((None, p, True) for p in prompts),
             (None, None, True),
             # Last resorts with the user comment dropped, so a huge prompt does
             # not also cost the workflow EXIF that fitted before this feature.
             # Fullest first, same as above, or a fitting bigger payload would be
             # skipped in favour of the smaller one tried earlier.
-            (workflow, prompt, False),
+            *((workflow, p, False) for p in prompts),
             (workflow, None, False),
-            (None, prompt, False),
+            *((None, p, False) for p in prompts),
         )
         for wf, pr, include in attempts:
             if wf is None and pr is None and not (include and have_params):

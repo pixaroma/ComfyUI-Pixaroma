@@ -477,6 +477,15 @@ def _with_readable_text(prompt):
         return prompt
 
 
+def _without_readable_text(prompt):
+    """The prompt without those texts, for a JPG with no room for them."""
+    try:
+        from ._readable_text import without_readable_text
+        return without_readable_text(prompt)
+    except Exception:
+        return prompt
+
+
 def _build_pnginfo(prompt=None, workflow=None, extra_pnginfo=None, parameters=None):
     """Return a PngInfo object embedding workflow + prompt as tEXt chunks,
     matching the byte format ComfyUI's built-in SaveImage writes.
