@@ -261,6 +261,11 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 24, 2026 · v1.4.289**
+- **Pictures and videos:** the finished text of Prompt Pixaroma and our other text nodes is now saved inside too, so other tools show the prompt you really used.
+- **Prompt Reader:** finds the prompt in more pictures, for example when it went through Show Text or a Custom Advanced sampler.
+- **AI Prompt, Music Prompt, Video Prompt:** online services that run your workflow can now see which model file it needs.
+
 ### **December 23, 2026 · v1.4.288**
 - **Prompt Presets:** the text in the Subject, Background and Edit boxes no longer overlaps when you make ComfyUI's text bigger.
 - **Prompt Presets:** right-click > Text size now works on this node, and a very long text is no longer cut off while you type.
