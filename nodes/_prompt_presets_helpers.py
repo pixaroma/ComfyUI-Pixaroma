@@ -226,6 +226,28 @@ def build_prompt(template, values, bg=False, bg_auto=False, ground=""):
     return build_text(template, v)
 
 
+def build_items(items, subject=None, background=None):
+    """parse_state's items + the WIRED subject / background (None = not wired) -> (prompts, names), the empty ones left
+    out. The node's whole build, here so the metadata readers (_civitai_graph_walk.py) give the text the node sent."""
+    wired = subject if isinstance(subject, str) else None
+    wired_bg = background if isinstance(background, str) else None
+    prompts, names = [], []
+    for it in items:
+        values = dict(it["values"])
+        if wired is not None:
+            values["subject"] = wired
+        # The example background stands down when the user's own subject names a place. A wired background is
+        # the user's own choice, so it never does.
+        auto = wired_bg is None and it["bgEx"] and (wired is not None or not it["subjEx"])
+        if wired_bg is not None:
+            values["background"] = wired_bg
+        text = build_prompt(it["template"], values, it["bg"], auto, it["ground"])
+        if text:
+            prompts.append(text)
+            names.append(it["name"])
+    return prompts, names
+
+
 def parse_state(raw):
     """The injected run state -> [{"name", "template", "values", "bg", "bgEx", "subjEx", "ground"}] (at most MAX_ITEMS).
 

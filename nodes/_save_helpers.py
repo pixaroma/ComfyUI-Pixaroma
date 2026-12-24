@@ -467,6 +467,16 @@ def strip_stale_preview(extra, node_type, prop_key):
 
 # ---- workflow metadata embedding ----
 
+def _with_readable_text(prompt):
+    """The prompt with our prompt nodes' finished text beside their hidden state, so other tools read it. A Run has it
+    already (server_routes.py); a picture saved from the browser has not. Never costs the picture its data."""
+    try:
+        from ._readable_text import with_readable_text
+        return with_readable_text(prompt)
+    except Exception:
+        return prompt
+
+
 def _build_pnginfo(prompt=None, workflow=None, extra_pnginfo=None, parameters=None):
     """Return a PngInfo object embedding workflow + prompt as tEXt chunks,
     matching the byte format ComfyUI's built-in SaveImage writes.
@@ -496,7 +506,7 @@ def _build_pnginfo(prompt=None, workflow=None, extra_pnginfo=None, parameters=No
         return pnginfo
     if prompt is not None:
         try:
-            pnginfo.add_text("prompt", json.dumps(_json_safe(prompt)))
+            pnginfo.add_text("prompt", json.dumps(_json_safe(_with_readable_text(prompt))))
         except Exception:
             pass
     if workflow is not None:

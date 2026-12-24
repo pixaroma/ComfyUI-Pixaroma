@@ -29,7 +29,7 @@ from ._prompt_each_helpers import (
     MAX_PIECES,
     build_from_pieces,
     parse_state,
-    split_text,
+    pieces_of,
 )
 
 
@@ -96,27 +96,7 @@ class PixaromaPromptEach:
 
     def build(self, text=None, PromptEachState="{}"):
         state = parse_state(PromptEachState)
-
-        # The node's own rows arrive ALREADY SEPARATED. They must not be joined
-        # and re-split: a row may contain newlines of its own, and splitting a
-        # joined blob tears such a row into several prompts. `text` is only read
-        # when `prompts` is absent, so a workflow saved by the first build of
-        # this node still opens.
-        pieces = list(state["prompts"])
-        if not pieces and state["text"]:
-            pieces = split_text(state["text"], state["split"])
-
-        # Text on the wire IS one block, so that one IS split here - and it is
-        # purely ADDITIVE: it runs after the rows and never replaces them, so
-        # what is on the node is always part of what runs. To use only the wired
-        # prompts, press Reset and leave the single empty row (it is skipped).
-        wired = text if isinstance(text, str) else ""
-        if wired.strip():
-            arrived = split_text(wired, state["split"])
-            if state["wiredAt"] == "before":
-                pieces = arrived + pieces
-            else:
-                pieces = pieces + arrived
+        pieces = pieces_of(state, text)
 
         # SAY SO if the hard piece rail bites. build_from_pieces looks at no more
         # than MAX_PIECES pieces, and `result.truncated` reports the user's CAP,

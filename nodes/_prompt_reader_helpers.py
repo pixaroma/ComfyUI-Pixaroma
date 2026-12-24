@@ -797,6 +797,33 @@ def _pix_prompt_join(mine, other, order: str, sep: str, keep_edges=False) -> Opt
     return out if keep_edges else out.strip()
 
 
+# See _walk_for_text.
+_REBUILT_TEXT_WALK_ON = frozenset({
+    "PixaromaPrompt", "PixaromaTextJoinTwo", "PixaromaTextJoinThree", "PixaromaTextJoinFour", "PixaromaFindReplace",
+})
+_REBUILT_TEXT_CLASSES = _REBUILT_TEXT_WALK_ON | {
+    "PixaromaPromptPresets", "PixaromaPromptEach", "PixaromaSubjectBackground",
+}
+
+
+def _rebuilt_text(nodes, node_id, node, slot, best_effort) -> Optional[str]:
+    """The text a node of ours sent, from its own code; `best_effort` = also when a piece is another pack's. Both
+    modules are imported on first use: the walker imports this one back."""
+    try:
+        if __package__:
+            from . import _civitai_graph_walk as civ
+            from . import _readable_text as rt
+        else:
+            import _civitai_graph_walk as civ
+            import _readable_text as rt
+        text = rt.exact_text(nodes, node_id, slot or 0)
+        if text is None and best_effort:
+            text = civ._pix_source_text(nodes, node, slot, 0, node_id)
+    except Exception:
+        return None
+    return (text.strip() or None) if isinstance(text, str) else None
+
+
 _sketch_mod = None
 
 
@@ -1108,6 +1135,25 @@ def _walk_for_text(
             captured.append(text)
         return
 
+    # Show Text hands its `source` on unchanged.
+    if cls == "PixaromaShowText":
+        link = inputs.get("source")
+        if isinstance(link, list) and len(link) >= 1:
+            _walk_for_text(link[0], nodes, captured, visited, depth + 1, chase_depth,
+                           origin_slot=link[1] if len(link) >= 2 else None)
+        return
+
+    # The nodes whose text can be rebuilt with their own code: the exact text, one copy of the rules. When a piece of it
+    # is not known exactly (a node from another pack), Prompt, a Join and Find and Replace go on to the walk below,
+    # which shows the pieces it can read, as before; the others keep nothing that walk could read, so they give the
+    # best the Civitai walker finds.
+    if cls in _REBUILT_TEXT_CLASSES:
+        text = _rebuilt_text(nodes, sid, node, origin_slot, cls not in _REBUILT_TEXT_WALK_ON)
+        if text:
+            captured.append(text)
+        if text or cls not in _REBUILT_TEXT_WALK_ON:
+            return
+
     # Prompt Pixaroma: the typed prompt (with @tags already expanded) lives in
     # the hidden PromptState; an OPTIONAL wired text_in is JOINED with it. Read
     # PromptState, resolve text_in via a sub-walk, and combine exactly like the
@@ -1248,6 +1294,14 @@ def extract_positive_from_comfy_prompt(
         if not isinstance(node, dict):
             continue
         pos = (node.get("inputs") or {}).get("positive")
+        if pos is None:
+            # SamplerCustomAdvanced (the Flux / FLUX 3 templates) has no positive of its own: it sits on the guider,
+            # as `positive` (CFGGuider) or `conditioning` (BasicGuider).
+            guider = (node.get("inputs") or {}).get("guider")
+            gnode = nodes.get(str(guider[0])) if isinstance(guider, list) and guider else None
+            ginputs = gnode.get("inputs") if isinstance(gnode, dict) else None
+            if isinstance(ginputs, dict):
+                pos = ginputs.get("positive", ginputs.get("conditioning"))
         if isinstance(pos, list) and len(pos) >= 1:
             _walk_for_text(
                 pos[0], nodes, captured, visited, 0, _chase_depth,

@@ -8,7 +8,7 @@ ComfyUI caches correctly, and a NaN would re-run everything downstream
 (free-vram.md). Outputs are lists (OUTPUT_IS_LIST), Prompt Each's way: "Run them
 all" makes one picture per preset in ONE queue entry (prompt-each.md).
 """
-from ._prompt_presets_helpers import build_prompt, parse_state
+from ._prompt_presets_helpers import build_items, parse_state
 
 
 class PixaromaPromptPresets:
@@ -73,22 +73,7 @@ class PixaromaPromptPresets:
                 "Prompt Presets Pixaroma: nothing to run. Pick a preset on the node (a preset that has no "
                 "text for the chosen mode, Text to image or Edit, is skipped)."
             )
-        wired = subject if isinstance(subject, str) else None
-        wired_bg = background if isinstance(background, str) else None
-        prompts, names = [], []
-        for it in items:
-            values = dict(it["values"])
-            if wired is not None:
-                values["subject"] = wired
-            # The example background stands down when the user's own subject names a place. A wired background is
-            # the user's own choice, so it never does.
-            auto = wired_bg is None and it["bgEx"] and (wired is not None or not it["subjEx"])
-            if wired_bg is not None:
-                values["background"] = wired_bg
-            text = build_prompt(it["template"], values, it["bg"], auto, it["ground"])
-            if text:
-                prompts.append(text)
-                names.append(it["name"])
+        prompts, names = build_items(items, subject, background)
         if not prompts:
             raise ValueError("Prompt Presets Pixaroma: every prompt came out empty. Fill the boxes on the node.")
         return (prompts, names)

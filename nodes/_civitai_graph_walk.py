@@ -630,9 +630,10 @@ _sketch_mod = None
 # (`via`, _is_text_input). Reached any other way - a Dropdown feeding a LoRA's
 # lora_name on the CLIP chain, a Text Join building a Load Image filename on an
 # edit model's picture chain - its text is not the prompt, so the branch stops.
-# The run-time ones (a model writes the text) and Prompt Each (a different
-# prompt per image, which one made THIS image is not in the prompt) are listed
-# with no reader, so they stop the walk and the prompt is left out.
+# The run-time ones (a model writes the text) are listed with no reader, so they
+# stop the walk and the prompt is left out. Prompt Each and Prompt Presets answer
+# only when the Run makes ONE prompt: with several, which one made THIS image is
+# not in the prompt.
 _PIX_TEXT_SOURCES = frozenset({
     "PixaromaPrompt", "PixaromaPromptStack", "PixaromaPromptMulti",
     "PixaromaPromptPack", "PixaromaPromptFromList", "PixaromaDropdown",
@@ -641,6 +642,8 @@ _PIX_TEXT_SOURCES = frozenset({
     "PixaromaFindReplace",
     "PixaromaAIPrompt", "PixaromaVideoPrompt", "PixaromaMusicPrompt",
     "PixaromaPromptEach",
+    # 2026-12-24: without them a wired Subject was recorded as the whole prompt
+    "PixaromaPromptPresets", "PixaromaSubjectBackground", "PixaromaReferenceImages",
 })
 # Core text combiners answered the same way, with the core node's own formula.
 # Walking past StringConcatenate found nothing (string_a / string_b are not
@@ -667,7 +670,8 @@ _EXTRA_TEXT_INPUTS = frozenset({"clip_l", "clip_g", "t5xxl", "llama", "user_prom
 # is, so the walk keeps the CONSUMER's input name when it passes through them
 # (their own input names, input_1 / any_01, say nothing about text). Both are
 # pruned / resolved to the live branch the same way Prompt Reader relies on.
-_PASS_THROUGH_SWITCHES = frozenset({"PixaromaSwitch", "Any Switch (rgthree)"})
+# Show Text hands its `source` on as text, unchanged for text.
+_PASS_THROUGH_SWITCHES = frozenset({"PixaromaSwitch", "Any Switch (rgthree)", "PixaromaShowText"})
 
 
 def _is_text_input(name):
@@ -704,10 +708,42 @@ def _wired_text(prompt, link, nesting, via):
     when it cannot be known."""
     if not is_link(link) or nesting >= _MAX_TEXT_NESTING:
         return None
-    return read_text(prompt, str(link[0]), _slot=int(link[1]), _nesting=nesting + 1, _via=via)
+    text = read_text(prompt, str(link[0]), _slot=int(link[1]), _nesting=nesting + 1, _via=via)
+    return _blank_text(prompt, link) if text is None else text
 
 
-def _pix_source_text(prompt, node, slot, nesting):
+# Nodes whose whole text is one typed value: {class: input name}
+TYPED_TEXT_NODES = {"PixaromaText": "text", "PrimitiveString": "value", "PrimitiveStringMultiline": "value"}
+
+
+def _blank_text(prompt, link, depth=0):
+    """The blank text a wire surely carries (an empty box), or None when it is not
+    known to be blank. read_text answers None for both, and an EMPTY Background box
+    wired into Prompt Presets then cost the whole prompt."""
+    node = (prompt or {}).get(str(link[0])) if is_link(link) and depth < _MAX_TEXT_NESTING else None
+    inputs = node.get("inputs") if isinstance(node, dict) else None
+    if not isinstance(inputs, dict):
+        return None
+    ct, text = node.get("class_type"), None
+    if ct in TYPED_TEXT_NODES:
+        text = inputs.get(TYPED_TEXT_NODES[ct])
+        if is_link(text):
+            return _blank_text(prompt, text, depth + 1)
+    elif ct == "PixaromaSubjectBackground" and int(link[1]) in (0, 1):
+        sb = _pix_mod("node_subject_background")
+        text = sb._texts(inputs.get("SubjectBackgroundState"))[int(link[1])] if sb else None
+    elif ct == "PixaromaPrompt" and not is_link(inputs.get("text_in")):
+        prh = _pix_mod("_prompt_reader_helpers")
+        text = prh._pix_prompt_parse_state(inputs)[0] if prh else None
+    elif ct == "PixaromaShowText":
+        return _blank_text(prompt, inputs.get("source"), depth + 1)
+    elif ct == "PixaromaSwitch":
+        prh = _pix_mod("_prompt_reader_helpers")
+        return _blank_text(prompt, prh._pix_switch_active_link(inputs), depth + 1) if prh else None
+    return text if isinstance(text, str) and not text.strip() else None
+
+
+def _pix_source_text(prompt, node, slot, nesting, node_id=None):
     """The exact text a _PIX_TEXT_SOURCES node emits on `slot`, or None.
 
     None also when part of it cannot be known (a wired piece from a run-time
@@ -775,8 +811,51 @@ def _pix_source_text(prompt, node, slot, nesting):
         if box.strip() and (mode == "continue" or not is_link(wire)):
             return box   # exact, as Text Join above
         return _wired_text(prompt, wire, nesting, "text")
+    if ct == "PixaromaPromptPresets":
+        pp = _pix_mod("_prompt_presets_helpers")
+        if pp is None:
+            return None
+        wired = {}
+        for key in ("subject", "background"):
+            v = inputs.get(key)
+            if is_link(v):
+                v = _wired_text(prompt, v, nesting, "text_" + key)
+                if v is None:
+                    return None
+            wired[key] = v
+        texts = pp.build_items(pp.parse_state(inputs.get("PromptPresetsState")), **wired)
+        if len(texts[0]) != 1 or slot not in (None, 0, 1):
+            return None   # Run: All, one picture per preset: which one made THIS one is not known
+        return texts[slot or 0][0]
+    if ct == "PixaromaPromptEach":
+        pe = _pix_mod("_prompt_each_helpers")
+        if pe is None or slot not in (None, 0):
+            return None
+        text = inputs.get("text")
+        if is_link(text):
+            text = _wired_text(prompt, text, nesting, "text")
+            if text is None:
+                return None
+        st = pe.parse_state(inputs.get("PromptEachState"))
+        made = pe.build_from_pieces(pe.pieces_of(st, text), expand=st["expand"], trim=st["trim"],
+                                    skip_empty=st["skipEmpty"], cap=st["cap"]).prompts
+        return made[0] if len(made) == 1 else None
+    if ct == "PixaromaSubjectBackground":
+        sb = _pix_mod("node_subject_background")
+        if sb is None or slot not in (None, 0, 1):
+            return None
+        return sb._texts(inputs.get("SubjectBackgroundState"))[slot or 0]
     if prh is None:
         return None
+    if ct == "PixaromaReferenceImages":
+        if slot not in (None, 0):
+            return None   # a picture output
+        text = inputs.get("text")
+        if is_link(text):
+            text = _wired_text(prompt, text, nesting, "text")
+            if text is None:
+                return None
+        return prh._pix_ref_images_prompt(node_id, inputs, prompt, text if isinstance(text, str) else None)
     if ct == "PixaromaPromptStack":
         return prh._pix_prompt_stack_extract(inputs)
     if ct == "PixaromaPromptMulti":
@@ -795,7 +874,7 @@ def _pix_source_text(prompt, node, slot, nesting):
         if is_link(fn) or (isinstance(fn, str) and fn.strip()):
             return None
         return prh._chase_pixaroma_prompt_reader(node, 0)
-    return None   # run-time text (AI / Video / Music Prompt) or Prompt Each
+    return None   # run-time text (AI / Video / Music Prompt)
 
 
 def _core_source_text(prompt, node, nesting):
@@ -895,7 +974,7 @@ def read_text(prompt, cond_id, avoid=(), max_depth=_MAX_DEPTH, _slot=None, _nest
                 continue
             if ct in _PIX_TEXT_SOURCES:
                 if _is_text_input(via):
-                    text = _pix_source_text(prompt, node, slot, _nesting)
+                    text = _pix_source_text(prompt, node, slot, _nesting, node_id)
                     if isinstance(text, str) and text.strip():
                         return text
                 continue

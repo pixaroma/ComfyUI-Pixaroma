@@ -28,6 +28,7 @@ from .nodes._save_text_helpers import (
     normalize_txt_name as _st_normalize_txt_name,
 )
 from .nodes._prompt_reader_helpers import read_prompt_from_image, resolve_input_image_name
+from .nodes._readable_text import write_readable_text
 from .nodes import _video_prompt_helpers as _vp
 from .nodes import _ai_prompt_presets as _aip
 from .nodes import _prompt_presets_helpers as _pph
@@ -463,6 +464,22 @@ def _read_pixaroma_version():
         except Exception:
             pass
     return version
+
+
+# Not a route: ComfyUI calls this with every Run it receives, before it checks it. The finished text of our prompt
+# nodes goes in beside their hidden state, so other tools can read it in the saved picture (nodes/_readable_text.py).
+def _readable_prompt_text(json_data):
+    try:
+        write_readable_text(json_data.get("prompt"))
+    except Exception as e:
+        print("[Pixaroma] prompt text for other tools skipped: %s" % e)
+    return json_data
+
+
+try:
+    PromptServer.instance.add_on_prompt_handler(_readable_prompt_text)
+except Exception as e:   # a host without this hook: our own savers still write the text
+    print("[Pixaroma] no prompt hook in this ComfyUI: %s" % e)
 
 
 @PromptServer.instance.routes.get("/pixaroma/api/version")

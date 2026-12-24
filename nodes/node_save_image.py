@@ -28,6 +28,7 @@ from ._path_guard import (
 )
 from ._save_helpers import (
     _build_pnginfo,
+    _with_readable_text,
     _expand_date_tokens,
     _json_safe,
     _metadata_disabled,
@@ -229,6 +230,7 @@ def _build_jpeg_exif(prompt=None, workflow=None, parameters=None, max_bytes=None
     # hold for PNG and leak for JPG.
     if _metadata_disabled():
         return None
+    prompt = _with_readable_text(prompt)
 
     def _user_comment(exif, include=True):
         if not include or not (isinstance(parameters, str) and parameters.strip()):

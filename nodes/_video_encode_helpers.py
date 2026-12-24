@@ -137,7 +137,7 @@ def build_video_meta_tags(prompt, extra_pnginfo, civitai_prompt=None):
     """
     import json
 
-    from ._save_helpers import _json_safe
+    from ._save_helpers import _json_safe, _with_readable_text
 
     tags = {}
     if isinstance(extra_pnginfo, dict):
@@ -145,7 +145,7 @@ def build_video_meta_tags(prompt, extra_pnginfo, civitai_prompt=None):
         if wf is not None:
             tags["workflow"] = wf
     if prompt is not None:
-        tags["prompt"] = prompt
+        tags["prompt"] = _with_readable_text(prompt)
     civ = civitai_prompt if isinstance(civitai_prompt, str) and civitai_prompt else None
     if civ is not None:
         tags.pop("prompt", None)
